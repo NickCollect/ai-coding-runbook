@@ -1,12 +1,12 @@
 ---
 source_url: https://www.anthropic.com/research/team/alignment
-fetched_at: 2026-11-23T08:28:29.029904+00:00
+fetched_at: 2026-11-30T09:18:13.511158+00:00
 title: "Alignment \\ Anthropic"
 ---
 
-# The Alignment team works to understand the risks of AI models and develop ways to ensure that future ones remain helpful, honest, and harmless. We also work to develop and implement the ideal persona for our AI assistant, Claude.
+# The Alignment team works to understand the risks of AI models and develops ways to ensure that future ones remain helpful, honest, and harmless. We also work to develop and implement the ideal persona for our AI assistant, Claude.
 
-![Video thumbnail](https://assets.claude.com/c351e05137a3da7d475af1c36f705cb4ff4b2179.png?w=3840&q=75&fm=webp&fit=max)
+![Video thumbnail](https://assets.claude.com/c54fad39009493579dd50e4c3ca7b2d4a3cef593.jpg?w=3840&q=75&fm=webp&fit=max)
 
 Team blog
 :   [Visit](https://alignment.anthropic.com)
@@ -155,13 +155,13 @@ See more
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-27 posts
+28 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
 [### Engineering](https://www.anthropic.com/engineering)
 
-29 posts
+30 posts
 
 Builds the infrastructure and systems that make Claude reliable and trustworthy.
 
@@ -193,17 +193,17 @@ Explores how AI can increase the pace of scientific progress through both resear
 
 50 posts
 
-Works to understand the risks of AI models and develop ways to ensure future ones remain helpful, honest, and harmless.
+Works to understand the risks of AI models and develops ways to ensure future ones remain helpful, honest, and harmless.
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-27 posts
+28 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
 [### Engineering](https://www.anthropic.com/engineering)
 
-29 posts
+30 posts
 
 Builds the infrastructure and systems that make Claude reliable and trustworthy.
 
@@ -235,4 +235,4 @@ Explores how AI can increase the pace of scientific progress through both resear
 
 50 posts
 
-Works to understand the risks of AI models and develop ways to ensure future ones remain helpful, honest, and harmless.
+Works to understand the risks of AI models and develops ways to ensure future ones remain helpful, honest, and harmless.

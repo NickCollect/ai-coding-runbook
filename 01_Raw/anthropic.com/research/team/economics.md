@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/team/economics
-fetched_at: 2026-11-23T08:28:29.078370+00:00
+fetched_at: 2026-11-30T09:18:13.571457+00:00
 title: "Economics \\ Anthropic"
 ---
 
@@ -63,11 +63,15 @@ To see what works and what breaks when agents are sent into a market, we made a
 
 05
 
-27
+28
 
 ARTICLES
 
 Most recentGrid view
+
+![](https://assets.claude.com/105d9bbc7744153eb45473e80b4918a631c4111c.png?w=1920&q=75&fm=webp&fit=max)
+
+### [Working with AI](https://www.anthropic.com/research/working-with-ai)
 
 ![](https://assets.claude.com/85655fc29093e4a794f17c32de30480ef38db782.jpg?w=1080&q=75&fm=webp&fit=max)
 
@@ -161,10 +165,6 @@ Most recentGrid view
 
 ### [Anthropic Economic Index: Tracking AI’s role in the US and global economy](https://www.anthropic.com/research/economic-index-geography)
 
-![](https://assets.claude.com/6f159411c32d404ccea1a809a2c1dd99402ca45c.jpg?w=1080&q=75&fm=webp&fit=max)
-
-### [Anthropic Economic Index report: Uneven geographic and enterprise AI adoption](https://www.anthropic.com/research/anthropic-economic-index-september-2025-report)
-
 See more
 
 ## Explore work from other teams
@@ -173,11 +173,11 @@ See more
 
 50 posts
 
-Works to understand the risks of AI models and develop ways to ensure future ones remain helpful, honest, and harmless.
+Works to understand the risks of AI models and develops ways to ensure future ones remain helpful, honest, and harmless.
 
 [### Engineering](https://www.anthropic.com/engineering)
 
-29 posts
+30 posts
 
 Builds the infrastructure and systems that make Claude reliable and trustworthy.
 
@@ -207,7 +207,7 @@ Explores how AI can increase the pace of scientific progress through both resear
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-27 posts
+28 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
@@ -215,11 +215,11 @@ Studies and monitors the impact of AI systems on individuals, firms, and economi
 
 50 posts
 
-Works to understand the risks of AI models and develop ways to ensure future ones remain helpful, honest, and harmless.
+Works to understand the risks of AI models and develops ways to ensure future ones remain helpful, honest, and harmless.
 
 [### Engineering](https://www.anthropic.com/engineering)
 
-29 posts
+30 posts
 
 Builds the infrastructure and systems that make Claude reliable and trustworthy.
 
@@ -249,6 +249,6 @@ Explores how AI can increase the pace of scientific progress through both resear
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-27 posts
+28 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.

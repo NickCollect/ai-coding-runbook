@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/team/frontier-red-team
-fetched_at: 2026-11-23T08:28:29.105723+00:00
+fetched_at: 2026-11-30T09:18:13.688857+00:00
 title: "Frontier Red Team \\ Anthropic"
 ---
 
@@ -24,7 +24,6 @@ Our researchers work to translate technical findings into useful evidence for de
 - [![LLMs are making formal software verification feasible at a much larger scale](https://assets.claude.com/0527d779c530eef166457ec5145f51395af53fe7.jpg?w=3840&q=75&fm=webp&fit=max)](https://www.anthropic.com/research/formal-verification)
 - [![Claude reveals ECDSA curve origins](https://assets.claude.com/221374eb84b550e64121d1cd8a7216d1b68406c9.jpg?w=3840&q=75&fm=webp&fit=max)](https://www.anthropic.com/research/ecdsa-curve-origins)
 - [![Launching an opt-in vulnerability-finding service for open-source software](https://assets.claude.com/8f74a7a10dca58459cd908ae8ebf9d3d4a8c5eb6.jpg?w=3840&q=75&fm=webp&fit=max)](https://www.anthropic.com/research/launching-opt-in-vuln-finding-service-for-open-source)
-- [![GLM-5.3 and the spread of advanced cyber capabilities](https://assets.claude.com/503368eb8992f028e85e92ed327a24ce34c943d4.jpg?w=3840&q=75&fm=webp&fit=max)](https://www.anthropic.com/research/glm-5-3-and-the-spread-of-advanced-cyber-capabilities)
 
 [## Progress on provable inference for large language models](https://www.anthropic.com/research/provable-inference)
 
@@ -44,17 +43,11 @@ We’re making available OSS Scanner, an opt-in vulnerability scanner for the op
 
 [Read more](https://www.anthropic.com/research/launching-opt-in-vuln-finding-service-for-open-source)
 
-[## GLM-5.3 and the spread of advanced cyber capabilities](https://www.anthropic.com/research/glm-5-3-and-the-spread-of-advanced-cyber-capabilities)
-
-Like Claude Mythos Preview, GLM-5.3 has strong capabilities for autonomously building end-to-end cyber exploits. But unlike other frontier models, GLM-5.3 has been released without meaningful safeguards to limit misuse.
-
-[Read more](https://www.anthropic.com/research/glm-5-3-and-the-spread-of-advanced-cyber-capabilities)
-
 01
 
 /
 
-05
+04
 
 38
 
@@ -166,17 +159,17 @@ See more
 
 50 posts
 
-Works to understand the risks of AI models and develop ways to ensure future ones remain helpful, honest, and harmless.
+Works to understand the risks of AI models and develops ways to ensure future ones remain helpful, honest, and harmless.
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-27 posts
+28 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
 [### Engineering](https://www.anthropic.com/engineering)
 
-29 posts
+30 posts
 
 Builds the infrastructure and systems that make Claude reliable and trustworthy.
 
@@ -208,17 +201,17 @@ Stress-tests AI systems to understand the full extent of their current capabilit
 
 50 posts
 
-Works to understand the risks of AI models and develop ways to ensure future ones remain helpful, honest, and harmless.
+Works to understand the risks of AI models and develops ways to ensure future ones remain helpful, honest, and harmless.
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-27 posts
+28 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
 [### Engineering](https://www.anthropic.com/engineering)
 
-29 posts
+30 posts
 
 Builds the infrastructure and systems that make Claude reliable and trustworthy.
 

@@ -1,12 +1,12 @@
 ---
 source_url: https://www.anthropic.com/research/team/interpretability
-fetched_at: 2026-11-23T08:28:29.143479+00:00
+fetched_at: 2026-11-30T09:18:13.735757+00:00
 title: "Interpretability \\ Anthropic"
 ---
 
-# The Interpretability team studies how large language models work internally as a foundation for AI safety. They seek to understand what happens inside neural networks so that we can better trust the models we build.
+# The Interpretability team studies how large language models work internally as a foundation for AI safety. We seek to understand what happens inside neural networks so that we can better trust the models we build.
 
-![Video thumbnail](https://assets.claude.com/b9836f558346b86028c74bd7478466a7248cfa39.jpg?w=3840&q=75&fm=webp&fit=max)
+![Video thumbnail](https://assets.claude.com/025127e31acd32296a5732e8e7b7316b1b11b18b.jpg?w=3840&q=75&fm=webp&fit=max)
 
 Team blog
 :   [Visit](https://transformer-circuits.pub/)
@@ -157,17 +157,17 @@ See more
 
 50 posts
 
-Works to understand the risks of AI models and develop ways to ensure future ones remain helpful, honest, and harmless.
+Works to understand the risks of AI models and develops ways to ensure future ones remain helpful, honest, and harmless.
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-27 posts
+28 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
 [### Engineering](https://www.anthropic.com/engineering)
 
-29 posts
+30 posts
 
 Builds the infrastructure and systems that make Claude reliable and trustworthy.
 
@@ -199,17 +199,17 @@ Studies how large language models work internally as a foundation for AI safety.
 
 50 posts
 
-Works to understand the risks of AI models and develop ways to ensure future ones remain helpful, honest, and harmless.
+Works to understand the risks of AI models and develops ways to ensure future ones remain helpful, honest, and harmless.
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-27 posts
+28 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
 [### Engineering](https://www.anthropic.com/engineering)
 
-29 posts
+30 posts
 
 Builds the infrastructure and systems that make Claude reliable and trustworthy.
 
