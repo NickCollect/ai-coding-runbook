@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/web-quickstart
-fetched_at: 2026-11-23T08:28:13.740994+00:00
+fetched_at: 2026-11-30T09:18:14.564723+00:00
 fetch_method: mintlify_md
 ---
 
@@ -38,7 +38,7 @@ The steps below describe Anthropic-hosted sessions. In a [self-hosted environmen
 3. **Work**: Claude analyzes code, makes changes, runs tests, and checks its work. You can watch and steer throughout, or step away and come back when it's done.
 4. **Push the branch**: when Claude reaches a stopping point, it pushes its branch to GitHub. You review the diff, leave inline comments, create a PR, or send another message to keep going.
 
-The session doesn't close when the branch is pushed. PR creation and further edits all happen within the same conversation.
+PR creation and further edits all happen within the same conversation.
 
 ## Compare ways to run Claude Code
 

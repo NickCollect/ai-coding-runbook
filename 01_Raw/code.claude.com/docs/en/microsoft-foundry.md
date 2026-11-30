@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/microsoft-foundry
-fetched_at: 2026-11-23T08:28:13.108515+00:00
+fetched_at: 2026-11-30T09:18:13.945559+00:00
 fetch_method: mintlify_md
 ---
 
@@ -16,6 +16,15 @@ fetch_method: mintlify_md
 
 View plans
 Contact sales
+
+This page covers setting up Microsoft Foundry for the Claude Code CLI.
+
+> [!NOTE]
+>
+> To use Microsoft Foundry in the **Code** tab of the Claude Desktop app, you or your administrator configures the app:
+>
+> * **Your organization installed the app**: ask your administrator to [configure it for Microsoft Foundry](https://claude.com/docs/third-party/claude-desktop/foundry)
+> * **You install the app yourself**: follow the [single-machine setup steps](https://claude.com/docs/third-party/claude-desktop/installation#single-machine-setup) and enter the [connection and model values for Microsoft Foundry](https://claude.com/docs/third-party/claude-desktop/foundry#configure-the-app)
 
 ## Prerequisites
 
@@ -121,7 +130,9 @@ Set `ANTHROPIC_FOUNDRY_RESOURCE` to the resource name alone, such as `my-resourc
 
 Set the model variables to match the deployment names you created in step 1.
 
-Without `ANTHROPIC_DEFAULT_OPUS_MODEL`, the `opus` alias on Microsoft Foundry resolves to Opus 4.6. Set it to the ID of a newer Opus model, such as Opus 4.8:
+Without `ANTHROPIC_DEFAULT_OPUS_MODEL`, the `opus` alias on Microsoft Foundry resolves to Opus 5.5. Before v2.1.332 it resolves to Opus 4.6.
+
+Set the variable to the ID of the Opus model you deployed, such as Opus 4.8:
 
 ```bash theme={null}
 export ANTHROPIC_DEFAULT_OPUS_MODEL='claude-opus-4-8'

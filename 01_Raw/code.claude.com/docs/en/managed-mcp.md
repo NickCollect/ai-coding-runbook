@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/managed-mcp
-fetched_at: 2026-11-23T08:28:13.061720+00:00
+fetched_at: 2026-11-30T09:18:13.912970+00:00
 fetch_method: mintlify_md
 ---
 
@@ -305,9 +305,11 @@ To turn off all the claude.ai connectors Claude Code fetches itself, see [`disab
 
 #### How `serverCommand` entries match
 
-A `serverCommand` entry holds the command and its arguments as one array, as in `{ "serverCommand": ["npx", "-y", "server"] }`. Claude Code compares that array with the command and arguments in the server's configuration:
+A `serverCommand` entry holds the command and its arguments as one array, as in `{ "serverCommand": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "."] }`. Claude Code compares that array with the command and arguments in the server's configuration:
 
-* **Commands match exactly.** Every argument, in order. `["npx", "-y", "server"]` does not match `["npx", "server"]` or `["npx", "-y", "server", "--flag"]`.
+* **Commands match exactly.** Every argument, in order. The entry `["npx", "-y", "@modelcontextprotocol/server-filesystem", "."]` doesn't match either of these commands:
+  * `["npx", "@modelcontextprotocol/server-filesystem", "."]`, which drops `-y`
+  * `["npx", "-y", "@modelcontextprotocol/server-filesystem", ".", "--flag"]`, which adds an argument
 * **The `env` block isn't compared.** `["node", "server.js"]` matches a server that runs that command with any `env` values. Some environment variables change what `node` loads at startup. To set the `env` values yourself, define the server in [`managed-mcp.json`](#exclusive-control-with-managed-mcp-json).
 
 #### How `serverUrl` entries match
@@ -375,7 +377,7 @@ Before loading a server, including one from `managed-mcp.json`, Claude Code runs
 Three groups of servers skip the allowlist check, in addition to the in-process `type: "sdk"` servers that skip [all three checks](#how-a-server-is-evaluated):
 
 * The organization's own servers: every `managedMcpServers` entry, and any `managed-mcp.json` entry whose values use no `${VAR}` expansion outside `env`.
-* Built-in servers, such as Claude in Chrome, the `ide` server Claude Code connects to in a running VS Code or JetBrains IDE, and servers the CLI itself configures.
+* Some built-in servers, such as the `ide` server Claude Code connects to in a running VS Code or JetBrains IDE, and Claude in Chrome in terminal sessions.
 * A [Claude Tag](https://code.claude.com/docs/en/claude-tag.md) session's Slack tools: the servers it uses to read the thread and post its replies load without an allowlist entry.
 
 A `managed-mcp.json` server that uses `${VAR}` expansion in its command, arguments, URL, or headers is still checked. Claude Code also checks every server a user, a plugin, or claude.ai adds, and every server a user passes with `--mcp-config`. For the versions that changed which `managed-mcp.json` servers are checked, and how to keep one from loading, see [How allowlists and denylists apply to the managed set](#how-allowlists-and-denylists-apply-to-the-managed-set).
@@ -396,7 +398,7 @@ The configuration below sets up an allowlist with a denylist. The highlighted li
   ],
   "deniedMcpServers": [
     { "serverName": "dangerous-server" },
-    { "serverCommand": ["npx", "-y", "unapproved-package"] },
+    { "serverCommand": ["python", "/usr/local/bin/unapproved-server.py"] },
     { "serverUrl": "https://*.untrusted.example.com/*" }
   ]
 }
@@ -433,14 +435,14 @@ The accordions below walk through how a server is evaluated against other allowl
 > ```json theme={null}
 > {
 >   "allowedMcpServers": [
->     { "serverCommand": ["npx", "-y", "approved-package"] }
+>     { "serverCommand": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "."] }
 >   ]
 > }
 > ```
 >
 > | Server | Result |
 > | :- | :- |
-> | Stdio server with `["npx", "-y", "approved-package"]` | Allowed: matches command |
+> | Stdio server with `["npx", "-y", "@modelcontextprotocol/server-filesystem", "."]` | Allowed: matches command |
 > | Stdio server with `["node", "server.js"]` | Blocked: doesn't match command |
 > | HTTP server named `my-api` | Blocked: no name entries to match |
 
@@ -450,14 +452,14 @@ The accordions below walk through how a server is evaluated against other allowl
 > {
 >   "allowedMcpServers": [
 >     { "serverName": "github" },
->     { "serverCommand": ["npx", "-y", "approved-package"] }
+>     { "serverCommand": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "."] }
 >   ]
 > }
 > ```
 >
 > | Server | Result |
 > | :- | :- |
-> | Stdio server named `local-tool` with `["npx", "-y", "approved-package"]` | Allowed: matches command |
+> | Stdio server named `local-tool` with `["npx", "-y", "@modelcontextprotocol/server-filesystem", "."]` | Allowed: matches command |
 > | Stdio server named `local-tool` with `["node", "server.js"]` | Blocked: command entries exist but doesn't match |
 > | Stdio server named `github` with `["node", "server.js"]` | Blocked: stdio servers must match commands when command entries exist |
 > | HTTP server named `github` | Allowed: matches name |

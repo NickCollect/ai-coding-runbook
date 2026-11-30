@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/desktop-ios-simulator
-fetched_at: 2026-11-23T08:28:12.785672+00:00
+fetched_at: 2026-11-30T09:18:13.668394+00:00
 fetch_method: mintlify_md
 ---
 
@@ -112,7 +112,7 @@ Claude Code Desktop shuts down the simulators it booted once they're no longer i
 
 ## Grant Claude access to a device
 
-Claude asks for your consent before it controls a device, while building or launching the app or opening a URL on it follows your session's permission mode. You or your organization can also turn Claude's access off entirely.
+Claude asks for your consent before it controls a device, while building or launching the app or opening a URL on it follows your session's permission mode. To remove Claude's access entirely, [turn off simulator access](#turn-off-simulator-access).
 
 ### Allow a device the first time
 

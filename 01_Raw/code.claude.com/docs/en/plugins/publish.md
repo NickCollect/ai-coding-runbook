@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/plugins/publish
-fetched_at: 2026-11-23T08:28:13.422064+00:00
+fetched_at: 2026-11-30T09:18:14.223993+00:00
 fetch_method: mintlify_md
 ---
 
@@ -138,7 +138,7 @@ To submit a plugin:
 
 **1. Confirm you can submit**
 
-Submitting requires a paid claude.ai plan. On Pro, Max, and Ultra you submit from your own account. On Team and Enterprise, an Owner can submit, and on Enterprise an Owner can also grant the **Directory** permission to other members through a custom role under **Organization settings > Roles**. See [Confirm you can submit to the directory](https://claude.com/docs/directory/publish#confirm-you-can-submit-to-the-directory).
+Submitting requires a paid claude.ai plan. On Pro, Max, and Ultra you submit from your own account. On Team and Enterprise, an Owner can submit, and on Enterprise an Owner can also grant the **Directory** permission to other members through a custom role under [**Organization settings > Roles**](https://claude.ai/admin-settings/roles). See [Confirm you can submit to the directory](https://claude.com/docs/directory/publish#confirm-you-can-submit-to-the-directory).
 
 **2. Validate the plugin locally**
 

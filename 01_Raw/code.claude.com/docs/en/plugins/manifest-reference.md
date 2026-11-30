@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/plugins/manifest-reference
-fetched_at: 2026-11-23T08:28:13.285754+00:00
+fetched_at: 2026-11-30T09:18:14.105221+00:00
 fetch_method: mintlify_md
 ---
 
@@ -10,7 +10,7 @@ fetch_method: mintlify_md
 
 # Plugin manifest reference
 
-> Complete reference for plugin.json: fields with types and defaults, accepted path forms, and the userConfig and environment variable schemas.
+> Reference for plugin.json: fields with types and defaults, accepted path forms, and the userConfig and environment variable schemas.
 
 A plugin manifest is the `plugin.json` file in a plugin's `.claude-plugin/` directory. It carries the plugin's metadata and the [`userConfig`](#user-configuration) values that Claude Code prompts the user for. It also declares any component that you define inline or keep outside its [default location](#standard-layout).
 

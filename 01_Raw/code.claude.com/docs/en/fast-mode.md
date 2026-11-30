@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/fast-mode
-fetched_at: 2026-11-16T07:30:44.825452+00:00
+fetched_at: 2026-11-30T09:18:13.712892+00:00
 fetch_method: mintlify_md
 ---
 
@@ -265,7 +265,7 @@ Fast mode for Claude Opus 5 and Claude Opus 4.8 is a research preview feature, w
 * Availability and pricing are subject to change
 * The underlying API configuration may evolve
 
-Report issues or feedback through your usual Anthropic support channels.
+Report issues or feedback through Anthropic support.
 
 ## See also
 

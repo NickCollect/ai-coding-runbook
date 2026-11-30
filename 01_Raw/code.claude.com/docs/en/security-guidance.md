@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/security-guidance
-fetched_at: 2026-11-23T08:28:13.513473+00:00
+fetched_at: 2026-11-30T09:18:14.357464+00:00
 fetch_method: mintlify_md
 ---
 
@@ -14,7 +14,7 @@ fetch_method: mintlify_md
 
 The security guidance plugin makes Claude review its own code changes for common vulnerabilities while it works and fix what it finds in the same session. The plugin catches issues such as injection, unsafe deserialization, and unsafe DOM APIs before the code reaches a pull request, reducing how much security review falls to human reviewers downstream.
 
-Once installed, the plugin runs automatically. There is nothing to invoke and no separate command to remember.
+Once installed, the plugin runs automatically.
 
 The plugin is the in-session companion to [Code Review](https://code.claude.com/docs/en/code-review.md), which runs on pull requests. This plugin reduces what reaches the PR. Code Review catches what does. For how the plugin layers with on-demand review and CI scanning, or to scan code you already have rather than changes Claude is writing, see [How this fits with other security tools](#how-this-fits-with-other-security-tools).
 
@@ -33,7 +33,7 @@ In a terminal Claude Code session, install from the [official Anthropic marketpl
 /plugin install security-guidance@claude-plugins-official
 ```
 
-`/plugin` opens an interactive panel in the terminal CLI. If Claude replies that `/plugin` isn't available in this environment, install another way:
+`/plugin` opens an interactive panel in the terminal CLI. Outside the terminal, install another way:
 
 * **Claude desktop app, local or SSH session**: use the **Desktop app** tab under [Install a plugin](https://code.claude.com/docs/en/plugins/install.md#install-a-plugin)
 * **VS Code extension**: install from the [**Manage plugins** dialog](https://code.claude.com/docs/en/vs-code.md#manage-plugins)

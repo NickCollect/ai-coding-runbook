@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/code-review-local
-fetched_at: 2026-11-16T07:30:44.539371+00:00
+fetched_at: 2026-11-30T09:18:13.539135+00:00
 fetch_method: mintlify_md
 ---
 
@@ -18,7 +18,7 @@ The command works on any plan. The review runs in your own session, so it counts
 
 > [!NOTE]
 >
-> To have every pull request in a repository reviewed automatically on GitHub, see [Code Review](https://code.claude.com/docs/en/code-review.md), a managed service that an Owner turns on for your organization.
+> To have every pull request in a repository reviewed automatically on GitHub, see [Code Review](https://code.claude.com/docs/en/code-review.md), a managed service that an Owner of a Claude organization turns on.
 
 `/review` is an alias of `/code-review`.
 

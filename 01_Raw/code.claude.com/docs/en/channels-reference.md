@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/channels-reference
-fetched_at: 2026-11-23T08:28:12.441296+00:00
+fetched_at: 2026-11-30T09:18:13.336899+00:00
 fetch_method: mintlify_md
 ---
 
@@ -44,7 +44,7 @@ A channel is an [MCP](https://modelcontextprotocol.io) server that runs on the s
 
 ## What you need
 
-The only hard requirement is the [`@modelcontextprotocol/sdk`](https://www.npmjs.com/package/@modelcontextprotocol/sdk) package and a Node.js-compatible runtime. [Bun](https://bun.sh), [Node](https://nodejs.org), and [Deno](https://deno.com) all work. The pre-built plugins in the research preview use Bun, but your channel doesn't have to.
+The only hard requirement is the [`@modelcontextprotocol/sdk`](https://www.npmjs.com/package/@modelcontextprotocol/sdk) package and a Node.js-compatible runtime. [Bun](https://bun.sh), [Node](https://nodejs.org), and [Deno](https://deno.com) all work.
 
 Your server needs to:
 
@@ -261,7 +261,7 @@ Events queue into the session and are processed in order. If several notificatio
 
 ## Expose a reply tool
 
-If your channel is two-way, like a chat bridge rather than an alert forwarder, expose a standard [MCP tool](https://modelcontextprotocol.io/docs/concepts/tools) that Claude can call to send messages back. Nothing about the tool registration is channel-specific. A reply tool has three components:
+If your channel is two-way, like a chat bridge rather than an alert forwarder, expose a standard [MCP tool](https://modelcontextprotocol.io/docs/concepts/tools) that Claude can call to send messages back. A reply tool has three components:
 
 1. A `tools: {}` entry in your `Server` constructor capabilities so Claude Code discovers the tool
 2. Tool handlers that define the tool's schema and implement the send logic

@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/settings-example
-fetched_at: 2026-11-16T07:30:45.582783+00:00
+fetched_at: 2026-11-30T09:18:14.443923+00:00
 fetch_method: mintlify_md
 ---
 
@@ -189,7 +189,7 @@ One team's shared settings, committed to the repository so everyone who clones i
 >       "Read(./secrets/**)"
 >     ]
 >   },
->   // Before every Bash command, run a script in the repo that can block it
+>   // Before every Bash tool call, run a script in the repo that can block it
 >   "hooks": {
 >     "PreToolUse": [
 >       {

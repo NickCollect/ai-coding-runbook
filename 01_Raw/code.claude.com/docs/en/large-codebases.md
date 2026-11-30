@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/large-codebases
-fetched_at: 2026-11-23T08:28:13.012497+00:00
+fetched_at: 2026-11-30T09:18:13.863593+00:00
 fetch_method: mintlify_md
 ---
 
@@ -41,7 +41,7 @@ Each setting below is independent. They layer rather than replace each other, so
 
 ### The example monorepo
 
-The examples throughout this page refer to a monorepo with three packages. The same patterns work in a large single-tree codebase: where an example uses `packages/api/`, substitute your own subsystem directory such as `src/backend/` or `lib/core/`.
+The examples throughout this page refer to a monorepo with three packages. Where an example uses `packages/api/`, substitute your own subsystem directory such as `src/backend/` or `lib/core/`.
 
 ```text theme={null}
 monorepo/
@@ -157,7 +157,7 @@ Instructions are only part of what ends up in Claude's context. File reads are a
 
 ### Block reads of generated and vendored code
 
-Claude's content searches respect `.gitignore` by default, so paths already listed there, such as `node_modules/`, `dist/`, and `build/`, stay out of search results without additional configuration.
+Claude's content searches respect `.gitignore` by default, so paths already listed there, such as `node_modules/`, `dist/`, and `build/`, stay out of search results.
 
 For paths that are checked in, such as a vendored SDK or committed generated code, add `Read` deny rules in `permissions.deny` to block Claude from opening those files.
 

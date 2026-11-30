@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/computer-use
-fetched_at: 2026-11-23T08:28:12.718943+00:00
+fetched_at: 2026-11-30T09:18:13.597887+00:00
 fetch_method: mintlify_md
 ---
 
@@ -56,7 +56,7 @@ Find `computer-use` in the server list. It shows as disabled.
 
 **2. Enable the server**
 
-Select `computer-use` and choose **Enable**. The setting persists per project, so you only do this once for each project where you want computer use.
+Select `computer-use` and choose **Enable**. The setting persists per project.
 
 **3. Grant macOS permissions**
 
