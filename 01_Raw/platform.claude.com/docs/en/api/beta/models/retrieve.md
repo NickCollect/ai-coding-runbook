@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/models/retrieve
-fetched_at: 2026-11-23T08:28:24.628814+00:00
+fetched_at: 2026-11-30T09:18:24.753302+00:00
 fetch_method: mintlify_md
 ---
 
@@ -130,6 +130,8 @@ The Models API response can be used to determine information about a specific mo
   - `"experimental-claude-tag-2026-10-21"`
 
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"efs-2026-10-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

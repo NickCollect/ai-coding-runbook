@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/user_profiles/list
-fetched_at: 2026-11-23T08:28:27.733885+00:00
+fetched_at: 2026-11-30T09:18:29.967137+00:00
 fetch_method: mintlify_md
 ---
 
@@ -13,7 +13,9 @@ url: https://platform.claude.com/docs/en/api/beta/user_profiles/list
 
 **GET** `/v1/user_profiles`
 
-List User Profiles
+List the user profiles in your organization, newest first by default.
+
+See the [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles?sdk_languages=http) for how to set up and manage profiles.
 
 ## Query parameters
 
@@ -160,6 +162,8 @@ List User Profiles
   - `"experimental-claude-tag-2026-10-21"`
 
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"efs-2026-10-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

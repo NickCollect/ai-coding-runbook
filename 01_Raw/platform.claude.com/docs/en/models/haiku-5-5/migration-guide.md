@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide
-fetched_at: 2026-11-23T08:28:19.033014+00:00
+fetched_at: 2026-11-30T09:18:16.623416+00:00
 fetch_method: mintlify_md
 ---
 
@@ -11,7 +11,7 @@ description: Switch to Claude Haiku 5.5 from earlier Haiku models with this migr
 ---
 
 <Note>
-  This guide covers migrating [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) code. If you use [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview), no changes beyond updating the model name are required.
+  This guide covers migrating [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) code. If you use [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview), you usually change only your agent’s `model` field. The [Migrating between model versions](https://platform.claude.com/docs/en/managed-agents/migration#migrating-between-model-versions) section of the Managed Agents Migration page has the details.
 </Note>
 
 Let Claude Code migrate your code for you

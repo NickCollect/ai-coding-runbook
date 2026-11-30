@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/skills/versions/list
-fetched_at: 2026-11-23T08:28:27.594922+00:00
+fetched_at: 2026-11-30T09:18:29.373809+00:00
 fetch_method: mintlify_md
 ---
 
@@ -144,6 +144,8 @@ List Skill Versions
   - `"experimental-claude-tag-2026-10-21"`
 
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"efs-2026-10-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

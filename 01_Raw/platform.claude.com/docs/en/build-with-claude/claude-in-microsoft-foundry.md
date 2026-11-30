@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
-fetched_at: 2026-11-23T08:28:14.142682+00:00
+fetched_at: 2026-11-30T09:18:10.079441+00:00
 fetch_method: mintlify_md
 ---
 
@@ -82,8 +82,8 @@ Anthropic’s [client SDKs](https://platform.claude.com/docs/en/cli-sdks-librari
     <Tabs>
       <Tab title="Gradle">
         ```kotlin
-        implementation("com.anthropic:anthropic-java:3.12.0")
-        implementation("com.anthropic:anthropic-java-foundry:3.12.0")
+        implementation("com.anthropic:anthropic-java:3.14.0")
+        implementation("com.anthropic:anthropic-java-foundry:3.14.0")
         ```
       </Tab>
 
@@ -92,12 +92,12 @@ Anthropic’s [client SDKs](https://platform.claude.com/docs/en/cli-sdks-librari
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>
-            <version>3.12.0</version>
+            <version>3.14.0</version>
         </dependency>
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java-foundry</artifactId>
-            <version>3.12.0</version>
+            <version>3.14.0</version>
         </dependency>
         ```
       </Tab>
@@ -624,7 +624,11 @@ Claude in Microsoft Foundry supports most Claude features. [Features overview](h
 
 ### Context window
 
-All [available models](https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry#api-model-ids-and-deployments) have a [1M-token context window](https://platform.claude.com/docs/en/build-with-claude/context-windows) on Microsoft Foundry except Claude Opus 4.5, Claude Sonnet 4.5 (deprecated), and Claude Haiku 4.5. These three models have a 200k-token context window.
+On Microsoft Foundry, all [available models](https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry#api-model-ids-and-deployments) have a [1M-token context window](https://platform.claude.com/docs/en/build-with-claude/context-windows) except the models in the following list. These models have a 200k-token context window:
+
+* Claude Opus 4.5 (deprecated)
+* Claude Sonnet 4.5 (deprecated)
+* Claude Haiku 4.5
 
 ### Claude features not supported for Claude in Microsoft Foundry
 
@@ -674,7 +678,7 @@ The following Claude models are available through Foundry:
 | Claude Opus 4.8 | `claude-opus-4-8` | ✓ | ✓ |
 | Claude Opus 4.7 | `claude-opus-4-7` |  | ✓ |
 | Claude Opus 4.6 | `claude-opus-4-6` |  | ✓ |
-| Claude Opus 4.5 | `claude-opus-4-5` |  | ✓ |
+| Claude Opus 4.5 ([deprecated](https://platform.claude.com/docs/en/about-claude/model-deprecations)) | `claude-opus-4-5` |  | ✓ |
 | Claude Sonnet 5.5 | `claude-sonnet-5-5` | ✓ | ✓ |
 | Claude Sonnet 5 | `claude-sonnet-5` | ✓ | ✓ |
 | Claude Sonnet 4.6 | `claude-sonnet-4-6` |  | ✓ |

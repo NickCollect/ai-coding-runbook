@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/claude_tag/slack_channels/delete
-fetched_at: 2026-11-23T08:28:33.002550+00:00
+fetched_at: 2026-11-30T09:18:37.314971+00:00
 fetch_method: mintlify_md
 ---
 
@@ -128,6 +128,8 @@ Remove a Slack channel from Claude Tag. This deletes the channel's stored settin
   - `"experimental-claude-tag-2026-10-21"`
 
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"efs-2026-10-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

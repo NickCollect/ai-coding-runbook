@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/memory_stores/memories/delete
-fetched_at: 2026-11-23T08:28:27.214363+00:00
+fetched_at: 2026-11-30T09:18:28.757573+00:00
 fetch_method: mintlify_md
 ---
 
@@ -140,6 +140,8 @@ Delete a Memory
   - `"experimental-claude-tag-2026-10-21"`
 
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"efs-2026-10-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

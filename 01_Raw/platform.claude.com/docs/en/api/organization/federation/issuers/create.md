@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/organization/federation/issuers/create
-fetched_at: 2026-11-23T08:28:22.428636+00:00
+fetched_at: 2026-11-30T09:18:21.142163+00:00
 fetch_method: mintlify_md
 ---
 
@@ -266,8 +266,8 @@ curl https://api.anthropic.com/v1/organizations/federation_issuers \
     -H 'anthropic-version: 2026-10-21' \
     -H "Authorization: Bearer $ANTHROPIC_API_KEY" \
     -d '{
-          "issuer_url": "x",
-          "name": "x"
+          "issuer_url": "https://token.actions.githubusercontent.com",
+          "name": "github-actions"
         }'
 ```
 

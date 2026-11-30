@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/user_profiles/retrieve
-fetched_at: 2026-11-16T07:30:49.200775+00:00
+fetched_at: 2026-11-30T09:18:20.553399+00:00
 fetch_method: mintlify_md
 ---
 
@@ -13,7 +13,9 @@ url: https://platform.claude.com/docs/en/api/user_profiles/retrieve
 
 **GET** `/v1/user_profiles/{user_profile_id}`
 
-Get User Profile
+Get a user profile by ID to check the details stored for it.
+
+See the [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles?sdk_languages=http) for how to set up and manage profiles.
 
 ## Path parameters
 

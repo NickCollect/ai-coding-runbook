@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
-fetched_at: 2026-11-23T08:28:18.299594+00:00
+fetched_at: 2026-11-30T09:18:15.642883+00:00
 fetch_method: mintlify_md
 ---
 
@@ -575,13 +575,13 @@ If you are migrating from [extended thinking](https://platform.claude.com/docs/e
 
 <CodeGroup>
   ```bash cURL
-  # Before: extended thinking with a manual budget (older models)
+  # Before: extended thinking with a manual budget
   curl https://api.anthropic.com/v1/messages \
     -H "content-type: application/json" \
     -H "x-api-key: $ANTHROPIC_API_KEY" \
     -H "anthropic-version: 2026-10-21" \
     -d '{
-      "model": "claude-sonnet-4-5-20250929",
+      "model": "claude-opus-4-6",
       "max_tokens": 16000,
       "thinking": {"type": "enabled", "budget_tokens": 10000},
       "messages": [
@@ -606,9 +606,9 @@ If you are migrating from [extended thinking](https://platform.claude.com/docs/e
   ```
 
   ```bash CLI
-  # Before: extended thinking with a manual budget (older models)
+  # Before: extended thinking with a manual budget
   ant messages create <<'YAML'
-  model: claude-sonnet-4-5-20250929
+  model: claude-opus-4-6
   max_tokens: 16000
   thinking:
     type: enabled
@@ -633,9 +633,9 @@ If you are migrating from [extended thinking](https://platform.claude.com/docs/e
   ```
 
   ```python Python
-  # Before: extended thinking with a manual budget (older models)
+  # Before: extended thinking with a manual budget
   client.messages.create(
-      model="claude-sonnet-4-5-20250929",
+      model="claude-opus-4-6",
       max_tokens=16000,
       thinking={"type": "enabled", "budget_tokens": 10000},
       messages=[{"role": "user", "content": "..."}],
@@ -652,9 +652,9 @@ If you are migrating from [extended thinking](https://platform.claude.com/docs/e
   ```
 
   ```typescript TypeScript
-  // Before: extended thinking with a manual budget (older models)
+  // Before: extended thinking with a manual budget
   await client.messages.create({
-    model: "claude-sonnet-4-5-20250929",
+    model: "claude-opus-4-6",
     max_tokens: 16000,
     thinking: { type: "enabled", budget_tokens: 10000 },
     messages: [{ role: "user", content: "..." }]
@@ -671,10 +671,10 @@ If you are migrating from [extended thinking](https://platform.claude.com/docs/e
   ```
 
   ```csharp C#
-  // Before: extended thinking with a manual budget (older models)
+  // Before: extended thinking with a manual budget
   await client.Messages.Create(new MessageCreateParams
   {
-      Model = Model.ClaudeSonnet4_5_20250929,
+      Model = Model.ClaudeOpus4_6,
       MaxTokens = 16000,
       Thinking = new ThinkingConfigEnabled(budgetTokens: 10000),
       Messages = [new UserMessageParam { Content = "..." }]
@@ -692,9 +692,9 @@ If you are migrating from [extended thinking](https://platform.claude.com/docs/e
   ```
 
   ```go Go
-  // Before: extended thinking with a manual budget (older models)
+  // Before: extended thinking with a manual budget
   client.Messages.New(ctx, anthropic.MessageNewParams{
-  	Model:     anthropic.ModelClaudeSonnet4_5_20250929,
+  	Model:     anthropic.ModelClaudeOpus4_6,
   	MaxTokens: 16000,
   	Thinking: anthropic.ThinkingConfigParamUnion{
   		OfEnabled: &anthropic.ThinkingConfigEnabledParam{BudgetTokens: 10000},
@@ -721,9 +721,9 @@ If you are migrating from [extended thinking](https://platform.claude.com/docs/e
   ```
 
   ```java Java
-  // Before: extended thinking with a manual budget (older models)
+  // Before: extended thinking with a manual budget
   client.messages().create(MessageCreateParams.builder()
-      .model(Model.CLAUDE_SONNET_4_5_20250929)
+      .model(Model.CLAUDE_OPUS_4_6)
       .maxTokens(16000L)
       .thinking(ThinkingConfigEnabled.builder()
           .budgetTokens(10000L)
@@ -744,17 +744,17 @@ If you are migrating from [extended thinking](https://platform.claude.com/docs/e
   ```
 
   ```php PHP
-  // Before: extended thinking with a manual budget (older models)
+  // Before: extended thinking with a manual budget
   $client->messages->create(
-      model: 'claude-sonnet-4-5-20250929',
+      model: Model::CLAUDE_OPUS_4_6,
       maxTokens: 16000,
-      thinking: ['type' => 'enabled', 'budget_tokens' => 10000],
+      thinking: ['type' => 'enabled', 'budgetTokens' => 10000],
       messages: [['role' => 'user', 'content' => '...']],
   );
 
   // After: adaptive thinking with effort
   $client->messages->create(
-      model: 'claude-opus-5-5',
+      model: Model::CLAUDE_OPUS_5_5,
       maxTokens: 16000,
       thinking: ['type' => 'adaptive'],
       outputConfig: ['effort' => 'high'],
@@ -763,9 +763,9 @@ If you are migrating from [extended thinking](https://platform.claude.com/docs/e
   ```
 
   ```ruby Ruby
-  # Before: extended thinking with a manual budget (older models)
+  # Before: extended thinking with a manual budget
   client.messages.create(
-    model: "claude-sonnet-4-5-20250929",
+    model: Anthropic::Model::CLAUDE_OPUS_4_6,
     max_tokens: 16000,
     thinking: { type: "enabled", budget_tokens: 10000 },
     messages: [{ role: "user", content: "..." }]
@@ -805,7 +805,9 @@ Claude’s latest models handle long-horizon reasoning tasks with strong state t
 
 #### Context awareness and multiwindow workflows
 
-Claude Sonnet 5, Claude Sonnet 4.6, Claude Sonnet 4.5 (deprecated), and Claude Haiku 4.5 feature [context awareness](https://platform.claude.com/docs/en/build-with-claude/context-windows#context-awareness), which lets the model track its remaining context window (that is, its “token budget”) throughout a conversation. This allows Claude to run tasks and manage context more effectively based on how much space it has to work.
+Only Claude Sonnet 4.5 and Claude Haiku 4.5 have [context awareness](https://platform.claude.com/docs/en/build-with-claude/context-windows#context-awareness). These models track their remaining context window (their “token budget”) throughout a conversation and manage tasks against the space that remains.
+
+Claude Sonnet 4.5 is deprecated on [Anthropic-operated platforms](https://platform.claude.com/docs/en/about-claude/model-deprecations#overview). For its retirement date and recommended replacement, see [Model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations#2026-09-30-claude-sonnet-4-5-model). [Partner-operated platforms](https://platform.claude.com/docs/en/about-claude/model-deprecations#overview) set their own retirement schedules.
 
 **Managing context limits:**
 

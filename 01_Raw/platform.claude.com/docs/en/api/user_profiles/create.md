@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/user_profiles/create
-fetched_at: 2026-11-16T07:30:49.120919+00:00
+fetched_at: 2026-11-30T09:18:20.511342+00:00
 fetch_method: mintlify_md
 ---
 
@@ -13,7 +13,9 @@ url: https://platform.claude.com/docs/en/api/user_profiles/create
 
 **POST** `/v1/user_profiles`
 
-Create User Profile
+Register one of your end customers and get the ID to send on the requests you make for them.
+
+See the [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles?sdk_languages=http#create-a-profile-for-each-end-customer) for what to send.
 
 ## Headers
 

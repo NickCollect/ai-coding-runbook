@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/about-claude/model-deprecations
-fetched_at: 2026-11-23T08:28:19.555119+00:00
+fetched_at: 2026-11-30T09:18:17.238912+00:00
 fetch_method: mintlify_md
 ---
 
@@ -29,17 +29,13 @@ Anthropic uses the following terms to describe the model lifecycle:
 
 The dates on this page apply to Anthropic-operated platforms: the Claude API, [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed), and [Microsoft Foundry](https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry). Partner-operated platforms, Claude Models on Google Cloud (Google managed) and Amazon Bedrock, set their own retirement schedules, so a model’s lifecycle status and dates can differ. See the [Amazon Bedrock (`bedrock-mantle`)](https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock#supported-models), [Amazon Bedrock (`bedrock-runtime`)](https://platform.claude.com/docs/en/build-with-claude/claude-on-amazon-bedrock-legacy#api-model-ids), and [Claude Models on Google Cloud (Google managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed#api-model-ids) model tables.
 
-[Claude Code](https://code.claude.com/docs/en/overview) uses the Claude API, including when you sign in with a Claude plan, so this page’s dates apply. If Claude Code is set up for another platform or for a gateway, the dates are those of the platform that serves its requests.
-
 ## Migrating to replacements
 
-Once a model is deprecated, migrate all usage to a suitable replacement before the retirement date. Once the model is retired, requests to it fail.
+Once a model is deprecated, migrate all usage to its [recommended replacement](https://platform.claude.com/docs/en/about-claude/model-deprecations#deprecation-history) or another active model before the retirement date. Once the model is retired, requests to it fail. On the Claude API, the Messages API returns a [404 `not_found_error`](https://platform.claude.com/docs/en/api/errors#http-errors).
 
 To help measure the performance of replacement models on your tasks, consider thorough testing of your applications with the new models well before the retirement date.
 
 For specific instructions on migrating to the latest Claude models, see [Migration guides](https://platform.claude.com/docs/en/about-claude/models/migration-guide).
-
-If you use Claude Code, update it first, because a newer model can need a newer version of Claude Code. Then, [check which model you’re using](https://code.claude.com/docs/en/model-config#checking-your-current-model), even if you set no model or use a [Claude Code alias](https://code.claude.com/docs/en/model-config#model-aliases) such as `sonnet`. If that model is deprecated or retired, set its [recommended replacement](https://platform.claude.com/docs/en/about-claude/model-deprecations#deprecation-history) as your model. Also, change the old model [everywhere you set a model](https://code.claude.com/docs/en/model-config#setting-your-model), including subagent definitions, and ask your administrator to change any model they set.
 
 ## Notifications
 
@@ -90,7 +86,7 @@ Current and recently retired models are listed in the following table with their
 | claude-opus-4-8 | Active | N/A | Not sooner than May 28, 2027 |
 | claude-opus-4-7 | Active | N/A | Not sooner than April 16, 2027 |
 | claude-opus-4-6 | Active | N/A | Not sooner than February 5, 2027 |
-| claude-opus-4-5-20251101 | Active | N/A | Not sooner than November 24, 2026 |
+| claude-opus-4-5-20251101 | Deprecated | November 23, 2026 | January 22, 2027 |
 | claude-opus-4-1-20250805 | Retired | June 5, 2026 | August 5, 2026 |
 | claude-opus-4-20250514 | Retired | April 14, 2026 | June 15, 2026 |
 | claude-sonnet-5-5 | Active | N/A | Not sooner than September 28, 2027 |
@@ -108,6 +104,20 @@ Current and recently retired models are listed in the following table with their
 
 All deprecations are listed in the following sections, with the most recent announcements first.
 
+### 2026-11-23: Claude Opus 4.5 model
+
+On November 23, 2026, Anthropic notified developers using Claude Opus 4.5 of its upcoming retirement on the Claude API.
+
+| Retirement date | Deprecated model | Recommended replacement |
+| ----- | ----- | ----- |
+| January 22, 2027 | `claude-opus-4-5-20251101` | `claude-opus-5-5` |
+
+This retirement includes `claude-opus-4-5`, the same model’s ID without a date.
+
+To migrate, see [Migrating from Claude Opus 4.5 or earlier](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#migrating-from-claude-opus-45) in the Claude Opus 5.5 migration guide.
+
+If you use a platform other than the Claude API, see [Overview](https://platform.claude.com/docs/en/about-claude/model-deprecations#overview) for which dates apply. For what to change, see [Migrating to replacements](https://platform.claude.com/docs/en/about-claude/model-deprecations#migrating-to-replacements).
+
 ### 2026-09-30: Claude Sonnet 4.5 model
 
 On September 30, 2026, Anthropic notified developers using Claude Sonnet 4.5 of its upcoming retirement on the Claude API.
@@ -118,7 +128,9 @@ On September 30, 2026, Anthropic notified developers using Claude Sonnet 4.5 of 
 
 This retirement includes `claude-sonnet-4-5`, the same model’s ID without a date.
 
-If you use Claude Code, see [Overview](https://platform.claude.com/docs/en/about-claude/model-deprecations#overview) for which dates apply and [Migrating to replacements](https://platform.claude.com/docs/en/about-claude/model-deprecations#migrating-to-replacements) for what to change. Once this model is retired, Claude Code on the Claude API shows an error that begins [`There's an issue with the selected model`](https://code.claude.com/docs/en/errors#theres-an-issue-with-the-selected-model). If you set a [fallback model chain](https://code.claude.com/docs/en/model-config#fallback-model-chains), Claude Code switches to the next model in the chain instead. It tries Claude Sonnet 4.5 again on your next message.
+To migrate, see [Migrating from Claude Sonnet 4.5 or earlier](https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide#migrating-from-sonnet-45) in the Claude Sonnet 5.5 migration guide.
+
+If you use a platform other than the Claude API, see [Overview](https://platform.claude.com/docs/en/about-claude/model-deprecations#overview) for which dates apply.
 
 ### 2026-06-05: Claude Opus 4.1 model
 

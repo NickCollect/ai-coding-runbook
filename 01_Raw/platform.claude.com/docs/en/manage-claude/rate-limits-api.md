@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/rate-limits-api
-fetched_at: 2026-11-16T07:30:44.514878+00:00
+fetched_at: 2026-11-30T09:18:13.887020+00:00
 fetch_method: mintlify_md
 ---
 
@@ -160,6 +160,8 @@ List the rate limits configured for your organization:
   end
   ```
 </CodeGroup>
+
+On [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed), you can call the endpoints that read limits. Use the platform’s base URL and credentials instead of `https://api.anthropic.com` and an Admin API key. See the Admin API page’s [Cloud platforms](https://platform.claude.com/docs/en/manage-claude/admin-api#cloud-platforms) section.
 
 ## Organization rate limits
 

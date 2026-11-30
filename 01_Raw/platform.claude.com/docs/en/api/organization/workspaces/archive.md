@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/organization/workspaces/archive
-fetched_at: 2026-11-23T08:28:23.268219+00:00
+fetched_at: 2026-11-30T09:18:22.471668+00:00
 fetch_method: mintlify_md
 ---
 
@@ -137,6 +137,10 @@ Each code below is the value of `error.details.error_code` in the response body.
 - `sandbox_egress_restricted` (HTTP status 403)
 
   The request came from a Claude sandbox with restricted network access, which is not allowed to make this request. Send it from outside the sandbox, or from a sandbox with unrestricted network access.
+
+- `storage_attached_during_archive` (HTTP status 409)
+
+  The Workspace was archived, but External Storage was attached to it during the archive and is still attached. To detach it, archive the Workspace again as a caller with the `org:external-storage:use` permission.
 
 ## Example
 

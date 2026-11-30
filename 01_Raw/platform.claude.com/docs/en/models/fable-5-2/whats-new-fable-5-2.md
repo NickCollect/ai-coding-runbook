@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2
-fetched_at: 2026-11-23T08:28:18.787731+00:00
+fetched_at: 2026-11-30T09:18:16.307637+00:00
 fetch_method: mintlify_md
 ---
 
@@ -153,7 +153,7 @@ Claude Mythos 5.2 is available only to organizations verified through Anthropic�
 
 To request access, apply to the program that covers your use case, or contact your account team.
 
-Claude Fable 5.2 and Claude Mythos 5.2 require 30-day data retention and aren’t available under zero data retention unless expressly authorized by Anthropic. Both are [Covered Models](https://support.claude.com/en/articles/15425695). See [Model-specific data retention requirements](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements).
+Claude Fable 5.2 and Claude Mythos 5.2 require 30-day data retention and aren’t available under legacy zero data retention (Legacy ZDR) unless expressly authorized by Anthropic. Both are [Covered Models](https://support.claude.com/en/articles/15425695). See [Model-specific data retention requirements](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements).
 
 ## Migrate from Claude Fable 5.1
 

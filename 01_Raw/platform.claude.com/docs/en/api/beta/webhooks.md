@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/webhooks
-fetched_at: 2026-11-23T08:28:33.317810+00:00
+fetched_at: 2026-11-30T09:18:37.748430+00:00
 fetch_method: mintlify_md
 ---
 
@@ -885,9 +885,29 @@ url: https://platform.claude.com/docs/en/api/beta/webhooks
 
       - `organization_id: string`
 
+    - `BetaWebhookExternalStorageFailedEventData object`
+
+      - `type: "external_storage.failed"`
+
+      - `id: string`
+
+        ID (`estrg_...`) of the External Storage whose bucket failed Anthropic's check or passes it again.
+
+      - `organization_id: string`
+
+    - `BetaWebhookExternalStorageRecoveredEventData object`
+
+      - `type: "external_storage.recovered"`
+
+      - `id: string`
+
+        ID (`estrg_...`) of the External Storage whose bucket failed Anthropic's check or passes it again.
+
+      - `organization_id: string`
+
 ### Beta Webhook Event Data
 
-- `BetaWebhookEventData = BetaWebhookSessionCreatedEventData or BetaWebhookSessionPendingEventData or BetaWebhookSessionRunningEventData or 46 more`
+- `BetaWebhookEventData = BetaWebhookSessionCreatedEventData or BetaWebhookSessionPendingEventData or BetaWebhookSessionRunningEventData or 48 more`
 
   - `BetaWebhookSessionCreatedEventData object`
 
@@ -1503,6 +1523,26 @@ url: https://platform.claude.com/docs/en/api/beta/webhooks
 
     - `organization_id: string`
 
+  - `BetaWebhookExternalStorageFailedEventData object`
+
+    - `type: "external_storage.failed"`
+
+    - `id: string`
+
+      ID (`estrg_...`) of the External Storage whose bucket failed Anthropic's check or passes it again.
+
+    - `organization_id: string`
+
+  - `BetaWebhookExternalStorageRecoveredEventData object`
+
+    - `type: "external_storage.recovered"`
+
+    - `id: string`
+
+      ID (`estrg_...`) of the External Storage whose bucket failed Anthropic's check or passes it again.
+
+    - `organization_id: string`
+
 ### Beta Webhook External Key Failed Event Data
 
 - `BetaWebhookExternalKeyFailedEventData object`
@@ -1524,6 +1564,30 @@ url: https://platform.claude.com/docs/en/api/beta/webhooks
   - `id: string`
 
     ID (`ekey_...`) of the external key that stopped working or works again.
+
+  - `organization_id: string`
+
+### Beta Webhook External Storage Failed Event Data
+
+- `BetaWebhookExternalStorageFailedEventData object`
+
+  - `type: "external_storage.failed"`
+
+  - `id: string`
+
+    ID (`estrg_...`) of the External Storage whose bucket failed Anthropic's check or passes it again.
+
+  - `organization_id: string`
+
+### Beta Webhook External Storage Recovered Event Data
+
+- `BetaWebhookExternalStorageRecoveredEventData object`
+
+  - `type: "external_storage.recovered"`
+
+  - `id: string`
+
+    ID (`estrg_...`) of the External Storage whose bucket failed Anthropic's check or passes it again.
 
   - `organization_id: string`
 

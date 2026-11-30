@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/tunnels/certificates/list
-fetched_at: 2026-11-23T08:28:28.281219+00:00
+fetched_at: 2026-11-30T09:18:30.625087+00:00
 fetch_method: mintlify_md
 ---
 
@@ -146,6 +146,8 @@ Lists the certificates registered on a tunnel. Archived certificates are exclude
   - `"experimental-claude-tag-2026-10-21"`
 
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"efs-2026-10-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/claude-code-analytics-api
-fetched_at: 2026-11-23T08:28:16.942629+00:00
+fetched_at: 2026-11-30T09:18:13.946061+00:00
 fetch_method: mintlify_md
 ---
 
@@ -276,7 +276,7 @@ This API only tracks Claude Code usage on the Claude API.
 
 ### What does it cost to use this API?
 
-The Claude Code Analytics API is free to use for all organizations with access to the Admin API.
+Calls to the Claude Code Analytics API are free.
 
 ### How do you calculate tool acceptance rates?
 

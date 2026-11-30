@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/workload-identity-federation
-fetched_at: 2026-11-23T08:28:16.536360+00:00
+fetched_at: 2026-11-30T09:18:13.399635+00:00
 fetch_method: mintlify_md
 ---
 
@@ -58,6 +58,8 @@ A single issuer can have many rules: one for each team, namespace, or permission
 3. **The SDK sends the token on every request and refreshes it before it expires.** Your application code constructs the client with no API key and calls the API as usual. The SDK reruns the exchange before the token expires.
 
 ## Set up federation
+
+These steps are for workloads that call the Claude API directly. To call Claude through a cloud platform’s own endpoint, use that platform’s credentials instead. For example, Claude Models on Google Cloud (Anthropic managed) uses [Google Cloud credentials](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed#authentication).
 
 You need the admin role in your Anthropic organization. You also need an OIDC-capable identity provider with a reachable JWKS endpoint, or a JWKS document you can paste for air-gapped clusters. Your workload must be able to obtain an identity token from that provider.
 

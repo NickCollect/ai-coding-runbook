@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/environments/work/ack
-fetched_at: 2026-11-23T08:28:25.442204+00:00
+fetched_at: 2026-11-30T09:18:26.034338+00:00
 fetch_method: mintlify_md
 ---
 
@@ -130,6 +130,8 @@ Acknowledge receipt of a work item, transitioning it from 'queued' to 'starting'
   - `"experimental-claude-tag-2026-10-21"`
 
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"efs-2026-10-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

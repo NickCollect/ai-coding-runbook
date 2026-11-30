@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/vaults/credentials/archive
-fetched_at: 2026-11-23T08:28:26.888199+00:00
+fetched_at: 2026-11-30T09:18:28.241356+00:00
 fetch_method: mintlify_md
 ---
 
@@ -132,6 +132,8 @@ Archive a Credential
   - `"experimental-claude-tag-2026-10-21"`
 
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"efs-2026-10-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
