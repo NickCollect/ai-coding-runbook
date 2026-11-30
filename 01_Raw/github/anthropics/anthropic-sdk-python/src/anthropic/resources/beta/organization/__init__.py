@@ -46,6 +46,14 @@ from .analytics import (
     AnalyticsWithStreamingResponse,
     AsyncAnalyticsWithStreamingResponse,
 )
+from .providers import (
+    Providers,
+    AsyncProviders,
+    ProvidersWithRawResponse,
+    AsyncProvidersWithRawResponse,
+    ProvidersWithStreamingResponse,
+    AsyncProvidersWithStreamingResponse,
+)
 from .claude_tag import (
     ClaudeTag,
     AsyncClaudeTag,
@@ -126,6 +134,14 @@ from .external_keys import (
     ExternalKeysWithStreamingResponse,
     AsyncExternalKeysWithStreamingResponse,
 )
+from .external_storage import (
+    ExternalStorage,
+    AsyncExternalStorage,
+    ExternalStorageWithRawResponse,
+    AsyncExternalStorageWithRawResponse,
+    ExternalStorageWithStreamingResponse,
+    AsyncExternalStorageWithStreamingResponse,
+)
 from .service_accounts import (
     ServiceAccounts,
     AsyncServiceAccounts,
@@ -190,6 +206,18 @@ __all__ = [
     "AsyncServiceAccountsWithRawResponse",
     "ServiceAccountsWithStreamingResponse",
     "AsyncServiceAccountsWithStreamingResponse",
+    "ExternalStorage",
+    "AsyncExternalStorage",
+    "ExternalStorageWithRawResponse",
+    "AsyncExternalStorageWithRawResponse",
+    "ExternalStorageWithStreamingResponse",
+    "AsyncExternalStorageWithStreamingResponse",
+    "Providers",
+    "AsyncProviders",
+    "ProvidersWithRawResponse",
+    "AsyncProvidersWithRawResponse",
+    "ProvidersWithStreamingResponse",
+    "AsyncProvidersWithStreamingResponse",
     "Users",
     "AsyncUsers",
     "UsersWithRawResponse",

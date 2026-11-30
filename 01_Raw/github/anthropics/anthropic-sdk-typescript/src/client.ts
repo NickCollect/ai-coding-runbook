@@ -121,6 +121,7 @@ import {
   RequestBodyEncodingUnsupportedError,
   RequestBodyTooLargeAfterDecodingError,
   SandboxEgressRestrictedError,
+  WorkspaceHumanReviewDisabledError,
 } from './resources/shared';
 import {
   AnthropicBeta,
@@ -131,10 +132,20 @@ import {
   BetaAuthenticationErrorObject,
   BetaBillingError,
   BetaBillingErrorObject,
+  BetaCMEKNotApprovedError,
+  BetaCMEKNotApprovedErrorDetails,
   BetaCurrency,
   BetaError,
   BetaErrorObject,
   BetaErrorResponse,
+  BetaExternalKeyNotFoundError,
+  BetaExternalKeyNotFoundErrorDetails,
+  BetaExternalKeyProviderMismatchError,
+  BetaExternalKeyProviderMismatchErrorDetails,
+  BetaGCPProjectControlledByAnotherOrganizationError,
+  BetaGCPProjectControlledByAnotherOrganizationErrorDetails,
+  BetaGCPProjectNotVerifiedError,
+  BetaGCPProjectNotVerifiedErrorDetails,
   BetaGatewayTimeoutError,
   BetaGatewayTimeoutErrorObject,
   BetaInvalidRequestError,
@@ -150,8 +161,14 @@ import {
   BetaPermissionErrorObject,
   BetaRateLimitError,
   BetaRateLimitErrorObject,
+  BetaRegionNotSupportedError,
+  BetaRegionNotSupportedErrorDetails,
   BetaRequestBodyTimeoutError,
   BetaRequestBodyTimeoutErrorDetails,
+  BetaStorageInUseError,
+  BetaStorageInUseErrorDetails,
+  BetaStorageNotApprovedError,
+  BetaStorageNotApprovedErrorDetails,
   BetaUnsupportedCharsetError,
   BetaUnsupportedCharsetErrorDetails,
 } from './resources/beta/beta';
@@ -624,6 +641,8 @@ import {
   WebSearchToolResultErrorObject,
 } from './resources/messages/messages';
 import {
+  ChangeOutcomeUnknownError,
+  ChangeOutcomeUnknownErrorDetails,
   ConcurrentMembershipChangeError,
   ConcurrentMembershipChangeErrorDetails,
   OrgMemberLimitExceededError,
@@ -2249,6 +2268,9 @@ export class Anthropic extends BaseAnthropic {
   models: API.Models = new API.Models(this);
   files: API.Files = new API.Files(this);
   skills: API.Skills = new API.Skills(this);
+  /**
+   * Register the end customers that your platform serves, so each request can name who it's for. To get started, see the [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles).
+   */
   userProfiles: API.UserProfiles = new API.UserProfiles(this);
   organization: API.Organization = new API.Organization(this);
   beta: API.Beta = new API.Beta(this);
@@ -2289,10 +2311,20 @@ Anthropic.Organization = Organization;
 Anthropic.OrgMemberLimitExceededError = OrgMemberLimitExceededError;
 Anthropic.RBACRoleNotFoundError = RBACRoleNotFoundError;
 Anthropic.ConcurrentMembershipChangeError = ConcurrentMembershipChangeError;
+Anthropic.ChangeOutcomeUnknownError = ChangeOutcomeUnknownError;
 Anthropic.Beta = Beta;
+Anthropic.BetaCMEKNotApprovedError = BetaCMEKNotApprovedError;
+Anthropic.BetaExternalKeyNotFoundError = BetaExternalKeyNotFoundError;
+Anthropic.BetaExternalKeyProviderMismatchError = BetaExternalKeyProviderMismatchError;
+Anthropic.BetaGCPProjectNotVerifiedError = BetaGCPProjectNotVerifiedError;
 Anthropic.BetaOrganizationNotEnrolledInBetaError = BetaOrganizationNotEnrolledInBetaError;
+Anthropic.BetaRegionNotSupportedError = BetaRegionNotSupportedError;
 Anthropic.BetaRequestBodyTimeoutError = BetaRequestBodyTimeoutError;
+Anthropic.BetaStorageNotApprovedError = BetaStorageNotApprovedError;
 Anthropic.BetaUnsupportedCharsetError = BetaUnsupportedCharsetError;
+Anthropic.BetaGCPProjectControlledByAnotherOrganizationError =
+  BetaGCPProjectControlledByAnotherOrganizationError;
+Anthropic.BetaStorageInUseError = BetaStorageInUseError;
 Anthropic.ClaudeCodeKeyCreatorNotMemberError = ClaudeCodeKeyCreatorNotMemberError;
 Anthropic.ClaudeCodeVersionTooOldError = ClaudeCodeVersionTooOldError;
 Anthropic.CMEKKeyDisabledError = CMEKKeyDisabledError;
@@ -2302,6 +2334,7 @@ Anthropic.OrganizationTypeNotSupportedError = OrganizationTypeNotSupportedError;
 Anthropic.ParentOrganizationRequiredError = ParentOrganizationRequiredError;
 Anthropic.RequestBodyEncodingInvalidError = RequestBodyEncodingInvalidError;
 Anthropic.RequestBodyEncodingUnsupportedError = RequestBodyEncodingUnsupportedError;
+Anthropic.WorkspaceHumanReviewDisabledError = WorkspaceHumanReviewDisabledError;
 Anthropic.LinkedOrganizationBillingUnavailableError = LinkedOrganizationBillingUnavailableError;
 Anthropic.LinkedOrganizationSpendLimitReachedError = LinkedOrganizationSpendLimitReachedError;
 Anthropic.SandboxEgressRestrictedError = SandboxEgressRestrictedError;
@@ -2906,6 +2939,8 @@ export declare namespace Anthropic {
     OrgMemberLimitExceededError as OrgMemberLimitExceededError,
     RBACRoleNotFoundError as RBACRoleNotFoundError,
     ConcurrentMembershipChangeError as ConcurrentMembershipChangeError,
+    ChangeOutcomeUnknownError as ChangeOutcomeUnknownError,
+    type ChangeOutcomeUnknownErrorDetails as ChangeOutcomeUnknownErrorDetails,
     type ConcurrentMembershipChangeErrorDetails as ConcurrentMembershipChangeErrorDetails,
     type OrgMemberLimitExceededErrorDetails as OrgMemberLimitExceededErrorDetails,
     type OrganizationInfo as OrganizationInfo,
@@ -2915,17 +2950,30 @@ export declare namespace Anthropic {
 
   export {
     Beta as Beta,
+    BetaCMEKNotApprovedError as BetaCMEKNotApprovedError,
+    BetaExternalKeyNotFoundError as BetaExternalKeyNotFoundError,
+    BetaExternalKeyProviderMismatchError as BetaExternalKeyProviderMismatchError,
+    BetaGCPProjectNotVerifiedError as BetaGCPProjectNotVerifiedError,
     BetaOrganizationNotEnrolledInBetaError as BetaOrganizationNotEnrolledInBetaError,
+    BetaRegionNotSupportedError as BetaRegionNotSupportedError,
     BetaRequestBodyTimeoutError as BetaRequestBodyTimeoutError,
+    BetaStorageNotApprovedError as BetaStorageNotApprovedError,
     BetaUnsupportedCharsetError as BetaUnsupportedCharsetError,
+    BetaGCPProjectControlledByAnotherOrganizationError as BetaGCPProjectControlledByAnotherOrganizationError,
+    BetaStorageInUseError as BetaStorageInUseError,
     type AnthropicBeta as AnthropicBeta,
     type BetaAPIErrorObject as BetaAPIErrorObject,
     type BetaAuthenticationErrorObject as BetaAuthenticationErrorObject,
     type BetaBillingErrorObject as BetaBillingErrorObject,
+    type BetaCMEKNotApprovedErrorDetails as BetaCMEKNotApprovedErrorDetails,
     type BetaCurrency as BetaCurrency,
     type BetaErrorObject as BetaErrorObject,
     type BetaErrorResponse as BetaErrorResponse,
+    type BetaExternalKeyNotFoundErrorDetails as BetaExternalKeyNotFoundErrorDetails,
+    type BetaExternalKeyProviderMismatchErrorDetails as BetaExternalKeyProviderMismatchErrorDetails,
     type BetaGatewayTimeoutErrorObject as BetaGatewayTimeoutErrorObject,
+    type BetaGCPProjectControlledByAnotherOrganizationErrorDetails as BetaGCPProjectControlledByAnotherOrganizationErrorDetails,
+    type BetaGCPProjectNotVerifiedErrorDetails as BetaGCPProjectNotVerifiedErrorDetails,
     type BetaInvalidRequestErrorObject as BetaInvalidRequestErrorObject,
     type BetaMonetaryAmount as BetaMonetaryAmount,
     type BetaNotFoundErrorObject as BetaNotFoundErrorObject,
@@ -2933,7 +2981,10 @@ export declare namespace Anthropic {
     type BetaOverloadedErrorObject as BetaOverloadedErrorObject,
     type BetaPermissionErrorObject as BetaPermissionErrorObject,
     type BetaRateLimitErrorObject as BetaRateLimitErrorObject,
+    type BetaRegionNotSupportedErrorDetails as BetaRegionNotSupportedErrorDetails,
     type BetaRequestBodyTimeoutErrorDetails as BetaRequestBodyTimeoutErrorDetails,
+    type BetaStorageInUseErrorDetails as BetaStorageInUseErrorDetails,
+    type BetaStorageNotApprovedErrorDetails as BetaStorageNotApprovedErrorDetails,
     type BetaUnsupportedCharsetErrorDetails as BetaUnsupportedCharsetErrorDetails,
     type BetaError as BetaError,
     type BetaAPIError as BetaAPIError,
@@ -2957,6 +3008,7 @@ export declare namespace Anthropic {
     ParentOrganizationRequiredError as ParentOrganizationRequiredError,
     RequestBodyEncodingInvalidError as RequestBodyEncodingInvalidError,
     RequestBodyEncodingUnsupportedError as RequestBodyEncodingUnsupportedError,
+    WorkspaceHumanReviewDisabledError as WorkspaceHumanReviewDisabledError,
     LinkedOrganizationBillingUnavailableError as LinkedOrganizationBillingUnavailableError,
     LinkedOrganizationSpendLimitReachedError as LinkedOrganizationSpendLimitReachedError,
     SandboxEgressRestrictedError as SandboxEgressRestrictedError,
@@ -3001,6 +3053,7 @@ export declare namespace Anthropic {
   export type RequestBodyEncodingUnsupportedErrorDetails = API.RequestBodyEncodingUnsupportedErrorDetails;
   export type RequestBodyTooLargeAfterDecodingErrorDetails = API.RequestBodyTooLargeAfterDecodingErrorDetails;
   export type SandboxEgressRestrictedErrorDetails = API.SandboxEgressRestrictedErrorDetails;
+  export type WorkspaceHumanReviewDisabledErrorDetails = API.WorkspaceHumanReviewDisabledErrorDetails;
   export type AuthenticationError = API.AuthenticationError;
   export type InvalidRequestError = API.InvalidRequestError;
   export type BillingError = API.BillingError;
