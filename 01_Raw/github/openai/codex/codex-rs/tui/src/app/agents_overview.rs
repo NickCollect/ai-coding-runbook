@@ -29,6 +29,7 @@ use crate::backend_id::BackendId;
 use crate::bottom_pane::BottomPaneView;
 use crate::chatwidget::ReadOnlyThread;
 use crate::chatwidget::ThreadInputStateRestoreMode;
+use crate::local_settings::LocalSettings;
 use crate::session_start::is_archived_session_error;
 use crate::startup_draft::StartupDraftPump;
 use codex_app_server_protocol::SessionSource;
@@ -161,6 +162,7 @@ impl App {
     pub(super) fn open_agents_overview(&mut self, app_server: &AppServerSession) {
         let dock = self.local_settings.workspace_enabled(&self.config);
         let overview = &mut self.agents_overview;
+        overview.refresh_workspace_groups();
         let threads = overview.threads.values().flatten().cloned().collect();
         let selected_thread_id = overview.selection_after_removal.take().or_else(|| {
             let index = overview.workspace.selected_index()?;
@@ -183,11 +185,7 @@ impl App {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             state.finish_loading();
-            state.connection_notice = Some(if self.reconnect.failed {
-                "Reconnect failed — agent list is stale; relaunch to retry"
-            } else {
-                "Reconnecting — agent list is stale"
-            });
+            state.connection_notice = Some(self.offline_overview_notice());
         }
         if app_server.thread_params_mode() == crate::app_server_session::ThreadParamsMode::Cloud {
             let owner = app_server.backend_id();
@@ -783,7 +781,7 @@ impl App {
         tui: &mut tui::Tui,
         app_server: &mut AppServerSession,
         root_thread_id: ThreadId,
-        started: Option<(Config, crate::app_server_session::AppServerStartedThread)>,
+        started: Option<((Config, LocalSettings), AppServerStartedThread)>,
         mut startup_draft: Option<&mut StartupDraftPump>,
     ) -> color_eyre::Result<AppRunControl> {
         if self.windows_sandbox_blocks_thread_switch() {
@@ -896,9 +894,10 @@ impl App {
                 target_thread.status,
                 codex_app_server_protocol::ThreadStatus::NotLoaded
             );
+            let (prepared, started) = started.unzip();
             let preserve_explicit_permissions = unloaded || started.is_some();
-            let (mut resume_config, mut local_settings) = if let Some((config, _)) = &started {
-                (config.clone(), self.local_settings.reloaded(config))
+            let (mut resume_config, mut local_settings) = if let Some(settings) = prepared {
+                settings
             } else if unloaded {
                 let target_session = SessionTarget {
                     backend_id: app_server.backend_id(),
@@ -1016,7 +1015,7 @@ impl App {
             } else {
                 ThreadAttachPresentation::SessionLineage
             };
-            let (resumed, read_only) = if let Some((_, started)) = started {
+            let (resumed, read_only) = if let Some(started) = started {
                 (started, None)
             } else if let Some(blank) = self
                 .live_blank_session(tui, app_server, root_thread_id, &target_thread)
@@ -1347,7 +1346,7 @@ impl App {
         app_server: &mut AppServerSession,
         cwd: Option<PathBuf>,
         mut startup_draft: Option<&mut StartupDraftPump>,
-    ) -> Option<(Config, Option<PathBuf>)> {
+    ) -> Option<(Config, LocalSettings, Option<PathBuf>)> {
         if self
             .chat_widget
             .thread_id()
@@ -1380,7 +1379,7 @@ impl App {
             }
         };
         let trust_cwd = config.cwd.to_path_buf();
-        if self
+        let refreshed = self
             .confirm_directory_trust(
                 tui,
                 app_server,
@@ -1390,10 +1389,7 @@ impl App {
                 startup_draft.as_deref_mut(),
             )
             .await
-            .is_err()
-        {
-            return None;
-        }
+            .ok()?;
         if let Some(profile) = self.runtime_permission_profile_override.as_ref()
             && profile.turn_override == RuntimePermissionProfileTurnOverride::LegacySandbox
             && profile
@@ -1427,11 +1423,20 @@ impl App {
                 .unwrap_or(Path::new(".")),
         }
         .to_path_buf();
+        let local_settings = match refreshed {
+            Some(settings) => settings,
+            None => match self.local_settings.reloaded(&config.config_layer_stack) {
+                Ok(settings) => settings,
+                Err(error) => {
+                    self.add_agents_overview_error(format!(
+                        "Failed to load project settings: {error}"
+                    ));
+                    return None;
+                }
+            },
+        };
         if let Some(draft) = startup_draft.as_deref_mut() {
-            draft.apply_settings(
-                &crate::local_settings::LocalSettings::from(&config),
-                config.cwd.as_path(),
-            );
+            draft.apply_settings(&local_settings, config.cwd.as_path());
         }
         let mut server_model_cleared = false;
         match StartupDraftPump::run_with_optional_draft(
@@ -1510,15 +1515,14 @@ impl App {
         {
             // Bootstrap's fallback model may be seeded from the client. Resolve tiers
             // against the server catalog when config/read cleared the model.
-            config.model = self
-                .model_catalog
-                .models
+            let defaults = self.model_catalog.default_models();
+            config.model = defaults
                 .iter()
                 .find(|model| model.is_default)
-                .or_else(|| self.model_catalog.models.first())
+                .or_else(|| defaults.first())
                 .map(|model| model.model.clone());
         }
-        Some((config, remote_cwd))
+        Some((config, local_settings, remote_cwd))
     }
 
     pub(super) async fn stop_agents_overview_thread(

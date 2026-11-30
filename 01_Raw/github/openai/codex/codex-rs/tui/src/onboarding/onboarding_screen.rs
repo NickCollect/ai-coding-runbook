@@ -52,6 +52,7 @@ use crate::onboarding::trust_directory::TrustDirectorySelection;
 use crate::onboarding::trust_directory::TrustDirectoryWidget;
 use crate::onboarding::welcome::WelcomeWidget;
 use crate::startup_draft::StartupCancelled;
+use crate::terminal_program_status::StartupDialog;
 use crate::tui::FrameRequester;
 use crate::tui::MouseCapture;
 use crate::tui::Tui;
@@ -115,6 +116,7 @@ pub(crate) struct OnboardingScreenArgs {
     pub app_server_target: crate::AppServerTarget,
     pub app_server_request_handle: Option<AppServerRequestHandle>,
     pub config: Config,
+    pub local_settings: crate::local_settings::LocalSettings,
 }
 
 #[derive(Default)]
@@ -145,8 +147,8 @@ impl OnboardingScreen {
             app_server_target,
             app_server_request_handle,
             config,
+            local_settings,
         } = args;
-        let local_settings = crate::local_settings::LocalSettings::from(&config);
         let cwd = config.cwd.to_path_buf();
         let remote_trust_key = remote_project_trust
             .as_ref()
@@ -728,8 +730,7 @@ async fn run_onboarding_screen_inner(
     })?;
 
     tui.discard_pending_input_before_interactive_screen()?;
-    let tui_events = tui.event_stream();
-    tokio::pin!(tui_events);
+    let mut tui_events = tui.input_stream();
     let mut trust_step_was_active = onboarding_screen.is_trust_step_active();
 
     let folder_connection = match (
@@ -741,6 +742,9 @@ async fn run_onboarding_screen_inner(
     };
 
     while !onboarding_screen.is_done() {
+        tui_events
+            .dialog_status
+            .set(trust_step_was_active.then_some(StartupDialog::Trust));
         tokio::select! {
             () = async {
                 match onboarding_screen.auth_widget_mut() {
@@ -796,6 +800,9 @@ async fn run_onboarding_screen_inner(
                             } else {
                                 onboarding_screen.handle_key_event(key_event);
                             }
+                            if trust_step_was_active && !onboarding_screen.is_trust_step_active() {
+                                tui_events.dialog_status.clear();
+                            }
                             if !directory_trust_persisted {
                                 directory_trust_persisted = persist_selected_trust(
                                     &mut onboarding_screen,
@@ -833,10 +840,7 @@ async fn run_onboarding_screen_inner(
                             }
                             for step in &onboarding_screen.steps {
                                 if let Step::Welcome(widget) = step {
-                                    if matches!(&event, TuiEvent::Resume) {
-                                        widget.set_presentation(crate::empty_state_animation::Presentation::Hidden);
-                                    }
-                                    widget.set_focused(tui.is_terminal_focused());
+                                    widget.handle_draw_event(&event, tui.is_terminal_focused());
                                 }
                             }
                             if !did_full_clear_after_success
@@ -923,6 +927,19 @@ async fn run_onboarding_screen_inner(
                 Ok(())
             },
         )?;
+    }
+    // Quit shortcuts end onboarding directly. Esc and Back cancel through the folder widget.
+    if onboarding_screen.should_exit()
+        && let [Step::TrustDirectory(widget)] = onboarding_screen.steps.as_slice()
+        && widget.cancel == super::TrustCancelAction::StartupOverview
+        && !widget.should_quit()
+    {
+        if !tui.is_alt_screen_active()
+            && let Err(err) = tui.terminal.clear()
+        {
+            tracing::warn!(%err, "failed to clear the cancelled folder prompt");
+        }
+        return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, StartupCancelled).into());
     }
     Ok(OnboardingResult {
         directory_trust_persisted,

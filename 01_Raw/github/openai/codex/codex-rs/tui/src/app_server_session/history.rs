@@ -1,13 +1,13 @@
 //! Bounded app-server transcript loading for resume, fork, and transcript views.
 
 use codex_app_server_protocol::ThreadItem;
+use std::collections::HashMap;
 use std::collections::HashSet;
 
 use super::AppServerSession;
 use crate::history_cell::HistoryRenderMode;
 use crate::legacy_core::config::Config;
-use crate::local_settings::LocalSettings;
-use crate::resize_reflow_cap::resize_reflow_max_rows;
+use crate::terminal_capabilities::resize_reflow_max_rows;
 use crate::thread_transcript::RawReasoningVisibility;
 use crate::thread_transcript::thread_items_to_transcript_cells;
 use codex_app_server_protocol::ClientRequest;
@@ -53,15 +53,12 @@ struct HistoryLoadBudget {
 impl HistoryLoadBudget {
     fn new(
         scope: HistoryHydrationScope<'_>,
-        config: Option<&Config>,
         local_settings: Option<&crate::local_settings::LocalSettings>,
         terminal_height: u16,
     ) -> Self {
         use HistoryHydrationScope::CloudRecovery;
 
-        let transcript_mode = local_settings
-            .map(|settings| settings.transcript_mode)
-            .or_else(|| config.map(|config| LocalSettings::from(config).transcript_mode));
+        let transcript_mode = local_settings.map(|settings| settings.transcript_mode);
         if scope == CloudRecovery
             || (scope == HistoryHydrationScope::Initial
                 && transcript_mode.is_some_and(crate::transcript_mode::TranscriptMode::is_owned))
@@ -75,7 +72,7 @@ impl HistoryLoadBudget {
         }
         let rows = local_settings
             .and_then(|settings| resize_reflow_max_rows(settings.terminal_resize_reflow()));
-        let items = match (scope, config, rows) {
+        let items = match (scope, local_settings, rows) {
             (HistoryHydrationScope::Complete | HistoryHydrationScope::FullTranscript, _, _)
             | (HistoryHydrationScope::ThroughTurn(_) | CloudRecovery, _, _)
             | (HistoryHydrationScope::Initial, Some(_), None) => None,
@@ -187,11 +184,9 @@ impl AppServerSession {
         &mut self,
         thread_id: ThreadId,
         before_turn_id: String,
-        retained_turns: &[Turn],
     ) -> std::result::Result<ThreadRevertResponse, codex_app_server_client::TypedRequestError> {
         let request_id = self.next_request_id();
-        let response: ThreadRevertResponse = self
-            .request_handle
+        self.request_handle
             .request_typed(ClientRequest::ThreadRevert {
                 request_id,
                 params: ThreadRevertParams {
@@ -199,7 +194,57 @@ impl AppServerSession {
                     before_turn_id,
                 },
             })
-            .await?;
+            .await
+    }
+
+    /// A revert cuts the rollout in recording order. Even an earlier turn can lose
+    /// a late result, so only keep loaded items present in the surviving suffix.
+    pub(crate) async fn refresh_reverted_history(
+        &mut self,
+        thread_id: ThreadId,
+        response: &ThreadRevertResponse,
+        retained_turns: &mut [Turn],
+    ) -> Result<()> {
+        let mut loaded = HashMap::new();
+        for (index, turn) in retained_turns.iter().enumerate() {
+            for item in &turn.items {
+                loaded.insert((turn.id.as_str(), item.id()), index);
+            }
+        }
+        let mut surviving = vec![Vec::new(); retained_turns.len()];
+        let mut remaining = loaded.len();
+        let mut cursor = response.items_backwards_cursor.clone();
+        while remaining > 0 && cursor.is_some() {
+            let limit = remaining.min(HISTORY_ITEM_PAGE_LIMIT as usize) as u32;
+            let page = self
+                .thread_items_page(thread_id, /*turn_id*/ None, cursor, limit)
+                .await?;
+            if page.data.is_empty() {
+                break;
+            }
+            remaining = remaining.saturating_sub(page.data.len());
+            cursor = page.next_cursor;
+            for entry in page.data {
+                if let Some(index) = loaded.get(&(entry.turn_id.as_str(), entry.item.id())) {
+                    surviving[*index].push(ThreadItem::try_from(entry)?);
+                }
+            }
+        }
+        for (turn, mut items) in retained_turns.iter_mut().zip(surviving) {
+            items.reverse();
+            let is_prompt =
+                |item: &&ThreadItem| matches!(item.payload, ThreadItemPayload::UserMessage { .. });
+            if !turn
+                .items
+                .iter()
+                .filter(is_prompt)
+                .map(ThreadItem::id)
+                .eq(items.iter().filter(is_prompt).map(ThreadItem::id))
+            {
+                color_eyre::eyre::bail!("retained prompts no longer match the reverted thread");
+            }
+            turn.items = items;
+        }
         // Older cursors in the retained prefix remain valid. If the entire displayed window
         // disappeared, resume paging at the replacement history's end instead.
         if retained_turns.iter().all(|turn| turn.items.is_empty()) {
@@ -215,7 +260,7 @@ impl AppServerSession {
         } else if let Some(page) = self.history_pagination.get_mut(&thread_id) {
             page.loading_older = false;
         }
-        Ok(response)
+        Ok(())
     }
 
     /// A recovery snapshot is complete only after all item and turn metadata pages are exhausted.
@@ -401,9 +446,9 @@ impl AppServerSession {
             .wrap_err("invalid thread id in bounded history response")?;
         if thread.history_mode == ThreadHistoryMode::Legacy {
             if thread.turns.is_empty() {
-                thread.turns = Box::pin(self.thread_read(thread_id, /*include_turns*/ true))
-                    .await?
-                    .turns;
+                let latest = Box::pin(self.thread_read(thread_id, /*include_turns*/ true)).await?;
+                thread.status = latest.status;
+                thread.turns = latest.turns;
             }
             self.history_pagination.entry(thread_id).or_default();
             return Ok(());
@@ -429,7 +474,7 @@ impl AppServerSession {
         };
         let (width, height) = crossterm::terminal::size().unwrap_or(/*default*/ (80, 24));
         let width = width.max(/*other*/ 1);
-        let budget = HistoryLoadBudget::new(scope, config, local_settings, height);
+        let budget = HistoryLoadBudget::new(scope, local_settings, height);
         let mut scanned_items = 0;
         let mut rendered_rows = 0;
         while let Some(limit) = budget.next_page_size(rendered_rows, scanned_items) {

@@ -1780,7 +1780,8 @@ async fn agents_overview_reasoning_uses_existing_events_and_expires_with_attachm
 
 #[tokio::test]
 async fn worktrees_overview_groups_by_project_or_directory() {
-    let mut app = make_test_app_with_chat().await;
+    let (mut app, mut events, _ops) = make_test_app_with_channels().await;
+    attach_thread(&mut app, ThreadId::new());
     let root = tempfile::tempdir().unwrap();
     let primary = root.path().join("primary");
     let linked = root.path().join("linked");
@@ -1847,8 +1848,18 @@ async fn worktrees_overview_groups_by_project_or_directory() {
     });
     let width = 160;
     let view = app.agents_overview_view(threads, /*selected_thread_id*/ None);
+    app.agents_overview.visible_thread_ids = view.thread_ids();
+    for row in &view.rows {
+        app.agents_overview
+            .threads
+            .insert(row.thread_id, Some(row.thread.clone()));
+    }
     app.chat_widget.show_bottom_pane_view(Box::new(view));
-    let project_popup = render_bottom_popup(&app.chat_widget, width);
+    let initial = render_bottom_popup(&app.chat_widget, width);
+    for (heading, _) in &directory_headings[..2] {
+        assert!(initial.contains(&format!("{heading}  2")), "{initial}");
+    }
+    let selected = app.overview_selected_thread_id().unwrap();
     let project_root = primary.join("");
     let project_headings = [
         (&project_root, "/tmp/worktree-root/primary"),
@@ -1864,14 +1875,23 @@ async fn worktrees_overview_groups_by_project_or_directory() {
             stable,
         )
     });
-    assert!(
-        project_popup.contains(&format!("{}  4", project_headings[0].0)),
-        "{project_popup}"
-    );
-    assert!(
-        project_popup.contains(&format!("{}  2", project_headings[1].0)),
-        "{project_popup}"
-    );
+    let mut project_popup = initial;
+    tokio::time::timeout(Duration::from_secs(/*secs*/ 10), async {
+        while !project_popup.contains(&format!("{}  4", project_headings[0].0))
+            || !project_popup.contains(&format!("{}  2", project_headings[1].0))
+        {
+            if matches!(
+                events.recv().await.unwrap(),
+                AppEvent::AgentsOverviewGroupsUpdated
+            ) {
+                app.repaint_agents_overview();
+                project_popup = render_bottom_popup(&app.chat_widget, width);
+            }
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("Timed out waiting for grouped worktrees\n{project_popup}"));
+    assert_eq!(app.overview_selected_thread_id(), Some(selected));
     let mut project_grouping = project_popup
         .lines()
         .map(|line| line.split('│').next().unwrap_or(line).trim_end())
@@ -1895,7 +1915,8 @@ async fn worktrees_overview_groups_by_project_or_directory() {
         .collect::<Vec<_>>()
         .join("\n");
     for (heading, stable) in directory_headings.iter().rev() {
-        directory_grouping = directory_grouping.replace(heading, stable);
+        // Long paths can truncate to the same heading for both worktrees.
+        directory_grouping = directory_grouping.replacen(heading, stable, 1);
     }
     let directory_grouping = directory_grouping.replace('\\', "/");
     insta::with_settings!({snapshot_path => "../snapshots"}, {
@@ -2043,7 +2064,7 @@ async fn shared_overview_shows_only_root_sessions() {
     threads.push(attached);
     let default_model = app
         .model_catalog
-        .models
+        .models()
         .first()
         .expect("test model catalog");
     threads[0].model = Some(default_model.model.clone());
@@ -2446,7 +2467,7 @@ async fn root_switch_loads_local_preferences_from_disk() -> Result<()> {
         /*width*/ 100, /*height*/ 24,
     ))?;
     tui.set_owned_screen(/*owned*/ true)?;
-    let expected = crate::local_settings::LocalSettings::for_tui(&config, &tui);
+    let expected = crate::test_support::client_settings(&config).for_tui(&tui);
     app.config.features.enable(Feature::TuiWorkspace)?;
     app.local_settings.transcript_mode = tui.transcript_mode();
     app.open_agents_overview(&app_server);
@@ -2522,6 +2543,7 @@ async fn root_switch_preserves_idle_root_with_running_subagent() -> Result<()> {
         AppServerEvent::ServerRequest(Box::new(ServerRequest::DynamicToolCall {
             request_id: RequestId::Integer(99),
             params: DynamicToolCallParams {
+                supported_result_format: None,
                 thread_id: idle_child_id.to_string(),
                 turn_id: "turn".into(),
                 call_id: "call".into(),
@@ -2580,7 +2602,7 @@ async fn overview_selection_applies_user_permissions_only_to_unloaded_threads() 
     let mut app_server =
         Box::pin(crate::start_embedded_app_server_for_picker(&server_config)).await?;
     let loaded = Box::pin(app_server.resume_thread(
-        &crate::local_settings::LocalSettings::from(&server_config),
+        &crate::test_support::client_settings(&server_config),
         server_config.clone(),
         thread_ids[0],
         crate::app_server_session::ResumeModelSettings::RestoreFromThread,
@@ -3276,11 +3298,7 @@ async fn check_resume_round_trip(round_trip: ResumeRoundTrip) -> Result<()> {
                 ),
             )
             .await?;
-            assert!(
-                app.active_thread_rx
-                    .as_ref()
-                    .is_some_and(|rx| !rx.is_empty())
-            );
+            assert!(app.active_thread_rx().is_some_and(|rx| !rx.is_empty()));
         }
         let view = app.agents_overview_view(Vec::new(), /*selected_thread_id*/ None);
         app.chat_widget.show_bottom_pane_view(Box::new(view));
@@ -3912,7 +3930,7 @@ async fn overview_fork_keeps_idle_source_input_queued() -> Result<()> {
         if cached_primary {
             Box::pin(app.select_agents_overview_thread(&mut tui, &mut server, source)).await?;
             assert_eq!(app.current_displayed_thread_id(), Some(source));
-            app.store_active_thread_receiver().await;
+            app.save_active_thread_state().await;
         }
         app.chat_widget
             .set_queue_autosend_suppressed(/*suppressed*/ true);
@@ -4076,7 +4094,7 @@ async fn overview_grouping_persists_across_config_reloads() -> Result<()> {
             .loader_overrides(loader)
             .build()
             .await?;
-        app.local_settings = crate::local_settings::LocalSettings::from(&config);
+        app.local_settings = crate::test_support::client_settings(&config);
         assert_eq!(app.local_settings.tui.agents_overview_grouping, persisted);
         assert!(!app.local_settings.tui.animations);
     }

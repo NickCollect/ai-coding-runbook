@@ -26,6 +26,8 @@ const FOCUS_PROBE_INPUT: &str = "focus-palette-24527";
 mod external_editor;
 #[path = "gov_cloud_guidance_tests.rs"]
 mod gov_cloud_guidance;
+#[path = "job_control_tests.rs"]
+mod job_control;
 #[path = "tui_mode_picker_tests.rs"]
 mod tui_mode_picker;
 
@@ -338,7 +340,7 @@ pub(super) struct PtyCodex {
     slave: File,
     child: Child,
     parser: vt100::Parser,
-    output: Vec<u8>,
+    pub(super) output: Vec<u8>,
     cursor_answered: bool,
     palette_answered: bool,
     keyboard_answered: bool,
@@ -422,6 +424,7 @@ impl PtyCodex {
             .env_remove("TMUX")
             .env_remove("TMUX_PANE")
             .env_remove("STY")
+            .env_remove("VTE_VERSION")
             .env("TERM_PROGRAM", "kitty")
             .env_remove("TERM_PROGRAM_VERSION")
             // Exercise the fixture's login state even on hosts configured with workload identity.
@@ -641,6 +644,38 @@ pub(super) fn write_test_config(codex_home: &Path, repo_root: &Path) -> Result<(
         r#"{"OPENAI_API_KEY":"focus-palette-test","tokens":null,"last_refresh":null}"#,
     )
     .context("write focus-test API-key authentication")
+}
+
+#[test]
+fn ctrl_c_exits_startup_directory_trust() -> Result<()> {
+    let workspace = tempfile::tempdir()?;
+    std::fs::create_dir(workspace.path().join(".git"))?;
+    std::fs::write(workspace.path().join(".git/HEAD"), "ref: refs/heads/main\n")?;
+    let home = tempfile::tempdir()?;
+    write_test_config(home.path(), home.path())?;
+    let config = home.path().join("config.toml");
+    let mut terminal = PtyCodex::start(workspace.path(), home, &["--no-alt-screen"])?;
+    terminal.wait_for_screen("Trust and continue")?;
+    let before = std::fs::read_to_string(&config)?;
+    // Wait for the protected prompt to accept fresh input before sending a single Ctrl+C.
+    while !terminal.screen_contains("› 2.") {
+        terminal.ensure_running()?;
+        terminal.write_input(b"\x1b[B")?;
+        terminal.read_output(Duration::from_millis(/*millis*/ 50))?;
+    }
+    terminal.write_input(b"\x03")?;
+    loop {
+        terminal.read_output(Duration::from_millis(/*millis*/ 50))?;
+        terminal.answer_startup_queries()?;
+        ensure!(!terminal.screen_contains("Agent command center"));
+        if let Some(status) = terminal.child.try_wait()? {
+            ensure!(status.success(), "Codex exited with {status}");
+            terminal.read_output(Duration::ZERO)?;
+            ensure!(!terminal.screen_contains("Folder access"));
+            assert_eq!(std::fs::read_to_string(config)?, before);
+            return Ok(());
+        }
+    }
 }
 
 #[test]

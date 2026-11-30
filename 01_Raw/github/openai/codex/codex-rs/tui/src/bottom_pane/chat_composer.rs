@@ -195,7 +195,9 @@
 //! Exports and local display commands (`/title` and `/statusline`) also accept arguments.
 //!
 //! While disconnected, `handle_restricted_key` keeps the draft editable without submission.
-//! The slash popup supports navigation, Tab and submission of local commands.
+//! The slash popup supports navigation and configured submit keys for local commands.
+//! Tab completes without queuing. A connection change keeps the same selection or leaves
+//! the menu unselected if the command disappears.
 //! Local commands include `/warnings`, `/config`, `/rc` (alias `/remote`, including `stop`),
 //! `/feedback` (thread ID and reconnection guidance), `/quit`, and `/exit`. Searching for
 //! other commands shows that they require a server connection. `?` becomes literal input.
@@ -309,7 +311,7 @@
 //! - Unmodified Tab joins detected bursts, including short Unicode prefixes, before popup dispatch.
 //!   Expired bursts are flushed first so manual Tab keeps its normal shortcut behavior.
 //! - [`ChatComposer::flush_paste_burst_if_due`]/[`ChatComposer::handle_paste_burst_flush`]: called
-//!   from UI ticks to integrate a pending burst via [`ChatComposer::apply_paste`] or insert a
+//!   from UI ticks to display a burst while preserving its Enter deadline, or to insert a
 //!   held single character. Explicit paste events (terminal or clipboard) use
 //!   [`ChatComposer::handle_paste`], which first commits buffered typing before classifying the
 //!   pasted text. This preserves the order when a paste arrives before the next burst-flush tick;
@@ -348,6 +350,7 @@ use ratatui::style::Stylize;
 use ratatui::text::Line;
 use ratatui::text::Span;
 use ratatui::widgets::Block;
+use ratatui::widgets::Borders;
 use ratatui::widgets::Paragraph;
 use ratatui::widgets::StatefulWidgetRef;
 use ratatui::widgets::Widget;
@@ -432,6 +435,7 @@ mod passive_hints;
 mod paste_input;
 mod popup_state;
 mod reconnect;
+pub(crate) use reconnect::DisconnectedCommandState;
 pub(crate) use reconnect::RestrictedInputMode;
 mod edit_history;
 mod slash_argument;
@@ -1181,7 +1185,14 @@ impl ChatComposer {
             } else {
                 KeymapContextSet::default()
             };
-            return if matches!(self.popups.active, ActivePopup::Argument(_)) {
+            let restricted_command = matches!(self.popups.active, ActivePopup::Command(_))
+                && matches!(
+                    self.popups.restricted_input_mode,
+                    Some(
+                        RestrictedInputMode::Disconnected | RestrictedInputMode::UnavailableThread
+                    )
+                );
+            return if matches!(self.popups.active, ActivePopup::Argument(_)) || restricted_command {
                 contexts.with_composer_submit()
             } else {
                 contexts
@@ -1487,6 +1498,12 @@ impl ChatComposer {
         self.draft.textarea.is_vim_enabled()
     }
 
+    pub(super) fn is_agent_command(&self) -> bool {
+        !self.draft.is_bash_mode
+            && parse_slash_name(self.draft.textarea.text())
+                .is_some_and(|(name, _, _)| matches!(name, "agents" | "subagents"))
+    }
+
     /// Return whether Escape should be routed to the textarea before popups.
     ///
     /// Vim insert mode owns Escape as a transition back to normal mode. The app
@@ -1663,7 +1680,8 @@ impl ChatComposer {
         self.current_cursor()
     }
 
-    fn history_navigation_cursor(&self) -> usize {
+    /// Treat Vim's final block cursor as the end of the draft.
+    fn logical_cursor(&self) -> usize {
         if self.draft.is_bash_mode && self.draft.textarea.cursor() == 0 {
             0
         } else if self.draft.textarea.is_vim_normal_mode()
@@ -1821,9 +1839,7 @@ impl ChatComposer {
 
     /// Flush buffered typing before clearing so cancellation preserves the complete draft in history.
     pub(crate) fn clear_for_ctrl_c(&mut self) -> Option<String> {
-        if let Some(pasted) = self.draft.paste_burst.flush_before_modified_input() {
-            self.apply_paste(pasted);
-        }
+        self.flush_pending_input();
         if self.is_empty() {
             return None;
         }
@@ -1959,8 +1975,7 @@ impl ChatComposer {
     ///
     /// Call this from a UI tick to turn paste-burst transient state into explicit textarea edits:
     ///
-    /// - If a burst times out, integrate it via [`Self::apply_paste`]. Its key events have already
-    ///   been classified; [`Self::handle_paste`] classifies explicit terminal pastes instead.
+    /// - If a burst times out, display the text while preserving its Enter deadline.
     /// - If only the first ASCII char was held (flicker suppression) and no burst followed, emit it
     ///   as normal typed input.
     ///
@@ -2307,11 +2322,12 @@ impl ChatComposer {
                     };
                 };
 
-                let sel_path = sel.to_string_lossy().to_string();
+                let full_path = sel.full_path();
+                let sel_path = sel.path.to_string_lossy().into_owned();
                 if let Some((token_range, _)) =
                     self.current_editable_at_token_range_with_options(/*allow_empty*/ false)
                 {
-                    self.insert_selected_file_path(token_range, &sel_path);
+                    self.insert_selected_file_path(token_range, &sel_path, full_path);
                 }
                 self.popups.active = ActivePopup::None;
                 (InputResult::None, true)
@@ -2509,10 +2525,11 @@ impl ChatComposer {
                 .map(|(range, _)| range);
             if let (Some(selected), Some(token_range)) = (selected, token_range) {
                 match selected {
-                    MentionV2Selection::File(path) => {
+                    MentionV2Selection::File { path, full_path } => {
                         self.insert_selected_file_path(
                             token_range,
-                            path.to_string_lossy().as_ref(),
+                            &path.to_string_lossy(),
+                            full_path,
                         );
                     }
                     MentionV2Selection::Tool { insert_text, path } => {
@@ -2619,18 +2636,22 @@ impl ChatComposer {
         }
     }
 
-    fn insert_selected_file_path(&mut self, token_range: Range<usize>, selected_path: &str) {
+    fn insert_selected_file_path(
+        &mut self,
+        token_range: Range<usize>,
+        selected_path: &str,
+        full_path: PathBuf,
+    ) {
         let started_edit = self.begin_direct_edit();
         let token_range = self.separate_completion_from_adjacent_element(token_range);
-        if Self::is_image_path(selected_path) {
-            let path_buf = PathBuf::from(selected_path);
-            match image::image_dimensions(&path_buf) {
+        if Self::is_image_path(selected_path) && full_path.is_file() {
+            match image::image_dimensions(&full_path) {
                 Ok((width, height)) => {
                     tracing::debug!("selected image dimensions={}x{}", width, height);
                     let start_idx = token_range.start;
                     self.draft.textarea.replace_range(token_range, "");
                     self.draft.textarea.set_cursor(start_idx);
-                    self.attach_image(path_buf);
+                    self.attach_image(full_path);
                     self.advance_past_completion_separator();
                 }
                 Err(err) => {
@@ -3681,14 +3702,16 @@ impl ChatComposer {
         {
             return (InputResult::None, true);
         }
-        if self.queue_keys.is_pressed(key_event)
-            && (self.is_task_running || self.queue_submissions || !self.is_bang_shell_command())
-        {
-            return self.handle_submission(self.is_task_running || self.queue_submissions);
-        }
-
-        if self.submit_keys.is_pressed(key_event) {
-            return self.handle_submission(self.queue_submissions);
+        let queue = self.queue_keys.is_pressed(key_event)
+            && (self.is_task_running || self.queue_submissions || !self.is_bang_shell_command());
+        if queue || self.submit_keys.is_pressed(key_event) {
+            // Raw paste tabs were handled before popup dispatch. Only a plain Enter
+            // reaching submission can still be a trailing pasted newline.
+            if key_event.code != KeyCode::Enter || !key_event.modifiers.is_empty() {
+                self.flush_pending_input();
+            }
+            return self
+                .handle_submission(self.queue_submissions || (queue && self.is_task_running));
         }
 
         if let KeyEvent {
@@ -3720,10 +3743,9 @@ impl ChatComposer {
         };
         if history_up_pressed || history_down_pressed {
             if self.draft.textarea.mouse_selection_range().is_none()
-                && self.history.should_handle_navigation(
-                    &self.current_text(),
-                    self.history_navigation_cursor(),
-                )
+                && self
+                    .history
+                    .should_handle_navigation(&self.current_text(), self.logical_cursor())
             {
                 let replace_entry = if history_up_pressed {
                     self.history.navigate_up(&self.app_event_tx)
@@ -4077,7 +4099,7 @@ impl ChatComposer {
         if self.draft.is_bash_mode
             || self
                 .history
-                .should_handle_navigation(&self.current_text(), self.history_navigation_cursor())
+                .should_handle_navigation(&self.current_text(), self.logical_cursor())
         {
             if self.popups.current_file_query.is_some() {
                 self.app_event_tx
@@ -4901,7 +4923,17 @@ impl ChatComposer {
             selection.register(footer_rect.intersection(buf.area), changed);
         }
         let style = user_message_style();
-        Block::default().style(style).render(composer_rect, buf);
+        let mut block = Block::default().style(style);
+        // Mark the padding without guessing a fill that could hide the terminal's cursor.
+        if style.bg.is_none() && !textarea_rect.is_empty() {
+            let gray = crate::terminal_palette::best_color((128, 128, 128));
+            if gray != Color::Reset {
+                block = block
+                    .borders(Borders::TOP | Borders::BOTTOM)
+                    .border_style(gray);
+            }
+        }
+        block.render(composer_rect, buf);
         if let Some(previews) = options.image_previews {
             previews.render(
                 thumbnails,
@@ -5095,6 +5127,10 @@ mod snapshot_tests;
 mod mentions_layout_tests;
 
 #[cfg(test)]
+#[path = "chat_composer/image_completion_tests.rs"]
+mod image_completion_tests;
+
+#[cfg(test)]
 #[path = "chat_composer/skill_completion_tests.rs"]
 mod skill_completion_tests;
 
@@ -5145,17 +5181,17 @@ mod tests {
     }
 
     #[test]
-    fn light_terminal_palette_renders_light_composer_snapshot() {
+    fn composer_with_light_or_missing_palette() {
         let colors = crate::terminal_probe::DefaultColors {
             fg: (0x55, 0x57, 0x53),
             bg: (0xff, 0xff, 0xff),
         };
 
+        let (mut composer, _rx) = new_test_composer();
+        let area = Rect::new(
+            /*x*/ 0, /*y*/ 0, /*width*/ 48, /*height*/ 6,
+        );
         crate::terminal_palette::with_test_default_colors(colors, || {
-            let (composer, _rx) = new_test_composer();
-            let area = Rect::new(
-                /*x*/ 0, /*y*/ 0, /*width*/ 48, /*height*/ 6,
-            );
             let mut buffer = Buffer::empty(area);
             composer.render(area, &mut buffer);
 
@@ -5164,6 +5200,14 @@ mod tests {
                 crate::terminal_palette::rgb_color((244, 244, 244))
             );
             insta::assert_snapshot!("light_terminal_palette_composer", format!("{buffer:?}"));
+        });
+        crate::terminal_palette::with_test_default_colors(/*colors*/ None, || {
+            composer.draft.textarea.insert_str("Explain ");
+            composer.draft.textarea.insert_element("@file.rs");
+            composer.set_remote_image_urls(vec!["https://example.com/image.png".to_string()]);
+            let mut buffer = Buffer::empty(area);
+            composer.render(area, &mut buffer);
+            insta::assert_snapshot!("missing_terminal_palette_composer", format!("{buffer:?}"));
         });
     }
 
@@ -6374,20 +6418,17 @@ mod tests {
         assert_eq!(composer.footer_mode(), FooterMode::ComposerEmpty);
     }
 
-    #[test]
-    fn clear_for_ctrl_c_records_cleared_draft() {
-        let (tx, _rx) = unbounded_channel::<AppEvent>();
-        let sender = AppEventSender::new(tx);
-        let mut composer = ChatComposer::new(
-            /*has_input_focus*/ true,
-            sender,
-            /*enhanced_keys_supported*/ false,
-            "Ask Codex to do anything".to_string(),
-            /*disable_paste_burst*/ false,
-        );
-
-        composer.set_text_content("draft text".to_string(), Vec::new(), Vec::new());
+    #[tokio::test(start_paused = true)]
+    async fn clear_for_ctrl_c_records_cleared_draft() {
+        let (mut composer, _rx) = new_test_composer();
+        for ch in "draft text".chars() {
+            composer.handle_key_event(KeyEvent::from(KeyCode::Char(ch)));
+        }
+        tokio::time::advance(PasteBurst::recommended_active_flush_delay()).await;
+        assert!(composer.flush_paste_burst_if_due());
         assert_eq!(composer.clear_for_ctrl_c(), Some("draft text".to_string()));
+        composer.handle_key_event(KeyEvent::from(KeyCode::Enter));
+        composer.flush_pending_paste_burst();
         assert!(composer.is_empty());
 
         assert_eq!(
@@ -8141,42 +8182,6 @@ mod tests {
                 }));
             },
         );
-    }
-
-    #[test]
-    fn set_connector_mentions_excludes_disabled_apps_from_mention_popup() {
-        let (tx, _rx) = unbounded_channel::<AppEvent>();
-        let sender = AppEventSender::new(tx);
-        let mut composer = ChatComposer::new(
-            /*has_input_focus*/ true,
-            sender,
-            /*enhanced_keys_supported*/ false,
-            "Ask Codex to do anything".to_string(),
-            /*disable_paste_burst*/ false,
-        );
-        composer.set_connectors_enabled(/*enabled*/ true);
-        composer.set_text_content("$".to_string(), Vec::new(), Vec::new());
-
-        let connectors = vec![AppInfo {
-            id: "connector_1".to_string(),
-            name: "Notion".to_string(),
-            description: Some("Workspace docs".to_string()),
-            logo_url: None,
-            logo_url_dark: None,
-            icon_assets: None,
-            icon_dark_assets: None,
-            distribution_channel: None,
-            branding: None,
-            app_metadata: None,
-            labels: None,
-            install_url: Some("https://example.test/notion".to_string()),
-            is_accessible: true,
-            is_enabled: false,
-            plugin_display_names: Vec::new(),
-        }];
-        composer.set_connector_mentions(Some(ConnectorsSnapshot { connectors }));
-
-        assert!(matches!(composer.popups.active, ActivePopup::None));
     }
 
     #[test]
@@ -10497,7 +10502,7 @@ mod tests {
         }
     }
 
-    fn complete_file(
+    pub(super) fn complete_file(
         composer: &mut ChatComposer,
         text: &str,
         cursor: usize,
@@ -10516,7 +10521,10 @@ mod tests {
             query.to_string(),
             vec![FileMatch {
                 score: 1,
-                path: selected_path,
+                path: selected_path
+                    .strip_prefix(&root)
+                    .unwrap_or(&selected_path)
+                    .to_path_buf(),
                 match_type: codex_file_search::MatchType::File,
                 root,
                 indices: None,
@@ -10555,7 +10563,11 @@ mod tests {
     fn adjacent_file_completion_inserts_leading_separator() {
         let (mut composer, _rx) = new_test_composer();
         configure_bound_plugin_left_of_unbound_plugin(&mut composer);
-        composer.insert_selected_file_path("@sample".len().."@sample@other".len(), "src/main.rs");
+        composer.insert_selected_file_path(
+            "@sample".len().."@sample@other".len(),
+            "src/main.rs",
+            "/tmp/src/main.rs".into(),
+        );
 
         assert_eq!(composer.current_text(), "@sample src/main.rs ");
     }
@@ -10574,7 +10586,8 @@ mod tests {
         let before = composer.draft_snapshot();
         composer.insert_selected_file_path(
             "@sample".len().."@sample@other".len(),
-            image_path.to_str().expect("UTF-8 path"),
+            "image.png",
+            image_path.clone(),
         );
 
         assert_eq!(composer.current_text(), "@sample [Image #1] ");
@@ -12296,16 +12309,15 @@ mod tests {
             "'/re' should activate slash popup via prefix match"
         );
 
-        // Case 3: fuzzy match "/ac" (subsequence of /compact and /feedback)
-        composer.set_text_content("/ac".to_string(), Vec::new(), Vec::new());
-        assert!(
-            matches!(composer.popups.active, ActivePopup::Command(_)),
-            "'/ac' should activate slash popup via fuzzy match"
-        );
+        // A fuzzy-only match must leave the arrow keys available for editing.
+        let draft = "/ſtatus\nexample";
+        composer.set_text_content(String::new(), Vec::new(), Vec::new());
+        composer.handle_paste(draft.to_string());
+        composer.handle_key_event(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE));
+        assert_eq!(composer.draft.textarea.cursor(), "/ſtatus".len());
+        composer.handle_key_event(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+        assert_eq!(composer.draft.textarea.cursor(), draft.len());
 
-        // Case 4: invalid prefix "/zzz" – still allowed to open popup if it
-        // matches no built-in command; our current logic will not open popup.
-        // Verify that explicitly.
         composer.set_text_content("/zzz".to_string(), Vec::new(), Vec::new());
         assert!(
             matches!(composer.popups.active, ActivePopup::None),

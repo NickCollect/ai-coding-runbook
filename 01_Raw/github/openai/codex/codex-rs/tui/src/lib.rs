@@ -16,6 +16,7 @@ use crate::legacy_core::config::load_config_toml_with_layer_stack;
 use crate::legacy_core::config::resolve_bootstrap_http_client_factory;
 use crate::legacy_core::config::resolve_oss_provider;
 use crate::legacy_core::config::resolve_profile_v2_config_path;
+use crate::local_settings::LocalSettings;
 use crate::onboarding::check_gov_cloud;
 use crate::session_resume::ResolveCwdOutcome;
 use crate::session_resume::ResumeCwdContext;
@@ -38,6 +39,7 @@ use codex_app_server_client::InProcessClientStartArgs;
 use codex_app_server_client::RemoteAppServerClient;
 use codex_app_server_client::RemoteAppServerConnectArgs;
 pub use codex_app_server_client::RemoteAppServerEndpoint;
+use codex_app_server_client::TypedRequestError;
 use codex_app_server_client::cloud_backend;
 pub use codex_app_server_client::resolve_remote_addr;
 pub use codex_app_server_client::resolve_remote_endpoint;
@@ -88,6 +90,7 @@ pub use session_archive_commands::run_session_archive_command;
 pub use session_queue_commands::run_session_queue_command;
 use std::fs::OpenOptions;
 use std::io::IsTerminal;
+use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -99,7 +102,6 @@ use tracing::warn;
 use tracing_appender::non_blocking;
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::prelude::*;
-use uuid::Uuid;
 
 pub(crate) use codex_app_server_client::legacy_core;
 
@@ -206,7 +208,6 @@ mod pager_overlay;
 mod projectless;
 pub(crate) mod public_widgets;
 mod render;
-mod resize_reflow_cap;
 mod resume_permissions;
 mod resume_picker;
 mod screen_reader;
@@ -243,9 +244,11 @@ mod system_motion;
 mod task_mentions;
 mod temporary_structured_request;
 mod terminal_capabilities;
+pub use terminal_capabilities::interactive_terminal_warning;
+pub use terminal_capabilities::stdout_supports_color;
 mod terminal_hyperlinks;
 mod terminal_palette;
-mod terminal_probe;
+use terminal_capabilities::terminal_probe;
 mod terminal_size_telemetry;
 mod terminal_title;
 mod terminal_visualization_instructions;
@@ -299,6 +302,7 @@ use crate::startup_hooks_review::load_startup_hooks_review_entry;
 use crate::startup_hooks_review::maybe_run_startup_hooks_review;
 use crate::tui::Tui;
 pub use cli::Cli;
+pub use cli::ResumeApprovalPreset;
 use codex_arg0::Arg0DispatchPaths;
 pub use markdown_render::render_markdown_text;
 pub use public_widgets::composer_input::ComposerAction;
@@ -755,35 +759,34 @@ async fn lookup_session_target_with_app_server(
     config: &Config,
     id_or_name: &str,
 ) -> color_eyre::Result<Option<resume_picker::SessionTarget>> {
-    if Uuid::parse_str(id_or_name).is_ok() {
-        let thread_id = match ThreadId::from_string(id_or_name) {
-            Ok(thread_id) => thread_id,
-            Err(err) => {
-                warn!(
-                    session = id_or_name,
-                    %err,
-                    "Failed to parse session id during TUI lookup"
-                );
-                return Ok(None);
-            }
-        };
-        return match app_server
+    if let Ok(thread_id) = ThreadId::from_string(id_or_name) {
+        let thread = match app_server
             .thread_read(thread_id, /*include_turns*/ false)
             .await
         {
-            Ok(thread) => Ok(session_target_from_app_server_thread(
-                app_server.backend_id(),
-                thread,
-            )),
+            Ok(thread) => thread,
             Err(err) => {
-                warn!(
-                    session = id_or_name,
-                    %err,
-                    "thread/read failed during TUI session lookup"
-                );
-                Ok(None)
+                // Startup displays only the outer error. Expose the RPC failure without raw data.
+                let mut err = err.downcast::<TypedRequestError>()?;
+                if let TypedRequestError::Server { source, .. } = &mut err {
+                    if source.code == app_server_session::JSONRPC_INVALID_REQUEST
+                        && source.message == format!("thread not loaded: {thread_id}")
+                    {
+                        return Ok(None);
+                    }
+                    source.data = None;
+                }
+                return Err(err.into());
             }
         };
+        let target = session_target_from_app_server_thread(app_server.backend_id(), thread)
+            .filter(|target| target.thread_id == thread_id)
+            .ok_or_else(|| {
+                color_eyre::eyre::eyre!(
+                    "thread/read returned an unexpected session ID for {thread_id}"
+                )
+            })?;
+        return Ok(Some(target));
     }
 
     let model_providers = match action {
@@ -938,7 +941,8 @@ fn backend_preference_local_cwd(
 async fn resolve_startup_resume_or_fork_cwd(
     backend_id: crate::backend_id::BackendId,
     tui: &mut Tui,
-    config: &Config,
+    current_cwd: &Path,
+    local_settings: &LocalSettings,
     app_server: Option<&mut AppServerSession>,
     session_selection: &resume_picker::SessionSelection,
     cwd_override: Option<&Path>,
@@ -957,7 +961,6 @@ async fn resolve_startup_resume_or_fork_cwd(
         return Ok(ResolveCwdOutcome::Continue(None));
     };
     target_session.ensure_backend(backend_id)?;
-    let local_settings = crate::local_settings::LocalSettings::from(config);
     let resume_cwd_mode = effective_resume_cwd_mode(local_settings.tui.resume_cwd, cwd_override);
     if uses_remote_workspace_or_environment
         && cwd_override.is_none()
@@ -968,7 +971,7 @@ async fn resolve_startup_resume_or_fork_cwd(
         );
     }
     if uses_remote_workspace {
-        return Ok(ResolveCwdOutcome::Continue(Some(config.cwd.to_path_buf())));
+        return Ok(ResolveCwdOutcome::Continue(Some(current_cwd.to_path_buf())));
     }
 
     let history_cwd = if matches!(resume_cwd_mode, Some(ResumeCwdMode::Current)) {
@@ -982,12 +985,12 @@ async fn resolve_startup_resume_or_fork_cwd(
     };
     resolve_cwd_for_resume_or_fork(
         tui,
-        config,
+        local_settings,
         history_cwd,
         action,
         ResumeCwdContext {
-            current_cwd: config.cwd.as_path(),
-            remembered_current_cwd: config.cwd.as_path(),
+            current_cwd,
+            remembered_current_cwd: current_cwd,
             allow_remember_current: !uses_remote_workspace_or_environment || cwd_override.is_some(),
             mode: resume_cwd_mode,
         },
@@ -1063,6 +1066,7 @@ async fn cloud_config_bundle_for_app_server_target(
     bootstrap_config: &ConfigTomlLoadResult,
     codex_home: &Path,
     embedded_network_policy: &codex_app_server_client::EmbeddedNetworkPolicy,
+    resolution: Option<&codex_config::ConfigServerResolution>,
 ) -> std::io::Result<CloudConfigBundleLoader> {
     managed_config_bundle_loader_for_storage(
         embedded_network_policy
@@ -1071,6 +1075,7 @@ async fn cloud_config_bundle_for_app_server_target(
             )),
         bootstrap_config.config_layer_stack.requirements_toml(),
         /*enable_codex_api_key_env*/ false,
+        resolution,
     )
     .await
 }
@@ -1166,6 +1171,7 @@ async fn run_ratatui_app(
     mut app_server_target: AppServerTarget,
     remote_cwd_override: Option<PathBuf>,
     initial_config: Config,
+    mut local_settings: LocalSettings,
     statusline_metrics: statusline_metrics::StatuslineMetrics,
     manually_selected_oss_provider: Option<String>,
     overrides: ConfigOverrides,
@@ -1410,6 +1416,7 @@ async fn run_ratatui_app(
                     .as_ref()
                     .map(AppServerSession::request_handle),
                 config: initial_config.clone(),
+                local_settings: local_settings.clone(),
             },
             if show_login_screen {
                 app_server.as_mut()
@@ -1505,6 +1512,10 @@ async fn run_ratatui_app(
                         embedded_network_policy.bind_bootstrap_auth(initial_config.auth_config()),
                         initial_config.config_layer_stack.requirements_toml(),
                         /*enable_codex_api_key_env*/ false,
+                        // The server may have started requiring OAuth during onboarding.
+                        cloud_config_bundle
+                            .config_server_resolution()
+                            .filter(|resolution| resolution.resolved.oauth.is_some()),
                     )
                     .await?;
                 }
@@ -1514,7 +1525,7 @@ async fn run_ratatui_app(
                     if !uses_remote_workspace
                         && (onboarding_result.directory_trust_persisted || show_login_screen)
                     {
-                        load_config_or_exit_with_fallback_cwd(
+                        let config = load_config_or_exit_with_fallback_cwd(
                             cli_kv_overrides.clone(),
                             overrides.clone(),
                             loader_overrides.clone(),
@@ -1523,7 +1534,12 @@ async fn run_ratatui_app(
                             /*fallback_cwd*/ None,
                             managed_worktree.as_ref(),
                         )
-                        .await
+                        .await;
+                        local_settings = LocalSettings::from_layers(
+                            &config.codex_home,
+                            &config.config_layer_stack,
+                        )?;
+                        config
                     } else {
                         initial_config
                     },
@@ -1543,10 +1559,7 @@ async fn run_ratatui_app(
     if app_server_target.uses_embedded_network_policy() {
         embedded_network_policy.bind_config(&mut config);
     }
-    startup_draft.apply_settings(
-        &crate::local_settings::LocalSettings::from(&config),
-        config.cwd.as_path(),
-    );
+    startup_draft.apply_settings(&local_settings, config.cwd.as_path());
     if !(cli.resume_picker || cli.fork_picker || cli.agents_overview)
         && let Err(err) = startup_draft.show(&mut tui)
     {
@@ -1576,11 +1589,11 @@ async fn run_ratatui_app(
             })
         };
 
-    crate::markdown_render::preferences::init(config.tui_rendering);
+    crate::markdown_render::preferences::init(local_settings.tui.rendering);
     // Startup pickers need the current theme before selection can reload config.
     // Leave the one-time override initialization below to use the final config.
     if (cli.resume_picker || cli.fork_picker)
-        && let Some(name) = config.tui_theme.as_deref()
+        && let Some(name) = local_settings.tui.theme.as_deref()
         && let Some(theme) =
             crate::render::highlight::resolve_theme_by_name(name, Some(config.codex_home.as_path()))
     {
@@ -1606,11 +1619,11 @@ async fn run_ratatui_app(
                     ),
                 )
                 .await;
-            let target_session = match lookup {
-                Ok(result) => result?,
+            let target_session = match lookup.map_err(color_eyre::Report::from).flatten() {
+                Ok(result) => result,
                 Err(err) => {
                     shutdown_startup_session(app_server.take(), &mut terminal_restore_guard).await;
-                    return Err(err.into());
+                    return Err(err);
                 }
             };
             match target_session {
@@ -1666,8 +1679,7 @@ async fn run_ratatui_app(
             let Some(app_server) = app_server.take() else {
                 unreachable!("app server should be initialized for --fork picker");
             };
-            let picker_local_settings =
-                crate::local_settings::LocalSettings::for_tui(&config, &tui);
+            let picker_local_settings = local_settings.clone().for_tui(&tui);
             match resume_picker::run_fork_picker_with_app_server(
                 uses_remote_workspace_or_environment(&app_server_target, &environment_manager),
                 &mut tui,
@@ -1711,11 +1723,11 @@ async fn run_ratatui_app(
                 ),
             )
             .await;
-        let target_session = match lookup {
-            Ok(result) => result?,
+        let target_session = match lookup.map_err(color_eyre::Report::from).flatten() {
+            Ok(result) => result,
             Err(err) => {
                 shutdown_startup_session(app_server.take(), &mut terminal_restore_guard).await;
-                return Err(err.into());
+                return Err(err);
             }
         };
         match target_session {
@@ -1771,7 +1783,7 @@ async fn run_ratatui_app(
         let Some(app_server) = app_server.take() else {
             unreachable!("app server should be initialized for --resume picker");
         };
-        let picker_local_settings = crate::local_settings::LocalSettings::for_tui(&config, &tui);
+        let picker_local_settings = local_settings.clone().for_tui(&tui);
         match resume_picker::run_resume_picker_with_app_server(
             uses_remote_workspace_or_environment(&app_server_target, &environment_manager),
             &mut tui,
@@ -1820,7 +1832,8 @@ async fn run_ratatui_app(
     let fallback_cwd = match resolve_startup_resume_or_fork_cwd(
         backend_id,
         &mut tui,
-        &config,
+        config.cwd.as_path(),
+        &local_settings,
         app_server.as_mut(),
         &session_selection,
         cli.cwd.as_deref(),
@@ -1862,58 +1875,45 @@ async fn run_ratatui_app(
         return Err(err.into());
     }
 
-    let picker_cancelled_without_selection = matches!(
-        session_selection,
-        resume_picker::SessionSelection::StartFresh
-    ) && (cli.resume_picker || cli.fork_picker);
-
-    let reloaded_config = match &session_selection {
+    let reload = match &session_selection {
         resume_picker::SessionSelection::Resume(_) | resume_picker::SessionSelection::Fork(_) => {
-            startup_draft
-                .run_until(
-                    &mut tui,
-                    load_config_or_exit_with_fallback_cwd(
-                        cli_kv_overrides.clone(),
-                        overrides.clone(),
-                        loader_overrides.clone(),
-                        cloud_config_bundle.clone(),
-                        strict_config,
-                        fallback_cwd,
-                        managed_worktree.as_ref(),
-                    ),
-                )
-                .await
+            Some((fallback_cwd, managed_worktree.as_ref()))
         }
-        resume_picker::SessionSelection::StartFresh if picker_cancelled_without_selection => {
-            startup_draft
-                .run_until(
-                    &mut tui,
-                    load_config_or_exit(
-                        cli_kv_overrides.clone(),
-                        overrides.clone(),
-                        loader_overrides.clone(),
-                        cloud_config_bundle.clone(),
-                        strict_config,
-                    ),
-                )
-                .await
+        resume_picker::SessionSelection::StartFresh if cli.resume_picker || cli.fork_picker => {
+            // A cancelled picker returns to the original launch context.
+            Some((None, None))
         }
-        _ => Ok(config),
+        _ => None,
     };
-    let mut config = match reloaded_config {
-        Ok(config) => config,
-        Err(err) => {
-            shutdown_startup_session(app_server.take(), &mut terminal_restore_guard).await;
-            return Err(err.into());
-        }
-    };
+    if let Some((fallback_cwd, worktree)) = reload {
+        config = match startup_draft
+            .run_until(
+                &mut tui,
+                load_config_or_exit_with_fallback_cwd(
+                    cli_kv_overrides.clone(),
+                    overrides.clone(),
+                    loader_overrides.clone(),
+                    cloud_config_bundle.clone(),
+                    strict_config,
+                    fallback_cwd,
+                    worktree,
+                ),
+            )
+            .await
+        {
+            Ok(config) => config,
+            Err(err) => {
+                shutdown_startup_session(app_server.take(), &mut terminal_restore_guard).await;
+                return Err(err.into());
+            }
+        };
+        local_settings =
+            LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
+    }
     if app_server_target.uses_embedded_network_policy() {
         embedded_network_policy.bind_config(&mut config);
     }
-    startup_draft.apply_settings(
-        &crate::local_settings::LocalSettings::from(&config),
-        config.cwd.as_path(),
-    );
+    startup_draft.apply_settings(&local_settings, config.cwd.as_path());
 
     if config.model_provider_id != startup_model_provider {
         startup_account = None;
@@ -2017,11 +2017,18 @@ async fn run_ratatui_app(
             trust_cwd,
             onboarding::DirectoryTrustOptions {
                 resumed_thread: resumed_thread.as_ref(),
-                ..Default::default()
+                cancel: Some(onboarding::TrustCancelAction::StartupOverview),
             },
             Some(&mut startup_draft),
         )
-        .await?;
+        .await;
+        let consent = match consent {
+            Ok(consent) => consent,
+            Err(err) => {
+                shutdown_startup_session(Some(app_server), &mut terminal_restore_guard).await;
+                return Err(err);
+            }
+        };
         startup_account = None;
         if consent.directory_trust_persisted && !uses_remote_workspace {
             let previous_provider = config.model_provider_id.clone();
@@ -2035,6 +2042,8 @@ async fn run_ratatui_app(
                 managed_worktree.as_ref(),
             )
             .await;
+            local_settings =
+                LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
             if uses_embedded_network_policy {
                 embedded_network_policy.bind_config(&mut config);
             }
@@ -2088,6 +2097,8 @@ async fn run_ratatui_app(
                     managed_worktree.as_ref(),
                 )
                 .await;
+                local_settings =
+                    LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
             }
             session_selection = resume_picker::SessionSelection::AgentsOverview;
             cli.prompt = None;
@@ -2098,11 +2109,33 @@ async fn run_ratatui_app(
     if uses_embedded_network_policy {
         embedded_network_policy.bind_config(&mut config);
     }
-    startup_draft.apply_settings(
-        &crate::local_settings::LocalSettings::from(&config),
-        config.cwd.as_path(),
-    );
+    startup_draft.apply_settings(&local_settings, config.cwd.as_path());
 
+    let statsig = if matches!(app_server_target, AppServerTarget::Embedded) {
+        codex_statsig::StatsigRuntime::current()
+    } else if config.statsig_enabled()
+        && config
+            .config_layer_stack
+            .ensure_config_server_applied()
+            .is_ok()
+    {
+        let identity = if matches!(app_server_target, AppServerTarget::Remote { .. }) {
+            // Remote workspace config skips local login requirements.
+            crate::legacy_core::config::StatsigHostIdentity::Installation
+        } else {
+            // Defer reloading credentials and policy after account changes in another process.
+            crate::legacy_core::config::StatsigHostIdentity::LocalAccount
+        };
+        let mut config = config.clone();
+        codex_app_server_client::EmbeddedNetworkPolicy::default().activate(&mut config);
+        config
+            .start_statsig(crate::legacy_core::config::StatsigSurface::Tui, identity)
+            .await
+    } else {
+        None
+    };
+
+    let display = &local_settings.tui;
     // Count launches that reach final config resolution, regardless of screen policy.
     if config.analytics_enabled != Some(false)
         && config.otel.metrics_exporter != codex_config::types::OtelExporterKind::None
@@ -2111,18 +2144,23 @@ async fn run_ratatui_app(
         let _ = metrics.counter(
             "codex.tui.fullscreen_transcript",
             /*inc*/ 1,
-            &[("enabled", &config.tui_fullscreen_transcript.to_string())],
+            &[("enabled", &display.fullscreen_transcript.to_string())],
+        );
+        let _ = metrics.counter(
+            "codex.tui.collapse_turn_details",
+            /*inc*/ 1,
+            &[("enabled", &display.collapse_turn_details.to_string())],
         );
     }
 
     // Cloud configuration and session selection can change screen policy after first paint.
     let use_alt_screen = determine_alt_screen_mode(
         cli.no_alt_screen,
-        config.tui_alternate_screen,
-        tui.terminal_app_over_ssh,
+        display.alternate_screen,
+        tui.prefer_inline_screen,
     );
     let mode = crate::transcript_mode::TranscriptMode::resolve(
-        config.tui_fullscreen_transcript,
+        display.fullscreen_transcript,
         use_alt_screen,
     );
     if use_alt_screen != tui.is_alt_screen_enabled() || mode.is_owned() != tui.is_owned_screen() {
@@ -2133,7 +2171,7 @@ async fn run_ratatui_app(
         })??;
     }
 
-    let local_settings = crate::local_settings::LocalSettings::for_tui(&config, &tui);
+    let local_settings = local_settings.for_tui(&tui);
     crate::markdown_render::preferences::init(local_settings.tui.rendering);
     crate::markdown_render::preferences::set_document_links(
         local_settings.workspace_enabled(&config)
@@ -2155,6 +2193,56 @@ async fn run_ratatui_app(
     let should_prompt_windows_sandbox_nux_at_startup = trust_decision_was_made;
     #[cfg(not(target_os = "windows"))]
     let should_prompt_windows_sandbox_nux_at_startup = false;
+
+    let initial_resume_config = if let Some(preset) = &cli.resume_approval_preset {
+        if !matches!(
+            session_selection,
+            resume_picker::SessionSelection::Resume(_)
+        ) {
+            color_eyre::eyre::bail!("No conversation selected to resume with --approve-for-me.");
+        }
+        if app_server.thread_params_mode() != ThreadParamsMode::Embedded {
+            return Err(color_eyre::eyre::eyre!(
+                "Permission overrides are not supported when resuming a remote task."
+            ));
+        }
+        // Resolve the preset under the destination's trust and managed requirements.
+        // Keep it out of the launch config used by /new and subsequent /resume commands.
+        let mut scoped_overrides = overrides.clone();
+        if preset.overrides_root_permissions {
+            scoped_overrides.sandbox_mode = None;
+            scoped_overrides.approval_policy = None;
+        }
+        let scoped_config = startup_draft
+            .run_until(
+                &mut tui,
+                load_config_with_worktree_source_policy(
+                    preset
+                        .config
+                        .parse_overrides()
+                        .map_err(color_eyre::Report::msg)?,
+                    scoped_overrides,
+                    loader_overrides.clone(),
+                    cloud_config_bundle.clone(),
+                    strict_config,
+                    Some(config.cwd.to_path_buf()),
+                    managed_worktree.as_ref(),
+                ),
+            )
+            .await??;
+        if let Some(warning) = add_dir_warning_message(
+            &cli.add_dir,
+            &scoped_config.permissions.effective_permission_profile(),
+            scoped_config.cwd.as_path(),
+        ) {
+            return Err(color_eyre::eyre::eyre!(
+                "Error adding directories: {warning}"
+            ));
+        }
+        Some(Box::new(scoped_config))
+    } else {
+        None
+    };
 
     let Cli {
         prompt,
@@ -2273,7 +2361,7 @@ async fn run_ratatui_app(
     let startup_hooks_review = maybe_run_startup_hooks_review(
         &mut app_server,
         &mut tui,
-        &config,
+        &local_settings,
         bypass_hook_trust_for_startup_review,
         startup_hooks_entry,
     )
@@ -2324,6 +2412,7 @@ async fn run_ratatui_app(
         &mut tui,
         initial_backends,
         config,
+        local_settings,
         statusline_metrics,
         current_cwd.to_path_buf(),
         backend_preference_context,
@@ -2334,6 +2423,7 @@ async fn run_ratatui_app(
         prompt,
         images,
         session_selection,
+        initial_resume_config,
         feedback,
         is_first_run,
         should_prompt_windows_sandbox_nux_at_startup,
@@ -2352,19 +2442,17 @@ async fn run_ratatui_app(
     .await;
 
     terminal_restore_guard.restore_silently();
+    codex_statsig::StatsigRuntime::finish(statsig).await;
     // Mark the end of the recorded session.
     session_log::log_session_end();
     // ignore error when collecting usage – report underlying error instead
     app_result
 }
 
-#[expect(
-    clippy::print_stderr,
-    reason = "TUI should no longer be displayed, so we can write to stderr."
-)]
 fn report_restore_error(result: color_eyre::Result<()>) {
     if let Err(err) = result {
-        eprintln!(
+        let _ = writeln!(
+            std::io::stderr().lock(),
             "failed to restore terminal. Run `reset` or restart your terminal to recover: {err}"
         );
     }
@@ -2413,7 +2501,7 @@ impl Drop for TerminalRestoreGuard {
 fn determine_alt_screen_mode(
     no_alt_screen: bool,
     tui_alternate_screen: AltScreenMode,
-    terminal_app_over_ssh: bool,
+    prefer_inline_screen: bool,
 ) -> bool {
     if no_alt_screen {
         return false;
@@ -2422,7 +2510,7 @@ fn determine_alt_screen_mode(
     match tui_alternate_screen {
         AltScreenMode::Always => true,
         AltScreenMode::Never => false,
-        AltScreenMode::Auto => !terminal_app_over_ssh,
+        AltScreenMode::Auto => !prefer_inline_screen,
     }
 }
 
