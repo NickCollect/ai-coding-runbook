@@ -1,6 +1,6 @@
 ---
 source_url: https://cursor.com/docs/enterprise/tenancy-restriction
-fetched_at: 2026-10-19T05:32:44.515515+00:00
+fetched_at: 2026-11-30T09:18:15.812521+00:00
 fetch_method: mintlify_md
 ---
 
@@ -119,7 +119,7 @@ Sign-in and refresh use the same error key:
 
 ### Desktop app
 
-cursor.com shows the page and session-check body above. The desktop app does not yet display this error. A blocked sign-in can stay on the waiting screen, and a blocked refresh signs the user out without the explanation.
+cursor.com shows the page and session-check body above. The desktop app doesn't display this error. A blocked sign-in can stay on the waiting screen, and a blocked refresh signs the user out without the explanation.
 
 ## Related docs
 

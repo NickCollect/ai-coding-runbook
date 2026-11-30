@@ -1,12 +1,12 @@
 ---
 source_url: https://cursor.com/docs/agent/security
-fetched_at: 2026-06-29T05:25:13.236235+00:00
+fetched_at: 2026-11-30T09:18:13.918784+00:00
 fetch_method: mintlify_md
 ---
 
 # Agent Security
 
-AI can behave unexpectedly due to prompt injection, hallucinations, and other issues. We protect users with guardrails that limit what agents can do. By default, sensitive actions require your manual approval. This document explains our guardrails and what they mean for you.
+AI can behave unexpectedly due to prompt injection, hallucinations, and other issues. We protect users with guardrails that limit what agents can do. By default, sensitive actions require your manual approval.
 
 These controls and behaviors are our defaults. We recommend keeping them enabled.
 
