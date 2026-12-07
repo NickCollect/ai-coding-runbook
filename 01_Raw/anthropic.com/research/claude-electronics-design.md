@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/claude-electronics-design
-fetched_at: 2026-11-16T07:30:48.874309+00:00
+fetched_at: 2026-12-07T09:17:13.968761+00:00
 title: "Claude can design electronic prototypes from start to finish \\ Anthropic"
 ---
 
@@ -18,7 +18,7 @@ For each design, we began by giving Claude a simple prompt that outlined what ki
 
 Claude went through a similar process to build the voice-assistant hub and the virtual pet, and both are also still in good working order. Because the devices are early prototypes, we don’t yet know how they’ll hold up with continued use or whether they would pass commercial certifications.
 
-![Three small electronic devices on a wooden table: a handheld virtual pet, a dark voice-assistant hub, and a round white USB speakerphone.](https://assets.claude.com/c791040ab28139a02eb618d69fc865f8b1ccc5e0.png?w=3840&q=75&fm=webp&fit=max)
+![Three small electronic devices on a wooden table: a handheld virtual pet, a dark voice-assistant hub, and a round white USB speakerphone.](https://assets.claude.com/c791040ab28139a02eb618d69fc865f8b1ccc5e0.png?w=2560&q=70&fm=webp&fit=max)
 
 The three devices built from Claude’s designs, from left to right: a battery-powered handheld pet, a home voice-assistant hub, and a USB speakerphone. Claude engineered the electronics and the enclosures and wrote firmware for each one.
 
@@ -30,7 +30,7 @@ Earlier models had struggled to decide how to arrange basic components—placing
 
 To demonstrate how much better Fable 5.2 is than earlier models at laying out circuit boards, we asked Diode to run PCB Gym—an internal benchmark that scores models based on how well they can place components and reroute connections on board designs whose layouts have been removed. Fable 5.2 scored 69% on the benchmark, compared with 25% for Fable 5 (Figure 2). It also performed better on [BenchCAD 2.1](https://github.com/BenchCAD-org/benchcad-2-main/releases/tag/v2.1), a public benchmark that tests whether models can rebuild 3D parts, assemblies, and circuit boards from engineering drawings and rendered images. Fable 5.2 scored 83.5%, nearly double the score of its predecessor, Claude Fable 5.1.
 
-![Scatter plot of Diode PCB Gym score against total API cost for recent frontier models.](https://assets.claude.com/d999e2850a07a9f42de8af237a76dc0438de5857.png?w=3840&q=75&fm=webp&fit=max)
+![Scatter plot of Diode PCB Gym score against total API cost for recent frontier models.](https://assets.claude.com/d999e2850a07a9f42de8af237a76dc0438de5857.png?w=2560&q=70&fm=webp&fit=max)
 
 Scores plotted against total API cost for recent frontier models on Diode PCB Gym, a benchmark that instructs models to place components and route connections on circuit boards whose layouts have been removed.
 
@@ -42,7 +42,7 @@ When Claude noticed one of its designs wasn’t working, it would change course 
 
 And when placing tracks in its design file for the voice-assistant hub, Claude noticed that the copper connections were “getting too tangled to trace visually” and reasoned, “I should just rip these traces [tracks] and start fresh.” It proceeded to delete and reroute copper connections dozens of times until it found an arrangement that worked.
 
-![Two close-up views of microphone routing on the hub circuit board. On the left, a blue power track loops around the ground ring and a red track crosses it; on the right, the same area after rerouting, with the ring clear.](https://assets.claude.com/21c3b59e0b27c71109174fabc26f6f019d0cb9a5.png?w=3840&q=75&fm=webp&fit=max)
+![Two close-up views of microphone routing on the hub circuit board. On the left, a blue power track loops around the ground ring and a red track crosses it; on the right, the same area after rerouting, with the ring clear.](https://assets.claude.com/21c3b59e0b27c71109174fabc26f6f019d0cb9a5.png?w=2560&q=70&fm=webp&fit=max)
 
 The routing for the voice-assistant hub before and after Claude reorganized the connections. Left: the microphone’s power track (blue lines) loops around the ground ring at the sound port, a front-side track (red) crosses the ring, and a via—a small hole that connects layers of copper—is placed between the microphone’s pads. Right: the same area after Claude rerouted the power track, with the ring clear and grounded. Claude’s reasoning for redoing the version on the left: “That’s risky placement under a bottom-port MEMS mic, even if clearance is technically fine, so I want to redo the local routing cleanly for both identical mic footprints.”
 
@@ -60,7 +60,7 @@ Decisions made in one part of a design have downstream effects, which Claude kep
 
 When designing the enclosure for the voice-assistant hub, Claude calculated that a 25 mm-long microphone port—the opening that lets sound reach the microphone—would resonate near 3.4 kHz. That is “right in the voice band,” it reasoned, “which is not ideal though still usable for voice assistant purposes. A better approach is a wedge-shaped enclosure that’s tall at the rear and steps down low at the front.” The wedge shape shortened the ports to about 10 mm, which raised the resonant frequency to about 8.9 kHz, at the very edge of the range used for speech. Claude also wrote firmware for the speakerphone that dims its ring of LED lights as the audio becomes louder, to keep the device under the electrical current limit Claude had designed into the board.
 
-![Claude’s design for the voice-assistant hub, showing the schematic, the circuit board layout, a model of the wedge-shaped enclosure, and the finished dark prototype.](https://assets.claude.com/1d091a66bb477b996f01671f7205a700dccddb11.png?w=3840&q=75&fm=webp&fit=max)
+![Claude’s design for the voice-assistant hub, showing the schematic, the circuit board layout, a model of the wedge-shaped enclosure, and the finished dark prototype.](https://assets.claude.com/1d091a66bb477b996f01671f7205a700dccddb11.png?w=2560&q=70&fm=webp&fit=max)
 
 Claude’s designs for the home voice-assistant hub and the finished prototype. Claude wrote the code that modeled the case in CAD, laid out the circuit board, and wrote the firmware.
 
@@ -74,41 +74,41 @@ Diode manufactured all three boards directly from Claude’s design files, witho
 
 Layer 1: frontLayer 2: inner 1Layer 3: inner 2Layer 4: back
 
-![Speakerphone circuit board, layer 1 (front): parts and signal tracks.](https://assets.claude.com/1e8e384cb5bbf67da75851ecce146f47a425af0b.png?w=3840&q=75&fm=webp&fit=max)
+![Speakerphone circuit board, layer 1 (front): parts and signal tracks.](https://assets.claude.com/1e8e384cb5bbf67da75851ecce146f47a425af0b.png?w=2560&q=70&fm=webp&fit=max)
 
 The speakerphone’s four copper layers. The dashed circle marks the touch wheel, where copper electrodes sense the user’s finger. Moving a track from one layer to another requires drilling a hole in the board, and under the touch wheel, that hole would go through an electrode. To avoid this, Claude kept each signal track under the wheel on a single layer, and it chose the chips’ pin assignments so that those tracks wouldn’t need to cross one another. It also kept the area around the Bluetooth antenna (the zigzag at the top) clear of other copper and holes on every layer, so nearby metal wouldn’t weaken its signal.
 
-![Speakerphone circuit board, layer 2 (inner 1): ground plane.](https://assets.claude.com/23a2565ddbc134172de07ac555329108c418faab.png?w=3840&q=75&fm=webp&fit=max)
+![Speakerphone circuit board, layer 2 (inner 1): ground plane.](https://assets.claude.com/23a2565ddbc134172de07ac555329108c418faab.png?w=2560&q=70&fm=webp&fit=max)
 
 The speakerphone’s four copper layers. The dashed circle marks the touch wheel, where copper electrodes sense the user’s finger. Moving a track from one layer to another requires drilling a hole in the board, and under the touch wheel, that hole would go through an electrode. To avoid this, Claude kept each signal track under the wheel on a single layer, and it chose the chips’ pin assignments so that those tracks wouldn’t need to cross one another. It also kept the area around the Bluetooth antenna (the zigzag at the top) clear of other copper and holes on every layer, so nearby metal wouldn’t weaken its signal.
 
-![Speakerphone circuit board, layer 3 (inner 2): ground, hatched under the touch wheel, and power.](https://assets.claude.com/89cd4e00c5864d78016ac9de1833f686de4b087b.png?w=3840&q=75&fm=webp&fit=max)
+![Speakerphone circuit board, layer 3 (inner 2): ground, hatched under the touch wheel, and power.](https://assets.claude.com/89cd4e00c5864d78016ac9de1833f686de4b087b.png?w=2560&q=70&fm=webp&fit=max)
 
 The speakerphone’s four copper layers. The dashed circle marks the touch wheel, where copper electrodes sense the user’s finger. Moving a track from one layer to another requires drilling a hole in the board, and under the touch wheel, that hole would go through an electrode. To avoid this, Claude kept each signal track under the wheel on a single layer, and it chose the chips’ pin assignments so that those tracks wouldn’t need to cross one another. It also kept the area around the Bluetooth antenna (the zigzag at the top) clear of other copper and holes on every layer, so nearby metal wouldn’t weaken its signal.
 
-![Speakerphone circuit board, layer 4 (back): the touch wheel's electrodes.](https://assets.claude.com/66f89422bb621989d75405011bb1659417a67cb6.png?w=3840&q=75&fm=webp&fit=max)
+![Speakerphone circuit board, layer 4 (back): the touch wheel's electrodes.](https://assets.claude.com/66f89422bb621989d75405011bb1659417a67cb6.png?w=2560&q=70&fm=webp&fit=max)
 
 The speakerphone’s four copper layers. The dashed circle marks the touch wheel, where copper electrodes sense the user’s finger. Moving a track from one layer to another requires drilling a hole in the board, and under the touch wheel, that hole would go through an electrode. To avoid this, Claude kept each signal track under the wheel on a single layer, and it chose the chips’ pin assignments so that those tracks wouldn’t need to cross one another. It also kept the area around the Bluetooth antenna (the zigzag at the top) clear of other copper and holes on every layer, so nearby metal wouldn’t weaken its signal.
 
 Layer 1: frontLayer 2: inner 1Layer 3: inner 2Layer 4: back
 
-![Voice-assistant hub circuit board, layer 1 (front): parts and signals, with ground poured between them.](https://assets.claude.com/dd387afa4631f360f769522f20878a64a1095f72.png?w=3840&q=75&fm=webp&fit=max)
+![Voice-assistant hub circuit board, layer 1 (front): parts and signals, with ground poured between them.](https://assets.claude.com/dd387afa4631f360f769522f20878a64a1095f72.png?w=2560&q=70&fm=webp&fit=max)
 
 The voice-assistant hub’s four copper layers. Claude added two areas of grounded copper to the power layer (green), directly behind most of the tracks on the back of the board that carry high-speed signals. This gives the signals a nearby return path, which helps reduce interference.
 
-![Voice-assistant hub circuit board, layer 2 (inner 1): solid ground under the front-side signals.](https://assets.claude.com/43048bd3613a042096a0fc4ad236ab727a130e57.png?w=3840&q=75&fm=webp&fit=max)
+![Voice-assistant hub circuit board, layer 2 (inner 1): solid ground under the front-side signals.](https://assets.claude.com/43048bd3613a042096a0fc4ad236ab727a130e57.png?w=2560&q=70&fm=webp&fit=max)
 
 The voice-assistant hub’s four copper layers. Claude added two areas of grounded copper to the power layer (green), directly behind most of the tracks on the back of the board that carry high-speed signals. This gives the signals a nearby return path, which helps reduce interference.
 
-![Voice-assistant hub circuit board, layer 3 (inner 2): 5 V and 3.3 V power, with two areas of ground in green.](https://assets.claude.com/83100ba17df9b9120ac4f801efba2c5bd7654619.png?w=3840&q=75&fm=webp&fit=max)
+![Voice-assistant hub circuit board, layer 3 (inner 2): 5 V and 3.3 V power, with two areas of ground in green.](https://assets.claude.com/83100ba17df9b9120ac4f801efba2c5bd7654619.png?w=2560&q=70&fm=webp&fit=max)
 
 The voice-assistant hub’s four copper layers. Claude added two areas of grounded copper to the power layer (green), directly behind most of the tracks on the back of the board that carry high-speed signals. This gives the signals a nearby return path, which helps reduce interference.
 
-![Voice-assistant hub circuit board, layer 4 (back): signals and ground; the microphones' side.](https://assets.claude.com/13c25015bf744bb55856d9733bdbda03f6282903.png?w=3840&q=75&fm=webp&fit=max)
+![Voice-assistant hub circuit board, layer 4 (back): signals and ground; the microphones' side.](https://assets.claude.com/13c25015bf744bb55856d9733bdbda03f6282903.png?w=2560&q=70&fm=webp&fit=max)
 
 The voice-assistant hub’s four copper layers. Claude added two areas of grounded copper to the power layer (green), directly behind most of the tracks on the back of the board that carry high-speed signals. This gives the signals a nearby return path, which helps reduce interference.
 
-![Cutaway drawing of the speakerphone enclosure showing the circuit board tilted at about 25 degrees as it is installed, with the point where the mute switch knob would meet the back wall marked in red.](https://assets.claude.com/6950305e3a487953326d0b283ce4d96550dacaf2.png?w=3840&q=75&fm=webp&fit=max)
+![Cutaway drawing of the speakerphone enclosure showing the circuit board tilted at about 25 degrees as it is installed, with the point where the mute switch knob would meet the back wall marked in red.](https://assets.claude.com/6950305e3a487953326d0b283ce4d96550dacaf2.png?w=2560&q=70&fm=webp&fit=max)
 
 The speakerphone’s circuit board can’t be lowered straight into the enclosure, because the mute switch’s knob would hit the back wall (red). Claude worked out how to install the board by tilting it about 25 degrees and then swinging it flat, and added this step to the assembly instructions.
 
@@ -124,8 +124,6 @@ Next, we plan to investigate whether Claude can design denser, faster, and more 
 
 02 This was one of the few instances where the Diode team prompted Claude (“Will it work if there is no battery?”). Overall, their prompting was minimal and limited to short directives (e.g., “clean up the schematic” and “continue”).
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 This post is a collaboration between researchers and engineers at Anthropic, including Mike Cretella, Connor Jennings, and Brent Yi, and Craig Chen and the team at Diode Computers. Anthropic has worked with Diode electrical engineers on PCB design since 2025. Editorial support from Xander Balwit, Tom Chivers, Rebecca Hiscott, and Caitlin Love.

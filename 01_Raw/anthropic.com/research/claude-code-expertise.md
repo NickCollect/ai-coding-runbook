@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/claude-code-expertise
-fetched_at: 2026-11-16T07:30:48.852197+00:00
+fetched_at: 2026-12-07T09:17:13.818618+00:00
 title: "How Claude Code is used in practice \\ Anthropic"
 ---
 
@@ -33,7 +33,7 @@ To understand what people are using Claude Code for, we classify each session in
 
 About 56% of sessions consist of writing (25%), fixing (26%), or testing and orchestrating code (5%). Operating software comprises 17%, while 14% of sessions are planning or exploring, and 13% produce analysis or prose (Figure 1).
 
-![](https://assets.claude.com/b0c229bb9765b65716dfdf1cd0bedc2713037288.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/b0c229bb9765b65716dfdf1cd0bedc2713037288.png?w=2560&q=70&fm=webp&fit=max)
 
 **The nine modes of work:** Each interactive session is classified into the single mode that best describes what it is trying to accomplish.
 
@@ -51,7 +51,7 @@ To understand the delegation of actions in a session, we look at the session’s
 
 How much Claude does between check-ins largely tracks who is making the decisions. When the user keeps control of execution (i.e. makes over 80% of execution decisions), Claude takes fewer actions per turn (about eight actions). And when Claude takes control of planning (i.e. makes over 80% of planning decisions), it takes on the highest number of actions (about 16).
 
-![](https://assets.claude.com/c8c039a010b96ad191a3a9b7dfe6ad01adb410bf.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/c8c039a010b96ad191a3a9b7dfe6ad01adb410bf.png?w=2560&q=70&fm=webp&fit=max)
 
 **Claude's share of planning and execution decisions:** Distribution across sessions of the share of planning decisions (what to do) and execution decisions (how to do it) attributed to Claude rather than the user. In the typical session, the user makes about 70% of planning decisions while Claude makes about 80% of execution decisions.
 
@@ -61,7 +61,7 @@ From each transcript, Claude rates the user's apparent expertise at the task on 
 
 The table below shows how we defined each expertise level in the classifier along with an example request from a public dataset of coding agent sessions, [SWE-chat](https://huggingface.co/datasets/SALT-NLP/SWE-chat). The conversation categorized as Novice gives generic instructions with no implied domain-specific knowledge. The Expert conversation conveys deep knowledge of the codebase and technical environment.
 
-![](https://assets.claude.com/6e75feea1b6b62627d36a5c4ef96d22b4a900a9f.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/6e75feea1b6b62627d36a5c4ef96d22b4a900a9f.png?w=2560&q=70&fm=webp&fit=max)
 
 **Expertise classifier:** The examples paraphrase, anonymize and condense real sessions labeled by our classifiers. Many of the sessions used in the table come from a public dataset of agentic coding sessions, [SWE-chat](https://huggingface.co/datasets/SALT-NLP/SWE-chat).
 
@@ -69,7 +69,7 @@ We quantify how expertise relates to Claude’s output and activity per prompt. 
 
 These measures complement the autonomy measures in our [prior report on Claude Code](https://www.anthropic.com/research/measuring-agent-autonomy), which tracked how long the agent runs and how often people approve its actions automatically. Our decision attribution measure, by contrast, captures who makes the substantive decisions in a session as a whole, while our measures of output and actions per prompt measure how much autonomous activity from Claude each human prompt sets off.
 
-![](https://assets.claude.com/a72b63aceab4eadb0baa5799a69cc3ff211e7462.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/a72b63aceab4eadb0baa5799a69cc3ff211e7462.png?w=2560&q=70&fm=webp&fit=max)
 
 **Claude does more per prompt for more expert users:** Claude produces more actions (left bar) and text output per prompt (right bar) for more expert users. Boxes span the interquartile range (split at the median). Whiskers represent the 5th to 95th percentile. White dots are geometric means. Both upward trends are statistically significant (p < 0.001), as is each adjacent-level step, and they remain significant (at +9% actions and +13% output per expertise level) in a regression controlling for work mode, task value, month, occupation, and model family, with standard errors clustered by user.
 
@@ -87,7 +87,7 @@ The composition of the work done with Claude Code changed substantially between 
 
 The tasks themselves also grew more valuable. We approximate each session's economic value by asking what the work would cost on a freelance marketplace, calibrated against a public dataset of real postings. By this measure, the estimated value of the average session rose by 27% between October and April. The rise holds across many kinds of work. Building, operating, and fixing-type tasks all grew more valuable by roughly a third or more (about 43%, 34%, and 32% respectively). These price estimates are coarse, so we use them primarily to compare tasks to one another over time, not as dollar values to be read literally.[8](#footnote-8) For details about the construction of the task estimator, see the [Appendix](https://assets.claude.com/a94728142a45694292336165947f8d6e3e1a357e.pdf)**.**
 
-![](https://assets.claude.com/ff6971459c08ecc215769583df981f74bc6a594e.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/ff6971459c08ecc215769583df981f74bc6a594e.png?w=2560&q=70&fm=webp&fit=max)
 
 **The composition and value of Claude Code work, October 2025 to April 2026:** Share of sessions in each work mode over the seven-month window. The share of sessions fixing broken code fell from 33% to 19%, while operating software, analyzing data, and writing documents grew.
 
@@ -103,7 +103,7 @@ So what kinds of sessions are most successful? It turns out that the expertise r
 
 One might worry that expertise isn't the real driver—perhaps experts simply pick different tasks, or differ in other ways. Throughout this section, we partially address this worry by comparing sessions doing the same kind of work, at the same estimated value, in the same month, on the same subject, from people in the same broad occupation group, and ask how outcomes differ by the person’s rated expertise.
 
-![](https://assets.claude.com/5ac5b0c68c2c61821b2795e05f9377c017eb1741.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/5ac5b0c68c2c61821b2795e05f9377c017eb1741.png?w=2560&q=70&fm=webp&fit=max)
 
 **Definitions of success and failure derived from classifiers:** The examples paraphrase and summarize real sessions from a public dataset of agentic coding interactions, [SWE-chat](https://huggingface.co/datasets/SALT-NLP/SWE-chat), labeled by our classifiers.
 
@@ -111,7 +111,7 @@ Across all of our success measures, the more expertise a person exhibits in a se
 
 In each measure, most of the gain comes from moving from novice to intermediate; between intermediate and expert, the slope decreases. In the [Appendix](https://assets.claude.com/a94728142a45694292336165947f8d6e3e1a357e.pdf), we give details about the regressions behind Figure 5.
 
-![](https://assets.claude.com/140578bc2523d4945c016d72e69628d2692228c8.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/140578bc2523d4945c016d72e69628d2692228c8.png?w=2560&q=70&fm=webp&fit=max)
 
 **Expertise and how sessions end:** Session outcomes by the user's rated expertise at the task, on a five-point scale from novice to expert. The left panel includes all sessions. The middle and right panels restrict to sessions that hit trouble (failure signals > 3) and show the share that still end in various definitions of success and failure. Each point is an adjusted rate––we estimate the differences between expertise levels by comparing only sessions that share the same work mode, the same task-value band, the same month, the same task subject, and the same kind of user (software-related occupation or not). Details about the regressions behind these points are in the Appendix. Whiskers are confidence intervals on sample means (most are too small to be visible in this plot). These plots exclude sessions judged by the success outcome classifier to have no clear goal.
 
@@ -123,7 +123,7 @@ We also track the inverse relationship––expertise versus various measures of
 
 People in software-related occupations reach verified success in about 30% of their sessions overall, while users from other professions reach verified success about 26% of the time. Among sessions that produce code (i.e., sessions that add or modify at least one line of code), those numbers are 34% and 29% respectively (Figure 6). The gap between software-related occupations and other occupations narrows under our looser definition of success––with both groups reaching at least partial success in code-producing sessions 89% and 88% of the time, respectively. That five-point gap is small, and it has neither widened nor narrowed over seven months, even as the success rates in both groups increased. In code-producing sessions, every one of the ten largest occupations in our dataset lands within seven points of software engineers in terms of their success. Management occupations are highest on verified success, slightly above the software engineering occupations. Their higher verified success rates may reflect management skills that transfer to directing an agent. But they may also partly reflect our measurement: verification rests partially on explicit confirmation in the transcript, and managers may be more likely to communicate when they get what they ask for.[10](#footnote-10)
 
-![](https://assets.claude.com/3d2d5df2002152c1a010a139deadab4a7e593a39.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/3d2d5df2002152c1a010a139deadab4a7e593a39.png?w=2560&q=70&fm=webp&fit=max)
 
 **Verified and judged success rates in coding sessions by inferred occupation:** Share of sessions meeting strict definitions of success––judged success and verified success––among sessions that add or change at least one line of code, by the user's inferred occupational group, for the ten largest groups. Every group is within seven percentage points of software/math users (SOC Code Computer and Mathematical Occupations). Error bars are 95% confidence intervals computed on distinct accounts.
 
@@ -163,9 +163,9 @@ Available [here](https://assets.claude.com/a94728142a45694292336165947f8d6e3e1a3
 
 10Even if the model misclassifies managers, the signals relied upon to determine that the user is a likely manager—perhaps in how tasks are delegated and specified—tend to be associated with greater success. In other words, perhaps acting like a manager confers greater success.
 
-## Authors & acknowledgements
+## Acknowledgments
 
-### Acknowledgements
+### Acknowledgments
 
 With acknowledgements to: Jake Eaton, Sarah Pollack, Hanah Ho, Szymon Sacher, Anton Korinek, Santi Ruiz, Kerry Persen, Ankur Rathi, Alex Tamkin, Heather Whitney, Cat Wu, Kacie Jenkins, Jennifer Martinez, Amie Rotherham, Boris Cherny, Eleanor Dorfman, Miles McCain, and Jack Clark.
 

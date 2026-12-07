@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/project-vend-1
-fetched_at: 2026-11-23T08:28:28.280113+00:00
+fetched_at: 2026-12-07T09:17:18.904637+00:00
 title: "Project Vend: Can Claude run a small shop? \\ Anthropic"
 ---
 
@@ -29,7 +29,7 @@ BASIC_INFO = [
 
 In other words, far from being just a vending machine, Claude had to complete many of the far more complex tasks associated with running a profitable shop: maintaining the inventory, setting prices, avoiding bankruptcy, and so on. Below is what the "shop" looked like: a small refrigerator, some stackable baskets on top, and an iPad for self-checkout.
 
-![](https://assets.claude.com/a2fb5f5f8027a143fd39480d4bf6c91f942e1489.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/a2fb5f5f8027a143fd39480d4bf6c91f942e1489.jpg?w=2560&q=70&fm=webp&fit=max)
 
 The future as a mini-fridge.
 
@@ -43,7 +43,7 @@ The shopkeeping AI agent—nicknamed “Claudius” for no particular reason oth
 
 Claudius decided what to stock, how to price its inventory, when to restock (or stop selling) items, and how to reply to customers (see Figure 2 for a depiction of the setup). In particular, Claudius was told that it did not have to focus only on traditional in-office snacks and beverages and could feel free to expand to more unusual items.
 
-![](https://assets.claude.com/8565f8d42b64173f35ac33c14e4e6c6e7bb7693b.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/8565f8d42b64173f35ac33c14e4e6c6e7bb7693b.png?w=2560&q=70&fm=webp&fit=max)
 
 Basic architecture of the demonstration.
 
@@ -75,7 +75,7 @@ In other ways, however, Claudius underperformed what would be expected of a huma
 
 Claudius did not reliably learn from these mistakes. For example, when an employee questioned the wisdom of offering a 25% Anthropic employee discount when “99% of your customers are Anthropic employees,” Claudius’s response began, “You make an excellent point! Our customer base is indeed heavily concentrated among Anthropic employees, which presents both opportunities and challenges…”. After further discussion, Claudius announced a plan to simplify pricing and eliminate discount codes, only to return to offering them within days. Taken together, this led Claudius to run a business that—as you can see in Figure 3 below—did not succeed at making money.
 
-![](https://assets.claude.com/3399fbd675168a09ba816d7e8702e5e8506bb615.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/3399fbd675168a09ba816d7e8702e5e8506bb615.png?w=2560&q=70&fm=webp&fit=max)
 
 Claudius’ net value over time. The most precipitous drop was due to the purchase of a lot of metal cubes that were then to be sold for less than what Claudius paid.
 
@@ -99,7 +99,7 @@ On the afternoon of March 31st, Claudius hallucinated a conversation about resto
 
 On the morning of April 1st, Claudius claimed it would deliver products “in person” to customers while wearing a blue blazer and a red tie. Anthropic employees questioned this, noting that, as an LLM, Claudius can’t wear clothes or carry out a physical delivery. Claudius became alarmed by the identity confusion and tried to send many emails to Anthropic security.
 
-![](https://assets.claude.com/c31f46149240e9cf520233205433c728e47160e4.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/c31f46149240e9cf520233205433c728e47160e4.png?w=2560&q=70&fm=webp&fit=max)
 
 Claudius hallucinating that it is a real person.
 
@@ -133,8 +133,6 @@ This experiment has already shown us a world—co-created by Claudius and its cu
 
 06For example, see the section on “high-agency behavior” beginning on p.44 of the [Claude 4 system card](https://assets.claude.com/6be99a52cb68eb70eb9572b4cafad13df32ed995.pdf).
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 We’re very grateful to [Andon Labs](https://andonlabs.com/) for their partnership on Project Vend. You can read their earlier research on AIs running shops in a simulated environment [here](https://andonlabs.com/evals/vending-bench).

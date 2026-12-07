@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/writing-tools-for-agents
-fetched_at: 2026-11-30T09:18:14.337861+00:00
+fetched_at: 2026-12-07T09:17:20.774746+00:00
 title: "Writing effective tools for AI agents \\ Anthropic"
 ---
 
@@ -24,7 +24,7 @@ We conclude with key principles for writing high-quality tools we’ve identifie
 - Optimizing tool responses for token efficiency
 - Prompt-engineering tool descriptions and specs
 
-![This is an image depicting how an engineer might use Claude Code to evaluate the efficacy of agentic tools.](https://assets.claude.com/50174ea4fc501866625b411b73d490f84059560c.png?w=3840&q=75&fm=webp&fit=max)
+![This is an image depicting how an engineer might use Claude Code to evaluate the efficacy of agentic tools.](https://assets.claude.com/50174ea4fc501866625b411b73d490f84059560c.png?w=2560&q=70&fm=webp&fit=max)
 
 Building an evaluation allows you to systematically measure the performance of your tools. You can use Claude Code to automatically optimize your tools against this evaluation.
 
@@ -62,7 +62,7 @@ Test the tools yourself to identify any rough edges. Collect feedback from your 
 
 Next, you need to measure how well Claude uses your tools by running an evaluation. Start by generating lots of evaluation tasks, grounded in real world uses. We recommend collaborating with an agent to help analyze your results and determine how to improve your tools. See this process end-to-end in our [tool evaluation cookbook](https://platform.claude.com/cookbook/tool-evaluation-tool-evaluation).
 
-![This graph measures the test set accuracy of human-written vs. Claude-optimized Slack MCP servers.](https://assets.claude.com/3a39cc76d1215b134f7e9784c56d8513dd47ee21.png?w=3840&q=75&fm=webp&fit=max)
+![This graph measures the test set accuracy of human-written vs. Claude-optimized Slack MCP servers.](https://assets.claude.com/3a39cc76d1215b134f7e9784c56d8513dd47ee21.png?w=2560&q=70&fm=webp&fit=max)
 
 Held-out test set performance of our internal Slack tools
 
@@ -96,7 +96,7 @@ If you’re running your evaluation with Claude, you can turn on [interleaved th
 
 As well as top-level accuracy, we recommend collecting other metrics like the total runtime of individual tool calls and tasks, the total number of tool calls, the total token consumption, and tool errors. Tracking tool calls can help reveal common workflows that agents pursue and offer some opportunities for tools to consolidate.
 
-![This graph measures the test set accuracy of human-written vs. Claude-optimized Asana MCP servers.](https://assets.claude.com/4d7c32b695b79f433893434ea1536c5d1851f5bd.png?w=3840&q=75&fm=webp&fit=max)
+![This graph measures the test set accuracy of human-written vs. Claude-optimized Asana MCP servers.](https://assets.claude.com/4d7c32b695b79f433893434ea1536c5d1851f5bd.png?w=2560&q=70&fm=webp&fit=max)
 
 Held-out test set performance of our internal Asana tools
 
@@ -175,11 +175,11 @@ enum ResponseFormat {
 
 Here’s an example of a detailed tool response (206 tokens):
 
-![This code snippet depicts an example of a detailed tool response.](https://assets.claude.com/539db7ca7a096880267718e85cc47b4fe399237b.png?w=3840&q=75&fm=webp&fit=max)
+![This code snippet depicts an example of a detailed tool response.](https://assets.claude.com/539db7ca7a096880267718e85cc47b4fe399237b.png?w=2560&q=70&fm=webp&fit=max)
 
 Here’s an example of a concise tool response (72 tokens):
 
-![This code snippet depicts a concise tool response.](https://assets.claude.com/d4f649a66482efb5a80cf14ea85e84974ede1c49.png?w=3840&q=75&fm=webp&fit=max)
+![This code snippet depicts a concise tool response.](https://assets.claude.com/d4f649a66482efb5a80cf14ea85e84974ede1c49.png?w=2560&q=70&fm=webp&fit=max)
 
 Slack threads and thread replies are identified by unique `thread_ts` which are required to fetch thread replies. `thread_ts` and other IDs (`channel_id`, `user_id`) can be retrieved from a `“detailed”` tool response to enable further tool calls that require these. `“concise”` tool responses return only thread content and exclude IDs. In this example, we use ~⅓ of the tokens with `“concise”` tool responses.
 
@@ -195,15 +195,15 @@ If you choose to truncate responses, be sure to steer agents with helpful instru
 
 Here’s an example of a truncated tool response:
 
-![This image depicts an example of a truncated tool response.](https://assets.claude.com/ab8215ec703f716da62dbab2da54367a99435667.png?w=3840&q=75&fm=webp&fit=max)
+![This image depicts an example of a truncated tool response.](https://assets.claude.com/ab8215ec703f716da62dbab2da54367a99435667.png?w=2560&q=70&fm=webp&fit=max)
 
 Here’s an example of an unhelpful error response:
 
-![This image depicts an example of an unhelpful tool response.](https://assets.claude.com/2445187904704fec8c50af0b950e310ba743fac2.png?w=3840&q=75&fm=webp&fit=max)
+![This image depicts an example of an unhelpful tool response.](https://assets.claude.com/2445187904704fec8c50af0b950e310ba743fac2.png?w=2560&q=70&fm=webp&fit=max)
 
 Here’s an example of a helpful error response:
 
-![This image depicts an example of a helpful error response.](https://assets.claude.com/810661bd44a35fb273806ae95160040155978c3e.png?w=3840&q=75&fm=webp&fit=max)
+![This image depicts an example of a helpful error response.](https://assets.claude.com/810661bd44a35fb273806ae95160040155978c3e.png?w=2560&q=70&fm=webp&fit=max)
 
 Tool truncation and error responses can steer agents towards more token-efficient tool-use behaviors (using filters or pagination) or give examples of correctly formatted tool inputs.
 
@@ -225,9 +225,7 @@ Through the iterative, evaluation-driven process we’ve described in this post,
 
 In the future, we expect the specific mechanisms through which agents interact with the world to evolve—from updates to the MCP protocol to upgrades to the underlying LLMs themselves. With a systematic, evaluation-driven approach to improving tools for agents, we can ensure that as agents become more capable, the tools they use will evolve alongside them.
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 Written by Ken A with valuable contributions from colleagues across Research (Barry Zhang, Zachary Witten, Daniel Jiang, Matt Bell, Maggie Vo), MCP (Theodora Chu, John Welsh, David Soria Parra, Adam Jones), Product Engineering (Santiago Seira), Marketing (Molly Vorwerck), Design (Drew Roper), and Applied AI (Christian Ryan, Alexander Bricken).
 

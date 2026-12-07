@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/measuring-agent-autonomy
-fetched_at: 2026-11-16T07:30:51.646776+00:00
+fetched_at: 2026-12-07T09:17:17.718818+00:00
 title: "Measuring AI agent autonomy in practice \\ Anthropic"
 ---
 
@@ -46,7 +46,7 @@ Most Claude Code turns are short. The median turn lasts around 45 seconds, and t
 
 The more revealing signal is in the tail. The longest turns tell us the most about the most ambitious uses of Claude Code, and point to where autonomy is heading. Between October 2025 and January 2026, the 99.9th percentile turn duration nearly doubled, from under 25 minutes to over 45 minutes (Figure 1).
 
-![](https://assets.claude.com/a86a9559ec987a33340c265265463843846ad8c7.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/a86a9559ec987a33340c265265463843846ad8c7.png?w=2560&q=70&fm=webp&fit=max)
 
 99.9th percentile turn duration (how long Claude works on a per-turn basis) in interactive Claude Code sessions, 7-day rolling average. The 99.9th percentile has grown steadily from under 25 minutes in late September to over 45 minutes in early January. This analysis reflects all interactive Claude Code usage.
 
@@ -68,13 +68,13 @@ How do humans adapt how they work with agents over time? We found that people gr
 
 This shift is gradual, suggesting a steady accumulation of trust. It’s also important to note that Claude Code’s default settings require users to manually approve each action, so part of this transition may reflect users configuring the product to match their preferences for greater independence as they become familiar with Claude’s capabilities.
 
-![](https://assets.claude.com/f1e687f19e4e87590b73dd9fa1cf5726184d7209.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/f1e687f19e4e87590b73dd9fa1cf5726184d7209.png?w=2560&q=70&fm=webp&fit=max)
 
 Auto-approve rate by account tenure. Experienced users increasingly let Claude run without any manual approval. Data reflects all interactive Claude Code usage for users who signed up after September 19, 2025. Line and CI bounds are LOWESS-smoothed (0.15 bandwidth). The x-axis is a log scale.
 
 Approving actions is only one method of supervising Claude Code. Users can also interrupt Claude while it is working to provide feedback. We find that interrupt rates increase with experience. New users (those with around 10 sessions) interrupt Claude in 5% of turns, while more experienced users interrupt in around 9% of turns (Figure 3).
 
-![](https://assets.claude.com/abcddadbbdc63751449a6a7fc5731a693c9654bb.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/abcddadbbdc63751449a6a7fc5731a693c9654bb.png?w=2560&q=70&fm=webp&fit=max)
 
 Interrupt rates by account tenure on a turn-by-turn basis. Experienced users interrupt Claude more often, not less. Data reflects all interactive Claude Code usage for users who signed up after September 19, 2025. Shaded region shows 95% Wilson score confidence interval. Line and CI bounds are LOWESS-smoothed (0.15 bandwidth). The x-axis is a log scale.
 
@@ -88,7 +88,7 @@ Taken together, these findings suggest that experienced users aren’t necessari
 
 Humans, of course, aren’t the only actors shaping how autonomy unfolds in practice. Claude is an active participant too, stopping to ask for clarification when it’s unsure how to proceed. We found that as task complexity increases, Claude Code asks for clarification more often—and more frequently than humans choose to interrupt it (Figure 4).
 
-![](https://assets.claude.com/ff8122208d6b9aa0739994f75cab63b476203904.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/ff8122208d6b9aa0739994f75cab63b476203904.png?w=2560&q=70&fm=webp&fit=max)
 
 Clarification questions from Claude and interruptions by the human, by goal complexity. As tasks get more complex, Claude is more likely to ask for clarification and humans are more likely to interrupt. Claude-initiated stops increase faster than human-initiated stops. 95% CI < 0.9% for all categories, n = 500k interactive Claude Code sessions.
 
@@ -168,7 +168,7 @@ We found that 80% of tool calls come from agents that appear to have at least on
 
 To visualize the joint distribution of risk and autonomy across all clusters, we plot each by its average scores on both dimensions. Each point in Figure 5 corresponds to a cluster of related actions, positioned by its average risk and autonomy.
 
-![](https://assets.claude.com/6f659cded3fb01e70d7eea0130d0c121dc74ea23.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/6f659cded3fb01e70d7eea0130d0c121dc74ea23.png?w=2560&q=70&fm=webp&fit=max)
 
 Mean Claude-estimated risk and autonomy by task cluster. The upper-right quadrant—higher autonomy, higher risk—is sparsely populated but not empty. Data reflects tool calls made via our public API. These are Claude-generated classifications at the level of individual tool calls, validated against internal data where possible. We describe the full methodology in the Appendix. Clusters that do not meet our aggregation minimums (due to either insufficient unique tool calls or customers) are excluded. Based on a sample of 998,481 tool calls on our public API.
 
@@ -176,7 +176,7 @@ The vast majority of actions on our public API are low-risk. But while most agen
 
 We also anticipate that agents operating at the extremes of risk and autonomy will become increasingly common. Today, agents are concentrated in a single industry: software engineering accounts for nearly 50% of tool calls on our public API (Figure 6). Beyond coding, we see a number of smaller applications across business intelligence, customer service, sales, finance, and e-commerce, but none comprise more than a few percentage points of traffic. As agents expand into these domains, many of which carry higher stakes than fixing a bug, we expect the frontier of risk and autonomy to expand.
 
-![](https://assets.claude.com/32a4492bec971b895b67a1736661635b2c412922.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/32a4492bec971b895b67a1736661635b2c412922.png?w=2560&q=70&fm=webp&fit=max)
 
 Distribution of tool calls by domain. Software engineering accounts for nearly 50% of tool calls. Data reflects tool calls made via our public API. 95% CI < 0.5% for all categories, n = 998,481.
 
@@ -251,7 +251,7 @@ On the empirical side, [Kapoor et al. (2024)](https://arxiv.org/abs/2407.01502) 
 
 16 Whether the adoption curve in software engineering will repeat in other domains is an open question. Software is comparatively easy to test and review—you can run code and see if it works—which makes it easier to trust an agent and catch its mistakes. In domains like law, medicine, or finance, verifying an agent’s output may require significant effort, which could slow the development of trust.
 
-## Authors & acknowledgements
+## Acknowledgments
 
 ### Contributors
 

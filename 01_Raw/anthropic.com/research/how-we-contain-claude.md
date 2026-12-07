@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/how-we-contain-claude
-fetched_at: 2026-11-16T07:30:51.148078+00:00
+fetched_at: 2026-12-07T09:17:17.114405+00:00
 title: "How we contain Claude across products \\ Anthropic"
 ---
 
@@ -8,7 +8,7 @@ title: "How we contain Claude across products \\ Anthropic"
 
 Twelve months ago, we'd have rejected out of hand the idea of granting Claude access sufficient to take down an internal Anthropic service. Today that level of access is routine, and Anthropic developers are more productive for it. The risk of these deployments has two components: how likely a failure is, and how much damage one could do. Progress on safeguards and model training has steadily driven down the first; the second—the theoretical blast radius—only grows as capabilities and access expand. Yet as agents become capable of doing work that once required a person or even a team, the cost of *not* deploying grows large enough that the risk-reward calculation tips heavily toward adoption, as long as products can be made safe. The engineering question becomes how to cap the blast radius.
 
-![](https://assets.claude.com/5ebc85c6325c7f59bd6c08950ff9beb1863f1345.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/5ebc85c6325c7f59bd6c08950ff9beb1863f1345.png?w=2560&q=70&fm=webp&fit=max)
 
 When bounds can be placed on the relative damage of an autonomous agent—such as through control over its environment—high-utility capabilities can motivate deployment. Claude Mythos Preview is an example of a model whose blast radius was deemed too high to ship in April 2026. However, we expect broader release of models with similar levels of capability to become appropriate as defenders harden critical systems and safeguards mature—even though some risk will always remain. Model capability is an important factor in the total risk of an agent’s deployment.
 
@@ -46,7 +46,7 @@ These defenses are strong. On Gray Swan's Agent Red Teaming benchmark, which tes
 
 Defenses should overlap and complement each other. When environmental defenses aren’t available, the model layer has to pick up the slack (this is precisely what Claude Code’s [auto mode](https://claude.com/blog/auto-mode) is designed for). Locally, the environment and model defenses can guard against malicious tool outputs, but defenses can be added higher up the chain by limiting the tool’s capabilities and access.
 
-![](https://assets.claude.com/5fae1ecca4cd8aaefb9ac949348e96967f9a5100.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/5fae1ecca4cd8aaefb9ac949348e96967f9a5100.png?w=2560&q=70&fm=webp&fit=max)
 
 Three components to defend: the model, the environment in which it runs, and the external content the agent can reach.
 
@@ -98,7 +98,7 @@ To enable this, our first version of Claude Cowork ran inside a full virtual mac
 
 In the original architecture—what we call full-VM mode—the agent loop itself ran inside the guest, so Claude executed as an ordinary Linux user with no awareness it was sandboxed. Compare this to Claude Code, where a privileged process sits outside the sandbox deciding per-command whether to enforce it; a persuasive injected prompt or a fatigued approval click can get that process to run something un-sandboxed. Here, there was no outer process holding an escape-hatch key, and so no component with the authority to grant an exception.
 
-![](https://assets.claude.com/ffc97a876bdeba2031ddaeef79a954e9b1b2d52a.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/ffc97a876bdeba2031ddaeef79a954e9b1b2d52a.png?w=2560&q=70&fm=webp&fit=max)
 
 The six main isolation mechanisms of Claude Cowork’s VM. Two are enforced outside the guest kernel and would thus survive the agent achieving root-level access within the VM. The other four are guest-enforced and kept deliberately minimal because the outer layers carry the rest.
 
@@ -106,7 +106,7 @@ However, we soon realized that running the whole agent in full-VM mode caused pr
 
 Separately, we also moved local MCP servers outside the VM. Running them inside the VM made them harder to audit, created brittle dependency issues when the VM updated, and didn’t support MCPs that required interaction with local processes such as databases—such servers had to run on the host regardless. The change brings Claude Cowork in line with how local MCP servers already work in Claude Desktop: treating them like any software a user might choose to install and entrusting admins to decide which local MCPs to enable (if any). Remote MCP servers are unaffected since they do not run on the user's machine.
 
-![](https://assets.claude.com/a81ed723d52f6fb2e7bc5ca51471496b1307101a.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/a81ed723d52f6fb2e7bc5ca51471496b1307101a.png?w=2560&q=70&fm=webp&fit=max)
 
 Having the agent loop inside the VM meant that any failure in the VM caused Cowork to become unusable. Host-mode is more reliable because the agent can still respond if the VM crashes, and it still provides important security guarantees by isolating code execution.
 
@@ -120,7 +120,7 @@ Previously, we’d conceptualized the allowlist as a destination filter, somethi
 
 We fixed it using a defensive man-in-the-middle proxy inside the VM that intercepts traffic to our API. It only passes requests carrying the VM's own provisioned session token; an attacker-embedded key is rejected by the proxy. It also blocks headers that would enable server-side fetch. The proxy sits inside the VM rather than on our servers because only the VM knows provenance—from the server's perspective, a Cowork request is indistinguishable from any other API client.
 
-![](https://assets.claude.com/beb481a2e7b314f73ba37821a2c1f1ca470d7063.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/beb481a2e7b314f73ba37821a2c1f1ca470d7063.png?w=2560&q=70&fm=webp&fit=max)
 
 Top: traffic to api.anthropic.com is let through, resulting in egress. Bottom: fix with a man-in-the-middle proxy intercepting traffic to our API.
 
@@ -202,9 +202,7 @@ Ultimately, while agents may be a new category of software, their system-level i
 
 01Claude Code auto mode delegates command approvals to a model-based classifier; it minimizes friction (roughly 0.4% of benign commands blocked) at the cost of missing a fraction of risky ones (~17% of overeager actions get through), so it's one layer of defense-in-depth inside a sandbox, not a substitute for one.
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 Written by Max McGuinness, Mikaela Grace, Jiri De Jonghe, Jake Eaton, and Abel Ribbink.
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/swe-bench-sonnet
-fetched_at: 2026-11-09T07:30:25.409117+00:00
+fetched_at: 2026-12-07T09:17:19.808112+00:00
 title: "Claude SWE-Bench performance \\ Anthropic"
 ---
 
@@ -365,8 +365,6 @@ SWE-bench Verified is a powerful evaluation, but it’s also more complex to run
 
 The upgraded Claude 3.5 Sonnet achieved 49% on SWE-bench Verified, beating the previous state-of-the-art (45%), with a simple prompt and two general purpose tools. We feel confident that developers building with the new Claude 3.5 Sonnet will quickly find new, better ways to improve SWE-bench scores over what we've initially demonstrated here.
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 Erik Schluntz optimized the SWE-bench agent and wrote this blog post. Simon Biggs, Dawn Drain, and Eric Christiansen helped implement the benchmark. Shauna Kravec, Dawn Drain, Felipe Rosso, Nova DasSarma, Ven Chandrasekaran, and many others contributed to training Claude 3.5 Sonnet to be excellent at agentic coding.

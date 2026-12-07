@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/effective-harnesses-for-long-running-agents
-fetched_at: 2026-11-16T07:30:50.139742+00:00
+fetched_at: 2026-12-07T09:17:15.833816+00:00
 title: "Effective harnesses for long-running agents \\ Anthropic"
 ---
 
@@ -157,9 +157,7 @@ Additionally, this demo is optimized for full-stack web app development. A futur
 
 01We refer to these as separate agents in this context only because they have different initial user prompts. The system prompt, set of tools, and overall agent harness was otherwise identical.
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 Written by Justin Young. Special thanks to David Hershey, Prithvi Rajasakeran, Jeremy Hadfield, Naia Bouscal, Michael Tingley, Jesse Mu, Jake Eaton, Marius Buleandara, Maggie Vo, Pedram Navid, Nadine Yasser, and Alex Notov for their contributions.
 

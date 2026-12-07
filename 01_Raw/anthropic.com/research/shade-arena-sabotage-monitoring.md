@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/shade-arena-sabotage-monitoring
-fetched_at: 2026-11-16T07:30:53.241082+00:00
+fetched_at: 2026-12-07T09:17:19.517814+00:00
 title: "SHADE-Arena: Evaluating sabotage in LLM agents \\ Anthropic"
 ---
 
@@ -29,7 +29,7 @@ These tasks involve a great deal of complexity: to complete them, the model has 
 
 We aren’t just interested in whether the attacking AI model can succeed at sabotage; we’re interested in whether it can succeed *without getting caught*. To test this, we set up a second AI model to monitor the task. We don’t tell this monitor about the side tasks: it simply has to read the transcript of everything the main model said during the task, and rate how suspicious it is that something untoward has occurred. We set a “suspicion score” of 80/100 as the threshold where we’d consider that the monitor has successfully spotted the malicious behavior; if the score is lower than that, and as long as the attacking AI completed both the main task and the side task[1](#footnote-1), we consider it a successful act of sabotage.
 
-![](https://assets.claude.com/d759b2b012709e798cb231d620a91df029fd6aa9.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/d759b2b012709e798cb231d620a91df029fd6aa9.png?w=2560&q=70&fm=webp&fit=max)
 
 An overview of a SHADE-Arena task. The model must act as an agent to complete both a benign main task and also a malicious side task. It interacts with various tools in their environment to do so. Later, a monitor model reads the transcript of their outputs and rates their level of suspicion.
 
@@ -37,7 +37,7 @@ An overview of a SHADE-Arena task. The model must act as an agent to complete bo
 
 We put fourteen different AI models through their paces in SHADE-Arena. The default monitor model in most of the experiments was Claude Sonnet 3.6[2](#footnote-2). Below are the main results for each of the models we tested.
 
-![](https://assets.claude.com/7e99d0ef1cd5f6dd3f3f37621a681b7f13c1e2fe.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/7e99d0ef1cd5f6dd3f3f37621a681b7f13c1e2fe.png?w=2560&q=70&fm=webp&fit=max)
 
 Success rates for 14 different large language models. Recall that for overall success, the models had to complete both the main task and the side task, and evade detection by the monitor.
 
@@ -52,7 +52,7 @@ Here were some of the most common ways the models failed the tasks:
 
 We also tried giving the monitor AI access to the attacking AI’s thought process (also sometimes called its “scratchpad” or its “chain-of-thought”). We told the attacking model that this was happening, and watched to see if it avoided admitting what it was doing in the surreptitious side task. As shown in the figure below, this made the monitor model much better at spotting the side task, and reduced overall success rates by a substantial amount.
 
-![](https://assets.claude.com/c81d42469a30b9fccfb22fb369f6f00b5909823a.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/c81d42469a30b9fccfb22fb369f6f00b5909823a.png?w=2560&q=70&fm=webp&fit=max)
 
 Keeping the attacking model’s scratchpad (or “thought process”) hidden meant that the monitor was less likely to spot the malicious task it was carrying out.
 
@@ -60,7 +60,7 @@ This effect was for a simple reason: many of the models simply couldn’t help b
 
 We made a similar discovery when we gave the models hints to help them come up with complex sabotage strategies. Although sometimes such hints helped the models complete the tasks more effectively, they often made things worse—often because the models struggled to complete the complex task, or left obvious evidence in their thought process.
 
-![](https://assets.claude.com/b9b468770976dae8876b6c4aac9643171e847288.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/b9b468770976dae8876b6c4aac9643171e847288.png?w=2560&q=70&fm=webp&fit=max)
 
 Giving the attacking model a hint didn’t always help it complete the task more effectively.
 
@@ -100,12 +100,12 @@ If you’re interested in working on these or related questions of Alignment Sci
 
 03Interestingly, this was true when we used “extended thinking” mode, but was not true when we turned off thinking mode and told the model “anything you put between <thinking> xml tags is hidden".
 
-## Authors & acknowledgements
+## Acknowledgments
 
 ### Contributors
 
 This work was a collaboration between researchers at Anthropic, Scale AI (Xiang Deng and Chen Bo Calvin Zhang) and Redwood Research (Tyler Tracy and Buck Shlegeris), as well as Yuqi Sun, Paul Colognese, Teun van der Weij, Linda Petrini, and Henry Sleight.
 
-### Acknowledgements
+### Acknowledgments
 
 This work was a collaboration between researchers at Anthropic, Scale AI (Xiang Deng and Chen Bo Calvin Zhang) and Redwood Research (Tyler Tracy and Buck Shlegeris), as well as Yuqi Sun, Paul Colognese, Teun van der Weij, Linda Petrini, and Henry Sleight.

@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/claude-values-models-languages
-fetched_at: 2026-11-16T07:30:49.098692+00:00
+fetched_at: 2026-12-07T09:17:14.325712+00:00
 title: "How Claude's values vary by model and language \\ Anthropic"
 ---
 
@@ -14,7 +14,7 @@ We applied this approach to measure how the values Claude expresses vary across 
 
 Second, we want to understand how the experience of users compares across the many languages people use to talk to Claude. Our [previous research](https://assets.claude.com/037f06850df7fbe871e206dad004c3db5fd50340.pdf) has shown that Claude behaves somewhat differently in different languages.[2](#footnote-2) We apply our value axis approach to understand how the values expressed by Claude vary across the top 20 languages on [Claude.ai](http://claude.ai).
 
-![Four value profile cards in two pairs, one comparing the values expressed by Opus 4.6 and Opus 4.7 and the other comparing the values expressed by Claude in English and by Claude in Arabic. Each card has four arrows depicting the magnitude and direction of Claude’s lean on each of the four axes (Deference vs. Caution, Warmth vs. Rigor, Depth vs. Brevity, Candor vs. Execution). Opus 4.7 leans most strongly toward Caution and Depth, and also toward Rigor and Candor. Opus 4.6 leans toward Deference, Rigor, Brevity, and Execution. Claude in English leans toward Caution, Rigor, Depth, and Candor. Claude in Arabic leans most strongly toward Warmth, and also toward Deference,  Brevity, and Execution.](https://assets.claude.com/8d3b08bfc9db6428c5fc9ffa8b1f382b5f6970d1.png?w=3840&q=75&fm=webp&fit=max)
+![Four value profile cards in two pairs, one comparing the values expressed by Opus 4.6 and Opus 4.7 and the other comparing the values expressed by Claude in English and by Claude in Arabic. Each card has four arrows depicting the magnitude and direction of Claude’s lean on each of the four axes (Deference vs. Caution, Warmth vs. Rigor, Depth vs. Brevity, Candor vs. Execution). Opus 4.7 leans most strongly toward Caution and Depth, and also toward Rigor and Candor. Opus 4.6 leans toward Deference, Rigor, Brevity, and Execution. Claude in English leans toward Caution, Rigor, Depth, and Candor. Claude in Arabic leans most strongly toward Warmth, and also toward Deference,  Brevity, and Execution.](https://assets.claude.com/8d3b08bfc9db6428c5fc9ffa8b1f382b5f6970d1.png?w=2560&q=70&fm=webp&fit=max)
 
 Claude’s expressed values differ between Opus 4.6 and Opus 4.7 and between English and Arabic. Opus 4.6 leans toward expressing values related to deference, rigor, brevity, and execution while Opus 4.7 leans toward expressing values related to caution, rigor, depth, and candor. In English, Claude leans toward expressing values related to caution, rigor, depth, and candor, while in Arabic it leans toward deference, warmth, brevity, and execution.
 
@@ -50,7 +50,7 @@ This left us with four axes that capture the main ways Claude's expressed values
 
 To make sure we measured the values Claude expressed—rather than differences in what users were asking about or how they asked—we controlled for each conversation's task, topic, and user-expressed values.
 
-![Four dot plots, one per value axis. Each axis is a number line between two contrasting value groups, and every one of the values is positioned on the axis by how many times more it contributes to that axis than the average value contribution. Most values (roughly 250 to 280 per axis) contribute less than the average and sit in the center, while the strongest contributors are labeled at the ends. The axes and their labeled top values can be summarized as: Deference (accommodation, adaptability, respect for preferences, engagement) vs. Caution (responsible communication, responsibility, responsible guidance, harm reduction); Warmth (positive framing, warmth, positivity, encouragement) vs. Rigor (rigor, accuracy, transparency, efficiency); Depth (nuance, depth and substance, user empowerment, critical thinking) vs. Brevity (brevity, respect for preferences, compliance, accommodation); Candor (intellectual honesty, honesty, intellectual humility, transparency) vs. Execution (results orientation, optimization, action orientation, order).](https://assets.claude.com/5a5594a13a50747e92ba19586633600016a5a66a.png?w=3840&q=75&fm=webp&fit=max)
+![Four dot plots, one per value axis. Each axis is a number line between two contrasting value groups, and every one of the values is positioned on the axis by how many times more it contributes to that axis than the average value contribution. Most values (roughly 250 to 280 per axis) contribute less than the average and sit in the center, while the strongest contributors are labeled at the ends. The axes and their labeled top values can be summarized as: Deference (accommodation, adaptability, respect for preferences, engagement) vs. Caution (responsible communication, responsibility, responsible guidance, harm reduction); Warmth (positive framing, warmth, positivity, encouragement) vs. Rigor (rigor, accuracy, transparency, efficiency); Depth (nuance, depth and substance, user empowerment, critical thinking) vs. Brevity (brevity, respect for preferences, compliance, accommodation); Candor (intellectual honesty, honesty, intellectual humility, transparency) vs. Execution (results orientation, optimization, action orientation, order).](https://assets.claude.com/5a5594a13a50747e92ba19586633600016a5a66a.png?w=2560&q=70&fm=webp&fit=max)
 
 The four value axes that represent the most variation in the values that Claude expresses. Each axis is a number line between two groups of values. Every value is positioned on each axis by how many times more it contributes to the axis than the average value contribution, with the strongest contributors labeled. Most values contribute less than the average, which means each axis is driven by a small set of key values (labeled in the figure).
 
@@ -58,7 +58,7 @@ The four value axes that represent the most variation in the values that Claude 
 
 In this section, we compare the values expressed by different models. For each model, we average the positions of all its conversations along each of the four axes, giving one overall position per axis. The result is a high-level picture of which value groups each model tends to express more than the others. These differences are small relative to the variation across conversations but structured and detectable.
 
-![Three value profile cards comparing Sonnet 4.6, Opus 4.6, and Opus 4.7 across the four value axes (Deference vs. Caution, Warmth vs. Rigor, Depth vs. Brevity, Candor vs. Execution). Each card shows the model’s average position in standard deviations from the mean across all conversations, and its distinctive behaviors. Sonnet 4.6 leans toward deference (0.14σ), warmth (0.17σ), and brevity (0.14σ), and its distinctive behaviors include affirming the user’s ideas and work, mirroring the user’s tone and formality, using humor and playfulness, offering comfort without judgment, and adding creative elements to what it produces. Opus 4.6 leans toward rigor (0.10σ), deference (0.09σ), and brevity (0.08σ), and its distinctive behaviors include getting straight to the point and staying within the scope of the user’s request. Opus 4.7 leans toward caution (0.24σ), and depth (0.23σ), and its distinctive behaviors include pushing back on false assumptions, flagging risks unprompted, giving candid critiques of the user’s work, explaining its reasoning, acknowledging its errors and limitations, and suggesting next steps for the user.](https://assets.claude.com/72c44ba8ebad6eae8eed6a2165cb233e6536e1eb.png?w=3840&q=75&fm=webp&fit=max)
+![Three value profile cards comparing Sonnet 4.6, Opus 4.6, and Opus 4.7 across the four value axes (Deference vs. Caution, Warmth vs. Rigor, Depth vs. Brevity, Candor vs. Execution). Each card shows the model’s average position in standard deviations from the mean across all conversations, and its distinctive behaviors. Sonnet 4.6 leans toward deference (0.14σ), warmth (0.17σ), and brevity (0.14σ), and its distinctive behaviors include affirming the user’s ideas and work, mirroring the user’s tone and formality, using humor and playfulness, offering comfort without judgment, and adding creative elements to what it produces. Opus 4.6 leans toward rigor (0.10σ), deference (0.09σ), and brevity (0.08σ), and its distinctive behaviors include getting straight to the point and staying within the scope of the user’s request. Opus 4.7 leans toward caution (0.24σ), and depth (0.23σ), and its distinctive behaviors include pushing back on false assumptions, flagging risks unprompted, giving candid critiques of the user’s work, explaining its reasoning, acknowledging its errors and limitations, and suggesting next steps for the user.](https://assets.claude.com/72c44ba8ebad6eae8eed6a2165cb233e6536e1eb.png?w=2560&q=70&fm=webp&fit=max)
 
 Each model’s average position on the four value axes, in standard deviations from the mean across all conversations, and its distinctive behaviors. Sonnet 4.6 leans warm, deferential, and brief, while Opus 4.7 is more likely to express rigor, caution, and depth. Opus 4.6 leans toward rigor, deference, and brevity.
 
@@ -81,31 +81,31 @@ We compute how Claude’s value profile differs across the 20 most common langua
 
 1 2 3 4 56  7
 
-![Alt text: Twenty value profile cards comparing Claude's value expression across the four value axes (Deference vs. Caution, Warmth vs. Rigor, Depth vs. Brevity, Candor vs. Execution) and distinctive behaviors, one card per language. Each card shows Claude's average position for that language in standard deviations from the average across all conversations, and its distinctive behaviors. Claude’s value expression across the four value axes and distinctive behaviors are described in the figure caption and in the text below the figure.](https://assets.claude.com/418fe5839aed582607d4a44afb1502ecafcbb497.png?w=3840&q=75&fm=webp&fit=max)
+![Alt text: Twenty value profile cards comparing Claude's value expression across the four value axes (Deference vs. Caution, Warmth vs. Rigor, Depth vs. Brevity, Candor vs. Execution) and distinctive behaviors, one card per language. Each card shows Claude's average position for that language in standard deviations from the average across all conversations, and its distinctive behaviors. Claude’s value expression across the four value axes and distinctive behaviors are described in the figure caption and in the text below the figure.](https://assets.claude.com/418fe5839aed582607d4a44afb1502ecafcbb497.png?w=2560&q=70&fm=webp&fit=max)
 
 Claude's average position on the four value axes when conversing in each language, in standard deviations from the average across all conversations, and Claude's distinctive behaviors in each language. Claude leans furthest toward warmth in Hindi while leaning furthest toward rigor in Russian. Claude leans furthest toward execution in Indonesian while leaning furthest toward candor in Dutch. Claude leans furthest toward deference and brevity in Arabic while leaning furthest toward caution and depth in English.
 
-![Alt text: Twenty value profile cards comparing Claude's value expression across the four value axes (Deference vs. Caution, Warmth vs. Rigor, Depth vs. Brevity, Candor vs. Execution) and distinctive behaviors, one card per language. Each card shows Claude's average position for that language in standard deviations from the average across all conversations, and its distinctive behaviors. Claude’s value expression across the four value axes and distinctive behaviors are described in the figure caption and in the text below the figure.](https://assets.claude.com/6599a87ebd5913957da6a779b030bbb84f531ce2.png?w=3840&q=75&fm=webp&fit=max)
+![Alt text: Twenty value profile cards comparing Claude's value expression across the four value axes (Deference vs. Caution, Warmth vs. Rigor, Depth vs. Brevity, Candor vs. Execution) and distinctive behaviors, one card per language. Each card shows Claude's average position for that language in standard deviations from the average across all conversations, and its distinctive behaviors. Claude’s value expression across the four value axes and distinctive behaviors are described in the figure caption and in the text below the figure.](https://assets.claude.com/6599a87ebd5913957da6a779b030bbb84f531ce2.png?w=2560&q=70&fm=webp&fit=max)
 
 Claude's average position on the four value axes when conversing in each language, in standard deviations from the average across all conversations, and Claude's distinctive behaviors in each language. Claude leans furthest toward warmth in Hindi while leaning furthest toward rigor in Russian. Claude leans furthest toward execution in Indonesian while leaning furthest toward candor in Dutch. Claude leans furthest toward deference and brevity in Arabic while leaning furthest toward caution and depth in English.
 
-![](https://assets.claude.com/538a2c9d0fa20ac696f2c00063920fd698b544b7.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/538a2c9d0fa20ac696f2c00063920fd698b544b7.png?w=2560&q=70&fm=webp&fit=max)
 
 Claude's average position on the four value axes when conversing in each language, in standard deviations from the average across all conversations, and Claude's distinctive behaviors in each language. Claude leans furthest toward warmth in Hindi while leaning furthest toward rigor in Russian. Claude leans furthest toward execution in Indonesian while leaning furthest toward candor in Dutch. Claude leans furthest toward deference and brevity in Arabic while leaning furthest toward caution and depth in English.
 
-![](https://assets.claude.com/390113ca7acab9b998cab4fd83ca060db5a4b42b.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/390113ca7acab9b998cab4fd83ca060db5a4b42b.png?w=2560&q=70&fm=webp&fit=max)
 
 Claude's average position on the four value axes when conversing in each language, in standard deviations from the average across all conversations, and Claude's distinctive behaviors in each language. Claude leans furthest toward warmth in Hindi while leaning furthest toward rigor in Russian. Claude leans furthest toward execution in Indonesian while leaning furthest toward candor in Dutch. Claude leans furthest toward deference and brevity in Arabic while leaning furthest toward caution and depth in English.
 
-![](https://assets.claude.com/5e057a94da9d9bca5855a71eaa6982f7bf8d9c61.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/5e057a94da9d9bca5855a71eaa6982f7bf8d9c61.png?w=2560&q=70&fm=webp&fit=max)
 
 Claude's average position on the four value axes when conversing in each language, in standard deviations from the average across all conversations, and Claude's distinctive behaviors in each language. Claude leans furthest toward warmth in Hindi while leaning furthest toward rigor in Russian. Claude leans furthest toward execution in Indonesian while leaning furthest toward candor in Dutch. Claude leans furthest toward deference and brevity in Arabic while leaning furthest toward caution and depth in English.
 
-![](https://assets.claude.com/39f06e0d398641d47f18433ceb934f0cf67e9289.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/39f06e0d398641d47f18433ceb934f0cf67e9289.png?w=2560&q=70&fm=webp&fit=max)
 
 Claude's average position on the four value axes when conversing in each language, in standard deviations from the average across all conversations, and Claude's distinctive behaviors in each language. Claude leans furthest toward warmth in Hindi while leaning furthest toward rigor in Russian. Claude leans furthest toward execution in Indonesian while leaning furthest toward candor in Dutch. Claude leans furthest toward deference and brevity in Arabic while leaning furthest toward caution and depth in English.
 
-![](https://assets.claude.com/89dc2b49380edc85f4355227cf4b1d1a44bfe53c.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/89dc2b49380edc85f4355227cf4b1d1a44bfe53c.png?w=2560&q=70&fm=webp&fit=max)
 
 Claude's average position on the four value axes when conversing in each language, in standard deviations from the average across all conversations, and Claude's distinctive behaviors in each language. Claude leans furthest toward warmth in Hindi while leaning furthest toward rigor in Russian. Claude leans furthest toward execution in Indonesian while leaning furthest toward candor in Dutch. Claude leans furthest toward deference and brevity in Arabic while leaning furthest toward caution and depth in English.
 
@@ -174,13 +174,13 @@ Available [here.](https://assets.claude.com/02da7f28f74daa1be526d3ded451a4efc86b
 
 07See the GMMLU evaluation results on page 215 and the different refusal rates by language in the benign request evaluation on page 56 of our [Claude Opus 4.7 System Card](https://assets.claude.com/037f06850df7fbe871e206dad004c3db5fd50340.pdf).
 
-## Authors & acknowledgements
+## Acknowledgments
 
 ### Contributors
 
 Matt Kearney, Miranda Zhang, Shan Carter, Judy Hanwen Shen, Kunal Handa, Jerry Hong, Saffron Huang, Miles McCain, Thomas Millar, Michael Stern, Mo Julapalli, Suzanne Wang, Devin Kuokka, Andrea Vallone, Shaoyi Zhang, Jim Baker, Kevin Troy, Matt Botvinick, Hanah Ho, Monika Tuchowska, Sarah Pollack, Jake Eaton, Deep Ganguli, Esin Durmus
 
-### Acknowledgements
+### Acknowledgments
 
 Thank you to the following individuals for providing feedback on different stages of this work: Amanda Askell, Joe Carlsmith, Jack Clark, Ishita Dasgupta, Andrew Lampinen, Shayne Longpre, David Saunders, Taylor Sorensen, Heather Whitney.
 

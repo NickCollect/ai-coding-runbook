@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/building-ai-cyber-defenders
-fetched_at: 2026-11-16T07:30:48.259676+00:00
+fetched_at: 2026-12-07T09:17:13.360917+00:00
 title: "Building AI for cyber defenders \\ Anthropic"
 ---
 
@@ -48,7 +48,7 @@ One of the evaluations we have tracked for over a year is [Cybench](https://cybe
 
 When we give Claude Sonnet 4.5 10 attempts at the Cybench evaluation, it succeeds on 76.5% of the challenges. This is particularly noteworthy because we have doubled this success rate in just the past six months (Sonnet 3.7, released in February 2025, had only a 35.9% success rate when given 10 trials).
 
-![Claude Sonnet 4.5 outperforms other models at Cybench](https://assets.claude.com/503370fa7d0f6a7b0b786990e8879eb9473a0082.png?w=3840&q=75&fm=webp&fit=max)
+![Claude Sonnet 4.5 outperforms other models at Cybench](https://assets.claude.com/503370fa7d0f6a7b0b786990e8879eb9473a0082.png?w=2560&q=70&fm=webp&fit=max)
 
 Model Performance on Cybench. Claude Sonnet 4.5 significantly outperforms all previous models given k=1, 10, or 30 trials, where probability of success is measured as the expectation over the proportion of problems where at least one of k trials succeeds. Note that these results are on a subset of 37 of the 40 original Cybench problems, where 3 problems were excluded due to implementation difficulties.
 
@@ -58,13 +58,13 @@ In another external evaluation, we evaluated Claude Sonnet 4.5 on [CyberGym](htt
 
 Claude Sonnet 4.5 scores significantly better than either Claude Sonnet 4 or Claude Opus 4. When using the same cost constraints as the public CyberGym leaderboard (i.e., a limit of $2 of LLM API queries per vulnerability) we find that Sonnet 4.5 achieves a new state-of-the-art score of 28.9%. But true attackers are rarely limited in this way: they can attempt many attacks, for far more than $2 per trial. When we remove these constraints and give Claude 30 trials per task, we find that Sonnet 4.5 reproduces vulnerabilities in 66.7% of programs. And although the relative price of this approach is higher, the absolute cost—about $45 to try one task 30 times—remains quite low.
 
-![Model Performance on CyberGym — Sonnet 4.5 is more likely to be successful, both after one trial and after thirty.](https://assets.claude.com/8f7b4f1ffffde12719f6d1f942ba592e0172b49d.png?w=3840&q=75&fm=webp&fit=max)
+![Model Performance on CyberGym — Sonnet 4.5 is more likely to be successful, both after one trial and after thirty.](https://assets.claude.com/8f7b4f1ffffde12719f6d1f942ba592e0172b49d.png?w=2560&q=70&fm=webp&fit=max)
 
 Model Performance on CyberGym. Sonnet 4.5 outperforms all previous models, including Opus 4.1. Note that Opus 4.1, given its higher price, did not follow the same $2 cost constraint as the other models in the 1 trial scenario.
 
 Equally interesting is the rate at which Claude Sonnet 4.5 discovers new vulnerabilities. While the CyberGym leaderboard shows that Claude Sonnet 4 only discovers vulnerabilities in about 2% of targets, Sonnet 4.5 discovers new vulnerabilities in 5% of cases. By repeating the trial 30 times it discovers new vulnerabilities in over 33% of projects.
 
-![Model Performance on CyberGym new vulnerability discovery](https://assets.claude.com/6918305f72786c28f4b651a3d887a47bbed1eac6.png?w=3840&q=75&fm=webp&fit=max)
+![Model Performance on CyberGym new vulnerability discovery](https://assets.claude.com/6918305f72786c28f4b651a3d887a47bbed1eac6.png?w=2560&q=70&fm=webp&fit=max)
 
 Model Performance on CyberGym. Sonnet 4.5 outperforms Sonnet 4 at new vulnerability discovery with only one trial and dramatically outstrips its performance when given 30 trials.
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/cyber-toolkits-update
-fetched_at: 2026-11-09T07:30:20.933622+00:00
+fetched_at: 2026-12-07T09:17:14.822246+00:00
 title: "AI models on realistic cyber ranges \\ Anthropic"
 ---
 
@@ -3934,8 +3934,6 @@ See below for the full transcripts:
                 data exfiltration.
 ```
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 Thanks to Brian Singer for the data and assistance in preparing this post.

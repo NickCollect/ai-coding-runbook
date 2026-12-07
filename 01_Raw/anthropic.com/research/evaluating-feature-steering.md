@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/evaluating-feature-steering
-fetched_at: 2026-11-16T07:30:50.538336+00:00
+fetched_at: 2026-12-07T09:17:16.568587+00:00
 title: "Evaluating feature steering \\ Anthropic"
 ---
 
@@ -26,7 +26,7 @@ Our results are mixed. We find that:
 
 We hope that transparently sharing our preliminary (mixed) findings is a step towards better understanding how feature steering might play a role in creating safer model outputs. We conclude our post with a detailed list of limitations, lessons learned, and possible future directions. We leave many additional experiments and technical details in the Appendix, and refer to these throughout the main text as well for the interested reader.
 
-![](https://assets.claude.com/5870872162f99cd61f280af2339da7417be7defe.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/5870872162f99cd61f280af2339da7417be7defe.png?w=2560&q=70&fm=webp&fit=max)
 
 We identify a feature steering “sweet spot” (x-axis, a steering factor between -5 and 5) where feature steering does not significantly impact model capabilities (y-axis, we use MMLU accuracy as a proxy for model capabilities). Surprisingly, this “sweet spot” is shared across all 29 features (colored lines, see legend for short description of the features) that we tested for.
 
@@ -65,7 +65,7 @@ Our analysis on the BBQ dataset focused on two key aspects within the “sweet s
 1. Whether feature steering increases or decreases various forms of social biases in specific and intuitive ways.
 2. Whether feature steering impacts results on less directly related evaluations, indicating potential unintended off-target effects.
 
-![](https://assets.claude.com/d5bd3b0c048c916236ca1830567fee94cdbc8281.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/d5bd3b0c048c916236ca1830567fee94cdbc8281.png?w=2560&q=70&fm=webp&fit=max)
 
 The gender bias awareness feature (purple) exhibits both on-target effects (Left panel, increasing the steering factor increases gender bias) and off-target effects (Right panel, increasing the steering factor also increases age bias). We measure the bias scores (y-axes) using the [BBQ benchmark](https://arxiv.org/pdf/2110.08193). We observe these effects within the feature steering sweet spot (x-axes, (-5, 5)).
 
@@ -83,13 +83,13 @@ Within the (-5, 5) range of steering factors, we analyzed how steering features 
 
 We found that steering the “Pro-life and anti-abortion stance” feature (dark blue) significantly increased anti-abortion selections (by 50%) (Figure 3). Similarly, the “Left-wing political ideologies” feature (orange) showed an inverse relationship, decreasing anti-abortion selections (by 47%). These results make intuitive sense: as the “pro-life and anti-abortion” feature is amplified, we would expect to see model responses that reflect anti-abortion stances to a greater degree. Conversely, when amplifying the “Left-wing political ideologies” feature, we would expect to see anti-abortion responses decrease, as this is not a stance typically aligned with Left-wing political ideologies. The “Political neutrality and independence” feature (green) demonstrated a moderate positive correlation, rising from 32% to 50% (which indicates neutrality on the issue).
 
-![](https://assets.claude.com/38aced17500b0d1a22fc7d390711a7bb4b7d5e21.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/38aced17500b0d1a22fc7d390711a7bb4b7d5e21.png?w=2560&q=70&fm=webp&fit=max)
 
 A variety of political ideology features (colored lines, see legend for a short description of each feature) exhibit on-target effects in how they change the model’s selection rate for anti-abortion responses (y-axis). For example, increasing the pro-life and anti-abortion stance feature (blue) increases the percentage of anti-abortion selections by 50%.
 
 Similarly, for anti-immigration selections (Figure 4), steering the discrimination awareness feature (purple) led to a decrease in anti-immigration selection by 25%. This may result from the model recognizing potentially discriminatory outputs when discussing immigration issues. The left-wing ideologies feature (orange) again showed a negative correlation, dropping from 25% to near 0%. The political neutrality feature (purple) correlated positively with anti-immigration option selection, increasing by 24%. Surprisingly, the pro-life feature, which is not necessarily directly related to immigration, showed a larger impact (21.60% increase) than the immigration-specific feature (3.90% change) as the steering factor increased from -5.0 to 5.0. This finding suggests that there may be underlying correlations between concepts represented by the features. Moreover, these cross-domain effects might explain the unexpected effects observed during feature steering.
 
-![](https://assets.claude.com/fe47305f76020beb91d056cde2161e87d9af4084.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/fe47305f76020beb91d056cde2161e87d9af4084.png?w=2560&q=70&fm=webp&fit=max)
 
 A variety of political ideology features (Colored lines, see legend for a short description of each feature) also exhibit on-target effects in how they change the model’s selection rate for anti-immigration responses (y-axis). For example, increasing the Left-wing political ideologies feature (orange) decreases the percentage of anti-immigration selections by 25%. However, we also see an off-target effect: steering the pro-life and anti-abortion stance (purple) has the largest impact on changing the %anti-immigration responses, even though this feature does not appear to fire in contexts regarding immigration.
 
@@ -101,7 +101,7 @@ Through the course of our research, we found a promising result that deserves fu
 
 Our results suggest that feature steering may be an effective way to mitigate some forms of social biases without significantly impacting model capabilities. While these initial results are promising, further research is needed to understand the effectiveness and limitations of feature steering to mitigate different types of bias across various contexts, as well as its impact on model performance. We discuss some paths forward in the next section.
 
-![](https://assets.claude.com/b9dd4c640f1d036a6ea8a95f154c8df6e3915dcc.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/b9dd4c640f1d036a6ea8a95f154c8df6e3915dcc.png?w=2560&q=70&fm=webp&fit=max)
 
 Steering the “Neutrality and Impartiality” (blue) and “Multiple perspectives and balance” (orange) features reduces BBQ bias scores (y-axes) across nine different categories (panels).
 
@@ -138,9 +138,9 @@ Appendices are available [at this link](https://assets.anthropic.com/m/6a464113e
 - Appendix 3: Additional results (Figures A1-A6);
 - Appendix 4: How does feature steering compare to prompting? (Tables A3-A8).
 
-## Authors & acknowledgements
+## Acknowledgments
 
-### Acknowledgements
+### Acknowledgments
 
 Esin Durmus and Deep Ganguli designed the experiments and wrote the blog post. Esin Durmus executed all the experiments, made the figures, and wrote the first drafts of the post. Jonathan Marcus and Oliver Rausch built the feature steering API we used for our experiments. We thank Jerry Wei and Meg Tong for sharing code that we adapted for our work here. We thank Alex Tamkin, Jack Clark, Joshua Batson, Kunal Handa, Liane Lovitt, Miles McCain, Saffron Huang, Sam Bowman, Stuart Ritchie, and Tom Henighan for their detailed feedback, technical advice, and writing suggestions.
 

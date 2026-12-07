@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/building-c-compiler
-fetched_at: 2026-11-09T07:30:19.163317+00:00
+fetched_at: 2026-12-07T09:17:13.331034+00:00
 title: "Building a C compiler with parallel Claudes \\ Anthropic"
 ---
 
@@ -131,8 +131,6 @@ We are still early, and fully autonomous development comes with real risks. When
 
 So, while this experiment excites me, it also leaves me feeling uneasy. Building this compiler has been some of the most fun I’ve had recently, but I did not expect this to be anywhere near possible so early in 2026. The rapid progress in both language models and the scaffolds we use to interact with them opens the door to writing an enormous amount of new code. I expect the positive applications to outweigh the negative, but we’re entering a new world which will require new strategies to navigate safely.
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 Special thanks to Josef Bacik, Edwin Chen, Bernardo Meurer Costa, Jake Eaton, Dan Kelley, Felix Klock, Jannet Park, Steve Weis, and many other people across Anthropic for their assistance and contributions.

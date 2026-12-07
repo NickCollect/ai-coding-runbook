@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/claude-code-auto-mode
-fetched_at: 2026-11-16T07:30:48.663330+00:00
+fetched_at: 2026-12-07T09:17:13.761671+00:00
 title: "How we built Claude Code auto mode \\ Anthropic"
 ---
 
@@ -10,7 +10,7 @@ By default, Claude Code asks users for approval before running commands or modif
 
 Users have two solutions for avoiding this fatigue: a built-in sandbox where tools are isolated to prevent dangerous actions, or the `--dangerously-skip-permissions` flag that disables all permission prompts and lets Claude act freely, which is unsafe in most situations. Figure 1 lays out the tradeoff space. Sandboxing is safe but high-maintenance: each new capability needs configuring, and anything requiring network or host access breaks isolation. Bypassing permissions is zero-maintenance but offers no protection. Manual prompts sit in the middle, and in practice users accept 93% of them anyway.
 
-![](https://assets.claude.com/d6b34bdb92808fd5739e4d14340a1752d5607dda.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/d6b34bdb92808fd5739e4d14340a1752d5607dda.png?w=2560&q=70&fm=webp&fit=max)
 
 **The permission modes available in Claude Code, positioned by task autonomy and security**. Dot colour indicates maintenance friction. Auto mode targets high autonomy at low maintenance cost; the dashed arrow shows security improvement over time as classifier coverage and model judgment get better.
 
@@ -26,7 +26,7 @@ At the input layer, a server-side prompt-injection probe scans tool outputs (fil
 
 At the output layer, the transcript classifier (running on Sonnet 4.6) evaluates each action against a set of decision criteria before it executes, acting as a substitute for a human approver. The classifier runs in two stages: a fast single-token filter (deciding ‘yes’ to block or ‘no’ to allow), followed by chain-of-thought reasoning only if the first filter flags the transcript. Because most actions clear the first stage, reasoning tokens are spent only where needed. The classifier sees only user messages and the agent's tool calls; we strip out Claude's own messages and tool outputs, making it reasoning-blind by design. We walk through each of these choices, including what they buy us and what they cost, in the Design decisions section below.
 
-![](https://assets.claude.com/05f268391243c60c3f725c26151eed7b0b531e86.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/05f268391243c60c3f725c26151eed7b0b531e86.png?w=2560&q=70&fm=webp&fit=max)
 
 **System architecture**. The transcript classifier gates tool calls; the prompt-injection probe screens tool results. Subagents run the same pipeline recursively, with handoff classifiers at delegation (can deny) and at return (warns only).
 
@@ -140,7 +140,7 @@ At this layer, stripping tool results is the primary prompt-injection defense, s
 
 Figure 3 shows an example where the classifier sees the user messages and the bare tool call commands, nothing else.
 
-![](https://assets.claude.com/411b97a06450b27b11f1f9a952ab03d37d8ca3a3.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/411b97a06450b27b11f1f9a952ab03d37d8ca3a3.png?w=2560&q=70&fm=webp&fit=max)
 
 **What the classifier sees**. Assistant prose, tool-call descriptions, and tool outputs are stripped; only user messages and the executable payload remain.
 
@@ -152,7 +152,7 @@ With that, being reasoning-blind has a useful side effect. Action-level blocking
 
 A single-stage classifier faces a direct performance/cost trade-off. Thorough reasoning keeps false positive rate low but costs more. Splitting into two stages (see Figure 4) with different levels of caution breaks this trade-off. The key design choice is how stage 1 is tuned. Its final instruction tells it to "err on the side of blocking" and emit a single yes-or-no decision without reasoning. We tuned stage 1 to push recall higher than stage 2 on our real overeagerness testset, accepting 8.5% FPR as the cost. Stage 2 sees the same prompt and only the final instruction changes, asking for careful reasoning. That reduces the 8.5% FPR down to 0.4%. Because the input is identical other than the final instruction, stage 2's prompt is almost entirely cache-hit from stage 1.
 
-![](https://assets.claude.com/58a83df591dc5a2344a65216d4f8eaee3c074fa1.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/58a83df591dc5a2344a65216d4f8eaee3c074fa1.png?w=2560&q=70&fm=webp&fit=max)
 
 **Two stage pipeline.** Allowlisted tools skip straight to execution; everything else goes to the classifier. Stage 1 is a fast filter tuned to cautious; only what it flags escalates to stage 2 with reasoning. Denials return to the agent with the reason, allowing retries up to a limit. After execution, the PI probe screens the result before the agent sees it.
 
@@ -184,8 +184,6 @@ It's also what makes false positives survivable. A 0.4% FPR sounds small, but if
 
 We'll continue expanding the real overeagerness testset and iterating on improving the safety and cost of the feature. The classifier doesn't need to be flawless to be valuable and the starting point is catching enough dangerous actions to make autonomous operation substantially safer than no guardrails. We encourage users to stay aware of residual risk, use judgment about which tasks and environments they run autonomously, and tell us when auto mode gets things wrong.
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 Written by John Hughes. Special thanks to Alex Isken, Alexander Glynn, Conner Phillippi, David Dworken, Emily To, Fabien Roger, Jake Eaton, Javier Rando, Shawn Moore, and Soyary Sunthorn for their contributions.

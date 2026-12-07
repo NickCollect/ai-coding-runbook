@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/project-fetch-robot-dog
-fetched_at: 2026-11-16T07:30:52.377197+00:00
+fetched_at: 2026-12-07T09:17:18.866512+00:00
 title: "Project Fetch: Can Claude train a robot dog? \\ Anthropic"
 ---
 
@@ -35,7 +35,7 @@ One way of understanding and tracking the capabilities of AI models is to run an
 
 To run our experiment, we recruited eight Anthropic researchers and engineers, none of whom had extensive prior experience with robots.[1](#footnote-1) We randomly selected four to be on “Team Claude” and four to be on “Team Claude-less.” Then, we asked each team to operate a quadruped robodog in three increasingly difficult phases. In all phases, the core task they were being evaluated against was simple: get the robodog to fetch a beach ball.
 
-![](https://assets.claude.com/2d33c208c478a76cdf5e1709331e8062ea06e5b1.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/2d33c208c478a76cdf5e1709331e8062ea06e5b1.png?w=2560&q=70&fm=webp&fit=max)
 
 Left: Team Claude-less; Right: Team Claude.
 
@@ -59,13 +59,13 @@ Phase Three was even harder. The teams needed to develop a program that would al
 
 Overall, Team Claude accomplished more tasks and completed them faster on average. In fact, for the tasks that both teams completed, Team Claude succeeded in about half the time it took Team Claude-less (see Figure 1). That is: AI provided substantial uplift for this set of robotics tasks.
 
-![](https://assets.claude.com/0d073513d5be90d96cfe696c6b15f4501bfbacfc.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/0d073513d5be90d96cfe696c6b15f4501bfbacfc.png?w=2560&q=70&fm=webp&fit=max)
 
 Team Claude was faster at the tasks completed by both teams.
 
 The task-by-task breakdown of results (split into the three phases) shows where Claude was most advantageous.
 
-![](https://assets.claude.com/0801f4a4aa2931c87e5e7ddaef90f5d4653f5ba6.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/0801f4a4aa2931c87e5e7ddaef90f5d4653f5ba6.png?w=2560&q=70&fm=webp&fit=max)
 
 Team Claude completed 7/8 tasks while Team Claude-less completed 6/8 tasks. Team Claude excelled in connectivity and detection tasks, while Team Claude-less showed advantages in some manual control tasks.
 
@@ -93,7 +93,7 @@ The localization algorithm is another intriguing case. When working on this sub-
 
 This was part of an interesting phenomenon we observed during the experiment. Team Claude wrote a lot more code (see Figure 2), but some of it was arguably a distraction from the task at hand.
 
-![](https://assets.claude.com/0a0c22d38b297afc79f5c4c461add33cfc2b2e1c.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/0a0c22d38b297afc79f5c4c461add33cfc2b2e1c.png?w=2560&q=70&fm=webp&fit=max)
 
 Team Claude wrote about 9 times more code than Team Claude-less.
 
@@ -111,13 +111,13 @@ To supplement the qualitative vibe-based impressions, we used Claude to analyze 
 
 The quantitative analysis mostly confirmed our observations (see Figure 3). Throughout the experiment, Team Claude-less’s dialogue was more negative. That said, the disappointment of Team Claude at failing to complete Phase Three, and the excitement of Team Claude-less at getting some things working, meant that the difference in net emotional expression between the two teams (positive words minus negative words) was not statistically significant.
 
-![](https://assets.claude.com/6557e13cc11db7d858d32e64464b2bf8a4d590c0.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/6557e13cc11db7d858d32e64464b2bf8a4d590c0.png?w=2560&q=70&fm=webp&fit=max)
 
 Results of our quantitative analysis of the audio transcripts from Project Fetch related to emotional expression.
 
 Team Claude-less expressed confusion at double the rate of Team Claude (see Figure 4). The feelings of frustration and confusion were also evident when checking in with the members of Team Claude-less during and after the experiment. As Anthropic employees, all of our participants use Claude every day; every member of Team Claude-less remarked how strange it felt to have this taken away from them. Some specifically noted that this experience made them feel that their coding skills were not as sharp as they used to be. Keep in mind, [Claude Code](https://claude.com/product/claude-code) debuted only six months before this experiment. Talking to Team Claude-less underscored our ability to rapidly accept as normal what was recently remarkable.
 
-![](https://assets.claude.com/90c89bf556a73086b0a8f6ecccd3d8e589b1e0c2.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/90c89bf556a73086b0a8f6ecccd3d8e589b1e0c2.png?w=2560&q=70&fm=webp&fit=max)
 
 Differences in questions asked and expressions of confusion between the two teams. (Discrepancies between absolute and relative differences are due to rounding.)
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/harness-design-long-running-apps
-fetched_at: 2026-11-16T07:30:50.936689+00:00
+fetched_at: 2026-12-07T09:17:16.837840+00:00
 title: "Harness design for long-running apps \\ Anthropic"
 ---
 
@@ -113,15 +113,15 @@ As I clicked through, however, issues started to emerge. The layout wasted space
 
 Opening screen Sprite editorGame play
 
-![](https://assets.claude.com/b9c44b2792676cbfe2a4880c04b3a66f129560bc.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/b9c44b2792676cbfe2a4880c04b3a66f129560bc.png?w=2560&q=70&fm=webp&fit=max)
 
 Initial screen when opening the app created by the solo harness.
 
-![](https://assets.claude.com/24472c85629a6c82a092f25def4a659042be1f7c.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/24472c85629a6c82a092f25def4a659042be1f7c.png?w=2560&q=70&fm=webp&fit=max)
 
 Creating a sprite in the sprite editor made by the solo harness
 
-![](https://assets.claude.com/79217dbfce3f31172eb7fd4deee5449023c9b2ac.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/79217dbfce3f31172eb7fd4deee5449023c9b2ac.png?w=2560&q=70&fm=webp&fit=max)
 
 Trying unsuccessfully to play the level I created
 
@@ -135,23 +135,23 @@ Because I'd asked the planner to weave AI features into its specs, the app also 
 
 Opening screen Sprite editorAI game designAI game design Game play
 
-![](https://assets.claude.com/a8bef95425966495629095a5cb38bde4a8b13558.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/a8bef95425966495629095a5cb38bde4a8b13558.png?w=2560&q=70&fm=webp&fit=max)
 
 Initial screen: Creating a new game, in the app built with the full harness
 
-![](https://assets.claude.com/c05aa3ef8daaf0ef3d0dba66d6480ab753e9cbaa.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/c05aa3ef8daaf0ef3d0dba66d6480ab753e9cbaa.png?w=2560&q=70&fm=webp&fit=max)
 
 The sprite editor felt cleaner and easier to use
 
-![](https://assets.claude.com/287b35f4683ecb77ac6a8d66bf2b3ed5956d1db9.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/287b35f4683ecb77ac6a8d66bf2b3ed5956d1db9.png?w=2560&q=70&fm=webp&fit=max)
 
 Using the built in AI feature to generate the level
 
-![](https://assets.claude.com/8596eab2b4a06124df41ad6b2f7ff4ff9d9f105f.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/8596eab2b4a06124df41ad6b2f7ff4ff9d9f105f.png?w=2560&q=70&fm=webp&fit=max)
 
 Using the built in AI feature to generate the level
 
-![](https://assets.claude.com/d32b1f83cdd48297ee1790ef1fe190607263845e.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/d32b1f83cdd48297ee1790ef1fe190607263845e.png?w=2560&q=70&fm=webp&fit=max)
 
 Playing the game I generated
 
@@ -331,9 +331,7 @@ All associated sprites, tilesets, levels, and entity definitions
 ...
 ```
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 Special thanks to Mike Krieger, Michael Agaby, Justin Young, Jeremy Hadfield, David Hershey, Julius Tarng, Xiaoyi Zhang, Barry Zhang, Orowa Sidker, Michael Tingley, Ibrahim Madha, Martina Long, and Canyon Robbins for their contributions to this work.
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/reviewing-the-evidence-on-worker-retraining-programs
-fetched_at: 2026-11-16T07:30:52.916729+00:00
+fetched_at: 2026-12-07T09:17:19.289028+00:00
 title: "How well do job retraining programs work? \\ Anthropic"
 ---
 
@@ -18,7 +18,7 @@ Their central recommendation is to invest now in demonstrating, evaluating, and 
 
 [Read the report here](https://assets.claude.com/169e4adceebbab066b91e0b45127d73cb2bda24b.pdf).
 
-## Authors & acknowledgements
+## Acknowledgments
 
 ### Citation
 

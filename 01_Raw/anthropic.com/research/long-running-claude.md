@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/long-running-claude
-fetched_at: 2026-11-16T07:30:51.501231+00:00
+fetched_at: 2026-12-07T09:17:17.571245+00:00
 title: "Long-running Claude for scientific computing \\ Anthropic"
 ---
 
@@ -94,7 +94,7 @@ Here, Claude will iterate up to 20 times until it guarantees that the task is do
 
 Claude worked on [the project](https://github.com/smsharma/clax) from scratch over a few days, reaching sub-percent agreement with the reference CLASS implementation across its various outputs. I asked Claude to reconstruct the accuracy of some of the main outputs of the code—the various CMB angular power spectra—over the course of the project, also labeling milestones during development. It produced the plot below, illustrating the path to sub-percent accuracy.
 
-![](https://assets.claude.com/3c45dd044e4190150a2755063618af33f99843dc.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/3c45dd044e4190150a2755063618af33f99843dc.png?w=2560&q=70&fm=webp&fit=max)
 
 The path to sub-percent accuracy over time as the agent worked on the codebase.
 
@@ -106,8 +106,6 @@ While the resulting solver is not production-grade (e.g., it doesn’t match the
 
 This kind of compression changes what counts as idle time. A universal experience in AI research is to launch an experiment (e.g., a training run) overnight and then have the satisfaction of seeing the results in the morning. Not running the experiment comes with an opportunity cost. These days, not running agents feels like it has a cost as well. If you have the compute and projects with well-defined success criteria, every night you *don't* have agents working for you is potential progress left on the table.
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 We thank Eric Kauderer-Abrams for peer-review, as well as Xander Balwit, Ethan Dyer, and Rebecca Hiscott for providing helpful feedback.

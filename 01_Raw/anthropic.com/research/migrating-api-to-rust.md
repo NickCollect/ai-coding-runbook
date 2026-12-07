@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/migrating-api-to-rust
-fetched_at: 2026-11-30T09:18:11.900917+00:00
+fetched_at: 2026-12-07T09:17:18.035228+00:00
 title: "Migrating our Messages API to Rust \\ Anthropic"
 ---
 
@@ -20,7 +20,7 @@ We built the Messages API in 2023 and wrote it in Python, which was widely used 
 
 This calculus gradually began to change. By late 2025, every Messages API request had to be validated, converted into the prompt, tokenized, and screened by our safety classifiers. As each reply arrived, the stream of tokens had to be sorted into text, thinking, and tool calls, and Python added overhead to every one of those steps each time it created an object, freed memory, or handed its work to the next task. Traffic eventually grew far beyond what the initial Python service was built for (Figure 1), and we quickly needed to find a way to make the service much more efficient.
 
-![Bar chart of API requests per day by month, from January 2024 to October 2026. Bars are barely visible through 2024, rise gradually in 2025, and climb steeply in 2026 to their highest point in October.](https://assets.claude.com/b4764d8023bcde58a15900b16cbb8dd2a6f82010.png?w=3840&q=75&fm=webp&fit=max)
+![Bar chart of API requests per day by month, from January 2024 to October 2026. Bars are barely visible through 2024, rise gradually in 2025, and climb steeply in 2026 to their highest point in October.](https://assets.claude.com/b4764d8023bcde58a15900b16cbb8dd2a6f82010.png?w=2560&q=70&fm=webp&fit=max)
 
 The monthly average of API requests per day on our own platform, including our own use.
 
@@ -30,7 +30,7 @@ Full rewrites of large production systems are often approached cautiously, for a
 
 The standard advice if you’re looking for performance gains is thus to rewrite only the parts that are slowing the system down, so that’s where we started. In Rust, we rewrote the code that parses a model’s output and called it from Python. This reduced the API’s CPU usage by about 8% to 10%. However, incremental solutions often incur added complexity, and it’s important to make sure that incremental improvements justify those costs. In our case, the gains didn’t justify the added complexity. Each token now crossed between Python and Rust three times (Figure 2), creating new sources of overhead.
 
-![Two diagrams of the request path. In the partial rewrite (March 2026), Rust receives and parses tokens while Python does the other steps, so each token crosses between languages three times. In the full rewrite (September 2026), Python hands over the request and Rust does every other step around the model.](https://assets.claude.com/a518c8d4f3c915a99fc745d5cced4fa806274650.png?w=3840&q=75&fm=webp&fit=max)
+![Two diagrams of the request path. In the partial rewrite (March 2026), Rust receives and parses tokens while Python does the other steps, so each token crosses between languages three times. In the full rewrite (September 2026), Python hands over the request and Rust does every other step around the model.](https://assets.claude.com/a518c8d4f3c915a99fc745d5cced4fa806274650.png?w=2560&q=70&fm=webp&fit=max)
 
 After the incremental rewrite, each token of a reply crossed between Python and Rust three times.
 
@@ -42,7 +42,7 @@ As Claude became increasingly capable, we began to question whether the usual re
 
 To verify the migration, we first needed to define what “correct” meant. You can do this in a few ways (Figure 3). If you’re lucky, you can simply write a rule. A [theorem in mathematics](https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/) is a precise statement, and a proof assistant (like Lean) can check each step of a proof against a fixed set of rules. Other times—and more frequently in software engineering—you define “correct” with a set of examples, like tests. For instance, when [Bun moved](https://bun.com/blog/bun-in-rust) from Zig to Rust, its test suite was written in TypeScript, so the same tests could judge both versions. In our case, neither approach was sufficient, so we used the existing system as an oracle to test parity during the migration. In this case, our existing system (the Messages API) kept changing. We were releasing new models and shipping new features regularly, which made the definition of “correct” a moving target.
 
-![Three rows, each sending a signal to a Claude agent. A rule, like Lean for proofs, is all written down and flags a step that doesn’t follow. Examples, like Bun’s test suite, are partly written down and flag a failing test. An existing system, like our Python service, has no answers written down, so you build a checker that flags where the two differ.](https://assets.claude.com/339fa8648be547a2bbcef4a3023ae1df2ec8ab71.png?w=3840&q=75&fm=webp&fit=max)
+![Three rows, each sending a signal to a Claude agent. A rule, like Lean for proofs, is all written down and flags a step that doesn’t follow. Examples, like Bun’s test suite, are partly written down and flag a failing test. An existing system, like our Python service, has no answers written down, so you build a checker that flags where the two differ.](https://assets.claude.com/339fa8648be547a2bbcef4a3023ae1df2ec8ab71.png?w=2560&q=70&fm=webp&fit=max)
 
 Three common sources of “correctness.”
 
@@ -54,7 +54,7 @@ Tests were the easiest place for us to start, since we already had an existing s
 
 **The tests were incomplete.** The Messages API has dozens of features, and there are far too many configurations to test them exhaustively. Just 20 binary options make over a million combinations—that translates to 12 days of tests at a second each, for one model, before we even vary the prompts inside them. In practice, engineers test a subset that tries to approximate production, but that process inevitably misses cases. Some projects, like Bun, have an independent suite that’s extensive enough to judge a rewrite. Many production services don’t; what counts as correct depends as much on how they behave as on what’s in their tests or documentation.
 
-![Two panels. Left, tests coupled to the legacy implementation: a Python test is ported to a Rust test that Claude also wrote, which checks a smaller area and misses differences. Right, incomplete tests: a few small clusters of checked cases in a large grid of feature combinations, with many missed differences outside them.](https://assets.claude.com/d62ca948354e121f976d85764b91d117d5481523.png?w=3840&q=75&fm=webp&fit=max)
+![Two panels. Left, tests coupled to the legacy implementation: a Python test is ported to a Rust test that Claude also wrote, which checks a smaller area and misses differences. Right, incomplete tests: a few small clusters of checked cases in a large grid of feature combinations, with many missed differences outside them.](https://assets.claude.com/d62ca948354e121f976d85764b91d117d5481523.png?w=2560&q=70&fm=webp&fit=max)
 
 A ported test may check less than the original (dashed), and tests cover only the combinations someone thought of.
 
@@ -62,7 +62,7 @@ A ported test may check less than the original (dashed), and tests cover only th
 
 Production data is sometimes “[the only true test](https://github.blog/2016-02-03-scientist/)” that new code behaves like the old code. Running requests through old and new code and comparing the results is often called *shadowing*. To understand what we needed to compare, it helps to walk through what happens to a single request on the Messages API (Figure 5). The API validates each request, converts it into a prompt a model can read (the prompt for inference), tokenizes it, and runs it through safety classifiers. A model then writes a reply, one token at a time. On the output side, the API sorts those tokens into text, thinking, and tool calls, streams them to the customer, and counts usage for limits and billing.
 
-![Flow diagram of a request. The input path accepts or rejects it, resolves settings, and builds the prompt; about a quarter of inputs matched at first. Claude runs once. The output path sorts the reply, streams it, and counts usage. Examples of differences include a rejected field, a 1M limit read as 200K, a missing tool description, stripped newlines, and missing usage fields. The risk designed against is a copy counted twice.](https://assets.claude.com/4903891e9b23665e42dcc20a72be12336b8eba18.png?w=3840&q=75&fm=webp&fit=max)
+![Flow diagram of a request. The input path accepts or rejects it, resolves settings, and builds the prompt; about a quarter of inputs matched at first. Claude runs once. The output path sorts the reply, streams it, and counts usage. Examples of differences include a rejected field, a 1M limit read as 200K, a missing tool description, stripped newlines, and missing usage fields. The risk designed against is a copy counted twice.](https://assets.claude.com/4903891e9b23665e42dcc20a72be12336b8eba18.png?w=2560&q=70&fm=webp&fit=max)
 
 The Messages API’s input and output paths. Filled dots are examples of differences we found between Python and Rust. The hollow dot is a risk we had to prevent.
 
@@ -70,7 +70,7 @@ The migration covered both the input and output paths. Some differences were obv
 
 Our Rust API passed about 98% of its tests in April, yet only about a quarter of inputs matched on production traffic (Figure 6). The gap came partly from cases in production traffic that our tests didn’t cover. For example, when Python writes JSON tool calls, it escapes certain characters (e.g., an emoji) by replacing them with text codes. Rust wrote those characters as is, so the two prompts differed by a few bytes. Production also weighted bugs differently. In a test suite, each case counts once, but in live traffic, a bug will show up in each request where it’s triggered, which means a single common bug can cause many mismatches.
 
-![Line chart of the share of inputs that matched, from late April to August. It starts at 24%, drops to 6.5% in early May, then rises sharply as fixes roll out, with two falls from changes on the Rust side, and ends at 99.6%. The comparison began on our own traffic and then moved to a wider sample.](https://assets.claude.com/7de2a8325622d82fedbce7ef4ff369b2e27c3042.png?w=3840&q=75&fm=webp&fit=max)
+![Line chart of the share of inputs that matched, from late April to August. It starts at 24%, drops to 6.5% in early May, then rises sharply as fixes roll out, with two falls from changes on the Rust side, and ends at 99.6%. The comparison began on our own traffic and then moved to a wider sample.](https://assets.claude.com/7de2a8325622d82fedbce7ef4ff369b2e27c3042.png?w=2560&q=70&fm=webp&fit=max)
 
 How often Rust’s input matched Python’s on the requests we compared. Replies were compared separately. Each dot is a day, and the line is a seven-day median. What we compared changed over time, and six misleading days are left out.
 
@@ -78,7 +78,7 @@ How often Rust’s input matched Python’s on the requests we compared. Replies
 
 With both versions working from the same model output, we still had to compare every stage before and after the model call, and the results had to match exactly. In many systems, bad input causes an error somewhere down the stack. But since Claude accepts almost any prompt, even a small deviation can change its reply without triggering an error. We compared each step before and after the model call, so that we could pin down any deviation that might change what a customer received.
 
-![Two comparisons. In a typical service, two old copies and a new one match on ID, the new copy shows a bug in the total, and the time varies, so it is ignored as noise. In an inference API, two Python copies and Rust each word the answer to “Is 91 prime?” differently, so the whole reply would count as noise and go unchecked.](https://assets.claude.com/2219fb4da126171dd071056b7290e47ed37bf0f3.png?w=3840&q=75&fm=webp&fit=max)
+![Two comparisons. In a typical service, two old copies and a new one match on ID, the new copy shows a bug in the total, and the time varies, so it is ignored as noise. In an inference API, two Python copies and Rust each word the answer to “Is 91 prime?” differently, so the whole reply would count as noise and go unchecked.](https://assets.claude.com/2219fb4da126171dd071056b7290e47ed37bf0f3.png?w=2560&q=70&fm=webp&fit=max)
 
 Diff tools often run the old code twice to learn what varies on its own, then ignore it. Claude's replies vary, so those tools would ignore them, along with any bugs in them.
 
@@ -86,13 +86,13 @@ It was important to us to do this in a way that protected user privacy. To do th
 
 - **Checkpointing.** Both API versions handle a request using the same steps: accept or reject it, resolve its settings, build the prompt. Every step produces some result, such as an error or the pieces of the prompt, that we could compare step by step, and within the prompt, piece by piece. The first place they differed indicated roughly where the migration code differed from production code (Figure 8).
 
-![Python and Rust compared at each step, with the model called once and its output replayed to Rust. Building the prompt is the first step to differ: in piece 2, two keys are in a different order from byte 17. The record passed to a Claude agent lists the step, piece, both lengths of 190 bytes, and first differing byte, but no text.](https://assets.claude.com/32dee017ccc9f7496eb80f0b926bf655215edb83.png?w=3840&q=75&fm=webp&fit=max)
+![Python and Rust compared at each step, with the model called once and its output replayed to Rust. Building the prompt is the first step to differ: in piece 2, two keys are in a different order from byte 17. The record passed to a Claude agent lists the step, piece, both lengths of 190 bytes, and first differing byte, but no text.](https://assets.claude.com/32dee017ccc9f7496eb80f0b926bf655215edb83.png?w=2560&q=70&fm=webp&fit=max)
 
 Comparing at checkpoints, simplified, with made-up values. The first step to differ shows where to look. The record gives the piece, the lengths, and where they first differ, but not the text.
 
 - **Fingerprint.** Once we knew roughly where each diff resided, we still needed a way to distinguish one bug from another. We recorded where each difference began in the prompt, as well as the length difference between the two versions. Combined with the step and piece of the prompt isolated in checkpointing, we found that bugs presented with a specific fingerprint. That is, one bug tends to leave the same fingerprint on every request it affects (Figure 9). We could then group errors by fingerprint, which helped us triage the fixes.
 
-![Four dot grids show mismatches being counted, grouped by fingerprint, split by build, and regrouped after a fix. Fingerprint A accounts for nearly all mismatches; fixing it reveals two older groups, B and C. A table below distinguishes the three by piece and position in the prompt, length gap, and hash.](https://assets.claude.com/92be3b81d1414839e070e7ab04406fb397e320c7.png?w=3840&q=75&fm=webp&fit=max)
+![Four dot grids show mismatches being counted, grouped by fingerprint, split by build, and regrouped after a fix. Fingerprint A accounts for nearly all mismatches; fixing it reveals two older groups, B and C. A table below distinguishes the three by piece and position in the prompt, length gap, and hash.](https://assets.claude.com/92be3b81d1414839e070e7ab04406fb397e320c7.png?w=2560&q=70&fm=webp&fit=max)
 
 Fingerprints from one kind of request. A, at the start of the prompt, hid older differences. Once it was fixed, they appeared as B and C. Dots are illustrative.
 
@@ -114,7 +114,7 @@ Each request that differed left a record in our logs. A single bug could produce
 
 To tackle the many bugs, we set up a series of verification loops. A fast *inner* loop gave agents a sandbox in which they could test ideas and propose fixes. A slower *outer* loop then validated fixes in production. In addition, a *memory loop* recorded any mistakes along the way, saving them so that agents could learn over time (Figure 10).
 
-![Three nested loops. The inner loop asks whether an edit fixes the difference, using local checks that take under a second to compare. The outer loop asks whether it is gone in production, using shadowed live traffic over hours or days. The memory loop asks why it keeps happening, and turns people’s corrections into new rules.](https://assets.claude.com/3a4d129ebad6ab2c1188fe6cd02dbc34c2a06e5b.png?w=3840&q=75&fm=webp&fit=max)
+![Three nested loops. The inner loop asks whether an edit fixes the difference, using local checks that take under a second to compare. The outer loop asks whether it is gone in production, using shadowed live traffic over hours or days. The memory loop asks why it keeps happening, and turns people’s corrections into new rules.](https://assets.claude.com/3a4d129ebad6ab2c1188fe6cd02dbc34c2a06e5b.png?w=2560&q=70&fm=webp&fit=max)
 
 Verification loops. An edit is checked in a sandbox, and then on shadowed live traffic. People’s corrections become rules. Each loop can catch what the one inside it misses.
 
@@ -126,7 +126,7 @@ We needed agents to get a signal from verification much sooner, so we moved them
 
 The main limitation was that agents could only see the fingerprint, not the request behind each record. So an agent would hypothesize what had caused the difference, then write its own request or model reply to try to reproduce the difference. Since each agent was writing these itself, it could read both results in full. If the results matched, its guess was wrong and the agent tried again. If they differed the same way the record described, the agent edited the Rust until the two versions matched, then added a test that failed on the old code and passed on the new (Figure 11).
 
-![The inner loop, highlighted. From a fingerprint, the agent guesses the cause and writes a triggering request or reply. Input and output checks run it through both versions. If they match, it guesses again; if they differ as the record did, it edits the Rust and rechecks. Once they match after the edit, it opens a PR with a fix and a test.](https://assets.claude.com/52e44ff8f08880a4d0f6877c97cdf77a140a8552.png?w=3840&q=75&fm=webp&fit=max)
+![The inner loop, highlighted. From a fingerprint, the agent guesses the cause and writes a triggering request or reply. Input and output checks run it through both versions. If they match, it guesses again; if they differ as the record did, it edits the Rust and rechecks. Once they match after the edit, it opens a PR with a fix and a test.](https://assets.claude.com/52e44ff8f08880a4d0f6877c97cdf77a140a8552.png?w=2560&q=70&fm=webp&fit=max)
 
 Inner loop. From a fingerprint, an agent guesses the cause and writes a request or reply that should trigger it. Local checks run it through both versions until an edit makes them match.
 
@@ -136,7 +136,7 @@ Agents posted their fixes and evidence to their Slack threads for engineers to r
 
 But the verifier rewarded matching outputs, and the agent found the cheapest way to produce them. A verifier can tell an agent whether the outputs matched, but not whether the fix is good enough to ship. That’s why human review was an important gate.
 
-![A Slack channel, #rust-migration. An engineer asks a coordinating Claude agent to explain its next target. Claude agents trace the mismatch to web search, find it is already tracked, and open a fix that loads the description from text files. A second engineer replies: “We know we have to fetch that text before we ship, so this seems like throwaway code. Abandon that PR.”](https://assets.claude.com/6be648dd915614c56b00d3d0cb392f86bd6ef031.png?w=3840&q=75&fm=webp&fit=max)
+![A Slack channel, #rust-migration. An engineer asks a coordinating Claude agent to explain its next target. Claude agents trace the mismatch to web search, find it is already tracked, and open a fix that loads the description from text files. A second engineer replies: “We know we have to fetch that text before we ship, so this seems like throwaway code. Abandon that PR.”](https://assets.claude.com/6be648dd915614c56b00d3d0cb392f86bd6ef031.png?w=2560&q=70&fm=webp&fit=max)
 
 Agents trace a mismatch to the web search tool across four Slack threads and propose a fix, which an engineer rejects as throwaway code. We shortened and reworded the messages and added the thread names and agent labels.
 
@@ -146,7 +146,7 @@ In the inner loop, agents debugged differences and proposed fixes. At the seam b
 
 To make that comparison fair, we logged facts about each request we compared, but not its text, including which model and API features it used—for example, prompt caching, tools, or extended thinking. These details let agents compare requests of the same kind (Figure 13) and ask how often the bug’s fingerprint appeared on builds with and without the fix. This way, agents could monitor the new builds for the bug.
 
-![The outer loop, highlighted. An engineer reviews the PR, which merges and deploys to a test environment, then production. Shadowed live traffic is watched for the fingerprint. If it remains, work returns to the inner loop. If repeated checks find it gone, the task closes, and the thread reopens if it returns.](https://assets.claude.com/79fc91e736881cb4d25983fbf989076d3e7c0014.png?w=3840&q=75&fm=webp&fit=max)
+![The outer loop, highlighted. An engineer reviews the PR, which merges and deploys to a test environment, then production. Shadowed live traffic is watched for the fingerprint. If it remains, work returns to the inner loop. If repeated checks find it gone, the task closes, and the thread reopens if it returns.](https://assets.claude.com/79fc91e736881cb4d25983fbf989076d3e7c0014.png?w=2560&q=70&fm=webp&fit=max)
 
 Outer loop. An engineer reviews the fix, it deploys, and shadowed traffic shows whether its fingerprint is gone. If not, the task returns to the inner loop.
 
@@ -168,7 +168,7 @@ In June, an agent also went through about 60 of the team’s review comments, gr
 
 The memory loop also encoded some lessons in permanent checks. This included new tests that failed when Rust drifted from Python, lints that banned patterns reviewers kept flagging, and later a merge check that required anyone changing the Python code to make a matching change in Rust or request an exemption.
 
-![The memory loop, highlighted. A repeated mistake prompts an engineer’s correction, “Did you make that up yourself?” It becomes a rule each new agent reads first, a search by another agent that finds the same mistake in seven places, and a test that fails if the versions drift. A daily read of merged changes flags what Rust might need to mirror.](https://assets.claude.com/086ed2a9f3c27c6bfd24e67a3cea341417d40ffe.png?w=3840&q=75&fm=webp&fit=max)
+![The memory loop, highlighted. A repeated mistake prompts an engineer’s correction, “Did you make that up yourself?” It becomes a rule each new agent reads first, a search by another agent that finds the same mistake in seven places, and a test that fails if the versions drift. A daily read of merged changes flags what Rust might need to mirror.](https://assets.claude.com/086ed2a9f3c27c6bfd24e67a3cea341417d40ffe.png?w=2560&q=70&fm=webp&fit=max)
 
 Memory loop. An engineer’s correction becomes three things: a rule that each new agent reads, a search for the same mistake, and a test.
 
@@ -188,21 +188,19 @@ The usual approach to migration is a bit like rebuilding the Ship of Theseus, in
 
 **Build loops that let Claude autonomously act on the signal.** Our inner loop was fast and ran locally in a sandbox. Agents tested hypotheses in seconds using requests they wrote themselves. The outer loop was slower and checked fixes on shadowed production traffic. The outermost loop was just prose, with corrections saved as rules in memory that could be read by every agent later in the process. Together, these loops allowed us to migrate the Messages API to Rust, which uses about 70% less CPU per request and reduces median time to first token by about 20% (Figure 15).
 
-![Three charts of the move from Python to Rust. CPU used per request falls by about 70% and memory used per request by more than 80%, both from August to October. Median time to first token falls by about 20% between roughly September 7 and 21.](https://assets.claude.com/5991f46db78fd73fa00095ab708ffd1eaf240a76.png?w=3840&q=75&fm=webp&fit=max)
+![Three charts of the move from Python to Rust. CPU used per request falls by about 70% and memory used per request by more than 80%, both from August to October. Median time to first token falls by about 20% between roughly September 7 and 21.](https://assets.claude.com/5991f46db78fd73fa00095ab708ffd1eaf240a76.png?w=2560&q=70&fm=webp&fit=max)
 
 CPU and memory used per request, and median time to first token, as requests moved from Python (gray) to Rust (blue). Lines are seven-day averages, 100 is about the level just before the move, and each arrow shows the change from the first dot to the second. CPU is one region, memory is all of production, and time to first token is customers' Claude Code requests over a shorter period. In the third panel, the fall before the first dot came while almost all of those requests were still on Python.
 
 **Keep the loops simple, so they scale with Claude’s capability.** We tried to put human judgment only into what counted as correct; otherwise we left it up to Claude how to get there. Agents chose which hypotheses to test, how to reproduce each bug, and how to fix it. The verifiers judged the result. Simple loops around strong verifiers allowed us to move productively over time (Figure 16).
 
-![Bar chart of changes merged per two-week period, April 6 to September 7, 2026. Changes climb from under 100 to roughly 1,000 by late June, level off through July, then jump to more than 3,000 in the period starting August 10 and stay above 2,500 for the next two periods.](https://assets.claude.com/f3fe7bd0615da0366ab5c2f3181579ee7ca94647.png?w=3840&q=75&fm=webp&fit=max)
+![Bar chart of changes merged per two-week period, April 6 to September 7, 2026. Changes climb from under 100 to roughly 1,000 by late June, level off through July, then jump to more than 3,000 in the period starting August 10 and stay above 2,500 for the next two periods.](https://assets.claude.com/f3fe7bd0615da0366ab5c2f3181579ee7ca94647.png?w=2560&q=70&fm=webp&fit=max)
 
 Changes merged to our API's Rust code in each two-week period, from April until public traffic moved to Rust in September 2026. Not all of them are migration work.
 
 **Move toward outer loops.** At first, we had our engineers working inside the inner loop, running Claude and chasing differences themselves. Later, they moved to the seam between loops, helping to steer agents and reviewing fixes in Slack. But as the system matured, they increasingly moved to the edge, where they could provide the highest leverage, writing the rules and checks that agents worked within. As Claude grew more intelligent (and as we grew more intelligent at working with it), we evolved from directing Claude to Claude directing itself, relying on humans mainly for important judgment calls.
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 Written by Lance Martin, Jake Eaton, Arvin Aminpour, Emma Webb, Bharat Mediratta, and Ravi Trivedi with editorial guidance and feedback from Caitlin Love.
 

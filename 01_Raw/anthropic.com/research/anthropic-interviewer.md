@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/anthropic-interviewer
-fetched_at: 2026-11-16T07:30:47.929293+00:00
+fetched_at: 2026-12-07T09:17:12.944795+00:00
 title: "Introducing Anthropic Interviewer \\ Anthropic"
 ---
 
@@ -25,15 +25,15 @@ To test Anthropic Interviewer, we had it run 1,250 interviews with professionals
 
 General workforceCreativesScientists
 
-![](https://assets.claude.com/7e922f0b5b311d2355c1ffc4ec7ed278c0452fc8.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/7e922f0b5b311d2355c1ffc4ec7ed278c0452fc8.jpg?w=2560&q=70&fm=webp&fit=max)
 
 The different topics people discussed in their interviews with Anthropic Interviewer. Across all three samples we studied—the general workforce, scientists, and creatives—participants expressed predominantly positive sentiments about AI’s impact on their professional activities. Certain topics did introduce pause, particularly around questions of personal control, job displacement, and autonomy. In this diagram, topics are roughly ordered from more pessimistic to more optimistic.
 
-![](https://assets.claude.com/841647d09f03cd7a721a75d4a4282a358f13c092.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/841647d09f03cd7a721a75d4a4282a358f13c092.jpg?w=2560&q=70&fm=webp&fit=max)
 
 The different topics people discussed in their interviews with Anthropic Interviewer. Across all three samples we studied—the general workforce, scientists, and creatives—participants expressed predominantly positive sentiments about AI’s impact on their professional activities. Certain topics did introduce pause, particularly around questions of personal control, job displacement, and autonomy. In this diagram, topics are roughly ordered from more pessimistic to more optimistic.
 
-![](https://assets.claude.com/549672db3919725b74c0102c3e371f0e451a3ee8.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/549672db3919725b74c0102c3e371f0e451a3ee8.jpg?w=2560&q=70&fm=webp&fit=max)
 
 The different topics people discussed in their interviews with Anthropic Interviewer. Across all three samples we studied—the general workforce, scientists, and creatives—participants expressed predominantly positive sentiments about AI’s impact on their professional activities. Certain topics did introduce pause, particularly around questions of personal control, job displacement, and autonomy. In this diagram, topics are roughly ordered from more pessimistic to more optimistic.
 
@@ -105,7 +105,7 @@ All participants provided informed consent for us to analyze their interview dat
 
 Anthropic Interviewer operates in three stages: planning, interviewing, and analysis. Below, we describe each of them in turn.
 
-![](https://assets.claude.com/cc1e5916d47f4217a6952c410db3ab118f5d2221.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/cc1e5916d47f4217a6952c410db3ab118f5d2221.png?w=2560&q=70&fm=webp&fit=max)
 
 The three stages of Anthropic Interviewer's process.
 
@@ -123,7 +123,7 @@ Anthropic Interviewer then conducted real-time, adaptive interviews following it
 
 The interviews conducted by Anthropic Interviewer appeared on Claude.ai and lasted about 10-15 minutes with each participant.
 
-![](https://assets.claude.com/cc0d463ad148a7133e8faa7a3a20f5fe9f839a20.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/cc0d463ad148a7133e8faa7a3a20f5fe9f839a20.png?w=2560&q=70&fm=webp&fit=max)
 
 The interviews were conducted on an interface like this on [claude.ai](http://claude.ai) (above is the module now live for users).
 
@@ -157,27 +157,27 @@ Approaches to AI use varied widely. One data quality manager deliberately chose 
 
 Education & LibraryComputer & MathArt, Design, & MediaBusiness & FinancialOffice & AdminSales
 
-![](https://assets.claude.com/9b75b4fdf8ebbd7f175ba5b7f83d10b912194ea9.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/9b75b4fdf8ebbd7f175ba5b7f83d10b912194ea9.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, worry, satisfaction, frustration, relief, and trust—surfaced during interviews with professionals in the general workforce from six major occupational categories from the O\*NET database. Each axis represents one emotion, with distance from the center indicating the percentage of interviews in which participants expressed that emotion; points farther from the center reflect higher prevalence. We analyzed these emotions across the six most prominent occupational categories in our sample.
 
-![](https://assets.claude.com/cc61334c6f60cbe8b115b69a15757696e391d7de.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/cc61334c6f60cbe8b115b69a15757696e391d7de.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, worry, satisfaction, frustration, relief, and trust—surfaced during interviews with professionals in the general workforce from six major occupational categories from the O\*NET database. Each axis represents one emotion, with distance from the center indicating the percentage of interviews in which participants expressed that emotion; points farther from the center reflect higher prevalence. We analyzed these emotions across the six most prominent occupational categories in our sample.
 
-![](https://assets.claude.com/fc6e4d69e08a54265635609df972d62d7e3e85f8.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/fc6e4d69e08a54265635609df972d62d7e3e85f8.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, worry, satisfaction, frustration, relief, and trust—surfaced during interviews with professionals in the general workforce from six major occupational categories from the O\*NET database. Each axis represents one emotion, with distance from the center indicating the percentage of interviews in which participants expressed that emotion; points farther from the center reflect higher prevalence. We analyzed these emotions across the six most prominent occupational categories in our sample.
 
-![](https://assets.claude.com/b3a3908e7c5b14c7b5fb8db7b55664a58b3a398b.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/b3a3908e7c5b14c7b5fb8db7b55664a58b3a398b.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, worry, satisfaction, frustration, relief, and trust—surfaced during interviews with professionals in the general workforce from six major occupational categories from the O\*NET database. Each axis represents one emotion, with distance from the center indicating the percentage of interviews in which participants expressed that emotion; points farther from the center reflect higher prevalence. We analyzed these emotions across the six most prominent occupational categories in our sample.
 
-![](https://assets.claude.com/5745503287f5238af22bc1c7274c6623b00d35c1.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/5745503287f5238af22bc1c7274c6623b00d35c1.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, worry, satisfaction, frustration, relief, and trust—surfaced during interviews with professionals in the general workforce from six major occupational categories from the O\*NET database. Each axis represents one emotion, with distance from the center indicating the percentage of interviews in which participants expressed that emotion; points farther from the center reflect higher prevalence. We analyzed these emotions across the six most prominent occupational categories in our sample.
 
-![](https://assets.claude.com/348026bdbe4de17f75051ceff909f83f8de1cebc.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/348026bdbe4de17f75051ceff909f83f8de1cebc.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, worry, satisfaction, frustration, relief, and trust—surfaced during interviews with professionals in the general workforce from six major occupational categories from the O\*NET database. Each axis represents one emotion, with distance from the center indicating the percentage of interviews in which participants expressed that emotion; points farther from the center reflect higher prevalence. We analyzed these emotions across the six most prominent occupational categories in our sample.
 
@@ -185,7 +185,7 @@ We also classified the intensity of different emotions exhibited within professi
 
 ### Augmentation versus automation
 
-![](https://assets.claude.com/b4f618cf28800c33536443ac4e483b29108ea077.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/b4f618cf28800c33536443ac4e483b29108ea077.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Augmentation versus automation in professionals' self-reports to Anthropic Interviewer compared with observed Claude usage in the Anthropic Economic Index. Professionals described their AI use as 65% augmentative and 35% automative, while actual Claude conversations showed 47% augmentation and 49% automation. Economic Index percentages do not sum to 100% as some interactions were unclassified.
 
@@ -219,27 +219,27 @@ All 125 participants mentioned wanting to remain in control of their creative ou
 
 WritersVisual artistsCraftspeopleDesignersFilmmakersGame developers
 
-![](https://assets.claude.com/6a72829a70cc453a0e82386f460c5652f5e8f935.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/6a72829a70cc453a0e82386f460c5652f5e8f935.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, worry, satisfaction, frustration, relief, and trust—reported during interviews with creative professionals. The axis denotes the percentage of interviews in which the participant expressed the given emotion. We analyzed these emotions across the six most prominent creative disciplines in our sample.
 
-![](https://assets.claude.com/0157e0bb4e7fa7c532d4329b309c2c80acdd76b9.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/0157e0bb4e7fa7c532d4329b309c2c80acdd76b9.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, worry, satisfaction, frustration, relief, and trust—reported during interviews with creative professionals. The axis denotes the percentage of interviews in which the participant expressed the given emotion. We analyzed these emotions across the six most prominent creative disciplines in our sample.
 
-![](https://assets.claude.com/fce72a7ba523455bf258e1a3f91bafb6cbd93aa8.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/fce72a7ba523455bf258e1a3f91bafb6cbd93aa8.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, worry, satisfaction, frustration, relief, and trust—reported during interviews with creative professionals. The axis denotes the percentage of interviews in which the participant expressed the given emotion. We analyzed these emotions across the six most prominent creative disciplines in our sample.
 
-![](https://assets.claude.com/b77ec79955f12a1ca5032d2f42f990cef6b07302.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/b77ec79955f12a1ca5032d2f42f990cef6b07302.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, worry, satisfaction, frustration, relief, and trust—reported during interviews with creative professionals. The axis denotes the percentage of interviews in which the participant expressed the given emotion. We analyzed these emotions across the six most prominent creative disciplines in our sample.
 
-![](https://assets.claude.com/aa345b3b0919751577344acefd0b97158078d7dd.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/aa345b3b0919751577344acefd0b97158078d7dd.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, worry, satisfaction, frustration, relief, and trust—reported during interviews with creative professionals. The axis denotes the percentage of interviews in which the participant expressed the given emotion. We analyzed these emotions across the six most prominent creative disciplines in our sample.
 
-![](https://assets.claude.com/5a42217ae5aed0cc90cf715d5f7238a3055461ad.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/5a42217ae5aed0cc90cf715d5f7238a3055461ad.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, worry, satisfaction, frustration, relief, and trust—reported during interviews with creative professionals. The axis denotes the percentage of interviews in which the participant expressed the given emotion. We analyzed these emotions across the six most prominent creative disciplines in our sample.
 
@@ -253,27 +253,27 @@ Trust and reliability concerns were the primary barrier in 79% of interviews; th
 
 ChemistsPhysicistsChemical engineersData scientistsMechanical engineersAstronomers
 
-![](https://assets.claude.com/af9c110b49733dea5418c202a66acf48ad79626a.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/af9c110b49733dea5418c202a66acf48ad79626a.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, satisfaction, frustration, worry, doubt, and trust—reported during interviews with scientists. The axis denotes the percentage of interviews in which the participant expressed the given emotion. We analyzed these emotions across the six most prominent scientific disciplines in our sample.
 
-![](https://assets.claude.com/603b058668444974562a00eb18d28cdccbae5aeb.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/603b058668444974562a00eb18d28cdccbae5aeb.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, satisfaction, frustration, worry, doubt, and trust—reported during interviews with scientists. The axis denotes the percentage of interviews in which the participant expressed the given emotion. We analyzed these emotions across the six most prominent scientific disciplines in our sample.
 
-![](https://assets.claude.com/a1c7cff1f401036602c7c6d52fb899c15a5a1bc7.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/a1c7cff1f401036602c7c6d52fb899c15a5a1bc7.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, satisfaction, frustration, worry, doubt, and trust—reported during interviews with scientists. The axis denotes the percentage of interviews in which the participant expressed the given emotion. We analyzed these emotions across the six most prominent scientific disciplines in our sample.
 
-![](https://assets.claude.com/fc4bf22dffabba8b2e00be3e7400c2dd9768df97.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/fc4bf22dffabba8b2e00be3e7400c2dd9768df97.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, satisfaction, frustration, worry, doubt, and trust—reported during interviews with scientists. The axis denotes the percentage of interviews in which the participant expressed the given emotion. We analyzed these emotions across the six most prominent scientific disciplines in our sample.
 
-![](https://assets.claude.com/d4da971d18366ee8047d7a61003bc3fb5f1cb5cf.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/d4da971d18366ee8047d7a61003bc3fb5f1cb5cf.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, satisfaction, frustration, worry, doubt, and trust—reported during interviews with scientists. The axis denotes the percentage of interviews in which the participant expressed the given emotion. We analyzed these emotions across the six most prominent scientific disciplines in our sample.
 
-![](https://assets.claude.com/38e7361ccbe256d908f4e4ee067eaf628ed7a819.jpg?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/38e7361ccbe256d908f4e4ee067eaf628ed7a819.jpg?w=2560&q=70&fm=webp&fit=max)
 
 Intensity of the top six emotions—hope, satisfaction, frustration, worry, doubt, and trust—reported during interviews with scientists. The axis denotes the percentage of interviews in which the participant expressed the given emotion. We analyzed these emotions across the six most prominent scientific disciplines in our sample.
 
@@ -363,13 +363,13 @@ The interview is only available for existing [Claude.ai](http://claude.ai) Free,
 
 *If you have questions, reach out via the message icon in the lower right corner of our [Help Center](https://links.email.claude.com/s/c/cGkT1SXSNgcdo1m1Jg5ubLKEl9K6sdfmpEYqg1hKZUyGgcl4dwPfeO18GyKSSqXjh6VJYoL1jUZK6AD2BWJz4p6OxoEug7KO9W2Yl7UuTqBou7dHkuDUR9lSrGIwoWBHBu-wkEktomJDbUAT2u8a6E6foGoE2H3RIurvO9epWQ7AJsKe_0FNVxLk4ygbQL3j7y1jjTEiC2qM5p0y1YCjCVAFED8I6wYqldfi9BKBYq993W-nOs45JbAMQkT6sZUFTHhEwJTV__gENvsItJqLkEOWFL9lrz48UJTC33i6n3SqYgI6stnpAsjLF66P_qtdOX888L-0h2qzKpxlrtGvrvuqEtl5pLNkPQUulHsITd7MyVL3tf-Ubi3dJVc1h9rB7v04z5j16n5-Kbp-iwCpz3RIbNot86fAZNPdfMqyBxFRDZlAUH-iEQ7h8wY1x6k8mnegW7y77GhLsqTJiZxqIi9o511wHl1Ltu-XLpeOVd80/ql5MQfX8py3XUgI4Usb8PWvj6gyGGxly/16).*
 
-## Authors & acknowledgements
+## Acknowledgments
 
 ### Contributors
 
 Kunal Handa led the project, designed and prototyped Anthropic Interviewer, executed the surveys, interviews, and data analysis, plotted figures, and wrote the blog post. Michael Stern led the implementation of Anthropic Interviewer within [Claude.ai](http://claude.ai), managed the project timeline, and provided feedback throughout. Saffron Huang led the public pilot of Anthropic Interviewer. Jerry Hong led the visual design of Anthropic Interviewer and contributed to technical figures. Esin Durmus contributed to experimental design and provided key feedback. Miles McCain co-led implementation of technical infrastructure underlying prototypes of Anthropic Interviewer. Grace Yun, AJ Alt, and Thomas Millar implemented Anthropic Interviewer within [Claude.ai](http://claude.ai) and provided the technical infrastructure necessary for the public pilot. Alex Tamkin provided key feedback on early iterations of the project. Jane Leibrock contributed to all methodology for Anthropic Interviewer. Stuart Ritchie contributed to the framing and writing of the blog post. Deep Ganguli provided critical research guidance, feedback, and organizational support. All authors provided detailed guidance and feedback throughout.
 
-### Acknowledgements
+### Acknowledgments
 
 Additionally, we thank Sally Aldous, Drew Bent, Shan Carter, Jack Clark, Miriam Chaum, Jake Eaton, Matt Galivan, Savina Hawkins, Sarah Heck, Hanah Ho, Mo Julapalli,Matthew Kearney, Mike Krieger, Chelsea Larsson, Joel Lewenstein, Jennifer Martinez, Wes Mitchell, Jared Mueller, Christopher Nulty, Adam Pearce, Sarah Pollack, Ankur Rathi, Drew Roper, David Saunders, Kevin Troy, Molly Villagra, Brett Wittmershaus, and Casey Yamaguma for their helpful ideas, discussion, feedback, and support. We also appreciate the comments, discussion, and feedback from Matthew Conlen, Deb Roy, and Diyi Yang.
 

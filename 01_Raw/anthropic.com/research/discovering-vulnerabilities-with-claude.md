@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/discovering-vulnerabilities-with-claude
-fetched_at: 2026-11-09T07:30:21.105163+00:00
+fetched_at: 2026-12-07T09:17:15.123735+00:00
 title: "Discovering and exploiting vulnerabilities in critical, real-world software with Claude \\ Anthropic"
 ---
 
@@ -84,7 +84,7 @@ Frontier models have the ability to discover and combine multiple vulnerabilitie
 
 Enabling defenders with powerful models is critical to giving them a headstart on patching systems before attackers do. Recently, we released an expanded version of our [Cyber Verification Program](https://www.anthropic.com/news/cyber-verification-program), which makes advanced cyber capabilities and reduced blocking classifiers available to qualifying security professionals. It includes access to our most capable models, including Claude Opus 5.5, Claude Sonnet 5.5, Claude Mythos 5.1, and other new models moving forward. Our advice to defenders remains the same: scanning your own code is more important than ever.
 
-## Authors & acknowledgements
+## Acknowledgments
 
 ### Contributors
 

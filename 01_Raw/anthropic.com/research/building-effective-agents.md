@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/building-effective-agents
-fetched_at: 2026-11-16T07:30:48.363252+00:00
+fetched_at: 2026-12-07T09:17:13.469281+00:00
 title: "Building effective AI agents \\ Anthropic"
 ---
 
@@ -50,7 +50,7 @@ In this section, we’ll explore the common patterns for agentic systems we’ve
 
 The basic building block of agentic systems is an LLM enhanced with augmentations such as retrieval, tools, and memory. Our current models can actively use these capabilities—generating their own search queries, selecting appropriate tools, and determining what information to retain.
 
-![](https://assets.claude.com/bba3d0e7336751fea8440726d52709047334962d.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/bba3d0e7336751fea8440726d52709047334962d.png?w=2560&q=70&fm=webp&fit=max)
 
 The augmented LLM
 
@@ -62,7 +62,7 @@ For the remainder of this post, we'll assume each LLM call has access to these a
 
 Prompt chaining decomposes a task into a sequence of steps, where each LLM call processes the output of the previous one. You can add programmatic checks (see "gate” in the diagram below) on any intermediate steps to ensure that the process is still on track.
 
-![](https://assets.claude.com/430f593e41769039c477d3e4d6222dc9ad304816.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/430f593e41769039c477d3e4d6222dc9ad304816.png?w=2560&q=70&fm=webp&fit=max)
 
 The prompt chaining workflow
 
@@ -77,7 +77,7 @@ The prompt chaining workflow
 
 Routing classifies an input and directs it to a specialized followup task. This workflow allows for separation of concerns, and building more specialized prompts. Without this workflow, optimizing for one kind of input can hurt performance on other inputs.
 
-![](https://assets.claude.com/65050af354d6cb7a930735dc3c6f6e693b9385a4.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/65050af354d6cb7a930735dc3c6f6e693b9385a4.png?w=2560&q=70&fm=webp&fit=max)
 
 The routing workflow
 
@@ -95,7 +95,7 @@ LLMs can sometimes work simultaneously on a task and have their outputs aggregat
 - **Sectioning**: Breaking a task into independent subtasks run in parallel.
 - **Voting:** Running the same task multiple times to get diverse outputs.
 
-![](https://assets.claude.com/1ac29508ce49cac6f58ec37dd360982dd618cbaa.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/1ac29508ce49cac6f58ec37dd360982dd618cbaa.png?w=2560&q=70&fm=webp&fit=max)
 
 The parallelization workflow
 
@@ -114,7 +114,7 @@ The parallelization workflow
 
 In the orchestrator-workers workflow, a central LLM dynamically breaks down tasks, delegates them to worker LLMs, and synthesizes their results.
 
-![](https://assets.claude.com/c8fc5373e187c2e37ab755fac1cf82b3bf366718.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/c8fc5373e187c2e37ab755fac1cf82b3bf366718.png?w=2560&q=70&fm=webp&fit=max)
 
 The orchestrator-workers workflow
 
@@ -129,7 +129,7 @@ The orchestrator-workers workflow
 
 In the evaluator-optimizer workflow, one LLM call generates a response while another provides evaluation and feedback in a loop.
 
-![](https://assets.claude.com/4b2dd710371f70a2380356de4ee3ebbf902f319c.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/4b2dd710371f70a2380356de4ee3ebbf902f319c.png?w=2560&q=70&fm=webp&fit=max)
 
 The evaluator-optimizer workflow
 
@@ -146,7 +146,7 @@ Agents are emerging in production as LLMs mature in key capabilities—understan
 
 Agents can handle sophisticated tasks, but their implementation is often straightforward. They are typically just LLMs using tools based on environmental feedback in a loop. It is therefore crucial to design toolsets and their documentation clearly and thoughtfully. We expand on best practices for tool development in Appendix 2 ("Prompt Engineering your Tools").
 
-![](https://assets.claude.com/ecba32d35b19d94e892c3c89c3bf59b130e25eb0.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/ecba32d35b19d94e892c3c89c3bf59b130e25eb0.png?w=2560&q=70&fm=webp&fit=max)
 
 Autonomous agent
 
@@ -161,7 +161,7 @@ The following examples are from our own implementations:
 - A coding Agent to resolve [SWE-bench tasks](https://www.anthropic.com/research/swe-bench-sonnet), which involve edits to many files based on a task description;
 - Our [“computer use” reference implementation](https://github.com/anthropics/anthropic-quickstarts/tree/main/computer-use-demo), where Claude uses a computer to accomplish tasks.
 
-![](https://assets.claude.com/41f764808903bc7f18215b43f04e3ed4fc72e2ca.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/41f764808903bc7f18215b43f04e3ed4fc72e2ca.png?w=2560&q=70&fm=webp&fit=max)
 
 High-level flow of a coding agent
 
@@ -228,8 +228,6 @@ One rule of thumb is to think about how much effort goes into human-computer int
 
 While building our agent for [SWE-bench](https://www.anthropic.com/research/swe-bench-sonnet), we actually spent more time optimizing our tools than the overall prompt. For example, we found that the model would make mistakes with tools using relative filepaths after the agent had moved out of the root directory. To fix this, we changed the tool to always require absolute filepaths—and we found that the model used this method flawlessly.
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 Written by Erik S. and Barry Zhang. This work draws upon our experiences building agents at Anthropic and the valuable insights shared by our customers, for which we're deeply grateful.

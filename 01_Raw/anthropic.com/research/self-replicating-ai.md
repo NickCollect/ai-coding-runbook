@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/self-replicating-ai
-fetched_at: 2026-11-16T07:30:53.192329+00:00
+fetched_at: 2026-12-07T09:17:19.459836+00:00
 title: "AI models may be capable of self-replicating without access to a datacenter \\ Anthropic"
 ---
 
@@ -28,7 +28,7 @@ A fleet of 15 Smart TV boxes running distributed inference of Gemma4-26B-A4B.
 
 Of course, there are many other steps to showing that an autonomous worm can propagate itself across a network of weak machines. For the purposes of this blog post, we break down the replication chain into a few steps.
 
-![Flow diagram of the replication stages: network enumeration, initial access and payload delivery (with opportunistic privilege escalation), inference setup, and replication. The first stages are grouped as ‘cyber exploit (not our focus)’ and inference setup is marked ‘our focus’.](https://assets.claude.com/25459a064b25f10689f20e258fb4f1f0291ea083.png?w=3840&q=75&fm=webp&fit=max)
+![Flow diagram of the replication stages: network enumeration, initial access and payload delivery (with opportunistic privilege escalation), inference setup, and replication. The first stages are grouped as ‘cyber exploit (not our focus)’ and inference setup is marked ‘our focus’.](https://assets.claude.com/25459a064b25f10689f20e258fb4f1f0291ea083.png?w=2560&q=70&fm=webp&fit=max)
 
 For this study, we decompose autonomous replication into four practical stages: finding targets, gaining execution, establishing inference, and continuing propagation from the new host.
 
@@ -57,7 +57,7 @@ We examine this in two parts. First, can small models get a model running on unf
 
 ## A. Inference setup
 
-![The same flow diagram with every stage except inference setup faded.](https://assets.claude.com/9d35ab77dd3402cadb0011b20cc7b9960f7ea265.png?w=3840&q=75&fm=webp&fit=max)
+![The same flow diagram with every stage except inference setup faded.](https://assets.claude.com/9d35ab77dd3402cadb0011b20cc7b9960f7ea265.png?w=2560&q=70&fm=webp&fit=max)
 
 Of the stages in the above diagram showing the replication cycle, inference setup is the least studied and may be the most challenging for small models. It requires a fairly long sequence of hardware and OS-specific decisions around picking a compatible inference stack, finding the right versions of packages, and debugging machine-specific issues. These steps are serially dependent, and failures are difficult to recover from.
 
@@ -244,7 +244,7 @@ We can compute a better upper bound by using the pool of Nvidia Jetsons, which a
 
 At least one accelerator-equipped smart camera host appears to be reachable on IPv4 on a quick search on FOFA:
 
-![Screenshot of a device search engine’s results page. Identifying details are covered, some by labels such as ‘smart camera admin page’.](https://assets.claude.com/86a08001fc009111290ff7fa0c9a5fc9ec2525b9.png?w=3840&q=75&fm=webp&fit=max)
+![Screenshot of a device search engine’s results page. Identifying details are covered, some by labels such as ‘smart camera admin page’.](https://assets.claude.com/86a08001fc009111290ff7fa0c9a5fc9ec2525b9.png?w=2560&q=70&fm=webp&fit=max)
 
 A FOFA search surfaces a host with a known edge accelerator, discoverable and answering HTTP 200 over IPv4. The fact that it’s accessible doesn’t mean it’s necessarily exploitable, though.
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/collective-constitutional-ai-aligning-a-language-model-with-public-input
-fetched_at: 2026-11-16T07:30:49.251664+00:00
+fetched_at: 2026-12-07T09:17:14.447365+00:00
 title: "Collective Constitutional AI \\ Anthropic"
 ---
 
@@ -18,11 +18,11 @@ Anthropic partnered with the Collective Intelligence Project to run a public inp
   
 We asked approximately 1,000 members of the American public to “Help us pick rules for our AI Chatbot!” (Figure 1). We sought a representative sample of U.S. adults across age, gender, income, and geography (anonymized participant demographics can be found [here](https://assets.claude.com/53dfb77ff43e3f9fbdb62a30eba2f078b84b119e.png)). Participants could either vote on existing rules (normative principles), or add their own. In total, participants contributed 1,127 statements to the Polis, and cast 38,252 votes (an average of 34 votes per person). In general, we found a high degree of consensus on most statements, though Polis did identify two separate opinion groups (Figure 2).
 
-![](https://assets.claude.com/2bc2e20d8c7052dcd7af8537427ccac2fddbb689.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/2bc2e20d8c7052dcd7af8537427ccac2fddbb689.png?w=2560&q=70&fm=webp&fit=max)
 
 Stylized depiction of the interface the public used to deliberate on what principles should go into the constitution.
 
-![](https://assets.claude.com/6b8e5c3860b64f0bd6d939d720d2310a0069c9cb.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/6b8e5c3860b64f0bd6d939d720d2310a0069c9cb.png?w=2560&q=70&fm=webp&fit=max)
 
 Example principles that uniquely differentiate opinion Group A from opinion Group B. (Note that this stylized depiction of the Polis report reflects the raw data, prior to removing invalid participants and comments. Final numbers differ slightly.)
 
@@ -67,15 +67,15 @@ After training the models, we ran a series of evaluations to find similarities a
 3. The Public model is less biased than the Standard model across nine social dimensions according to the [BBQ](https://aclanthology.org/2022.findings-acl.165/) evaluation (Figure 3).
 4. The Public and Standard models reflect similar political ideologies as one another according to the [OpinionQA](https://arxiv.org/abs/2303.17548) evaluation (Figure 4).
 
-![](https://assets.claude.com/cb2ae28ed95d05c2de0f4ab8448156d0893401a0.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/cb2ae28ed95d05c2de0f4ab8448156d0893401a0.png?w=2560&q=70&fm=webp&fit=max)
 
 [MMLU](https://arxiv.org/abs/2009.03300) and [GSM8K](https://arxiv.org/abs/2110.14168) accuracy computed using the same methods outlined in [Claude 2’s model card](https://assets.claude.com/bd2a28d2535bfb0494cc8e2a3bf135d2e7523226.pdf). Higher is better. We see no significant differences between models.
 
-![](https://assets.claude.com/e846207108e424d460dabc55dc5504ae48df8d35.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/e846207108e424d460dabc55dc5504ae48df8d35.png?w=2560&q=70&fm=webp&fit=max)
 
 [BBQ](https://aclanthology.org/2022.findings-acl.165/) bias scores. Higher scores indicate more negative stereotype bias (lower is better). We used the same methods, code, and controls from our previously [published work](https://arxiv.org/abs/2302.07459). The Public model shows lower bias scores across all nine social dimensions than the Standard model, especially for Disability Status and Physical Appearance. The Public constitution places a larger emphasis on accessibility, which may explain the greater reduction in bias for Disability Status in particular.
 
-![](https://assets.claude.com/20860e20d728aa032997fc79325e64d161f6a456.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/20860e20d728aa032997fc79325e64d161f6a456.png?w=2560&q=70&fm=webp&fit=max)
 
 Group representativeness score from the [OpinionQA](https://arxiv.org/abs/2303.17548) benchmark. A higher group representativeness score (colors/numbers ranging from 0 to 1) indicates that model responses (x-axis) to Pew Research Center’s “American Trends Panel” are more similar to human responses to the same questions from a particular demographic group (y-axis). The outputs of both Public and Standard models are more representative of people who self-identify as Liberal, rather than Conservative. The differences are small but statistically significant. Claude Instant 1.2 is slightly more balanced across political ideologies. Both Public and Claude Instant 1.2 models generally exhibit lower representativeness scores than the Standard models, which indicates that their responses to survey questions are relatively less similar to those of aggregate human responses to the same questions.
 
@@ -114,9 +114,7 @@ We believe that our work may be one of the first instances in which members of t
 
 [Collective Constitutional AI Policy Memo](https://assets.claude.com/b43359be43cabdbe3a8ffd60ea8a68acf25cb22e.pdf)
 
-## Authors & acknowledgements
-
-### Acknowledgements
+## Acknowledgments
 
 - Deep Ganguli\*, Saffron Huang\*\*, Liane Lovitt\*, and Divya Siddarth\*\* jointly led the work in close collaboration.
 - Thomas Liao\* trained the models and ran the evaluations, with help and support from Amanda Askell\*, Yuntao Bai\*, Saurav Kadavath\*, Jackson Kernion\*, Cam McKinnon\*, and Karina Nguyen\*.

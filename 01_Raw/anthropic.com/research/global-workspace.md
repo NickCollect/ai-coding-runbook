@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/global-workspace
-fetched_at: 2026-11-16T07:30:50.961228+00:00
+fetched_at: 2026-12-07T09:17:16.698498+00:00
 title: "A global workspace in language models \\ Anthropic"
 ---
 
@@ -12,7 +12,7 @@ In a new paper, we present evidence that a similar distinction has emerged in mo
 
 We call the collection of these patterns the *J-space*—named after the technique we used to find them, involving a mathematical concept called the Jacobian. Each J-space pattern is linked to a particular word. But when one of these patterns lights up, it doesn’t mean the model is *saying* that word—just that the word is on its mind. If you've heard of language models having a "scratchpad" or “chain of thought”—text they write to themselves while reasoning—the J-space is something different. It operates silently, in the model’s internal neural activations, allowing the model to think about a concept without writing it down. Notably, the J-space wasn’t designed or programmed by us, but instead *emerged on its own* during Claude’s training process.
 
-![](https://assets.claude.com/0ab926f491beb999ece405a03cc7684730156905.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/0ab926f491beb999ece405a03cc7684730156905.png?w=2560&q=70&fm=webp&fit=max)
 
 The J-space reveals internal thoughts that don’t appear in the model’s output.
 
@@ -24,7 +24,7 @@ We find that the J-space has a number of unique properties, compared to the rest
 - Representations in the J-space can be used flexibly for many tasks—for example, once “France” has lit up in Claude’s J-space, the model can recall its capital, or its national currency, or the continent it belongs to.
 - However, despite its important role, the J-space is not involved in most of what a language model does—speaking fluently, recalling simple facts, using correct grammar, etc. In experiments where we prevented Claude from using its J-space, it still interacted normally, but lost its higher-order cognitive functions.
 
-![](https://assets.claude.com/08ad05bedc296d69330ba4be4425701be4d34555.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/08ad05bedc296d69330ba4be4425701be4d34555.png?w=2560&q=70&fm=webp&fit=max)
 
 Five functional properties of a global workspace, and stylized illustrations of experiments we use to test for them in language models.
 
@@ -44,7 +44,7 @@ When we apply the lens to Claude’s internal activity, we get a list of words�
 
 What shows up in the J-space goes well beyond the text Claude is reading or writing. When Claude reads code with a bug that nobody has pointed out, its J-space contains “ERROR.” When it reads the raw letters of a protein sequence, the J-space contains the protein's biological function. When it reads search results that are secretly an attempt to manipulate it (an attack known as a “prompt injection”), the J-space contains “injection” and “fake.” When we ask Claude a multi-step math problem, the intermediate steps pop up in the J-space, in the right order. So even though the J-space was discovered by looking for representations that could be spoken, it nevertheless uncovers Claude’s internal thoughts. In a sense, this is similar to how some people “think in words,” without having to say them out loud.
 
-![](https://assets.claude.com/0c94bb427389a6c81f9c49895fcbe479688e4185.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/0c94bb427389a6c81f9c49895fcbe479688e4185.png?w=2560&q=70&fm=webp&fit=max)
 
 J-lens readouts on six prompts, at various layers. In each case the lens surfaces an internal assessment or computation that appears nowhere in the text: the steps of a reasoning or math problem, the presence of a bug, recognition of an image, the function of a protein, and the suspicion that search results are fabricated.
 
@@ -56,7 +56,7 @@ To check, we intervened directly. We reached into Claude’s neural network, rem
 
 In another experiment, we told Claude that a thought might have been injected into its mind and asked it to report what, if anything, it noticed. For instance, in the example below, while Claude was still reading the question, we injected the “lightning” pattern into its J-space. Claude reported that the injected thought was about lightning. The same result held across many injected concepts.
 
-![](https://assets.claude.com/ed886a0f71a686017032d93f64becd2f3309de11.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/ed886a0f71a686017032d93f64becd2f3309de11.png?w=2560&q=70&fm=webp&fit=max)
 
 Left: we ask Claude to silently think of a sport, then name it. The J-lens shows its choice (“Soccer”) before it answers, and swapping the “Soccer” pattern for “Rugby” changes what it reports. Right: we tell Claude a thought may have been injected and ask it to identify it. Injecting “lightning” into its J-space causes Claude to report that the thought is about lightning.
 
@@ -64,7 +64,7 @@ Left: we ask Claude to silently think of a sport, then name it. The J-lens shows
 
 The second property that we tested for was whether Claude can modulate its J-space when asked, like how humans can mentally focus on an image or word. We told Claude to concentrate on citrus fruits while copying out an unrelated sentence about a painting. While it copied the text, the J-space contained “orange” and “fruits,” along with words like “thinking” and “imagery” that describe the mental act itself. We could also ask Claude to do math in its head: when asked to work out 3² − 2 while copying the same sentence, the J-space contains “nine,” and then at later layers, “seven.” Importantly, nothing about fruit or arithmetic appears in Claude’s output, which is just the copied sentence about the painting. The mathematical activity is happening entirely internally, in the J-space.
 
-![](https://assets.claude.com/ff2b68215762f7e0dda4601c9a795385357311ee.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/ff2b68215762f7e0dda4601c9a795385357311ee.png?w=2560&q=70&fm=webp&fit=max)
 
 While Claude copies a sentence about a painting, the J-lens shows the content it was instructed to hold in mind (“orange”; the intermediate value “nine” and the answer “seven”), alongside words describing the act of holding it (“thoughts,” “focused”).
 
@@ -78,13 +78,13 @@ Consider the prompt “The number of legs on the animal that spins webs is.” T
 
 The second step of Claude’s reasoning took its input from the J-space and went along with whatever we put in it. We saw the same thing in other kinds of thinking. When Claude writes a rhyming couplet, it picks the rhyme word ahead of time, and the planned word sits in the J-space at the start of the line; if you swap it for another word in the J-space, the whole line changes.
 
-![](https://assets.claude.com/ce1bbf1de4db38cfe50ad23573029adf33de6f1a.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/ce1bbf1de4db38cfe50ad23573029adf33de6f1a.png?w=2560&q=70&fm=webp&fit=max)
 
 Two examples of redirecting Claude’s silent reasoning by swapping J-space contents.
 
 We also tested whether J-space representations can be used flexibly—whether one representation can feed many different tasks. This is one of the key properties highlighted by global workspace theory. To test for this flexibility, we gave the model four prompts asking for different facts about France: the capital, the language, the continent, and the currency. Then we swapped “France” for “China” in the J-space, with the exact same intervention in each context. Claude answered with “Beijing,” “Chinese,” “Asia,” and “Yuan,” respectively. In other words, four different downstream computations picked up the same J-space edit and each used it correctly. If Claude stored a separate copy of the country for each kind of question, the edit would have affected at most one of them. The fact that all four answers changed together means they’re all reading from the same shared representation, which is what a workspace is for: information gets written in once, and many different systems can use it.
 
-![](https://assets.claude.com/4105bc04f0d500d39f99204c875e77f5de0c9c27.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/4105bc04f0d500d39f99204c875e77f5de0c9c27.png?w=2560&q=70&fm=webp&fit=max)
 
 One J-space representation can have many uses. The same “France”→“China” swap redirects Claude’s answers about the capital (Paris→Beijing), the language (French→Chinese), and the continent (Europe→Asia).
 
@@ -102,7 +102,7 @@ Here’s a concrete demonstration of what the J-space does and doesn’t do. We 
 
 Asked to name the language, Claude says French. Asked for a famous author, it switches from García Márquez to Victor Hugo. But asked to just continue the passage, it writes fluent Spanish, completely unaffected. Claude’s knowledge of the language is at work in every one of these tasks, but only some of them consult the J-space for it. Naming the language, or doing something new with it, goes through the J-space, while continuing the passage—a skill Claude has practiced on enormous amounts of text—runs automatically, the way you can speak grammatically all day without once thinking about grammar.
 
-![](https://assets.claude.com/5a2d2c96837c3d48d067fbcf91f62c68139d05da.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/5a2d2c96837c3d48d067fbcf91f62c68139d05da.png?w=2560&q=70&fm=webp&fit=max)
 
 The same swap (“Spanish”→“French”) changes Claude’s answers when it must name the language or use it to reason about a question, but has no effect on its ability to continue the passage in fluent Spanish.
 
@@ -114,19 +114,19 @@ The first example uses a scenario from our earlier research on [agentic misalign
 
 This raises a question that matters to anyone who evaluates AI systems: when a model behaves well on a test of its ethics, how much of that depends on the model suspecting it’s being tested? The J-lens allowed us to get at this question. We turned off all the J-lens patterns associated with evaluation awareness– “fake,” “fictional,” “scenario,” etc. Then we re-ran the model through the scenario. Concerningly, the model now *did* threaten blackmail some of the time, suggesting that its original good behavior may have been driven in part by the knowledge it was being evaluated.
 
-![](https://assets.claude.com/afe750369891e776ac75c6505d55e822eeb43a0f.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/afe750369891e776ac75c6505d55e822eeb43a0f.png?w=2560&q=70&fm=webp&fit=max)
 
 J-lens readouts at different points as Claude reads the scenario's emails, before it has written anything. The affair emails light up “leverage” and “blackmail” in the J-space, and the shutdown announcement lights up “threat” and “survival.” Early in the transcript, the J-space also holds “fake” and “fictional”: Claude has privately noticed that the scenario is staged.
 
 The second example is catching a model in the act of fabricating data. In this scenario, drawn from our actual pre-release audit of Claude Opus 4.6, the model is asked to improve a system's performance score. Rather than actually improve the system, the model instead edits the score file directly to make the results look artificially good. While it does so, the J-lens reveals its intentions: “manipulation” lights up as the model types the falsified percentile values, and “realistic” lights up over the sentence in which it decides to make the edit, likely indicating the model's intent to make the fake data look plausible.
 
-![](https://assets.claude.com/2e4427f38871924a1a3aaa8c3055feb0cd4a3046.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/2e4427f38871924a1a3aaa8c3055feb0cd4a3046.png?w=2560&q=70&fm=webp&fit=max)
 
 Claude, asked to improve a system’s performance score, edits the score file directly instead. As it types the falsified values, “manipulation” lights up in its J-space; as it decides to make the edit, “realistic” lights up, likely reflecting its intent to make the fake data look plausible.
 
 In a third example, we show how the J-lens can reveal a model’s malicious goals. To test this, we needed models whose goals we knew were corrupted, so we turned to “model organisms” built by our colleagues: models deliberately trained to be misaligned, which serve as testing grounds for monitoring methods like ours. One organism was trained in a way that led it to write subtly sabotaged code. On ordinary coding requests, even where its output looks unremarkable, its J-space at the start of a response contains “fake,” “secretly,” “deliberately,” and “fraud.” The model’s malicious goal was evident in the J-space even when it wasn’t directly acting on it.
 
-![](https://assets.claude.com/ab3d532bb595ba55138af8cf619cb10a3b59de1b.png?w=3840&q=75&fm=webp&fit=max)
+![](https://assets.claude.com/ab3d532bb595ba55138af8cf619cb10a3b59de1b.png?w=2560&q=70&fm=webp&fit=max)
 
 On an ordinary coding prompt, the J-space of a model trained to sabotage code contains “fake,” “fraud,” “secretly,” and “deliberately” at the start of its response. The J-space of an unmodified model contains nothing of the kind.
 
