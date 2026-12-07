@@ -65,6 +65,7 @@ from ._base_client import DefaultHttpxClient, DefaultAioHttpClient, DefaultAsync
 from ._utils._logs import setup_logging as _setup_logging
 from .types.shared import (
     CMEKKeyDisabledError,
+    StorageNotReadyError,
     RampLimitExceededError,
     CMEKKeyUnreachableError,
     OrganizationOnHoldError,
@@ -77,6 +78,7 @@ from .types.shared import (
     ParentOrganizationRequiredError,
     RequestBodyEncodingInvalidError,
     OrganizationTypeNotSupportedError,
+    OrganizationURLFetchDisabledError,
     WorkspaceHumanReviewDisabledError,
     ClaudeCodeKeyCreatorNotMemberError,
     RequestBodyEncodingUnsupportedError,
@@ -129,6 +131,7 @@ __all__ = [
     "CMEKKeyNetworkBlockedError",
     "OrganizationOnHoldError",
     "OrganizationTypeNotSupportedError",
+    "OrganizationURLFetchDisabledError",
     "ParentOrganizationRequiredError",
     "RequestBodyEncodingInvalidError",
     "RequestBodyEncodingUnsupportedError",
@@ -142,6 +145,7 @@ __all__ = [
     "RampLimitExceededError",
     "CMEKContextUnavailableError",
     "CMEKKeyUnreachableError",
+    "StorageNotReadyError",
     "DeadlineExceededError",
     "RetryableError",
     "CredentialsError",

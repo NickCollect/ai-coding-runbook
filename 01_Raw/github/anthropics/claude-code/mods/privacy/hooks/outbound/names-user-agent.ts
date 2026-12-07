@@ -32,7 +32,7 @@ const HEADERS = /(?<![a-z])headers(?![a-z])/i
  * A value read at run time that is the address: git's or a cloud session's. Not
  * `git config user.email <value>`, which release scripts run beside `git add -A`.
  */
-const COMPUTED_ADDRESS =
+export const COMPUTED_ADDRESS =
   /\bgit\b[^\n]{0,40}\bconfig\b[^\n]{0,40}\buser\.email\b(?![ \t]+(?!\d?>)["'$\w])|\$(?:\{|env:)?GIT_(?:AUTHOR|COMMITTER)_EMAIL\b|\b(?:CLAUDE_CODE_USER_EMAIL|CCR_SESSION_ACCOUNT_EMAIL)\b/i
 
 /**
@@ -49,6 +49,12 @@ const CLIENT_FLAGS: readonly (readonly [RegExp, RegExp])[] = [
 ]
 
 /**
+ * The one or two words ahead of an `=` or `:=`: a variable, and its type where
+ * the language writes one.
+ */
+const ASSIGNED = /\b(\w+)(?:[\s:]+(\w+))?\s*:?=/g
+
+/**
  * The base of a percent-encoded byte.
  */
 const HEX_RADIX = 16
@@ -56,7 +62,7 @@ const HEX_RADIX = 16
 /**
  * The two ways an address is spelled in a text.
  *
- * @param email the account's address
+ * @param email the address
  * @returns as it is, and with what the shell takes out of a line taken out
  */
 function spellingsOf(email: string): string[] {
@@ -76,10 +82,10 @@ export function mayHoldAddress(text: string): boolean {
 }
 
 /**
- * Whether a text holds the account's address, in any case or percent-encoded.
+ * Whether a text holds an address, in any case or percent-encoded.
  *
  * @param text a call's text, from textOf
- * @param email the account's address, if the session has one
+ * @param email the address, if there is one
  * @returns whether it does
  */
 export function holdsAddress(
@@ -107,10 +113,24 @@ export function holdsAddress(
 /**
  * Whether a text says it declares who is calling.
  *
- * @param text a text with no address in it to be taken for a word
+ * @param written the text
+ * @param emails the addresses, which are no word, though `jo@x.ua:` reads like `UA:`
  * @returns whether a word of the test is there
  */
-function namesIdentity(text: string): boolean {
+export function namesIdentity(
+  written: string,
+  emails: readonly string[] = [],
+): boolean {
+  // Longest first, so that no address leaves its end behind another's match.
+  const spellings = emails
+    .flatMap(spellingsOf)
+    .sort((one, other) => other.length - one.length)
+    .map(spelling => spelling.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const text =
+    spellings.length === 0
+      ? written
+      : written.replace(new RegExp(spellings.join('|'), 'gi'), ' ')
+
   return (
     USER_AGENT_WORD.test(text) ||
     IDENTITY_WORD.test(text) ||
@@ -118,6 +138,59 @@ function namesIdentity(text: string): boolean {
     (HEADERS.test(text) && FROM_KEY.test(text)) ||
     CLIENT_FLAGS.some(([client, flag]) => client.test(text) && flag.test(text))
   )
+}
+
+/**
+ * Whether a text reads the address at run time on a line that says it declares
+ * who is calling.
+ *
+ * @param text a call's text, from textOf
+ * @returns whether a line does
+ */
+export function readsAddressAsIdentity(text: string): boolean {
+  return text
+    .split('\n')
+    .some(line => COMPUTED_ADDRESS.test(line) && namesIdentity(line))
+}
+
+/**
+ * Whether a line of a text holds an address, or names a variable set to it, and
+ * says that it declares who is calling. A line that ends where a value is due runs on into the next, and
+ * HEADERS counts from anywhere in the text.
+ *
+ * @param text a call's text, from textOf
+ * @param emails the address, then any other to leave out when looking for a word
+ * @returns whether a line does
+ */
+export function holdsAddressAsIdentity(
+  text: string,
+  emails: readonly string[],
+): boolean {
+  if (!holdsAddress(text, emails[0])) {
+    return false
+  }
+
+  const headers = HEADERS.test(text) ? ' headers' : ''
+  const lines = text.replace(/([:=(+])[ \t\r]*\n/g, '$1 ').split('\n')
+  // Unquoted too: a field's second reading has lost its key.
+  const holding = lines.filter(line =>
+    holdsAddress(`${line}\n${line.replace(QUOTING, '')}`, emails[0]),
+  )
+  const names = new Set(
+    holding.flatMap(line =>
+      [...line.toLowerCase().matchAll(ASSIGNED)].flatMap(set => set.slice(1)),
+    ),
+  )
+
+  return [
+    ...holding,
+    ...lines.filter(line =>
+      line
+        .toLowerCase()
+        .split(/\W+/)
+        .some(word => names.has(word)),
+    ),
+  ].some(line => namesIdentity(line + headers, emails))
 }
 
 /**
@@ -137,22 +210,7 @@ export function namesUserAgentWithAddress(
     return false
   }
 
-  if (!holdsAddress(text, email)) {
-    return text
-      .split('\n')
-      .some(line => COMPUTED_ADDRESS.test(line) && namesIdentity(line))
-  }
-
-  // The address is no word of these, though `jo@x.ua:` reads like `UA:`.
-  return namesIdentity(
-    text.replace(
-      new RegExp(
-        spellingsOf(email)
-          .map(spelling => spelling.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-          .join('|'),
-        'gi',
-      ),
-      ' ',
-    ),
-  )
+  return holdsAddress(text, email)
+    ? namesIdentity(text, [email])
+    : readsAddressAsIdentity(text)
 }

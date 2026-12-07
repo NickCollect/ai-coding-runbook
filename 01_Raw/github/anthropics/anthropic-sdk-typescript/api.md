@@ -26,6 +26,7 @@ Types:
 - <code><a href="./src/resources/shared.ts">NotFoundErrorObject</a></code>
 - <code><a href="./src/resources/shared.ts">OrganizationOnHoldErrorDetails</a></code>
 - <code><a href="./src/resources/shared.ts">OrganizationTypeNotSupportedErrorDetails</a></code>
+- <code><a href="./src/resources/shared.ts">OrganizationURLFetchDisabledErrorDetails</a></code>
 - <code><a href="./src/resources/shared.ts">OverloadedErrorObject</a></code>
 - <code><a href="./src/resources/shared.ts">ParentOrganizationRequiredErrorDetails</a></code>
 - <code><a href="./src/resources/shared.ts">PermissionErrorObject</a></code>
@@ -35,6 +36,7 @@ Types:
 - <code><a href="./src/resources/shared.ts">RequestBodyEncodingUnsupportedErrorDetails</a></code>
 - <code><a href="./src/resources/shared.ts">RequestBodyTooLargeAfterDecodingErrorDetails</a></code>
 - <code><a href="./src/resources/shared.ts">SandboxEgressRestrictedErrorDetails</a></code>
+- <code><a href="./src/resources/shared.ts">StorageNotReadyErrorDetails</a></code>
 - <code><a href="./src/resources/shared.ts">WorkspaceHumanReviewDisabledErrorDetails</a></code>
 - <code><a href="./src/resources/shared.ts">AuthenticationError</a></code>
 - <code><a href="./src/resources/shared.ts">InvalidRequestError</a></code>
@@ -50,6 +52,7 @@ Types:
 - <code><a href="./src/resources/shared.ts">CMEKKeyNetworkBlockedError</a></code>
 - <code><a href="./src/resources/shared.ts">OrganizationOnHoldError</a></code>
 - <code><a href="./src/resources/shared.ts">OrganizationTypeNotSupportedError</a></code>
+- <code><a href="./src/resources/shared.ts">OrganizationURLFetchDisabledError</a></code>
 - <code><a href="./src/resources/shared.ts">ParentOrganizationRequiredError</a></code>
 - <code><a href="./src/resources/shared.ts">RequestBodyEncodingInvalidError</a></code>
 - <code><a href="./src/resources/shared.ts">RequestBodyEncodingUnsupportedError</a></code>
@@ -63,6 +66,7 @@ Types:
 - <code><a href="./src/resources/shared.ts">RampLimitExceededError</a></code>
 - <code><a href="./src/resources/shared.ts">CMEKContextUnavailableError</a></code>
 - <code><a href="./src/resources/shared.ts">CMEKKeyUnreachableError</a></code>
+- <code><a href="./src/resources/shared.ts">StorageNotReadyError</a></code>
 
 # Messages
 
@@ -690,6 +694,7 @@ Methods:
 
 Types:
 
+- <code><a href="./src/resources/organization/organization.ts">APIKeyRequesterUnconfirmedErrorDetails</a></code>
 - <code><a href="./src/resources/organization/organization.ts">ChangeOutcomeUnknownErrorDetails</a></code>
 - <code><a href="./src/resources/organization/organization.ts">ConcurrentMembershipChangeErrorDetails</a></code>
 - <code><a href="./src/resources/organization/organization.ts">OrgMemberLimitExceededErrorDetails</a></code>
@@ -697,6 +702,7 @@ Types:
 - <code><a href="./src/resources/organization/organization.ts">OrganizationRole</a></code>
 - <code><a href="./src/resources/organization/organization.ts">RBACRoleNotFoundErrorDetails</a></code>
 - <code><a href="./src/resources/organization/organization.ts">OrgMemberLimitExceededError</a></code>
+- <code><a href="./src/resources/organization/organization.ts">APIKeyRequesterUnconfirmedError</a></code>
 - <code><a href="./src/resources/organization/organization.ts">RBACRoleNotFoundError</a></code>
 - <code><a href="./src/resources/organization/organization.ts">ConcurrentMembershipChangeError</a></code>
 - <code><a href="./src/resources/organization/organization.ts">ChangeOutcomeUnknownError</a></code>
@@ -883,6 +889,7 @@ Types:
 - <code><a href="./src/resources/organization/workspaces/workspaces.ts">NoBillingWorkspaceRole</a></code>
 - <code><a href="./src/resources/organization/workspaces/workspaces.ts">StorageAttachedDuringArchiveErrorDetails</a></code>
 - <code><a href="./src/resources/organization/workspaces/workspaces.ts">StorageProfileMismatchErrorDetails</a></code>
+- <code><a href="./src/resources/organization/workspaces/workspaces.ts">UserProfileClearedErrorDetails</a></code>
 - <code><a href="./src/resources/organization/workspaces/workspaces.ts">Workspace</a></code>
 - <code><a href="./src/resources/organization/workspaces/workspaces.ts">WorkspaceCreatedIncompleteErrorDetails</a></code>
 - <code><a href="./src/resources/organization/workspaces/workspaces.ts">WorkspaceMember</a></code>
@@ -892,6 +899,7 @@ Types:
 - <code><a href="./src/resources/organization/workspaces/workspaces.ts">WorkspaceRole</a></code>
 - <code><a href="./src/resources/organization/workspaces/workspaces.ts">KeyProfileMismatchError</a></code>
 - <code><a href="./src/resources/organization/workspaces/workspaces.ts">StorageProfileMismatchError</a></code>
+- <code><a href="./src/resources/organization/workspaces/workspaces.ts">UserProfileClearedError</a></code>
 - <code><a href="./src/resources/organization/workspaces/workspaces.ts">WorkspaceMemberLimitExceededError</a></code>
 - <code><a href="./src/resources/organization/workspaces/workspaces.ts">WorkspacePolicyViolationError</a></code>
 - <code><a href="./src/resources/organization/workspaces/workspaces.ts">StorageAttachedDuringArchiveError</a></code>
@@ -2790,9 +2798,13 @@ Types:
 - <code><a href="./src/resources/beta/organization/organization.ts">BetaOrganization</a></code>
 - <code><a href="./src/resources/beta/organization/organization.ts">BetaOrganizationNotEligibleErrorDetails</a></code>
 - <code><a href="./src/resources/beta/organization/organization.ts">BetaOrganizationRole</a></code>
+- <code><a href="./src/resources/beta/organization/organization.ts">BetaReportPageTooLargeErrorDetails</a></code>
+- <code><a href="./src/resources/beta/organization/organization.ts">BetaTooManyReportGroupsErrorDetails</a></code>
 - <code><a href="./src/resources/beta/organization/organization.ts">BetaApprovalRequiredError</a></code>
 - <code><a href="./src/resources/beta/organization/organization.ts">BetaHumanReviewNotAvailableError</a></code>
 - <code><a href="./src/resources/beta/organization/organization.ts">BetaOrganizationNotEligibleError</a></code>
+- <code><a href="./src/resources/beta/organization/organization.ts">BetaReportPageTooLargeError</a></code>
+- <code><a href="./src/resources/beta/organization/organization.ts">BetaTooManyReportGroupsError</a></code>
 - <code><a href="./src/resources/beta/organization/organization.ts">BetaAuthorizationCheckUnavailableError</a></code>
 
 Methods:
@@ -3225,12 +3237,16 @@ Types:
 - <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsPluginGroupBy</a></code>
 - <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsProductFilter</a></code>
 - <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsProjectActivity</a></code>
+- <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsProjectCreatorActor</a></code>
 - <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsProjectGroupBy</a></code>
 - <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsReportUserActor</a></code>
 - <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsScienceMetrics</a></code>
 - <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsServerToolUse</a></code>
 - <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsServiceAccountActor</a></code>
 - <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsServiceTier</a></code>
+- <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsSessionProjectActivity</a></code>
+- <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsSessionProjectGroupBy</a></code>
+- <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsSessionProjectStatus</a></code>
 - <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsSingleDayActivitySummary</a></code>
 - <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsSkillActivity</a></code>
 - <code><a href="./src/resources/beta/organization/analytics/analytics.ts">BetaAnalyticsSkillChatCoworkUnifiedChatMetrics</a></code>
@@ -3279,6 +3295,12 @@ Methods:
 Methods:
 
 - <code title="get /v1/organizations/analytics/apps/chat/projects">client.beta.organization.analytics.apps.chat.projects.<a href="./src/resources/beta/organization/analytics/apps/chat/projects.ts">list</a>({ ...params }) -> BetaAnalyticsProjectActivitiesPageCursor</code>
+
+#### Projects
+
+Methods:
+
+- <code title="get /v1/organizations/analytics/projects">client.beta.organization.analytics.projects.<a href="./src/resources/beta/organization/analytics/projects.ts">list</a>({ ...params }) -> BetaAnalyticsSessionProjectActivitiesPageCursor</code>
 
 #### Connectors
 

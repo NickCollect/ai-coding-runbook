@@ -173,8 +173,9 @@ class Messages(SyncAPIResource):
         Args:
           max_tokens: The maximum number of tokens to generate before stopping.
 
-              Note that our models may stop _before_ reaching this maximum. This parameter
-              only specifies the absolute maximum number of tokens to generate.
+              Note that our models may stop _before_ reaching this maximum. The limit applies
+              to each call to the requested model. A request that uses server tools can call
+              the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
               Set to `0` to populate the
               [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -345,8 +346,8 @@ class Messages(SyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -524,6 +525,8 @@ class Messages(SyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -563,6 +566,8 @@ class Messages(SyncAPIResource):
           RampLimitExceededError:
 
           CMEKKeyUnreachableError:
+
+          StorageNotReadyError:
 
           CompactionUnavailableError:
         """
@@ -619,8 +624,9 @@ class Messages(SyncAPIResource):
         Args:
           max_tokens: The maximum number of tokens to generate before stopping.
 
-              Note that our models may stop _before_ reaching this maximum. This parameter
-              only specifies the absolute maximum number of tokens to generate.
+              Note that our models may stop _before_ reaching this maximum. The limit applies
+              to each call to the requested model. A request that uses server tools can call
+              the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
               Set to `0` to populate the
               [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -800,8 +806,8 @@ class Messages(SyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -970,6 +976,8 @@ class Messages(SyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -1009,6 +1017,8 @@ class Messages(SyncAPIResource):
           RampLimitExceededError:
 
           CMEKKeyUnreachableError:
+
+          StorageNotReadyError:
 
           CompactionUnavailableError:
         """
@@ -1065,8 +1075,9 @@ class Messages(SyncAPIResource):
         Args:
           max_tokens: The maximum number of tokens to generate before stopping.
 
-              Note that our models may stop _before_ reaching this maximum. This parameter
-              only specifies the absolute maximum number of tokens to generate.
+              Note that our models may stop _before_ reaching this maximum. The limit applies
+              to each call to the requested model. A request that uses server tools can call
+              the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
               Set to `0` to populate the
               [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -1246,8 +1257,8 @@ class Messages(SyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -1416,6 +1427,8 @@ class Messages(SyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -1455,6 +1468,8 @@ class Messages(SyncAPIResource):
           RampLimitExceededError:
 
           CMEKKeyUnreachableError:
+
+          StorageNotReadyError:
 
           CompactionUnavailableError:
         """
@@ -1697,7 +1712,7 @@ class Messages(SyncAPIResource):
                 span_route="/v1/messages",
                 span_attributes=messages_create_request_attributes,
             ),
-            cast_to=cast(Type[ParsedBetaMessage[ResponseFormatT]], BetaMessage),
+            cast_to=cast("Type[ParsedBetaMessage[ResponseFormatT]]", BetaMessage),
             stream=False,
         )
 
@@ -2254,8 +2269,8 @@ class Messages(SyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -2395,6 +2410,8 @@ class Messages(SyncAPIResource):
           CompactionToolChangesMismatchError:
 
           OrganizationOnHoldError:
+
+          OrganizationURLFetchDisabledError:
 
           RequestBodyEncodingInvalidError:
 
@@ -2529,8 +2546,9 @@ class AsyncMessages(AsyncAPIResource):
         Args:
           max_tokens: The maximum number of tokens to generate before stopping.
 
-              Note that our models may stop _before_ reaching this maximum. This parameter
-              only specifies the absolute maximum number of tokens to generate.
+              Note that our models may stop _before_ reaching this maximum. The limit applies
+              to each call to the requested model. A request that uses server tools can call
+              the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
               Set to `0` to populate the
               [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -2701,8 +2719,8 @@ class AsyncMessages(AsyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -2880,6 +2898,8 @@ class AsyncMessages(AsyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -2919,6 +2939,8 @@ class AsyncMessages(AsyncAPIResource):
           RampLimitExceededError:
 
           CMEKKeyUnreachableError:
+
+          StorageNotReadyError:
 
           CompactionUnavailableError:
         """
@@ -2975,8 +2997,9 @@ class AsyncMessages(AsyncAPIResource):
         Args:
           max_tokens: The maximum number of tokens to generate before stopping.
 
-              Note that our models may stop _before_ reaching this maximum. This parameter
-              only specifies the absolute maximum number of tokens to generate.
+              Note that our models may stop _before_ reaching this maximum. The limit applies
+              to each call to the requested model. A request that uses server tools can call
+              the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
               Set to `0` to populate the
               [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -3156,8 +3179,8 @@ class AsyncMessages(AsyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -3326,6 +3349,8 @@ class AsyncMessages(AsyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -3365,6 +3390,8 @@ class AsyncMessages(AsyncAPIResource):
           RampLimitExceededError:
 
           CMEKKeyUnreachableError:
+
+          StorageNotReadyError:
 
           CompactionUnavailableError:
         """
@@ -3421,8 +3448,9 @@ class AsyncMessages(AsyncAPIResource):
         Args:
           max_tokens: The maximum number of tokens to generate before stopping.
 
-              Note that our models may stop _before_ reaching this maximum. This parameter
-              only specifies the absolute maximum number of tokens to generate.
+              Note that our models may stop _before_ reaching this maximum. The limit applies
+              to each call to the requested model. A request that uses server tools can call
+              the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
               Set to `0` to populate the
               [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -3602,8 +3630,8 @@ class AsyncMessages(AsyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -3772,6 +3800,8 @@ class AsyncMessages(AsyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -3811,6 +3841,8 @@ class AsyncMessages(AsyncAPIResource):
           RampLimitExceededError:
 
           CMEKKeyUnreachableError:
+
+          StorageNotReadyError:
 
           CompactionUnavailableError:
         """
@@ -4053,7 +4085,7 @@ class AsyncMessages(AsyncAPIResource):
                 span_route="/v1/messages",
                 span_attributes=messages_create_request_attributes,
             ),
-            cast_to=cast(Type[ParsedBetaMessage[ResponseFormatT]], BetaMessage),
+            cast_to=cast("Type[ParsedBetaMessage[ResponseFormatT]]", BetaMessage),
             stream=False,
         )
 
@@ -4610,8 +4642,8 @@ class AsyncMessages(AsyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -4751,6 +4783,8 @@ class AsyncMessages(AsyncAPIResource):
           CompactionToolChangesMismatchError:
 
           OrganizationOnHoldError:
+
+          OrganizationURLFetchDisabledError:
 
           RequestBodyEncodingInvalidError:
 

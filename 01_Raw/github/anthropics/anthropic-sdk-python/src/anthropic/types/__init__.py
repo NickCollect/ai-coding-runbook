@@ -21,6 +21,7 @@ from .shared import (
     NotFoundErrorObject as NotFoundErrorObject,
     CMEKKeyDisabledError as CMEKKeyDisabledError,
     RateLimitErrorObject as RateLimitErrorObject,
+    StorageNotReadyError as StorageNotReadyError,
     OverloadedErrorObject as OverloadedErrorObject,
     PermissionErrorObject as PermissionErrorObject,
     RampLimitExceededError as RampLimitExceededError,
@@ -32,6 +33,7 @@ from .shared import (
     CMEKKeyNetworkBlockedError as CMEKKeyNetworkBlockedError,
     CMEKContextUnavailableError as CMEKContextUnavailableError,
     CMEKKeyDisabledErrorDetails as CMEKKeyDisabledErrorDetails,
+    StorageNotReadyErrorDetails as StorageNotReadyErrorDetails,
     ClaudeCodeVersionTooOldError as ClaudeCodeVersionTooOldError,
     SandboxEgressRestrictedError as SandboxEgressRestrictedError,
     RampLimitExceededErrorDetails as RampLimitExceededErrorDetails,
@@ -43,6 +45,7 @@ from .shared import (
     RequestBodyEncodingInvalidError as RequestBodyEncodingInvalidError,
     CMEKKeyNetworkBlockedErrorDetails as CMEKKeyNetworkBlockedErrorDetails,
     OrganizationTypeNotSupportedError as OrganizationTypeNotSupportedError,
+    OrganizationURLFetchDisabledError as OrganizationURLFetchDisabledError,
     WorkspaceHumanReviewDisabledError as WorkspaceHumanReviewDisabledError,
     ClaudeCodeKeyCreatorNotMemberError as ClaudeCodeKeyCreatorNotMemberError,
     CMEKContextUnavailableErrorDetails as CMEKContextUnavailableErrorDetails,
@@ -56,6 +59,7 @@ from .shared import (
     RequestBodyEncodingInvalidErrorDetails as RequestBodyEncodingInvalidErrorDetails,
     LinkedOrganizationSpendLimitReachedError as LinkedOrganizationSpendLimitReachedError,
     OrganizationTypeNotSupportedErrorDetails as OrganizationTypeNotSupportedErrorDetails,
+    OrganizationURLFetchDisabledErrorDetails as OrganizationURLFetchDisabledErrorDetails,
     WorkspaceHumanReviewDisabledErrorDetails as WorkspaceHumanReviewDisabledErrorDetails,
     ClaudeCodeKeyCreatorNotMemberErrorDetails as ClaudeCodeKeyCreatorNotMemberErrorDetails,
     LinkedOrganizationBillingUnavailableError as LinkedOrganizationBillingUnavailableError,
@@ -477,6 +481,7 @@ from .content_block_source_content_param import ContentBlockSourceContentParam a
 from .tool_search_tool_result_error_code import ToolSearchToolResultErrorCode as ToolSearchToolResultErrorCode
 from .user_profile_external_user_details import UserProfileExternalUserDetails as UserProfileExternalUserDetails
 from .web_search_tool_result_block_param import WebSearchToolResultBlockParam as WebSearchToolResultBlockParam
+from .api_key_requester_unconfirmed_error import APIKeyRequesterUnconfirmedError as APIKeyRequesterUnconfirmedError
 from .beta_gcp_project_not_verified_error import BetaGCPProjectNotVerifiedError as BetaGCPProjectNotVerifiedError
 from .browser_double_click_tool_use_block import BrowserDoubleClickToolUseBlock as BrowserDoubleClickToolUseBlock
 from .browser_middle_click_tool_use_block import BrowserMiddleClickToolUseBlock as BrowserMiddleClickToolUseBlock
@@ -733,6 +738,9 @@ from .tool_search_tool_search_result_block_param import (
 )
 from .web_search_tool_request_error_object_param import (
     WebSearchToolRequestErrorObjectParam as WebSearchToolRequestErrorObjectParam,
+)
+from .api_key_requester_unconfirmed_error_details import (
+    APIKeyRequesterUnconfirmedErrorDetails as APIKeyRequesterUnconfirmedErrorDetails,
 )
 from .bash_code_execution_tool_result_block_param import (
     BashCodeExecutionToolResultBlockParam as BashCodeExecutionToolResultBlockParam,

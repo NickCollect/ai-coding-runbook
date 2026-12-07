@@ -24,6 +24,7 @@ from anthropic.types import (
     NotFoundErrorObject,
     OrganizationOnHoldErrorDetails,
     OrganizationTypeNotSupportedErrorDetails,
+    OrganizationURLFetchDisabledErrorDetails,
     OverloadedErrorObject,
     ParentOrganizationRequiredErrorDetails,
     PermissionErrorObject,
@@ -33,6 +34,7 @@ from anthropic.types import (
     RequestBodyEncodingUnsupportedErrorDetails,
     RequestBodyTooLargeAfterDecodingErrorDetails,
     SandboxEgressRestrictedErrorDetails,
+    StorageNotReadyErrorDetails,
     WorkspaceHumanReviewDisabledErrorDetails,
     AuthenticationError,
     InvalidRequestError,
@@ -48,6 +50,7 @@ from anthropic.types import (
     CMEKKeyNetworkBlockedError,
     OrganizationOnHoldError,
     OrganizationTypeNotSupportedError,
+    OrganizationURLFetchDisabledError,
     ParentOrganizationRequiredError,
     RequestBodyEncodingInvalidError,
     RequestBodyEncodingUnsupportedError,
@@ -61,6 +64,7 @@ from anthropic.types import (
     RampLimitExceededError,
     CMEKContextUnavailableError,
     CMEKKeyUnreachableError,
+    StorageNotReadyError,
 )
 ```
 
@@ -720,6 +724,7 @@ Types:
 
 ```python
 from anthropic.types import (
+    APIKeyRequesterUnconfirmedErrorDetails,
     ChangeOutcomeUnknownErrorDetails,
     ConcurrentMembershipChangeErrorDetails,
     OrgMemberLimitExceededErrorDetails,
@@ -727,6 +732,7 @@ from anthropic.types import (
     OrganizationRole,
     RBACRoleNotFoundErrorDetails,
     OrgMemberLimitExceededError,
+    APIKeyRequesterUnconfirmedError,
     RBACRoleNotFoundError,
     ConcurrentMembershipChangeError,
     ChangeOutcomeUnknownError,
@@ -953,6 +959,7 @@ from anthropic.types.organization import (
     NoBillingWorkspaceRole,
     StorageAttachedDuringArchiveErrorDetails,
     StorageProfileMismatchErrorDetails,
+    UserProfileClearedErrorDetails,
     Workspace,
     WorkspaceCreatedIncompleteErrorDetails,
     WorkspaceMember,
@@ -962,6 +969,7 @@ from anthropic.types.organization import (
     WorkspaceRole,
     KeyProfileMismatchError,
     StorageProfileMismatchError,
+    UserProfileClearedError,
     WorkspaceMemberLimitExceededError,
     WorkspacePolicyViolationError,
     StorageAttachedDuringArchiveError,
@@ -3121,9 +3129,13 @@ from anthropic.types.beta import (
     BetaOrganization,
     BetaOrganizationNotEligibleErrorDetails,
     BetaOrganizationRole,
+    BetaReportPageTooLargeErrorDetails,
+    BetaTooManyReportGroupsErrorDetails,
     BetaApprovalRequiredError,
     BetaHumanReviewNotAvailableError,
     BetaOrganizationNotEligibleError,
+    BetaReportPageTooLargeError,
+    BetaTooManyReportGroupsError,
     BetaAuthorizationCheckUnavailableError,
 )
 ```
@@ -3621,12 +3633,16 @@ from anthropic.types.beta.organization import (
     BetaAnalyticsPluginGroupBy,
     BetaAnalyticsProductFilter,
     BetaAnalyticsProjectActivity,
+    BetaAnalyticsProjectCreatorActor,
     BetaAnalyticsProjectGroupBy,
     BetaAnalyticsReportUserActor,
     BetaAnalyticsScienceMetrics,
     BetaAnalyticsServerToolUse,
     BetaAnalyticsServiceAccountActor,
     BetaAnalyticsServiceTier,
+    BetaAnalyticsSessionProjectActivity,
+    BetaAnalyticsSessionProjectGroupBy,
+    BetaAnalyticsSessionProjectStatus,
     BetaAnalyticsSingleDayActivitySummary,
     BetaAnalyticsSkillActivity,
     BetaAnalyticsSkillChatCoworkUnifiedChatMetrics,
@@ -3677,6 +3693,12 @@ Methods:
 Methods:
 
 - <code title="get /v1/organizations/analytics/apps/chat/projects">client.beta.organization.analytics.apps.chat.projects.<a href="./src/anthropic/resources/beta/organization/analytics/apps/chat/projects.py">list</a>(\*\*<a href="src/anthropic/types/beta/organization/analytics/apps/chat/project_list_params.py">params</a>) -> <a href="./src/anthropic/types/beta/organization/beta_analytics_project_activity.py">SyncPageCursor[BetaAnalyticsProjectActivity]</a></code>
+
+#### Projects
+
+Methods:
+
+- <code title="get /v1/organizations/analytics/projects">client.beta.organization.analytics.projects.<a href="./src/anthropic/resources/beta/organization/analytics/projects.py">list</a>(\*\*<a href="src/anthropic/types/beta/organization/analytics/project_list_params.py">params</a>) -> <a href="./src/anthropic/types/beta/organization/beta_analytics_session_project_activity.py">SyncPageCursor[BetaAnalyticsSessionProjectActivity]</a></code>
 
 #### Connectors
 

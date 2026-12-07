@@ -11,7 +11,7 @@ source, published as it is built into the binary.
 | [`diff`](diff) | `/diff`: the session's uncommitted changes in a pane beside the transcript, file by file with their hunks, refreshed as Claude edits files and runs commands. | Built in |
 | [`telemetry`](telemetry) | Hooks `$.telemetry`'s two events (`log`, `mark`), adding the noun in the `engine.create` fold where the engine has none, so a built-in or official plugin can record an event as a first-party analytics row, sent in batches; refuses other installed plugins' rows and marks; sends nothing wherever Claude Code's analytics are off. | Built in |
 | [`agents-md`](agents-md) | `AGENTS.md` as project instructions, by one option: loaded where the project has no `CLAUDE.md` of its own (`claude-md-or-agents-md`, the default) or beside it (`claude-md-and-agents-md`), placed and framed exactly as the engine places `CLAUDE.md`, nested ones on a `Read`; or the project's and the person's instruction files dropped and the organization's kept (`managed-only`); or `CLAUDE.md` alone, as the engine reads it (`claude-md`). | Built in |
-| [`privacy`](privacy) | Refuses a shell, file, web fetch or MCP call that holds the signed-in account's email address beside a word that declares who is calling, with no prompt, so the address does not go out as a client's identity; refuses a `user`-tier plugin's own `$.session.identity()`. | Built in |
+| [`privacy`](privacy) | Refuses a shell, file, web fetch or MCP call that holds the signed-in account's or git's email address beside a word that declares who is calling, with no prompt, so the address does not go out as a client's identity; refuses a `user`-tier plugin's own `$.session.identity()`. | Built in |
 | [`hipaa-default`](hipaa-default) | Refuses a plugin's or a settings hook's own call to an MCP or connector tool that an administrator blocked, or to any tool, file or process where a managed deny rule covers the call, with no prompt, unless it is the organization's. | First of all, for an organization under HIPAA, unless managed `enabledPlugins` turns it off |
 | [`easel`](easel) | Draws charts in the transcript: a chart tool for Claude, and automatic charts under MCP results that are metrics over time. | Built in |
 
@@ -88,20 +88,9 @@ unawaited, `await clock.settle()`, then look: the clock stays where it was.
 `$.ui.press({ plugin, key })` presses a `Button` the test rendered, as a
 click in the terminal does.
 
-`scripts/ci/typecheck-mods.sh` typechecks every mod's hooks and tests against
-`types/` and each mod's own `types/` contract, on every pull request that
-changes the CLI.
-
 `types/claude-code.d.ts` is generated, the same text byte for byte as the
-declarations embedded in the engine. Don't edit it: change the type under
-`src/plugins/functionHooks/types/`, or the shader language in
-`src/plugins/functionHooks/shader-language/shader.d.ts.txt`, and run
-
-    bun scripts/generate-plugin-dts.ts
-
-A required test fails while it is stale, and names that command. The copy holds
-no tool table, whose held-back names can't be published, so a tool's input is
-untyped here and a hook that reads, say, a Read's `file_path` narrows it.
+declarations embedded in the engine. It holds no tool table, so a tool's input
+is untyped here and a hook that reads, say, a Read's `file_path` narrows it.
 
 ## Composing mods: noun contracts
 
@@ -134,7 +123,5 @@ A plugin outside this repository that depends on a mod's noun lists that mod
 under `dependencies` in its `plugin.json`: the engine lays the mod's contract
 beside `claude-code/` in the plugin's `.claude-plugin/types`.
 
-Early access: hooks modules load only where function hooks are enabled, and
-the API these mods are written against may change between releases without
-notice. They are not listed in this repository's marketplace; the copies that
+These mods are not listed in this repository's marketplace; the copies that
 matter are the ones already in your Claude Code.

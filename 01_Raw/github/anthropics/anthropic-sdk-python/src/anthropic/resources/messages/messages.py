@@ -46,7 +46,7 @@ from ...types.message_param import MessageParam
 from ...lib._parse._response import ResponseFormatT, parse_response
 from ...types.metadata_param import MetadataParam
 from ...types.parsed_message import ParsedMessage
-from ...lib._parse._transform import transform_schema, cached_json_schema
+from ...lib._parse._transform import transformed_json_schema
 from ...lib._stainless_helpers import (
     HELPER_METHOD_STREAM as _HELPER_METHOD_STREAM,
     STAINLESS_HELPER_METHOD_HEADER as _STAINLESS_HELPER_METHOD_HEADER,
@@ -136,8 +136,9 @@ class Messages(SyncAPIResource):
         Args:
           max_tokens: The maximum number of tokens to generate before stopping.
 
-              Note that our models may stop _before_ reaching this maximum. This parameter
-              only specifies the absolute maximum number of tokens to generate.
+              Note that our models may stop _before_ reaching this maximum. The limit applies
+              to each call to the requested model. A request that uses server tools can call
+              the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
               Set to `0` to populate the
               [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -248,8 +249,8 @@ class Messages(SyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -419,6 +420,8 @@ class Messages(SyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -458,6 +461,8 @@ class Messages(SyncAPIResource):
           RampLimitExceededError:
 
           CMEKKeyUnreachableError:
+
+          StorageNotReadyError:
 
           CompactionUnavailableError:
         """
@@ -506,8 +511,9 @@ class Messages(SyncAPIResource):
         Args:
           max_tokens: The maximum number of tokens to generate before stopping.
 
-              Note that our models may stop _before_ reaching this maximum. This parameter
-              only specifies the absolute maximum number of tokens to generate.
+              Note that our models may stop _before_ reaching this maximum. The limit applies
+              to each call to the requested model. A request that uses server tools can call
+              the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
               Set to `0` to populate the
               [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -627,8 +633,8 @@ class Messages(SyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -789,6 +795,8 @@ class Messages(SyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -828,6 +836,8 @@ class Messages(SyncAPIResource):
           RampLimitExceededError:
 
           CMEKKeyUnreachableError:
+
+          StorageNotReadyError:
 
           CompactionUnavailableError:
         """
@@ -876,8 +886,9 @@ class Messages(SyncAPIResource):
         Args:
           max_tokens: The maximum number of tokens to generate before stopping.
 
-              Note that our models may stop _before_ reaching this maximum. This parameter
-              only specifies the absolute maximum number of tokens to generate.
+              Note that our models may stop _before_ reaching this maximum. The limit applies
+              to each call to the requested model. A request that uses server tools can call
+              the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
               Set to `0` to populate the
               [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -997,8 +1008,8 @@ class Messages(SyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -1159,6 +1170,8 @@ class Messages(SyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -1198,6 +1211,8 @@ class Messages(SyncAPIResource):
           RampLimitExceededError:
 
           CMEKKeyUnreachableError:
+
+          StorageNotReadyError:
 
           CompactionUnavailableError:
         """
@@ -1355,15 +1370,15 @@ class Messages(SyncAPIResource):
         transformed_output_format: Optional[JSONOutputFormatParam] | NotGiven = not_given
 
         if is_given(output_format) and output_format is not None:
-            if isinstance(output_format, Mapping):
+            if isinstance(output_format, (str, Mapping)):
                 raise TypeError(
                     "`output_format` must be a type; pass a schema dict as `output_config={'format': ...}` instead"
                 )
             adapted_type: TypeAdapter[ResponseFormatT] = TypeAdapter(output_format)
 
             try:
-                schema = cached_json_schema(adapted_type)
-                transformed_output_format = JSONOutputFormatParam(schema=transform_schema(schema), type="json_schema")
+                schema = transformed_json_schema(adapted_type)
+                transformed_output_format = JSONOutputFormatParam(schema=schema, type="json_schema")
             except pydantic.errors.PydanticSchemaGenerationError as e:
                 raise TypeError(
                     (
@@ -1473,15 +1488,15 @@ class Messages(SyncAPIResource):
         transformed_output_format: Optional[JSONOutputFormatParam] | NotGiven = not_given
 
         if is_given(output_format) and output_format is not None:
-            if isinstance(output_format, Mapping):
+            if isinstance(output_format, (str, Mapping)):
                 raise TypeError(
                     "`output_format` must be a type; pass a schema dict as `output_config={'format': ...}` instead"
                 )
             adapted_type: TypeAdapter[ResponseFormatT] = TypeAdapter(output_format)
 
             try:
-                schema = cached_json_schema(adapted_type)
-                transformed_output_format = JSONOutputFormatParam(schema=transform_schema(schema), type="json_schema")
+                schema = transformed_json_schema(adapted_type)
+                transformed_output_format = JSONOutputFormatParam(schema=schema, type="json_schema")
             except pydantic.errors.PydanticSchemaGenerationError as e:
                 raise TypeError(
                     (
@@ -1536,7 +1551,7 @@ class Messages(SyncAPIResource):
                 span_route="/v1/messages",
                 span_attributes=messages_create_request_attributes,
             ),
-            cast_to=cast(Type[ParsedMessage[ResponseFormatT]], Message),
+            cast_to=cast("Type[ParsedMessage[ResponseFormatT]]", Message),
             stream=False,
         )
 
@@ -1655,8 +1670,8 @@ class Messages(SyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -1795,6 +1810,8 @@ class Messages(SyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -1823,15 +1840,15 @@ class Messages(SyncAPIResource):
         transformed_output_format: Optional[JSONOutputFormatParam] | NotGiven = not_given
 
         if is_given(output_format) and output_format is not None:
-            if isinstance(output_format, Mapping):
+            if isinstance(output_format, (str, Mapping)):
                 raise TypeError(
                     "`output_format` must be a type; pass a schema dict as `output_config={'format': ...}` instead"
                 )
             adapted_type: TypeAdapter[type] = TypeAdapter(output_format)
 
             try:
-                schema = cached_json_schema(adapted_type)
-                transformed_output_format = JSONOutputFormatParam(schema=transform_schema(schema), type="json_schema")
+                schema = transformed_json_schema(adapted_type)
+                transformed_output_format = JSONOutputFormatParam(schema=schema, type="json_schema")
             except pydantic.errors.PydanticSchemaGenerationError as e:
                 raise TypeError(
                     (
@@ -1942,8 +1959,9 @@ class AsyncMessages(AsyncAPIResource):
         Args:
           max_tokens: The maximum number of tokens to generate before stopping.
 
-              Note that our models may stop _before_ reaching this maximum. This parameter
-              only specifies the absolute maximum number of tokens to generate.
+              Note that our models may stop _before_ reaching this maximum. The limit applies
+              to each call to the requested model. A request that uses server tools can call
+              the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
               Set to `0` to populate the
               [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -2054,8 +2072,8 @@ class AsyncMessages(AsyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -2225,6 +2243,8 @@ class AsyncMessages(AsyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -2264,6 +2284,8 @@ class AsyncMessages(AsyncAPIResource):
           RampLimitExceededError:
 
           CMEKKeyUnreachableError:
+
+          StorageNotReadyError:
 
           CompactionUnavailableError:
         """
@@ -2312,8 +2334,9 @@ class AsyncMessages(AsyncAPIResource):
         Args:
           max_tokens: The maximum number of tokens to generate before stopping.
 
-              Note that our models may stop _before_ reaching this maximum. This parameter
-              only specifies the absolute maximum number of tokens to generate.
+              Note that our models may stop _before_ reaching this maximum. The limit applies
+              to each call to the requested model. A request that uses server tools can call
+              the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
               Set to `0` to populate the
               [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -2433,8 +2456,8 @@ class AsyncMessages(AsyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -2595,6 +2618,8 @@ class AsyncMessages(AsyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -2634,6 +2659,8 @@ class AsyncMessages(AsyncAPIResource):
           RampLimitExceededError:
 
           CMEKKeyUnreachableError:
+
+          StorageNotReadyError:
 
           CompactionUnavailableError:
         """
@@ -2682,8 +2709,9 @@ class AsyncMessages(AsyncAPIResource):
         Args:
           max_tokens: The maximum number of tokens to generate before stopping.
 
-              Note that our models may stop _before_ reaching this maximum. This parameter
-              only specifies the absolute maximum number of tokens to generate.
+              Note that our models may stop _before_ reaching this maximum. The limit applies
+              to each call to the requested model. A request that uses server tools can call
+              the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
               Set to `0` to populate the
               [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -2803,8 +2831,8 @@ class AsyncMessages(AsyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -2965,6 +2993,8 @@ class AsyncMessages(AsyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -3004,6 +3034,8 @@ class AsyncMessages(AsyncAPIResource):
           RampLimitExceededError:
 
           CMEKKeyUnreachableError:
+
+          StorageNotReadyError:
 
           CompactionUnavailableError:
         """
@@ -3161,15 +3193,15 @@ class AsyncMessages(AsyncAPIResource):
         transformed_output_format: Optional[JSONOutputFormatParam] | NotGiven = not_given
 
         if is_given(output_format) and output_format is not None:
-            if isinstance(output_format, Mapping):
+            if isinstance(output_format, (str, Mapping)):
                 raise TypeError(
                     "`output_format` must be a type; pass a schema dict as `output_config={'format': ...}` instead"
                 )
             adapted_type: TypeAdapter[ResponseFormatT] = TypeAdapter(output_format)
 
             try:
-                schema = cached_json_schema(adapted_type)
-                transformed_output_format = JSONOutputFormatParam(schema=transform_schema(schema), type="json_schema")
+                schema = transformed_json_schema(adapted_type)
+                transformed_output_format = JSONOutputFormatParam(schema=schema, type="json_schema")
             except pydantic.errors.PydanticSchemaGenerationError as e:
                 raise TypeError(
                     (
@@ -3278,15 +3310,15 @@ class AsyncMessages(AsyncAPIResource):
         transformed_output_format: Optional[JSONOutputFormatParam] | NotGiven = not_given
 
         if is_given(output_format) and output_format is not None:
-            if isinstance(output_format, Mapping):
+            if isinstance(output_format, (str, Mapping)):
                 raise TypeError(
                     "`output_format` must be a type; pass a schema dict as `output_config={'format': ...}` instead"
                 )
             adapted_type: TypeAdapter[ResponseFormatT] = TypeAdapter(output_format)
 
             try:
-                schema = cached_json_schema(adapted_type)
-                transformed_output_format = JSONOutputFormatParam(schema=transform_schema(schema), type="json_schema")
+                schema = transformed_json_schema(adapted_type)
+                transformed_output_format = JSONOutputFormatParam(schema=schema, type="json_schema")
             except pydantic.errors.PydanticSchemaGenerationError as e:
                 raise TypeError(
                     (
@@ -3341,7 +3373,7 @@ class AsyncMessages(AsyncAPIResource):
                 span_route="/v1/messages",
                 span_attributes=messages_create_request_attributes,
             ),
-            cast_to=cast(Type[ParsedMessage[ResponseFormatT]], Message),
+            cast_to=cast("Type[ParsedMessage[ResponseFormatT]]", Message),
             stream=False,
         )
 
@@ -3460,8 +3492,8 @@ class AsyncMessages(AsyncAPIResource):
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
 
-              Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-              value. See
+              Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+              `"fast"`. See
               [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
               which models.
 
@@ -3600,6 +3632,8 @@ class AsyncMessages(AsyncAPIResource):
 
           OrganizationOnHoldError:
 
+          OrganizationURLFetchDisabledError:
+
           RequestBodyEncodingInvalidError:
 
           RequestBodyEncodingUnsupportedError:
@@ -3628,15 +3662,15 @@ class AsyncMessages(AsyncAPIResource):
         transformed_output_format: Optional[JSONOutputFormatParam] | NotGiven = not_given
 
         if is_given(output_format) and output_format is not None:
-            if isinstance(output_format, Mapping):
+            if isinstance(output_format, (str, Mapping)):
                 raise TypeError(
                     "`output_format` must be a type; pass a schema dict as `output_config={'format': ...}` instead"
                 )
             adapted_type: TypeAdapter[type] = TypeAdapter(output_format)
 
             try:
-                schema = cached_json_schema(adapted_type)
-                transformed_output_format = JSONOutputFormatParam(schema=transform_schema(schema), type="json_schema")
+                schema = transformed_json_schema(adapted_type)
+                transformed_output_format = JSONOutputFormatParam(schema=schema, type="json_schema")
             except pydantic.errors.PydanticSchemaGenerationError as e:
                 raise TypeError(
                     (
