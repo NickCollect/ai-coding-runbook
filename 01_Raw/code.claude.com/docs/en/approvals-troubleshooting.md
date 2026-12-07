@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/approvals-troubleshooting
-fetched_at: 2026-11-30T09:18:13.268204+00:00
+fetched_at: 2026-12-07T09:17:16.366655+00:00
 fetch_method: mintlify_md
 ---
 
@@ -34,7 +34,7 @@ Start with the causes that you can check yourself:
 
 ### Claude left a comment and no Approvals check
 
-Find the words of Claude's comment, then take the step beside them:
+The following table gives the next step for comments Claude posts on your pull request when the **Claude Approvals** check is missing:
 
 | Comment says | What to do |
 | :- | :- |
@@ -69,7 +69,7 @@ Read the rule that GitHub's merge box names. If it asks for a review, GitHub's b
 
 ## Fix a policy file that Approvals refuses
 
-Find the **Claude Approvals** check's title in this table:
+This table lists **Claude Approvals** check titles for a refused policy file, and which copy to fix:
 
 | Title | Copy at fault | Messages | What to do |
 | :- | :- | :- | :- |
@@ -81,9 +81,9 @@ After the fix merges, allow five minutes, then comment [`@claude approvals rerun
 
 ### Policy file refusal messages
 
-One refusal makes the whole policy file unusable, and a warning fails nothing.
+If you see a refusal, fix it, because one refusal makes the whole policy file unusable.
 
-Find the beginning of your message here:
+Some messages have a fix listed here, by their opening words:
 
 | Message | Fix |
 | :- | :- |
@@ -101,7 +101,9 @@ To see each [classifier](https://code.claude.com/docs/en/approvals-classifiers.m
 * **A run reached its budget**: split the pull request, or raise a `time` or `cost` that is under its [maximum](https://code.claude.com/docs/en/approvals-classifiers.md#budget)
 * **A run had more to read than one run can handle**, for example a large diff: try a smaller pull request
 
-Then find the **Claude Approvals** check's title here:
+Then read the title of the **Claude Approvals** check.
+
+These next steps apply to titles about a classifier:
 
 | Title | What to do |
 | :- | :- |

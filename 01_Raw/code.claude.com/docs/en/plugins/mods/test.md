@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/plugins/mods/test
-fetched_at: 2026-11-30T09:18:14.214590+00:00
+fetched_at: 2026-12-07T09:17:17.303843+00:00
 fetch_method: mintlify_md
 ---
 
@@ -12,7 +12,7 @@ fetch_method: mintlify_md
 
 > Write automated tests for a Claude Code mod that fire events, stub Claude Code's answers, and press buttons, with no session, sign-in, or network.
 
-You can write automated tests for a mod and run them from your shell with [`claude plugin test`](https://code.claude.com/docs/en/plugins/mods/reference#commands). A test fires the events your hooks handle and checks what the hooks did, so you catch a problem before it reaches a session. The first example tests the mod from [Create a mod](https://code.claude.com/docs/en/plugins/mods/create.md).
+You can write automated tests for a mod and run them from your shell with [`claude plugin test`](https://code.claude.com/docs/en/plugins/cli-reference#plugin-test). A test fires the events your hooks handle and checks what the hooks did, so you catch a problem before it reaches a session. The first example tests the mod from [Create a mod](https://code.claude.com/docs/en/plugins/mods/create.md).
 
 ## Write a test
 
@@ -56,7 +56,7 @@ tests/first-mod.test.ts:
 Ran 1 test across 1 file. [0.19s]
 ```
 
-Each `$.tool.call` went through the mod's [`tool.call`](https://code.claude.com/docs/en/plugins/mods/reference#tools) hook, which added one to its count and passed the call on to the stub. No `ls` ran and no file was read. `$.command.run` then went to the mod's [`command.run`](https://code.claude.com/docs/en/plugins/mods/reference#commands-and-configuration) hook, and `answer` is the object that hook returned.
+Each `$.tool.call` went through the mod's [`tool.call`](https://code.claude.com/docs/en/plugins/mods/events#guard-or-change-a-tool-call) hook, which added one to its count and passed the call on to the stub. No `ls` ran and no file was read. `$.command.run` then went to the mod's [`command.run`](https://code.claude.com/docs/en/plugins/mods/api#add-a-command) hook, and `answer` is the object that hook returned.
 
 The command exits with status 1 when a test fails, so it works in CI. If your own mods can't load in the shell that runs it, it prints a line starting `claude plugin test: hooks modules are turned off` with the reason, and exits with status 1.
 
@@ -123,7 +123,7 @@ The kit also exports ready-made mocks for the clock, the store, environment vari
 
 * **Register every stub before the test's first call on `$`.** Calling `on` after that throws an error such as `on("ui.render") after the test first called $`.
 
-* **[`session.start`](https://code.claude.com/docs/en/plugins/mods/reference#session) doesn't run by itself.** Each test starts with your module freshly loaded and none of its hooks called, so module-level variables hold their initial values. If a hook depends on what `session.start` sets up, fire it first:
+* **[`session.start`](https://code.claude.com/docs/en/plugins/mods/api#add-a-command-or-a-tool) doesn't run by itself.** Each test starts with your module freshly loaded and none of its hooks called, so module-level variables hold their initial values. If a hook depends on what `session.start` sets up, fire it first:
 
   ```typescript theme={null}
   // Answer the event after your hook passes it on with next(e)
@@ -136,7 +136,7 @@ The kit also exports ready-made mocks for the clock, the store, environment vari
 
   The second stub answers the `$.command.register` call that a `session.start` hook such as the [tutorial's](https://code.claude.com/docs/en/plugins/mods/create.md#write-a-mod-yourself) makes. Without it, that call rejects with `no implementation for command.register` and the kit skips your hook, so nothing after the call in the hook runs. The test doesn't fail at that point. The skipped hook is listed under `the engine reported:` only if a later check fails.
 
-* **Register a `ui.render` stub to choose what `next(e)` returns.** When your [`ui.render`](https://code.claude.com/docs/en/plugins/mods/reference#interface) hook returns `next(e)`, for example to draw nothing while Claude is idle, the [mount](#test-a-drawing) succeeds with no stub. To make `next(e)` return an element you pick, register a stub that returns it as plain data:
+* **Register a `ui.render` stub to choose what `next(e)` returns.** When your [`ui.render`](https://code.claude.com/docs/en/plugins/mods/interface#pick-where-to-draw) hook returns `next(e)`, for example to draw nothing while Claude is idle, the [mount](#test-a-drawing) succeeds with no stub. To make `next(e)` return an element you pick, register a stub that returns it as plain data:
 
   ```typescript theme={null}
   // Stands for what Claude Code would draw at the site
@@ -186,7 +186,7 @@ This table lists the ones mods use most. The first column is the call your mod m
 | `session.start` | `() => ({ cwd: '/work' })` |
 | `turn.start` | `($, e) => ({ turnId: e.turnId })` |
 | `tool.call` | `() => ({ result: '...' })` |
-| `turn.complete` | `() => ({ text: '' })`. Fire it with `$.turn.complete({ turnId, answer, durationMs, isAborted: false, usage: null })`. |
+| `turn.complete` | `() => ({ text: '' })`. Fire it with `$.turn.complete({ turnId: '...', reason: 'answer', answer: '...', durationMs: 0, isAborted: false })`. |
 | `prompt.submit` | `($, e) => ({ text: e.text })` |
 | `prompt.fill` | `() => ({ isFilled: true })` |
 | `$.prompt.read` | `() => ({ value: { text: '...', cursor: 0 } })` |
@@ -203,6 +203,25 @@ This table lists the ones mods use most. The first column is the call your mod m
 `expect` has its own set of assertions, such as `toEqual` and `toHaveLength`, which go after the value you're checking, as in `expect(answer.text).toBe('ok')`. For the full list, search `claude-code/index.d.ts` in [the types for your build](https://code.claude.com/docs/en/plugins/mods/create.md#get-the-types-for-your-build) for `type Matchers`. Put `.not` before the assertion to check the opposite. To check what a promise settles with, put `.resolves` or `.rejects` right after `expect(...)` and `await` the line, as in `await expect(promise).rejects.toThrow()`.
 
 When an `expect` fails inside a stub or hook that you passed to `on` as a plain function rather than an async generator, the test fails. The engine skips that hook, and the failure output names it, such as `in the test's store.set hook`.
+
+### Pass options to a test
+
+To give a test more time or set your mod's configuration, pass an object between the name and the body, as in `test(name, { timeoutMs, options }, body)`. The object takes these fields, plus the `plugins` array shown in [Test a policy mod](#test-a-mod-that-judges-other-mods):
+
+* **`timeoutMs`**: the test's timeout in milliseconds, 5000 by default. A test that runs longer fails with an error such as `timed out after 5000 ms`.
+* **`options`**: the [`userConfig`](https://code.claude.com/docs/en/plugins/components#user-configuration) values for the mod under test. Your mod's `register(on, options)` function receives them, with the manifest's defaults filled in for values you omit.
+
+This test is for a mod whose manifest declares a `greeting` value in `userConfig` and whose `/hello` command replies with it. The test sets `greeting` to `yo`, sets a 10-second timeout, and checks the reply:
+
+```typescript theme={null}
+import { expect, test } from 'claude-code/testing'
+
+test('greets with the configured word', { options: { greeting: 'yo' }, timeoutMs: 10000 }, async ($, on) => {
+  // The first call on $ loads your mod, so its register receives { greeting: 'yo' } plus the manifest's other defaults
+  const answer = await $.command.run({ command: 'hello', args: '' })
+  expect(answer.text).toBe('yo')
+})
+```
 
 ## Test a timer
 
@@ -325,7 +344,7 @@ The handle that `$.ui.mount` returns has these methods, which address elements b
 | `drawn()` | Returns the whole tree as last drawn |
 | `unmount()` | Removes the drawing |
 
-Each method resolves after your handler has finished, so you can check the result on the next line. Set `props` to what Claude Code would pass for that site. The [render sites table](https://code.claude.com/docs/en/plugins/mods/reference.md#render-sites) lists each site's props, and [the types for your build](https://code.claude.com/docs/en/plugins/mods/create.md#get-the-types-for-your-build) have their types.
+Each method resolves after your handler has finished, so you can check the result on the next line. Set `props` to what Claude Code would pass for that site. The [type declarations](https://code.claude.com/docs/en/plugins/mods/reference.md#look-up) list each site's props.
 
 To catch an [element tree](https://code.claude.com/docs/en/plugins/mods/interface.md#build-a-tree-from-elements) that isn't valid for the app you named in `surface`, check with `find` for an element your hook adds. The test doesn't check how the app paints a tree, so look at a new layout in a real session too.
 
@@ -418,4 +437,4 @@ The kit loads every mod at the test's first call on `$`. When your mod stops one
 ## Next steps
 
 * [Troubleshoot a mod](https://code.claude.com/docs/en/plugins/mods/troubleshoot.md): find out why a mod does nothing in a session
-* [Mods reference](https://code.claude.com/docs/en/plugins/mods/reference.md): every event's input and result, for writing stubs
+* [Type definitions for your version](https://code.claude.com/docs/en/plugins/mods/create.md#get-the-types-for-your-build): every event's input and result, for writing stubs

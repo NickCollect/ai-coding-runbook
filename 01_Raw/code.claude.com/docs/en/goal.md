@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/goal
-fetched_at: 2026-11-23T08:28:12.931445+00:00
+fetched_at: 2026-12-07T09:17:16.878875+00:00
 fetch_method: mintlify_md
 ---
 
@@ -105,9 +105,9 @@ Claude prints `Goal cleared:` followed by the condition to confirm, or `No goal 
 
 ### Resume with an active goal
 
-When you resume a session, Claude Code restores a goal that was still active when the session ended. Claude Code restores it on every resume route: `--continue`, `--resume` with a session ID, name, or [transcript file path](https://code.claude.com/docs/en/sessions.md#resume-a-session), and the [session picker](https://code.claude.com/docs/en/sessions.md#use-the-session-picker). Before v2.1.239, Claude Code restored the goal on every route except the `claude --resume` picker.
+A goal that was still active when the session ended comes back when you [resume the session](https://code.claude.com/docs/en/sessions.md#resume-a-session) with `--continue`, `--resume`, or the [session picker](https://code.claude.com/docs/en/sessions.md#use-the-session-picker). Restoring from the `claude --resume` picker requires Claude Code v2.1.239 or later.
 
-Claude Code carries the condition over but resets the turn count, timer, and token-spend baseline. It doesn't restore a goal that was already achieved or cleared.
+The goal's turn count and timer reset.
 
 ### Run non-interactively
 

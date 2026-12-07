@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/troubleshoot-install
-fetched_at: 2026-11-30T09:18:14.560550+00:00
+fetched_at: 2026-12-07T09:17:17.616924+00:00
 fetch_method: mintlify_md
 ---
 
@@ -16,7 +16,7 @@ If installation fails or you can't sign in, find your error below. For runtime i
 
 ## Find your error
 
-Match the error message or symptom you're seeing to a fix:
+The following table lists install and login error messages and symptoms, with a fix for each:
 
 | What you see | Solution |
 | :- | :- |
@@ -39,6 +39,7 @@ Match the error message or symptom you're seeing to a fix:
 | `The connection dropped while downloading the update` or `Download timed out: exceeded the total deadline` | [Run the update again or set your proxy](#the-connection-dropped-while-downloading-the-update) |
 | `Release verification failed for Claude Code` | [Run `claude update` or `claude install` again](#release-verification-failed) |
 | `Auto-update failed · Run claude doctor` in red in the session footer | [Run `claude update` from your shell](#auto-update-failed) |
+| `did not return a version` from `claude update` or `claude install` | To see what the download server returns, run `curl -s https://downloads.claude.ai/claude-code-releases/latest`. In PowerShell, type `curl.exe` instead of `curl`. If the output isn't a version number, allow `downloads.claude.ai` through your network filter or proxy. Then retry the update or install |
 | `irm is not recognized` or `The token '&&' is not a valid statement separator` | [Use the right command for your shell](#wrong-install-command-on-windows) |
 | `Cask 'claude-code' is unavailable: No Cask with this name exists` | [Update Homebrew](#homebrew-cask-unavailable-or-outdated) |
 | `Cask 'claude-code@latest' is not installed` | [Upgrade the cask you installed](#cask-is-not-installed) |
@@ -363,19 +364,25 @@ On macOS and Linux the install writes to these locations:
 
 If you set `XDG_DATA_HOME`, `XDG_STATE_HOME`, or `XDG_CACHE_HOME`, the install uses those in place of `~/.local/share`, `~/.local/state`, and `~/.cache`. If you set [`CLAUDE_CONFIG_DIR`](https://code.claude.com/docs/en/env-vars), the global config file lives under that directory instead of your home directory.
 
-Check whether the directories are writable:
+In Bash or Zsh, create missing directories and check whether each one is writable:
 
 ```bash theme={null}
-test -w ~/.local/bin && echo "writable" || echo "not writable"
-test -w ~/.claude && echo "writable" || echo "not writable"
+for dir in ~/.claude/downloads ~/.local/bin ~/.local/share/claude ~/.local/state/claude ~/.cache/claude; do
+  mkdir -p "$dir" && test -w "$dir" && echo "writable: $dir" || echo "not writable: $dir"
+done
 ```
 
-If either directory isn't writable, create the install directory and set your user as the owner:
+If a directory isn't writable, or the install error names a path inside one, take ownership of all these directories.
+
+The first `chown` is for `~/.local/bin` and the parent directories, and the second is for the install directories and their contents:
 
 ```bash theme={null}
-sudo mkdir -p ~/.local/bin
-sudo chown -R $(whoami) ~/.local
+sudo mkdir -p ~/.claude/downloads ~/.local/bin ~/.local/share/claude ~/.local/state/claude ~/.cache/claude
+sudo chown -h $(whoami) ~/.claude ~/.local ~/.local/bin ~/.local/share ~/.local/state ~/.cache
+sudo chown -R $(whoami) ~/.claude/downloads ~/.local/share/claude ~/.local/state/claude ~/.cache/claude
 ```
+
+Then run the [install command](https://code.claude.com/docs/en/setup.md#install-claude-code) again.
 
 ### Verify the binary works
 

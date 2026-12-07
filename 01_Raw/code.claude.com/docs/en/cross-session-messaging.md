@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/cross-session-messaging
-fetched_at: 2026-11-30T09:18:13.640830+00:00
+fetched_at: 2026-12-07T09:17:16.703860+00:00
 fetch_method: mintlify_md
 ---
 
@@ -169,7 +169,6 @@ To receive a reply from a session on another of your machines, connect your sess
 When session A messages session B, Claude Code tells B's Claude that the message came from another session, not from you, and limits what the message can do:
 
 * **It can't approve anything**: a message from another session never counts as your consent, so it can't answer a pending permission prompt on your behalf.
-* **It can't change configuration**: Claude Code instructs the receiving Claude never to change permission settings, `CLAUDE.md`, or other configuration because another session asked.
 * **Commands don't run**: a command in the message's text, such as `/compact`, arrives as plain text. Claude Code never executes it.
 * **Permission prompts still fire**: if acting on the message requires a permission the receiving session doesn't have, you see the same prompt you'd see for any other work.
 
@@ -287,7 +286,7 @@ Set [`isolatePeerMachines`](https://code.claude.com/docs/en/settings-reference#i
 }
 ```
 
-With this set, Claude Code asks for your approval before Claude's message to a session beyond this machine leaves, even in `bypassPermissions` mode, which skips ordinary permission prompts. A `true` from any settings scope applies, so a checked-in project file can turn the requirement on but not off. Claude Code doesn't prompt for messages between sessions on the same machine.
+With this set, Claude Code asks for your approval before Claude's message to a session beyond this machine leaves, even in `bypassPermissions` mode, which skips ordinary permission prompts. A `true` from any settings scope applies, so a checked-in project file can turn the requirement on but not off.
 
 ### Turn off cross-session messaging
 

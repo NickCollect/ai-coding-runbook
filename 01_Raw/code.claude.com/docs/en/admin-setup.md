@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/admin-setup
-fetched_at: 2026-11-30T09:18:12.896575+00:00
+fetched_at: 2026-12-07T09:17:16.058777+00:00
 fetch_method: mintlify_md
 ---
 
@@ -93,7 +93,7 @@ Processes inside the WSL 2 utility VM aren't visible to Windows-side endpoint de
 
 ## Decide what to enforce
 
-Managed settings can lock down tools, sandbox execution, restrict MCP servers and plugin sources, and control which hooks run. Each row is a control surface with the setting keys that drive it.
+Managed settings can lock down tools, turn on sandboxing, restrict MCP servers and plugin sources, and control which hooks run. Each row is a control surface with the setting keys that drive it.
 
 | Control | What it does | Key settings |
 | :- | :- | :- |
@@ -132,6 +132,7 @@ None of these controls reach sessions on Amazon Bedrock, Google Cloud's Agent Pl
 * **Cloud environments page**: Owners create [organization-shared environments](https://code.claude.com/docs/en/cloud-environments.md#organization-shared-environments) that set the [network access level](https://code.claude.com/docs/en/cloud-environments.md#network-access), environment variables, and setup script for members' cloud sessions.
 * **Default environment**: Owners choose the organization's default environment separately, at [claude.ai/admin-settings/claude-code](https://claude.ai/admin-settings/claude-code).
 * **Git providers page**: see [Connected GitHub accounts](#connected-github-accounts) for the GitHub accounts linked to your organization.
+* **Projects page**: Owners [turn Projects on or off](https://code.claude.com/docs/en/claude-projects.md#turn-projects-on-for-your-organization) for the organization.
 
 Permission rules and sandboxing cover different layers. Denying WebFetch blocks Claude's fetch tool, but if Bash is allowed, `curl` and `wget` can still reach any URL. Sandboxing closes that gap with a network domain allowlist enforced at the OS level.
 
@@ -188,7 +189,9 @@ To take an account off the allowed list and keep its link, select it under **All
 
 ## Set up usage visibility
 
-Choose monitoring based on what you need to report on. The dashboards, APIs, and spend controls differ between Claude for Teams or Enterprise plans and Claude Console organizations, so check the Availability column before you plan your reporting around a capability.
+Choose monitoring based on what you need to report on. The dashboards, APIs, and spend controls differ between Claude for Teams or Enterprise plans and Claude Console organizations.
+
+The following table shows what each monitoring capability gives you and where it's available:
 
 | Capability | What you get | Availability | Where to start |
 | :- | :- | :- | :- |

@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/agent-sdk/overview
-fetched_at: 2026-10-26T05:39:58.809929+00:00
+fetched_at: 2026-12-07T09:17:16.148455+00:00
 fetch_method: mintlify_md
 ---
 
@@ -16,7 +16,7 @@ An agent is an application that completes a task by planning its own steps and c
 
 ## Compare the Agent SDK to other Claude tools
 
-The Agent SDK, the CLI, the Client SDK, and Managed Agents differ in who runs the agent, what comes built in, and how you reach it. Find the row that matches how you want to build and run yours.
+The Agent SDK, the CLI, the Client SDK, and Managed Agents differ in who runs the agent, what comes built in, and how you reach it.
 
 | You want to | Use | What you get |
 | - | - | - |

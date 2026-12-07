@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/agent-sdk/custom-tools
-fetched_at: 2026-11-23T08:28:12.105237+00:00
+fetched_at: 2026-12-07T09:17:16.088983+00:00
 fetch_method: mintlify_md
 ---
 
@@ -180,7 +180,6 @@ async def main():
         prompt="What's the temperature in San Francisco?",
         options=options,
     ):
-        # ResultMessage is the final message after all tool calls complete
         if isinstance(message, ResultMessage) and message.subtype == "success":
             print(message.result)
 
@@ -198,7 +197,6 @@ for await (const message of query({
     allowedTools: ["mcp__weather__get_temperature"]
   }
 })) {
-  // "result" is the final message after all tool calls complete
   if (message.type === "result" && message.subtype === "success") {
     console.log(message.result);
   }

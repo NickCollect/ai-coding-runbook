@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/claude-apps-gateway-spend-limits
-fetched_at: 2026-11-16T07:30:44.407473+00:00
+fetched_at: 2026-12-07T09:17:16.508237+00:00
 fetch_method: mintlify_md
 ---
 
@@ -84,7 +84,7 @@ The meter picks each request's rates in this order:
 
 Whichever rate applies, the meter then multiplies the amount by [`pricing.multiplier`](https://code.claude.com/docs/en/claude-apps-gateway-config#pricing), default `1`. Requires a gateway server running Claude Code v2.1.227 or later.
 
-Client aborts are billed too. When a stream ends without the upstream's final usage frame, the meter bills a floor estimate of about four characters per output token for the text already sent to the client, so aborting requests early doesn't evade a cap.
+When a stream ends without the upstream's final usage frame, the meter bills a floor estimate of about four characters per output token for text already sent to the client.
 
 #### Long-prompt rates
 

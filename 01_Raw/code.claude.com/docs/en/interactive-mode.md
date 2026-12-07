@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/interactive-mode
-fetched_at: 2026-11-30T09:18:13.836223+00:00
+fetched_at: 2026-12-07T09:17:16.933362+00:00
 fetch_method: mintlify_md
 ---
 
@@ -401,7 +401,7 @@ Claude Code runs some commands as soon as you send them instead of queueing them
 
 * [`/model`](https://code.claude.com/docs/en/model-config#setting-your-model): once you confirm the [cache warning](https://code.claude.com/docs/en/prompt-caching.md#switching-models), if Claude Code shows one, Claude Code uses the new model from the next request it makes in that turn
 * `/effort`: the next message you send runs at the new level. To [start it in the turn Claude is already working on](https://code.claude.com/docs/en/model-config.md#when-a-new-effort-level-starts), queue a message while Claude is running tool calls
-* [`/fast`](https://code.claude.com/docs/en/fast-mode#toggle-fast-mode): Claude Code keeps the fast mode setting that was active when the turn started, so your speed change applies from your next turn. If your current model doesn't support fast mode, turning it on also [switches your model](https://code.claude.com/docs/en/prompt-caching.md#turning-on-fast-mode), and Claude Code uses the new model from its next request in that turn
+* [`/fast`](https://code.claude.com/docs/en/fast-mode#toggle-fast-mode): Claude Code keeps the fast mode setting that was active when the turn started, so your speed change applies from your next turn. If turning fast mode on also [switches your model](https://code.claude.com/docs/en/prompt-caching.md#turning-on-fast-mode), Claude Code uses the new model from its next request in that turn
 
 ### Background a session with messages queued
 
@@ -466,7 +466,7 @@ To turn prompt suggestions off across an organization, set `promptSuggestionEnab
 "You should know" looks for one thing you should know but might have missed, such as a tradeoff Claude chose without calling it out or a result that may be off. When it finds one, it shows a short note above the prompt input:
 
 ```text theme={null}
-✦ Heads up · There was a change to how folder sharing starts in June, which may have bumped usage metrics artificially.
+  Heads up · There was a change to how folder sharing starts in June, which may have bumped usage metrics artificially.
   1: Learn more   2: Knew this already   0: Dismiss
 ```
 
@@ -506,7 +506,7 @@ Type the choice's digit on its own into an empty prompt input. A note offers the
 
 The main agent doesn't see a note unless you send it with **Chat in main session**.
 
-Claude Code keeps your recent notes and the topics you marked as known in a file whose name starts with `cc-plugin-you-should-know` under `~/.claude/plugins/store/`. Each check, in this session and later ones, lists them to the side agent as ones not to repeat. Claude Code deletes the file once it has gone [`cleanupPeriodDays`](https://code.claude.com/docs/en/settings-reference#cleanupperioddays) without a session reading or writing it. To clear them sooner, delete that file while no session is running.
+Claude Code keeps your recent notes and the topics you marked as known in a file whose name starts with `cc-plugin-you-should-know` under `~/.claude/plugins/store/`. Claude Code deletes the file once no session has read or written it for the number of days in the [`cleanupPeriodDays`](https://code.claude.com/docs/en/settings-reference#cleanupperioddays) setting. To clear the notes and topics sooner, delete that file while no session is running.
 
 ### Turn off You should know
 
@@ -530,7 +530,7 @@ To turn the feature off, set [`emojiCompletionEnabled`](https://code.claude.com/
 
 Claude Code can underline misspelled words in the prompt input while you type. It checks only the text in the input box, never Claude's replies or your files. It also checks nothing while the input box is in [shell mode](#shell-mode-with-prefix), `Ctrl+R` history search, or [voice dictation](https://code.claude.com/docs/en/voice-dictation.md).
 
-Spell checking is off by default, and Claude Code checks nothing in [screen reader mode](https://code.claude.com/docs/en/accessibility.md). Requires Claude Code v2.1.235 or later.
+Spell checking is off by default, and Claude Code checks nothing in [screen reader mode](https://code.claude.com/docs/en/accessibility.md).
 
 ### Prerequisites
 
@@ -659,7 +659,7 @@ The panel also opens on its own once Claude starts editing files, if your termin
 While the panel is open, you can:
 
 * **Jump to a file**: click its row in the list. Scroll the panel with the mouse wheel. When the file list itself is too long to fit, scroll it with `Alt+Up` and `Alt+Down`, or `Ctrl+Up` and `Ctrl+Down`.
-* **Ask Claude about a file's changes**: click `ask`, at the right of the file's name above its diff. Claude Code attaches that file's diff to your next prompt, and the button reads `asked ✓` until you send that prompt. Asking on a second file replaces the first.
+* **Ask Claude about a file's changes**: in the [`Current` view](#diff-dialog), click the `ask` button at the right of the file's name above its diff. Your next prompt includes that file's diff, and the button reads `asked ✓` until you send that prompt. If you ask about another file, that file's diff replaces the first.
 * **Show one turn's edits**: click the `source` picker in the panel's header, then choose a turn with `Up` and `Down` and press `Enter`. Turns are labeled `T1`, `T2`, and so on. The picker appears once Claude has edited files, and `Current` returns you to the working tree.
 * **Show the files the panel leaves out**: the list skips test files and generated files, and collapses changes from before this session into one line at the bottom. Click either count line to expand it.
 * **Change what the panel compares against**: press `Ctrl+X B` to cycle from this session's changes, to your uncommitted changes as one list, to everything since your branch split from the default branch. Claude Code remembers the choice for each repository.
@@ -679,7 +679,7 @@ Use these keys in the dialog:
 * **Up and Down**: select a file.
 * **Enter**: open the selected file's diff. Scroll it with Up and Down, or PageUp and PageDown.
 * **Esc**: return from a file's diff to the list, or close the dialog from the list.
-* **Tab**: move to the `source` picker, then choose `Current` or a turn view with Up and Down and press Enter. In a file's diff, Tab moves to the `ask` button. Press Enter to attach that file's diff to your next prompt.
+* **Tab**: move to the `source` picker, then choose the `Current` view or a turn view with Up and Down and press Enter. In a file's diff in the `Current` view, press Tab until the `ask` button is highlighted. Press Enter to attach that file's diff to your next prompt.
 
 ## Side questions with /btw
 
@@ -742,6 +742,18 @@ When you return to the terminal after stepping away, Claude Code shows a one-lin
 Run `/recap` to generate a summary on demand. It runs only when you ask for it yourself. When it arrives in a message relayed from a Slack, Teams, or project thread, you get a [notice](https://code.claude.com/docs/en/errors.md#recap-only-runs-when-you-ask-for-it-yourself) instead of a recap. You also get the notice when `/recap` arrives in a prompt a cloud scheduled task sent.
 
 Session recap is on by default for every plan and provider. To turn automatic recaps off, open `/config` and turn off **Session recap**. The automatic recap never appears in non-interactive mode. Claude Code caps both automatic recaps and `/recap` output at 400 characters.
+
+## Keep working briefly past a usage limit
+
+If you reach your claude.ai plan's 5-hour [usage limit](https://code.claude.com/docs/en/errors.md#youve-hit-your-session-limit) partway through a task, Claude can keep working briefly to reach a stopping point. That work runs on a wrap-up allowance and counts toward your weekly limit.
+
+While Claude uses the allowance, a line under the prompt starts like this:
+
+```text theme={null}
+Usage limit reached · wrapping up · limit resets 3:45pm · clau.de/wrap-up
+```
+
+To keep working after the allowance ends, run [`/usage-credits`](https://code.claude.com/docs/en/costs#add-usage-credits-to-your-subscription) at the Claude Code prompt, or [wait for the reset](#wait-for-a-usage-limit-to-reset). For who is eligible and how often the allowance applies, see [Claude Code Wrap-Up Allowance](https://support.claude.com/en/articles/17040437-claude-code-wrap-up-allowance) in the Help Center.
 
 ## Wait for a usage limit to reset
 

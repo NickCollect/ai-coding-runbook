@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/github-actions
-fetched_at: 2026-11-23T08:28:12.889068+00:00
+fetched_at: 2026-12-07T09:17:16.838871+00:00
 fetch_method: mintlify_md
 ---
 
@@ -119,7 +119,7 @@ Copy [examples/claude.yml](https://github.com/anthropics/claude-code-action/blob
 
 ### Set up for an organization
 
-With quick setup or manual setup, you configure one repository at a time. To roll the Claude Code GitHub Action out across an organization:
+With quick setup or manual setup, you configure one repository at a time. To roll the Claude Code GitHub Action out across an organization, do the following:
 
 * Install the [Claude GitHub App](https://github.com/apps/claude) once at the organization level, choosing all repositories or a selected list
 * Store the authentication secret as an organization-level Actions secret so each repository doesn't need its own copy

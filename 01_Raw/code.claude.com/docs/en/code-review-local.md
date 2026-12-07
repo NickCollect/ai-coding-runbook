@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/code-review-local
-fetched_at: 2026-11-30T09:18:13.539135+00:00
+fetched_at: 2026-12-07T09:17:16.633361+00:00
 fetch_method: mintlify_md
 ---
 
@@ -47,7 +47,9 @@ Ask Claude to fix what the review found. With `--fix` or `--comment`, Claude app
 
 ## Choose what to review
 
-To review something other than your current branch, type a target after the effort level and any flags. Claude receives that text as the review target. A target can be a pull request number, a branch name, a file path, or a Git revision range. Find what you want reviewed in the first column and type what the second column shows:
+To review something other than your current branch, type a target after the effort level and any flags. Claude receives that text as the review target. A target can be a pull request number, a branch name, a file path, or a Git revision range.
+
+The following table shows what to type for common targets:
 
 | To point the review at | Type |
 | :- | :- |
@@ -161,7 +163,7 @@ To run a cloud review from a script or CI job, use the [`claude ultrareview` sub
 
 `/code-review` is a [bundled skill](https://code.claude.com/docs/en/skills.md#bundled-skills): its instructions are built into Claude Code, so there is no `SKILL.md` file on disk to open or edit. To give every review project rules to follow, add them to your `CLAUDE.md`. To go further, start from one of these pages:
 
-* **Replace the command**: a project or personal skill named `code-review` runs in place of the bundled one, and the `/review` alias keeps running the bundled review. See [Resolve skills that share a name](https://code.claude.com/docs/en/skills.md#resolve-skills-that-share-a-name).
+* **Replace the command**: write a project or personal skill named `code-review` to replace `/code-review`. See [Resolve skills that share a name](https://code.claude.com/docs/en/skills.md#resolve-skills-that-share-a-name).
 * **Build your own reviewer**: write a reviewer [subagent](https://code.claude.com/docs/en/sub-agents.md) or a review [skill](https://code.claude.com/docs/en/skills.md)
 * **Use a neighboring command**: [`/simplify`](https://code.claude.com/docs/en/commands) reviews for cleanup only and applies its fixes, and [`/verify`](https://code.claude.com/docs/en/commands) runs your app to confirm a change works
 

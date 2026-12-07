@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/auto-mode-config
-fetched_at: 2026-11-30T09:18:13.300055+00:00
+fetched_at: 2026-12-07T09:17:16.399367+00:00
 fetch_method: mintlify_md
 ---
 
@@ -93,9 +93,7 @@ For most organizations, `autoMode.environment` is the only field you need to set
   * **Organization**
   * **Primary use of Claude Code**: defaults to software development
   * **Cloud provider(s)**
-  * **Repository visibility**: a repository is assumed private unless its remote host and name indicate otherwise, or the classifier reads a visibility check earlier in the conversation showing it is public.
-
-    In the classifier requests sent by Claude Code itself, the classifier reads your messages and the commands Claude runs, not their output. The evidence has to be something the classifier can read, such as your own message naming the repository as public; the output of a `gh repo view` on its own doesn't reach it.
+  * **Repository visibility**: a repository is assumed private unless the classifier has evidence that it's public, such as its remote host and name. To tell the classifier yourself, name the repository as public in this entry or in your message.
   * **Internal sharing / snippet hosting**: public paste and gist services are treated as outside the trust boundary until you name one
   * **Org-specific CLIs**
   * **Secrets management**
@@ -140,7 +138,7 @@ Entries are prose, not regex or tool patterns. The classifier reads them as natu
 * **Protected IaC scopes**: the infrastructure resources whose apply or destroy should always require you to name the change
 * **Additional context**: regulated-industry constraints, multi-tenant infrastructure, or compliance requirements that affect what the classifier should treat as risky
 
-A useful starting template: fill in the bracketed fields and remove any lines that don't apply.
+To use the following template, fill in the placeholders and remove any lines that don't apply.
 
 ```json theme={null}
 {
@@ -159,7 +157,7 @@ A useful starting template: fill in the bracketed fields and remove any lines th
 }
 ```
 
-A reasonable rollout: start with the defaults and add your source control org and key internal services, which resolves the most common false positives like pushing to your own repos. Add trusted domains and cloud buckets next. Fill the rest as blocks come up.
+Start with the defaults and add your source control org and key internal services. Add trusted domains and cloud buckets next. Fill the rest as blocks come up.
 
 ## Generate environment entries with `/auto-mode-setup`
 
@@ -234,7 +232,7 @@ Each is an array of prose descriptions, read as natural-language rules. For tool
 
 Inside the classifier, precedence works in four tiers:
 
-* `hard_deny` rules block unconditionally. User intent and `allow` exceptions don't apply.
+* `hard_deny` rules block first. User intent and `allow` exceptions don't apply.
 * `soft_deny` rules block next. User intent and `allow` exceptions can override these.
 * `allow` rules then override matching `soft_deny` rules as exceptions.
 * Explicit user intent overrides the remaining soft blocks: if the user's message directly and specifically describes the exact action Claude is about to take, the classifier allows it even when a `soft_deny` rule matches.
@@ -410,7 +408,7 @@ Notices read like `bash blocked by auto mode · /permissions · Auto mode: [Data
 
 The text beneath the call tells you whether there is anything to fix. A dim `Not run · auto mode's check had no usable answer` row, or text that reports a problem with the classifier itself, such as `Auto mode could not evaluate this action`, means Claude Code blocked the call without a verdict from the classifier. For a `Not run` row, press `Ctrl+O` to read the full message, then see [Auto mode cannot determine the safety of an action](https://code.claude.com/docs/en/errors.md#auto-mode-cannot-determine-the-safety-of-an-action) or [The server returned no safety verdict](https://code.claude.com/docs/en/errors.md#the-server-returned-no-safety-verdict) for what to do.
 
-Otherwise, a `Blocked by auto mode` line means the classifier judged the call unsafe. To let the call through, take the step that matches what Claude was trying to reach or do:
+Otherwise, a `Blocked by auto mode` line means the classifier judged the call unsafe. To let the call through, try an environment entry, an `allow` rule, or a retry:
 
 * A destination Claude needs throughout the task, such as a package registry, an internal domain, or a repository host: add it to `autoMode.environment`.
 * A command you want allowed from now on: add an `allow` rule.

@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/plugins/cli-hints
-fetched_at: 2026-10-26T05:40:03.639378+00:00
+fetched_at: 2026-12-07T09:17:17.153133+00:00
 fetch_method: mintlify_md
 ---
 
@@ -126,5 +126,5 @@ The dialog names the first word of the shell command Claude ran, so users can sp
 
 ## Next steps
 
-* [Publish and distribute a plugin](https://code.claude.com/docs/en/plugins/publish.md): the routes for distributing a plugin, including the official marketplace, which the hint requires
+* [Publish and distribute a plugin](https://code.claude.com/docs/en/plugins/publish.md): share a plugin through your own marketplace or Anthropic's directory
 * [Plugin commands reference](https://code.claude.com/docs/en/plugins/cli-reference.md#plugin-install): the shell command that installs the same plugin outside a session

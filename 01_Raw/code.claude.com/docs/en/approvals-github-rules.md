@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/approvals-github-rules
-fetched_at: 2026-11-30T09:18:13.252073+00:00
+fetched_at: 2026-12-07T09:17:16.338314+00:00
 fetch_method: mintlify_md
 ---
 
@@ -10,20 +10,20 @@ fetch_method: mintlify_md
 
 # Claude Approvals and your GitHub rules
 
-> See how the Claude Approvals check works with required reviews, CODEOWNERS, and merge queues, what can merge with no person, and who can change a policy
+> See how the Claude Approvals check works with required reviews, CODEOWNERS, and merge queues, what can merge without human review, and who can change a policy
 
 [Claude Approvals](https://code.claude.com/docs/en/approvals.md) adds a check to the GitHub pull requests that it evaluates. The check reports who has to approve a pull request, following a [policy](https://code.claude.com/docs/en/approvals-policy.md), a file in your repository. The check blocks a merge only where you make it a required check in GitHub, and your branch rules decide what merges.
 
 If you administer a repository or review its security, check how your policy and your GitHub settings work together before you [enforce the policy](https://code.claude.com/docs/en/approvals-setup.md#enforce-your-policy-and-require-claude-approvals):
 
-* **[Merges without human review](#merges-without-human-review)**: settings that let a pull request merge with no review but its author's, and a rule that asks for a person who isn't an author
+* **[Merges without human review](#merges-without-human-review)**: the settings that allow them, and how to require approval from a person other than the authors
 * **[Required reviews and CODEOWNERS](#required-reviews-and-codeowners)**: how GitHub's own review rules count Claude's approving review, and what to set
 * **[Auto-merge and merge queues](#auto-merge-and-merge-queues)**: what can merge without anyone acting
 * **[Who can change or loosen a policy](#who-can-change-or-loosen-a-policy)**: who can edit the policy file, stop requiring the check, or steer a classifier's answer
 
 ## Merges without human review
 
-With Approvals on, a pull request can merge with no person but its author looking at it, or with no person at all if a bot wrote it. That can happen if GitHub doesn't require the **Claude Approvals** check. It can also happen if the check passes with no person besides the author, for example with:
+A pull request can merge without human review if the **Claude Approvals** check is optional in GitHub or the policy is in [observe mode](https://code.claude.com/docs/en/approvals-pull-requests.md#approvals-in-observe-mode). After you require the check and enforce the policy, a pull request can still merge without human review. Causes include the following:
 
 * `seats: 0`
 * `seats: 1`, which the author can fill
@@ -31,7 +31,8 @@ With Approvals on, a pull request can merge with no person but its author lookin
 * A machine user, a user account that a script or an agent drives, which [can count as a person](https://code.claude.com/docs/en/approvals-policy.md#whether-a-pull-request’s-author-counts)
 * A [`reuse`](https://code.claude.com/docs/en/approvals-policy#reuse) that keeps seats after a push
 * Files that no rule covers, where GitHub counts the neutral result as passing
-* A condition that reads a [classifier's](https://code.claude.com/docs/en/approvals-classifiers.md) answer, in a rule's `if`, an override's `if`, or a `reuse`. That answer is one that [a pull request's text can steer](#classifier-answers-that-a-pull-request-can-steer)
+* An open pull request that still has its neutral check from observe mode, which GitHub counts as passing. [Rerun the check](https://code.claude.com/docs/en/approvals-setup.md#switch-from-observe-mode-to-enforcement) on it before it merges or [enters a merge queue](#auto-merge-and-merge-queues)
+* A [classifier's](https://code.claude.com/docs/en/approvals-classifiers.md) answer that you use in the `if` condition of a rule or an override, or in a `reuse` condition, because [a pull request's text can steer](#classifier-answers-that-a-pull-request-can-steer) it. To limit what a steered answer can change, [add a rule that excludes authors](#ask-for-a-person-who-isn’t-an-author)
 
 A push directly to the default branch gets no check. Require pull requests there in GitHub.
 
@@ -39,7 +40,7 @@ Claude's [approving review](https://code.claude.com/docs/en/approvals.md#find-cl
 
 ### Ask for a person who isn't an author
 
-To have the **Claude Approvals** check ask for one person who isn't an author on every path, add this file's rule to a root [policy file](https://code.claude.com/docs/en/approvals-policy.md) that you [enforce](https://code.claude.com/docs/en/approvals-setup.md#enforce-your-policy-and-require-claude-approvals):
+To make the **Claude Approvals** check require approval on every path from one person other than the authors, add this file's rule to a root [policy file](https://code.claude.com/docs/en/approvals-policy.md) that you [enforce](https://code.claude.com/docs/en/approvals-setup.md#enforce-your-policy-and-require-claude-approvals):
 
 ```yaml theme={null}
 # .claude/approvals.yml
@@ -69,7 +70,7 @@ For paths that need more people, copy the rule, narrow `paths`, and raise `count
 
 ## Required reviews and CODEOWNERS
 
-Check how each GitHub setting works beside your policy, and what to set:
+The following table shows how GitHub's review settings work with your Approvals policy, and what to set:
 
 | GitHub setting | How it works with Approvals | What to do |
 | :- | :- | :- |
@@ -83,9 +84,9 @@ If you use GitHub auto-merge or a merge queue with a policy that doesn't require
 
 Approvals doesn't evaluate the commits that a merge queue creates:
 
-* **The queue's commits**: Approvals normally marks them as passed, with the title **Stamped for merge queue**, except for a pull request that was evaluated only in [observe mode](https://code.claude.com/docs/en/approvals-pull-requests.md#approvals-in-observe-mode)
+* **The queue's commits**: Approvals normally marks them as passed, with the title **Stamped for merge queue**. If the pull request was last evaluated in [observe mode](https://code.claude.com/docs/en/approvals-pull-requests.md#approvals-in-observe-mode), the commit's check normally ends neutral, which GitHub counts as passing, and the title starts **(observe mode)**
 * **Entry to the queue**: GitHub's own rule decides it, normally after the pull request's required checks pass. A pull request can also enter while the check is still running. If the check doesn't pass after that, remove the pull request from the queue
-* **Pull requests that were only observed**: after you start enforcing the policy, [rerun the check](https://code.claude.com/docs/en/approvals-setup.md#enforce-your-policy-and-require-claude-approvals) on each open pull request before you queue it. Until its latest commit passes under the policy, its commit in the queue normally gets no check, and where the check is required, it can wait there
+* **Pull requests that were only observed**: after you start enforcing the policy, [rerun the check](https://code.claude.com/docs/en/approvals-setup.md#enforce-your-policy-and-require-claude-approvals) on each open pull request before you queue it. If you queue a pull request before you rerun the check, it can merge without meeting the policy
 * **The app's permission**: ask an owner of your GitHub organization to accept the Claude GitHub App's [**Merge queues** permission](https://code.claude.com/docs/en/github-actions.md#github-app-permissions). Without it, the queue's commits get no check, so where GitHub requires the check, entries wait
 
 ## Who can change or loosen a policy
