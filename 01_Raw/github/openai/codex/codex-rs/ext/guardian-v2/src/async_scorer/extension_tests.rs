@@ -41,6 +41,7 @@ use codex_model_provider_info::ModelProviderInfo;
 use codex_prompts::ResolvedModelMessages;
 use codex_protocol::ResponseItemId;
 use codex_protocol::ThreadId;
+use codex_protocol::approvals::GuardianReviewReason;
 use codex_protocol::config_types::ApprovalsReviewer;
 use codex_protocol::models::ContentItem;
 use codex_protocol::models::FunctionCallOutputContentItem;
@@ -2666,17 +2667,6 @@ async fn contributor_samples_tool_calls_with_the_existing_luna_pool() -> Result<
         }
     );
     assert!(score.sampled_at.is_some());
-    test.codex.ensure_rollout_materialized().await;
-    assert!(
-        !test
-            .codex
-            .load_history(/*include_archived*/ false)
-            .await?
-            .items
-            .into_iter()
-            .any(|item| matches!(item, RolloutItem::SecurityRiskScore(_))),
-        "risk scores should not be persisted unless explicitly enabled"
-    );
     assert_eq!(
         cached_approval(
             &registry,
@@ -2786,7 +2776,51 @@ async fn contributor_samples_tool_calls_with_the_existing_luna_pool() -> Result<
         None
     );
 
+    ConversationBackend::stop(thread_store).await;
+    test.codex.ensure_rollout_materialized().await;
+    let history = test.codex.load_history(/*include_archived*/ false).await?;
+    assert!(
+        !history
+            .items
+            .iter()
+            .any(|item| matches!(item, RolloutItem::SecurityRiskScore(_))),
+        "risk scores should not be persisted unless explicitly enabled"
+    );
+    let review = classifier_response(history.items, "response-1");
+    let attribution = review.guardian.expect("classifier attribution");
+    assert_eq!(attribution.model, "gpt-5.6-luna");
+    assert_eq!(attribution.parent_turn_id, "turn-1");
+    assert_eq!(
+        review.token_usage,
+        Some(codex_protocol::protocol::TokenUsage {
+            input_tokens: 120,
+            cached_input_tokens: 40,
+            cache_write_input_tokens: 20,
+            output_tokens: 30,
+            reasoning_output_tokens: 10,
+            total_tokens: 150,
+            ..Default::default()
+        })
+    );
     Ok(())
+}
+
+fn classifier_response(
+    items: Vec<RolloutItem>,
+    response_id: &str,
+) -> codex_protocol::protocol::RawResponseCompletedEvent {
+    let mut responses = items.into_iter().filter_map(|item| match item {
+        RolloutItem::EventMsg {
+            event: EventMsg::RawResponseCompleted(event),
+            ..
+        } if event.response_id == response_id => Some(event),
+        _ => None,
+    });
+    let response = responses
+        .next()
+        .expect("classifier usage on the requesting thread");
+    assert!(responses.next().is_none(), "duplicate classifier usage");
+    response
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -4041,6 +4075,112 @@ async fn assert_parent_compaction_reuse(parent_context_for_review: bool) -> Resu
         }));
     }
 
+    Ok(())
+}
+
+#[tokio::test]
+async fn fresh_review_ignores_late_low_score() -> Result<()> {
+    skip_if_no_network!(Ok(()));
+
+    struct LateScoreReview<'a> {
+        store: &'a ExtensionData,
+        index: usize,
+        authorization: ScoreAuthorization,
+        expected_reason: GuardianReviewReason,
+        expected: Poll<CachedApprovalContext>,
+    }
+
+    impl codex_extension_api::SynchronousApprovalReviewer for LateScoreReview<'_> {
+        fn review<'a>(
+            &'a self,
+            reason: GuardianReviewReason,
+            async_approval: Option<codex_extension_api::ExtensionFuture<'a, CachedApprovalContext>>,
+        ) -> codex_extension_api::ExtensionFuture<'a, Option<ReviewDecision>> {
+            Box::pin(async move {
+                assert_eq!(reason, self.expected_reason);
+                let mut pending = async_approval.expect("review should receive an approval future");
+                assert_eq!(
+                    std::future::poll_fn(|context| Poll::Ready(pending.as_mut().poll(context)))
+                        .await,
+                    Poll::Pending
+                );
+                let cache = ConversationBackend::for_turn(self.store, self.store).unwrap();
+                let mut score = cached_score(self.store).unwrap();
+                score.scores.insert("action_risk".to_owned(), 0.0);
+                set_cached_score(self.store, score);
+                seed_cached_score(
+                    &cache.progress,
+                    self.store,
+                    self.index,
+                    self.authorization.clone(),
+                );
+                assert_eq!(
+                    std::future::poll_fn(|context| Poll::Ready(pending.as_mut().poll(context)))
+                        .await,
+                    self.expected
+                );
+                Some(ReviewDecision::denied("late score probe"))
+            })
+        }
+    }
+
+    let fixture = GuardianFailureFixture::new().await?;
+    let store = fixture.test.codex.thread_extension_data();
+    let turn_store = ExtensionData::new("approval-turn");
+    turn_store.insert_arc(store.get::<Config>().expect("captured test config"));
+    let cache = ConversationBackend::for_turn(store, &turn_store).unwrap();
+    let index = observe_unscored_call(&cache.progress, store);
+    let authorization =
+        ScoreAuthorization::current(&fixture.test.codex, &Default::default()).await?;
+    let context = CachedApprovalContext {
+        user_message_revision: authorization.local.user_message_revision,
+        review_context_revision: authorization.review_context_revision,
+        root_versions: authorization
+            .root
+            .zip(authorization.root_review_context_revision),
+    };
+    for (require_fresh_review, expected_reason, expected) in [
+        (
+            false,
+            GuardianReviewReason::ElevatedRisk,
+            Poll::Ready(context),
+        ),
+        (true, GuardianReviewReason::FreshRequired, Poll::Pending),
+    ] {
+        let mut score = cached_score(store).unwrap();
+        score.scores.insert("action_risk".to_owned(), 1.0);
+        set_cached_score(store, score);
+        let input = codex_extension_api::ApprovalDecisionInput {
+            serving_assessment: None,
+            permissions: Some(&Default::default()),
+            approval_id: "late-score-probe",
+            tool_call_id: Some("unscored"),
+            action: &json!({"id": "unscored", "tool": "read_file"}),
+            thread_id: ThreadId::from_string(store.level_id()).unwrap(),
+            thread_store: store,
+            turn_store: &turn_store,
+            category: GuardianScope::Shell,
+            approval_policy: codex_protocol::protocol::AskForApproval::OnRequest,
+            approvals_reviewer: ApprovalsReviewer::AutoReview,
+            require_guardian: false,
+            require_fresh_review,
+            full_access: false,
+            metrics: None,
+            synchronous_reviewer: &LateScoreReview {
+                store,
+                index,
+                authorization: authorization.clone(),
+                expected_reason,
+                expected,
+            },
+        };
+        assert_eq!(
+            fixture.registry.decide_approval(&input).await,
+            Some(codex_extension_api::ApprovalDecision::Reviewed(
+                ReviewDecision::denied("late score probe")
+            ))
+        );
+    }
     Ok(())
 }
 

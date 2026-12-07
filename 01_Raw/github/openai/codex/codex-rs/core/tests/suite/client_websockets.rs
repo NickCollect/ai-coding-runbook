@@ -2819,6 +2819,7 @@ fn websocket_provider_with_connect_timeout(
         name: "mock-ws".into(),
         base_url: Some(format!("{}/v1", server.uri())),
         model_catalog_url: None,
+        usage_url: None,
         env_key: None,
         env_key_instructions: None,
         experimental_bearer_token: None,
@@ -3185,7 +3186,7 @@ fn assert_continuation_metrics_with_item_types(
     );
 }
 
-fn assert_counter<const N: usize>(
+pub(super) fn assert_counter<const N: usize>(
     snapshot: &ResourceMetrics,
     name: &str,
     tag_names: [&str; N],

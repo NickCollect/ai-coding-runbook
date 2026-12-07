@@ -12,7 +12,6 @@ use crate::client::SamplingOptions;
 use crate::client_common::Prompt;
 use crate::client_common::ResponseEvent;
 use crate::client_common::SamplingStream;
-use crate::compact::AutoCompactionDisabled;
 use crate::compact::run_inline_auto_compact_task;
 use crate::compact_remote_v2::BackgroundCompactionCandidate;
 use crate::compact_remote_v2::run_inline_remote_auto_compact_task as run_inline_remote_auto_compact_task_v2;
@@ -119,6 +118,7 @@ use codex_protocol::protocol::CodexErrorInfo;
 use codex_protocol::protocol::ErrorEvent;
 use codex_protocol::protocol::EventMsg;
 use codex_protocol::protocol::InternalSessionSource;
+use codex_protocol::protocol::MultiAgentVersion;
 use codex_protocol::protocol::PlanDeltaEvent;
 use codex_protocol::protocol::ReasoningContentDeltaEvent;
 use codex_protocol::protocol::ReasoningRawContentDeltaEvent;
@@ -251,11 +251,7 @@ pub(crate) async fn run_turn(
             Ok(_) => Err(unsupported_uploaded_audio_error()),
         };
     }
-    let auto_compaction_enabled = sess
-        .services
-        .thread_extension_data
-        .get::<AutoCompactionDisabled>()
-        .is_none();
+    let auto_compaction_enabled = sess.allows_auto_compaction();
     let auto_summarization_enabled =
         auto_compaction_enabled && !turn_context.config.features.enabled(Feature::TokenBudget);
     if crate::guardian::is_basic_session_source(&turn_context.session_source) {
@@ -507,7 +503,7 @@ pub(crate) async fn run_turn(
         .await;
     }
 
-    if super::async_compaction::enabled(&turn_context) {
+    if super::async_compaction::enabled(&sess, &turn_context) {
         let token_status = super::context_window::context_window_token_status(
             sess.as_ref(),
             turn_context.as_ref(),
@@ -659,8 +655,7 @@ pub(crate) async fn run_turn(
                 .await;
 
             // Construct the input that we will send to the model.
-            let sampling_request_input = sess
-                .clone_history()
+            let sampling_request_input = SamplingInput::capture(&sess, &turn_context)
                 .instrument(trace_span!("run_turn.prepare_sampling_request_input"))
                 .await;
 
@@ -690,6 +685,7 @@ pub(crate) async fn run_turn(
 
                 let SamplingRequestResult {
                     needs_follow_up: model_needs_follow_up,
+                    worker_self_stop,
                     mailbox_preempted,
                     last_agent_message: sampling_request_last_agent_message,
                 } = sampling_request_output;
@@ -697,6 +693,8 @@ pub(crate) async fn run_turn(
                     final_answer,
                     trailing_commentary,
                 } = sampling_request_last_agent_message;
+                // Self-stop skips the follow-up that would normally replace progress with an answer.
+                let trailing_commentary = trailing_commentary.filter(|_| !worker_self_stop);
                 let sampling_request_last_agent_message =
                     work.assistant_message(final_answer, trailing_commentary);
                 completion_hooks = TurnCompletionHooks {
@@ -738,6 +736,8 @@ pub(crate) async fn run_turn(
                 }
                 .instrument(trace_span!("run_turn.collect_post_sampling_state"))
                 .await;
+                // Self-stop suppresses the tool follow-up. Fresh input still runs after compaction.
+                let model_needs_follow_up = model_needs_follow_up && !worker_self_stop;
                 let needs_follow_up = model_needs_follow_up || has_pending_input;
                 let token_limit_reached = token_status.token_limit_reached;
 
@@ -793,11 +793,14 @@ pub(crate) async fn run_turn(
                 } else {
                     None
                 };
-                let should_roll_over = auto_compaction_enabled
-                    && needs_follow_up
-                    && (sess.take_new_context_window_request().await
-                        || token_limit_reached
-                        || candidate.is_some());
+                // A sibling new_context must reset the window even if the worker goes idle.
+                let reset_requested = auto_compaction_enabled
+                    && (needs_follow_up || worker_self_stop)
+                    && sess.take_new_context_window_request().await;
+                let should_roll_over = reset_requested
+                    || (auto_compaction_enabled
+                        && needs_follow_up
+                        && (token_limit_reached || candidate.is_some()));
                 if auto_compaction_enabled {
                     let allow_auto_compact_fallback = !should_roll_over && !token_limit_reached;
                     super::token_budget::maybe_record(
@@ -822,7 +825,7 @@ pub(crate) async fn run_turn(
                     )
                     .await;
                     match compacted {
-                        Ok(true) => {
+                        Ok(true) if needs_follow_up => {
                             if run_pending_session_start_hooks(
                                 &sess,
                                 &turn_context,
@@ -842,7 +845,7 @@ pub(crate) async fn run_turn(
                                     .is_some_and(CancellationToken::is_cancelled);
                             continue;
                         }
-                        Ok(false) => {}
+                        Ok(_) => {}
                         Err(err) => {
                             if crate::tasks::ends_turn_as_interrupted(&err) {
                                 return Err(err);
@@ -1205,6 +1208,15 @@ pub(crate) async fn run_hooks_and_record_input_entries(
         record_delivered_additional_context(sess, turn_context, model_info, context).await;
     }
     let initial_input = initial_input.unwrap_or_default();
+    // A forced interrupt can drop the drained batch while a checkpoint is waiting.
+    // Record hosted follow-ups and their injected corrections before that wait.
+    let batch_hosted_mail = persist_context == PersistContext::SteeredUserInput
+        && turn_context.config.multi_agent_v2.disable_native_tools
+        && pending_input.iter().any(|entry| matches!(
+            &entry.input,
+            TurnInput::ResponseItem(item) if matches!(item.item, ResponseItem::AgentMessage { .. })
+        ));
+    let mut checkpoint_agent_mail = false;
     let mut blocked_input = false;
     let mut accepted_user_input = false;
     let mut input_error = None;
@@ -1231,6 +1243,16 @@ pub(crate) async fn run_hooks_and_record_input_entries(
             if let Some(context) = additional_context {
                 record_delivered_additional_context(sess, turn_context, model_info, context).await;
             }
+            if batch_hosted_mail
+                && let TurnInput::InterAgentCommunication(mail) = input_item.as_ref()
+            {
+                sess.record_inter_agent_communication(turn_context, model_info, mail.clone())
+                    .await;
+                record_additional_contexts(sess, turn_context, hook_outcome.additional_contexts)
+                    .await;
+                checkpoint_agent_mail = true;
+                continue;
+            }
             // Tool outputs retain their durability barrier, including in mixed input batches.
             let input_persist_context = if persist_context == PersistContext::SteeredUserInput
                 && matches!(input_item.as_ref(), TurnInput::FunctionCallOutput(_))
@@ -1256,6 +1278,9 @@ pub(crate) async fn run_hooks_and_record_input_entries(
                 accepted_user_input = true;
             }
         }
+    }
+    if checkpoint_agent_mail {
+        sess.ensure_rollout_materialized(persist_context).await;
     }
     // The batch has left the input queue. Persist every accepted item before the
     // optional lookup can suspend this task long enough for an interrupt to abort it.
@@ -1637,11 +1662,9 @@ async fn build_extension_turn_input_items(
     let environment_accessors = step_context.environments();
     let environments = environment_accessors
         .iter()
-        .enumerate()
-        .map(|(index, (environment, fs))| TurnInputEnvironment {
+        .map(|(environment, fs)| TurnInputEnvironment {
             environment_id: environment.selection.environment_id.clone(),
             cwd: environment.cwd().clone(),
-            is_primary: index == 0,
             fs,
         })
         .collect::<Vec<_>>();
@@ -2088,6 +2111,22 @@ pub(crate) fn build_prompt(
     }
 }
 
+/// Keep each attempt's tool attribution tied to the history that produced it.
+struct SamplingInput {
+    history: crate::context_manager::ContextManager,
+    native_realtime_origin: codex_extension_api::NativeRealtimeOrigin,
+}
+
+impl SamplingInput {
+    async fn capture(session: &Session, turn: &TurnContext) -> Self {
+        let state = session.state.lock().await;
+        Self {
+            history: state.clone_history(),
+            native_realtime_origin: super::InputOrigin::for_tools(turn),
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 #[allow(deprecated)]
 #[instrument(level = "trace",
@@ -2104,7 +2143,7 @@ async fn run_sampling_request(
     turn_store: Arc<codex_extension_api::ExtensionData>,
     turn_diff_tracker: SharedTurnDiffTracker,
     client_session: &mut ModelClientSession,
-    input: crate::context_manager::ContextManager,
+    input: SamplingInput,
     unfinished_plan_id: &mut Option<String>,
     cancellation_token: CancellationToken,
 ) -> CodexResult<(SamplingRequestResult, Vec<String>)> {
@@ -2119,7 +2158,7 @@ async fn run_sampling_request(
     };
     let base_instructions = sess.get_prompt_base_instructions().await;
 
-    let tool_runtime = ToolCallRuntime::new(
+    let mut tool_runtime = ToolCallRuntime::new(
         Arc::clone(&sess),
         Arc::clone(&step_context),
         Arc::clone(&turn_diff_tracker),
@@ -2147,16 +2186,25 @@ async fn run_sampling_request(
         // Running code-mode cells can request review while this response is in flight.
         // Keep the latest received ID until response.created replaces it.
         let first_attempt = initial_input.is_some();
-        let history = if let Some(input) = initial_input.take() {
+        let SamplingInput {
+            history,
+            native_realtime_origin,
+        } = if let Some(input) = initial_input.take() {
             input
         } else {
-            sess.clone_history().await
+            SamplingInput::capture(&sess, &turn_context).await
         };
         let input_item_count = history.raw_items().len();
+        // A yielded cell retains its issuing attempt, even when the stream retries
+        // with the same step extension data.
         let sampling_step_context = Arc::new(StepContext {
             sampled_through_sequence: Some(history.input_sequence()),
+            native_realtime_origin,
+            worker_self_stop: (turn_context.multi_agent_version == MultiAgentVersion::V3)
+                .then(Arc::default),
             ..step_context.as_ref().clone()
         });
+        tool_runtime.step_context = Arc::clone(&sampling_step_context);
         let mut prompt_input = history
             .for_prompt(
                 &step_context.settings.model_info.input_modalities,
@@ -2289,6 +2337,7 @@ async fn run_sampling_request(
             return Ok((
                 SamplingRequestResult {
                     needs_follow_up: true,
+                    worker_self_stop: false,
                     mailbox_preempted: draining_for_mailbox,
                     last_agent_message: AssistantMessages::default(),
                 },
@@ -2430,6 +2479,7 @@ impl AssistantMessages {
 #[derive(Debug)]
 struct SamplingRequestResult {
     needs_follow_up: bool,
+    worker_self_stop: bool,
     /// Queued mail interrupted sampling and must be drained before the next request.
     mailbox_preempted: bool,
     last_agent_message: AssistantMessages,
@@ -3045,6 +3095,9 @@ async fn handle_assistant_item_done_in_plan_mode(
                 moderation,
             );
             finalized_facts = Some(finalized_turn_item.facts.clone());
+            turn_context
+                .turn_timing_state
+                .remember_sampled_assistant_item(&finalized_turn_item.turn_item);
             emit_turn_item_in_plan_mode(
                 sess,
                 turn_context,
@@ -3172,7 +3225,9 @@ async fn try_run_sampling_request(
     let effort = sess
         .reasoning_effort_for_request(&step_context.settings, super::RequestEffortUsage::Sampling)
         .await;
-    let sampling_timing_guard = turn_context.turn_timing_state.begin_sampling();
+    let sampling_timing_guard = turn_context
+        .turn_timing_state
+        .begin_sampling(&step_context.session_telemetry);
     let mut response_id_for_assessment = None;
     let mut answer_moderation: Option<codex_protocol::protocol::TargetedAnswerModeration> = None;
     let mut pending_assessment: Option<codex_api::GuardianAssessment> = None;
@@ -3260,6 +3315,9 @@ async fn try_run_sampling_request(
         .map(std::string::ToString::to_string)
         .unwrap_or_else(|| "default".to_string());
     let plan_mode = turn_context.mode() == ModeKind::Plan;
+    let sampled_text = turn_context
+        .turn_timing_state
+        .track_sampled_text(&cancellation_token);
     let mut assistant_message_stream_parsers = AssistantMessageStreamParsers::new(plan_mode);
     let mut plan_mode_state =
         plan_mode.then(|| PlanModeStreamState::new(unfinished_plan_id.clone()));
@@ -3284,6 +3342,7 @@ async fn try_run_sampling_request(
                     .await;
             break Ok(SamplingRequestResult {
                 needs_follow_up: needs_follow_up || mailbox_preempted,
+                worker_self_stop: false,
                 mailbox_preempted,
                 last_agent_message,
             });
@@ -3363,6 +3422,7 @@ async fn try_run_sampling_request(
             if stream.consumer_dropped.is_cancelled() {
                 break Ok(SamplingRequestResult {
                     needs_follow_up: true,
+                    worker_self_stop: false,
                     mailbox_preempted: *draining_for_mailbox,
                     last_agent_message,
                 });
@@ -3377,7 +3437,7 @@ async fn try_run_sampling_request(
                 if let CodexErrorDetails::ResponseIncomplete(incomplete) = err.details() {
                     sess.record_incomplete_response_usage(
                         &turn_context,
-                        &step_context.settings,
+                        Some(&step_context.settings),
                         incomplete,
                         hook_output,
                     )
@@ -3392,6 +3452,7 @@ async fn try_run_sampling_request(
                     // receiving the interrupt. Do not retry without that pending input.
                     break Ok(SamplingRequestResult {
                         needs_follow_up: true,
+                        worker_self_stop: false,
                         mailbox_preempted: true,
                         last_agent_message,
                     });
@@ -3418,6 +3479,9 @@ async fn try_run_sampling_request(
                 answer_moderation = None;
                 pending_assessment = None;
                 response_id_for_assessment.clone_from(&response_id);
+                if let Some(sampled_text) = &sampled_text {
+                    sampled_text.set_response_id(response_id.as_deref());
+                }
                 if let Some(response_id) = response_id {
                     turn_context
                         .extension_data
@@ -3655,6 +3719,9 @@ async fn try_run_sampling_request(
                         seeded_parsed = plan_mode.then_some(seeded);
                         seeded_item_id = Some(item_id);
                     }
+                    turn_context
+                        .turn_timing_state
+                        .remember_sampled_assistant_item(&turn_item);
                     if let Some(state) = plan_mode_state.as_mut()
                         && matches!(turn_item, TurnItem::AgentMessage(_))
                     {
@@ -3756,7 +3823,12 @@ async fn try_run_sampling_request(
                 reasoning_removals,
                 end_turn,
             } => {
-                let retry_prompt = resampling.finish_response(end_turn, token_usage.is_some());
+                let retry_prompt = resampling.finish_response(
+                    end_turn,
+                    token_usage.is_some(),
+                    stream.upstream_request_id.as_deref(),
+                    &response_id,
+                );
                 if let Some(accepted) = pending_audio.take() {
                     sess.record_retained_context(
                         codex_history::RetainedContextEvent::AcceptedFileAudio {
@@ -3778,6 +3850,9 @@ async fn try_run_sampling_request(
                             tool_call_ids: std::mem::take(&mut analytics_tool_call_ids),
                         },
                     );
+                if let Some(sampled_text) = &sampled_text {
+                    sampled_text.fill_response_id(&response_id);
+                }
                 flush_assistant_text_segments_all(
                     &sess,
                     &turn_context,
@@ -3787,6 +3862,7 @@ async fn try_run_sampling_request(
                 .await;
                 sess.record_observed_response_completed(
                     &turn_context,
+                    Some(&step_context.settings),
                     &response_id,
                     token_usage.as_ref(),
                     usage_metadata.as_ref(),
@@ -3819,6 +3895,7 @@ async fn try_run_sampling_request(
                 if wait_for_bill_only {
                     break Ok(SamplingRequestResult {
                         needs_follow_up: true,
+                        worker_self_stop: false,
                         mailbox_preempted: *draining_for_mailbox,
                         last_agent_message,
                     });
@@ -3826,6 +3903,9 @@ async fn try_run_sampling_request(
                 if let Some(prompt) = retry_prompt {
                     response_completed = false;
                     response_id_for_assessment = None;
+                    if let Some(sampled_text) = &sampled_text {
+                        sampled_text.reset_for_retry();
+                    }
                     pending_assessment = None;
                     includes_reasoning = step_context.settings.model_info.use_responses_lite;
                     stream = match stream_request(prompt).or_cancel(&cancellation_token).await {
@@ -4026,7 +4106,12 @@ async fn try_run_sampling_request(
     }
 
     response_work.finish(&sess.services.budget_policy)?;
-    outcome
+    let mut output = outcome?;
+    if let Some(stop) = &step_context.worker_self_stop {
+        output.worker_self_stop =
+            stop.requested.get().is_some() && stop.send_failed.get().is_none();
+    }
+    Ok(output)
 }
 
 pub(crate) fn get_last_assistant_message_from_turn<'a>(

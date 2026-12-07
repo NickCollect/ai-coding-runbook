@@ -197,16 +197,19 @@ impl PreparedGuardianContext {
         cancellation: CancellationToken,
     ) -> GuardianReviewSession {
         let session = Arc::clone(&thread.session);
-        if self.parent.enabled(Feature::GuardianRecordedItems)
-            && session
-                .services
-                .thread_extension_data
-                .get::<crate::guardian_review::ShadowReviewSession>()
-                .is_none()
+        let extensions = &session.services.thread_extension_data;
+        if extensions
+            .get::<crate::guardian_review::ShadowReviewSession>()
+            .is_none()
         {
-            session
-                .parent_observer_event_tx
-                .get_or_init(|| self.parent.get_tx_event());
+            extensions.get_or_init(|| {
+                crate::guardian_review::GuardianParent(Arc::downgrade(&self.parent))
+            });
+            if self.parent.enabled(Feature::GuardianRecordedItems) {
+                session
+                    .parent_observer_event_tx
+                    .get_or_init(|| self.parent.get_tx_event());
+            }
         }
         let io = SessionIo {
             tx_sub: thread.io.tx_sub.clone(),
@@ -327,8 +330,11 @@ impl ReviewerRequest for PreparedReview {
         // All checkpoint capture and lock acquisition must precede validation. No await
         // may follow a valid assessment before publication; new guidance during capture
         // invalidates either verdict without overwriting the last committed review.
-        if let GuardianReviewSessionOutcome::Completed(Ok(Some(response))) = &result.outcome
-            && response.assessment().is_ok()
+        let has_assessment = matches!(
+            &result.outcome,
+            GuardianReviewSessionOutcome::Completed(Ok(Some(response))) if response.assessment().is_ok()
+        );
+        if has_assessment
             && let Some(authorization) = &self.params.authorization
             && let Some(invalidation) = authorization
                 .invalidation(
@@ -342,6 +348,7 @@ impl ReviewerRequest for PreparedReview {
                 && result.outcome.is_recovered_denial()
             {
                 // Keep the first denial and the interrupted turn's rollback or discard.
+                result.analytics.verdict_validated_at = Some(std::time::Instant::now());
                 return result;
             }
             result.analytics.context_changed |= invalidation.context_changed;
@@ -356,6 +363,7 @@ impl ReviewerRequest for PreparedReview {
             result.outcome = outcome;
             return result;
         }
+        result.analytics.verdict_validated_at = has_assessment.then(std::time::Instant::now);
         if let Some((items, history_version, mut state)) = checkpoint {
             state.commit_snapshot(
                 items,
@@ -410,6 +418,7 @@ pub(crate) async fn run_guardian_review_session(
                 prepared.recovery_requested = Arc::default();
                 let (outcome, mut analytics) = pool.review(prepared).await;
                 analytics.context_changed |= result.1.context_changed;
+                analytics.reviewed_action_truncated |= result.1.reviewed_action_truncated;
                 (outcome, analytics)
             } else {
                 result

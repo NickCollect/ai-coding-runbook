@@ -172,7 +172,7 @@ export class Responses extends APIResource {
    * @example
    * ```ts
    * const response = await client.responses.create({
-   *   model: 'gpt-6.2-astra',
+   *   model: 'gpt-6.2-sol',
    *   input: 'Write a one-sentence bedtime story about a unicorn.',
    * });
    * ```
@@ -452,7 +452,7 @@ export class Responses extends APIResource {
    * @example
    * ```ts
    * const compactedResponse = await client.responses.compact({
-   *   model: 'gpt-6-astra',
+   *   model: 'gpt-6.2-sol',
    * });
    * ```
    */
@@ -1497,8 +1497,11 @@ export interface Response {
   previous_response_id?: string | null;
 
   /**
-   * Reference to a prompt template and its variables.
-   * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+   * @deprecated Reference to a prompt template and its variables.
+   *
+   * This field is deprecated in favor of
+   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
    */
   prompt?: ResponsePrompt | null;
 
@@ -7669,8 +7672,11 @@ export namespace ResponseOutputTextAnnotationAddedEvent {
 }
 
 /**
- * Reference to a prompt template and its variables.
- * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+ * @deprecated Reference to a prompt template and its variables.
+ *
+ * This field is deprecated in favor of
+ * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+ * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
  */
 export interface ResponsePrompt {
   /**
@@ -10008,8 +10014,11 @@ export namespace ResponsesClientEvent {
     previous_response_id?: string | null;
 
     /**
-     * Reference to a prompt template and its variables.
-     * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+     * @deprecated Reference to a prompt template and its variables.
+     *
+     * This field is deprecated in favor of
+     * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+     * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
      */
     prompt?: ResponsesAPI.ResponsePrompt | null;
 
@@ -10099,6 +10108,11 @@ export namespace ResponsesClientEvent {
      * parameter.
      */
     service_tier?: ResponsesAPI.ServiceTier | null;
+
+    /**
+     * Routing for customer-hosted PSP storage.
+     */
+    storage_routing?: ResponseCreate.StorageRouting | null;
 
     /**
      * Whether to store the generated model response for later retrieval via API.
@@ -10381,6 +10395,16 @@ export namespace ResponsesClientEvent {
        * backend may retain cache entries for longer.
        */
       ttl?: '30m' | '12h';
+    }
+
+    /**
+     * Routing for customer-hosted PSP storage.
+     */
+    export interface StorageRouting {
+      /**
+       * Customer-provided routing key for PSP storage.
+       */
+      routing_key?: string | null;
     }
 
     /**
@@ -12276,8 +12300,11 @@ export interface ResponseCreateParamsBase {
   previous_response_id?: string | null;
 
   /**
-   * Reference to a prompt template and its variables.
-   * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+   * @deprecated Reference to a prompt template and its variables.
+   *
+   * This field is deprecated in favor of
+   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
    */
   prompt?: ResponsePrompt | null;
 
@@ -12367,6 +12394,11 @@ export interface ResponseCreateParamsBase {
    * parameter.
    */
   service_tier?: ServiceTier | null;
+
+  /**
+   * Routing for customer-hosted PSP storage.
+   */
+  storage_routing?: ResponseCreateParams.StorageRouting | null;
 
   /**
    * Whether to store the generated model response for later retrieval via API.
@@ -12640,6 +12672,16 @@ export namespace ResponseCreateParams {
      * backend may retain cache entries for longer.
      */
     ttl?: '30m' | '12h';
+  }
+
+  /**
+   * Routing for customer-hosted PSP storage.
+   */
+  export interface StorageRouting {
+    /**
+     * Customer-provided routing key for PSP storage.
+     */
+    routing_key?: string | null;
   }
 
   /**

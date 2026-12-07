@@ -136,6 +136,7 @@ impl<'a> ResolvedModelMessages<'a> {
         ResolvedMultiAgentMessages::new(
             self.catalog_messages
                 .and_then(|messages| messages.multi_agent.as_ref()),
+            codex_protocol::protocol::MultiAgentVersion::V2,
         )
     }
 
@@ -186,6 +187,15 @@ impl<'a> ResolvedModelMessages<'a> {
     pub fn confirmation_policies(&self) -> Option<&'a ConfirmationPolicies> {
         self.catalog_messages
             .and_then(|messages| messages.confirmation_policies.as_ref())
+    }
+
+    /// Selects overrides for the freeform asynchronous message tool.
+    pub fn send_message_to_user_async(self) -> Option<&'a ToolMessage> {
+        self.catalog_messages?
+            .tools
+            .as_ref()?
+            .send_message_to_user_async
+            .as_ref()
     }
 
     /// Resolves the asynchronous user-input tool description.

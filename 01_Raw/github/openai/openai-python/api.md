@@ -868,6 +868,59 @@ Methods:
 
 - <code title="get /agents/sessions/{session_id}/turns/{turn_id}/items">client.beta.agents.sessions.turns.items.<a href="./src/openai/resources/beta/agents/sessions/turns/items.py">list</a>(turn_id, \*, session_id, \*\*<a href="src/openai/types/beta/agents/sessions/turns/item_list_params.py">params</a>) -> <a href="./src/openai/types/beta/agent_session_item.py">SyncConversationCursorPage[AgentSessionItem]</a></code>
 
+### HistoryStores
+
+Types:
+
+```python
+from openai.types.beta.agents import HistoryStore, HistoryStoreDeleted
+```
+
+Methods:
+
+- <code title="post /agents/history_stores">client.beta.agents.history_stores.<a href="./src/openai/resources/beta/agents/history_stores/history_stores.py">create</a>(\*\*<a href="src/openai/types/beta/agents/history_store_create_params.py">params</a>) -> <a href="./src/openai/types/beta/agents/history_store.py">HistoryStore</a></code>
+- <code title="get /agents/history_stores/{store_id}">client.beta.agents.history_stores.<a href="./src/openai/resources/beta/agents/history_stores/history_stores.py">retrieve</a>(store_id) -> <a href="./src/openai/types/beta/agents/history_store.py">HistoryStore</a></code>
+- <code title="post /agents/history_stores/{store_id}">client.beta.agents.history_stores.<a href="./src/openai/resources/beta/agents/history_stores/history_stores.py">update</a>(store_id, \*\*<a href="src/openai/types/beta/agents/history_store_update_params.py">params</a>) -> <a href="./src/openai/types/beta/agents/history_store.py">HistoryStore</a></code>
+- <code title="get /agents/history_stores">client.beta.agents.history_stores.<a href="./src/openai/resources/beta/agents/history_stores/history_stores.py">list</a>(\*\*<a href="src/openai/types/beta/agents/history_store_list_params.py">params</a>) -> <a href="./src/openai/types/beta/agents/history_store.py">SyncTokenPage[HistoryStore]</a></code>
+- <code title="delete /agents/history_stores/{store_id}">client.beta.agents.history_stores.<a href="./src/openai/resources/beta/agents/history_stores/history_stores.py">delete</a>(store_id) -> <a href="./src/openai/types/beta/agents/history_store_deleted.py">HistoryStoreDeleted</a></code>
+
+#### Sessions
+
+Methods:
+
+- <code title="get /agents/history_stores/{store_id}/sessions">client.beta.agents.history_stores.sessions.<a href="./src/openai/resources/beta/agents/history_stores/sessions.py">list</a>(store_id, \*\*<a href="src/openai/types/beta/agents/history_stores/session_list_params.py">params</a>) -> <a href="./src/openai/types/beta/agent_session.py">SyncTokenPage[AgentSession]</a></code>
+
+### MemoryStores
+
+Types:
+
+```python
+from openai.types.beta.agents import MemoryStore
+```
+
+Methods:
+
+- <code title="post /agents/memory_stores">client.beta.agents.memory_stores.<a href="./src/openai/resources/beta/agents/memory_stores/memory_stores.py">create</a>(\*\*<a href="src/openai/types/beta/agents/memory_store_create_params.py">params</a>) -> <a href="./src/openai/types/beta/agents/memory_store.py">MemoryStore</a></code>
+- <code title="get /agents/memory_stores/{store_id}">client.beta.agents.memory_stores.<a href="./src/openai/resources/beta/agents/memory_stores/memory_stores.py">retrieve</a>(store_id) -> <a href="./src/openai/types/beta/agents/memory_store.py">MemoryStore</a></code>
+- <code title="post /agents/memory_stores/{store_id}">client.beta.agents.memory_stores.<a href="./src/openai/resources/beta/agents/memory_stores/memory_stores.py">update</a>(store_id, \*\*<a href="src/openai/types/beta/agents/memory_store_update_params.py">params</a>) -> <a href="./src/openai/types/beta/agents/memory_store.py">MemoryStore</a></code>
+- <code title="get /agents/memory_stores">client.beta.agents.memory_stores.<a href="./src/openai/resources/beta/agents/memory_stores/memory_stores.py">list</a>(\*\*<a href="src/openai/types/beta/agents/memory_store_list_params.py">params</a>) -> <a href="./src/openai/types/beta/agents/memory_store.py">SyncTokenPage[MemoryStore]</a></code>
+
+#### Notes
+
+Types:
+
+```python
+from openai.types.beta.agents.memory_stores import MemoryNote, MemoryNoteDeleted, MemoryNoteMetadata
+```
+
+Methods:
+
+- <code title="post /agents/memory_stores/{store_id}/notes">client.beta.agents.memory_stores.notes.<a href="./src/openai/resources/beta/agents/memory_stores/notes.py">create</a>(store_id, \*\*<a href="src/openai/types/beta/agents/memory_stores/note_create_params.py">params</a>) -> <a href="./src/openai/types/beta/agents/memory_stores/memory_note.py">MemoryNote</a></code>
+- <code title="get /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memory_stores.notes.<a href="./src/openai/resources/beta/agents/memory_stores/notes.py">retrieve</a>(note_id, \*, store_id) -> <a href="./src/openai/types/beta/agents/memory_stores/memory_note.py">MemoryNote</a></code>
+- <code title="post /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memory_stores.notes.<a href="./src/openai/resources/beta/agents/memory_stores/notes.py">update</a>(note_id, \*, store_id, \*\*<a href="src/openai/types/beta/agents/memory_stores/note_update_params.py">params</a>) -> <a href="./src/openai/types/beta/agents/memory_stores/memory_note.py">MemoryNote</a></code>
+- <code title="get /agents/memory_stores/{store_id}/notes">client.beta.agents.memory_stores.notes.<a href="./src/openai/resources/beta/agents/memory_stores/notes.py">list</a>(store_id, \*\*<a href="src/openai/types/beta/agents/memory_stores/note_list_params.py">params</a>) -> <a href="./src/openai/types/beta/agents/memory_stores/memory_note_metadata.py">SyncCursorPage[MemoryNoteMetadata]</a></code>
+- <code title="delete /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memory_stores.notes.<a href="./src/openai/resources/beta/agents/memory_stores/notes.py">delete</a>(note_id, \*, store_id, \*\*<a href="src/openai/types/beta/agents/memory_stores/note_delete_params.py">params</a>) -> <a href="./src/openai/types/beta/agents/memory_stores/memory_note_deleted.py">MemoryNoteDeleted</a></code>
+
 ## Responses
 
 Types:
@@ -1587,6 +1640,7 @@ Types:
 from openai.types.admin.organization import (
     AwsExternalStorageProvider,
     AzureExternalStorageProvider,
+    CustomEndpointProvider,
     ExternalStorageConfiguration,
     ExternalStorageDeleted,
     GcpExternalStorageProvider,
@@ -1661,7 +1715,7 @@ Methods:
 Types:
 
 ```python
-from openai.types.admin.organization import Project, ProjectResidency
+from openai.types.admin.organization import Project, ProjectAPIKeySpendLimit, ProjectResidency
 ```
 
 Methods:
@@ -1750,7 +1804,7 @@ from openai.types.admin.organization.projects import ProjectAPIKey, APIKeyDelete
 
 Methods:
 
-- <code title="get /organization/projects/{project_id}/api_keys/{api_key_id}">client.admin.organization.projects.api_keys.<a href="./src/openai/resources/admin/organization/projects/api_keys.py">retrieve</a>(api_key_id, \*, project_id) -> <a href="./src/openai/types/admin/organization/projects/project_api_key.py">ProjectAPIKey</a></code>
+- <code title="get /organization/projects/{project_id}/api_keys/{api_key_id}">client.admin.organization.projects.api_keys.<a href="./src/openai/resources/admin/organization/projects/api_keys.py">retrieve</a>(api_key_id, \*, project_id, \*\*<a href="src/openai/types/admin/organization/projects/api_key_retrieve_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/projects/project_api_key.py">ProjectAPIKey</a></code>
 - <code title="post /organization/projects/{project_id}/api_keys/{api_key_id}">client.admin.organization.projects.api_keys.<a href="./src/openai/resources/admin/organization/projects/api_keys.py">update</a>(api_key_id, \*, project_id, \*\*<a href="src/openai/types/admin/organization/projects/api_key_update_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/projects/project_api_key.py">ProjectAPIKey</a></code>
 - <code title="get /organization/projects/{project_id}/api_keys">client.admin.organization.projects.api_keys.<a href="./src/openai/resources/admin/organization/projects/api_keys.py">list</a>(project_id, \*\*<a href="src/openai/types/admin/organization/projects/api_key_list_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/projects/project_api_key.py">SyncConversationCursorPage[ProjectAPIKey]</a></code>
 - <code title="delete /organization/projects/{project_id}/api_keys/{api_key_id}">client.admin.organization.projects.api_keys.<a href="./src/openai/resources/admin/organization/projects/api_keys.py">delete</a>(api_key_id, \*, project_id) -> <a href="./src/openai/types/admin/organization/projects/api_key_delete_response.py">APIKeyDeleteResponse</a></code>
@@ -1925,6 +1979,54 @@ Methods:
 - <code title="get /organization/projects/{project_id}/certificates">client.admin.organization.projects.certificates.<a href="./src/openai/resources/admin/organization/projects/certificates.py">list</a>(project_id, \*\*<a href="src/openai/types/admin/organization/projects/certificate_list_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/projects/certificate_list_response.py">SyncConversationCursorPage[CertificateListResponse]</a></code>
 - <code title="post /organization/projects/{project_id}/certificates/activate">client.admin.organization.projects.certificates.<a href="./src/openai/resources/admin/organization/projects/certificates.py">activate</a>(project_id, \*\*<a href="src/openai/types/admin/organization/projects/certificate_activate_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/projects/certificate_activate_response.py">SyncPage[CertificateActivateResponse]</a></code>
 - <code title="post /organization/projects/{project_id}/certificates/deactivate">client.admin.organization.projects.certificates.<a href="./src/openai/resources/admin/organization/projects/certificates.py">deactivate</a>(project_id, \*\*<a href="src/openai/types/admin/organization/projects/certificate_deactivate_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/projects/certificate_deactivate_response.py">SyncPage[CertificateDeactivateResponse]</a></code>
+
+#### Health
+
+##### Alerts
+
+Methods:
+
+- <code title="get /organization/projects/{project_id}/health/alerts/{alert_id}">client.admin.organization.projects.health.alerts.<a href="./src/openai/resources/admin/organization/projects/health/alerts.py">retrieve</a>(alert_id, \*, project_id) -> <a href="./src/openai/types/admin/organization/health/health_alert.py">HealthAlert</a></code>
+
+##### AlertRules
+
+Methods:
+
+- <code title="post /organization/projects/{project_id}/health/alert_rules">client.admin.organization.projects.health.alert_rules.<a href="./src/openai/resources/admin/organization/projects/health/alert_rules.py">create</a>(project_id, \*\*<a href="src/openai/types/admin/organization/projects/health/alert_rule_create_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/health/health_alert_rule.py">HealthAlertRule</a></code>
+- <code title="get /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alert_rules.<a href="./src/openai/resources/admin/organization/projects/health/alert_rules.py">retrieve</a>(alert_rule_id, \*, project_id) -> <a href="./src/openai/types/admin/organization/health/health_alert_rule.py">HealthAlertRule</a></code>
+- <code title="post /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alert_rules.<a href="./src/openai/resources/admin/organization/projects/health/alert_rules.py">update</a>(alert_rule_id, \*, project_id, \*\*<a href="src/openai/types/admin/organization/projects/health/alert_rule_update_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/health/health_alert_rule.py">HealthAlertRule</a></code>
+- <code title="get /organization/projects/{project_id}/health/alert_rules">client.admin.organization.projects.health.alert_rules.<a href="./src/openai/resources/admin/organization/projects/health/alert_rules.py">list</a>(project_id, \*\*<a href="src/openai/types/admin/organization/projects/health/alert_rule_list_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/health/health_alert_rule.py">SyncTokenPage[HealthAlertRule]</a></code>
+- <code title="delete /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alert_rules.<a href="./src/openai/resources/admin/organization/projects/health/alert_rules.py">delete</a>(alert_rule_id, \*, project_id, \*\*<a href="src/openai/types/admin/organization/projects/health/alert_rule_delete_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/health/deleted_health_alert_rule.py">DeletedHealthAlertRule</a></code>
+
+### Health
+
+#### Alerts
+
+Types:
+
+```python
+from openai.types.admin.organization.health import HealthAlert
+```
+
+Methods:
+
+- <code title="get /organization/health/alerts/{alert_id}">client.admin.organization.health.alerts.<a href="./src/openai/resources/admin/organization/health/alerts.py">retrieve</a>(alert_id) -> <a href="./src/openai/types/admin/organization/health/health_alert.py">HealthAlert</a></code>
+
+#### AlertRules
+
+Types:
+
+```python
+from openai.types.admin.organization.health import DeletedHealthAlertRule, HealthAlertRule
+```
+
+Methods:
+
+- <code title="post /organization/health/alert_rules">client.admin.organization.health.alert_rules.<a href="./src/openai/resources/admin/organization/health/alert_rules.py">create</a>(\*\*<a href="src/openai/types/admin/organization/health/alert_rule_create_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/health/health_alert_rule.py">HealthAlertRule</a></code>
+- <code title="get /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alert_rules.<a href="./src/openai/resources/admin/organization/health/alert_rules.py">retrieve</a>(alert_rule_id) -> <a href="./src/openai/types/admin/organization/health/health_alert_rule.py">HealthAlertRule</a></code>
+- <code title="post /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alert_rules.<a href="./src/openai/resources/admin/organization/health/alert_rules.py">update</a>(alert_rule_id, \*\*<a href="src/openai/types/admin/organization/health/alert_rule_update_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/health/health_alert_rule.py">HealthAlertRule</a></code>
+- <code title="get /organization/health/alert_rules">client.admin.organization.health.alert_rules.<a href="./src/openai/resources/admin/organization/health/alert_rules.py">list</a>(\*\*<a href="src/openai/types/admin/organization/health/alert_rule_list_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/health/health_alert_rule.py">SyncTokenPage[HealthAlertRule]</a></code>
+- <code title="delete /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alert_rules.<a href="./src/openai/resources/admin/organization/health/alert_rules.py">delete</a>(alert_rule_id, \*\*<a href="src/openai/types/admin/organization/health/alert_rule_delete_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/health/deleted_health_alert_rule.py">DeletedHealthAlertRule</a></code>
 
 # [Responses](src/openai/resources/responses/api.md)
 

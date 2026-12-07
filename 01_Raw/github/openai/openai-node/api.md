@@ -787,6 +787,56 @@ Methods:
 
 - <code title="get /agents/sessions/{session_id}/turns/{turn_id}/items">client.beta.agents.sessions.turns.items.<a href="./src/resources/beta/agents/sessions/turns/items.ts">list</a>(turnID, { ...params }) -> AgentSessionItemsConversationCursorPage</code>
 
+### HistoryStores
+
+Types:
+
+- <code><a href="./src/resources/beta/agents/history-stores/history-stores.ts">HistoryStore</a></code>
+- <code><a href="./src/resources/beta/agents/history-stores/history-stores.ts">HistoryStoreDeleted</a></code>
+
+Methods:
+
+- <code title="post /agents/history_stores">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">create</a>({ ...params }) -> HistoryStore</code>
+- <code title="get /agents/history_stores/{store_id}">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">retrieve</a>(storeID) -> HistoryStore</code>
+- <code title="post /agents/history_stores/{store_id}">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">update</a>(storeID, { ...params }) -> HistoryStore</code>
+- <code title="get /agents/history_stores">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">list</a>({ ...params }) -> HistoryStoresPage</code>
+- <code title="delete /agents/history_stores/{store_id}">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">delete</a>(storeID) -> HistoryStoreDeleted</code>
+
+#### Sessions
+
+Methods:
+
+- <code title="get /agents/history_stores/{store_id}/sessions">client.beta.agents.historyStores.sessions.<a href="./src/resources/beta/agents/history-stores/sessions.ts">list</a>(storeID, { ...params }) -> AgentSessionsTokenPage</code>
+
+### MemoryStores
+
+Types:
+
+- <code><a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">MemoryStore</a></code>
+
+Methods:
+
+- <code title="post /agents/memory_stores">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">create</a>({ ...params }) -> MemoryStore</code>
+- <code title="get /agents/memory_stores/{store_id}">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">retrieve</a>(storeID) -> MemoryStore</code>
+- <code title="post /agents/memory_stores/{store_id}">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">update</a>(storeID, { ...params }) -> MemoryStore</code>
+- <code title="get /agents/memory_stores">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">list</a>({ ...params }) -> MemoryStoresPage</code>
+
+#### Notes
+
+Types:
+
+- <code><a href="./src/resources/beta/agents/memory-stores/notes.ts">MemoryNote</a></code>
+- <code><a href="./src/resources/beta/agents/memory-stores/notes.ts">MemoryNoteDeleted</a></code>
+- <code><a href="./src/resources/beta/agents/memory-stores/notes.ts">MemoryNoteMetadata</a></code>
+
+Methods:
+
+- <code title="post /agents/memory_stores/{store_id}/notes">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">create</a>(storeID, { ...params }) -> MemoryNote</code>
+- <code title="get /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">retrieve</a>(noteID, { ...params }) -> MemoryNote</code>
+- <code title="post /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">update</a>(noteID, { ...params }) -> MemoryNote</code>
+- <code title="get /agents/memory_stores/{store_id}/notes">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">list</a>(storeID, { ...params }) -> MemoryNoteMetadataPage</code>
+- <code title="delete /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">delete</a>(noteID, { ...params }) -> MemoryNoteDeleted</code>
+
 ## Responses
 
 Types:
@@ -1214,6 +1264,15 @@ Methods:
 
 ## Organization
 
+Types:
+
+- <code><a href="./src/resources/admin/organization/organization.ts">OrganizationProfile</a></code>
+
+Methods:
+
+- <code title="get /organization">client.admin.organization.<a href="./src/resources/admin/organization/organization.ts">retrieve</a>() -> OrganizationProfile</code>
+- <code title="post /organization">client.admin.organization.<a href="./src/resources/admin/organization/organization.ts">update</a>({ ...params }) -> OrganizationProfile</code>
+
 ### AuditLogs
 
 Types:
@@ -1441,6 +1500,7 @@ Types:
 
 - <code><a href="./src/resources/admin/organization/external-storage.ts">AwsExternalStorageProvider</a></code>
 - <code><a href="./src/resources/admin/organization/external-storage.ts">AzureExternalStorageProvider</a></code>
+- <code><a href="./src/resources/admin/organization/external-storage.ts">CustomEndpointProvider</a></code>
 - <code><a href="./src/resources/admin/organization/external-storage.ts">ExternalStorageConfiguration</a></code>
 - <code><a href="./src/resources/admin/organization/external-storage.ts">ExternalStorageDeleted</a></code>
 - <code><a href="./src/resources/admin/organization/external-storage.ts">GcpExternalStorageProvider</a></code>
@@ -1507,6 +1567,7 @@ Methods:
 Types:
 
 - <code><a href="./src/resources/admin/organization/projects/projects.ts">Project</a></code>
+- <code><a href="./src/resources/admin/organization/projects/projects.ts">ProjectAPIKeySpendLimit</a></code>
 - <code><a href="./src/resources/admin/organization/projects/projects.ts">ProjectResidency</a></code>
 
 Methods:
@@ -1731,6 +1792,74 @@ Methods:
 - <code title="get /organization/projects/{project_id}/certificates">client.admin.organization.projects.certificates.<a href="./src/resources/admin/organization/projects/certificates.ts">list</a>(projectID, { ...params }) -> CertificateListResponsesPage</code>
 - <code title="post /organization/projects/{project_id}/certificates/activate">client.admin.organization.projects.certificates.<a href="./src/resources/admin/organization/projects/certificates.ts">activate</a>(projectID, { ...params }) -> CertificateActivateResponsesPage</code>
 - <code title="post /organization/projects/{project_id}/certificates/deactivate">client.admin.organization.projects.certificates.<a href="./src/resources/admin/organization/projects/certificates.ts">deactivate</a>(projectID, { ...params }) -> CertificateDeactivateResponsesPage</code>
+
+#### Health
+
+##### Alerts
+
+Methods:
+
+- <code title="get /organization/projects/{project_id}/health/alerts/{alert_id}">client.admin.organization.projects.health.alerts.<a href="./src/resources/admin/organization/projects/health/alerts.ts">retrieve</a>(alertID, { ...params }) -> HealthAlert</code>
+
+##### AlertRules
+
+Methods:
+
+- <code title="post /organization/projects/{project_id}/health/alert_rules">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">create</a>(projectID, { ...params }) -> HealthAlertRule</code>
+- <code title="get /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">retrieve</a>(alertRuleID, { ...params }) -> HealthAlertRule</code>
+- <code title="post /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">update</a>(alertRuleID, { ...params }) -> HealthAlertRule</code>
+- <code title="get /organization/projects/{project_id}/health/alert_rules">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">list</a>(projectID, { ...params }) -> HealthAlertRulesPage</code>
+- <code title="delete /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">delete</a>(alertRuleID, { ...params }) -> DeletedHealthAlertRule</code>
+
+### Health
+
+#### Alerts
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/health/alerts.ts">HealthAlert</a></code>
+
+Methods:
+
+- <code title="get /organization/health/alerts/{alert_id}">client.admin.organization.health.alerts.<a href="./src/resources/admin/organization/health/alerts.ts">retrieve</a>(alertID) -> HealthAlert</code>
+
+#### AlertRules
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/health/alert-rules.ts">DeletedHealthAlertRule</a></code>
+- <code><a href="./src/resources/admin/organization/health/alert-rules.ts">HealthAlertRule</a></code>
+
+Methods:
+
+- <code title="post /organization/health/alert_rules">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">create</a>({ ...params }) -> HealthAlertRule</code>
+- <code title="get /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">retrieve</a>(alertRuleID) -> HealthAlertRule</code>
+- <code title="post /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">update</a>(alertRuleID, { ...params }) -> HealthAlertRule</code>
+- <code title="get /organization/health/alert_rules">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">list</a>({ ...params }) -> HealthAlertRulesPage</code>
+- <code title="delete /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">delete</a>(alertRuleID, { ...params }) -> DeletedHealthAlertRule</code>
+
+### ServiceTierSettings
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/service-tier-settings.ts">OrganizationServiceTierSettings</a></code>
+
+Methods:
+
+- <code title="get /organization/service_tier_settings">client.admin.organization.serviceTierSettings.<a href="./src/resources/admin/organization/service-tier-settings.ts">retrieve</a>() -> OrganizationServiceTierSettings</code>
+- <code title="post /organization/service_tier_settings">client.admin.organization.serviceTierSettings.<a href="./src/resources/admin/organization/service-tier-settings.ts">update</a>({ ...params }) -> OrganizationServiceTierSettings</code>
+
+### APIKeySettings
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/api-key-settings.ts">APIKeyCreationUpdate</a></code>
+- <code><a href="./src/resources/admin/organization/api-key-settings.ts">OrganizationAPIKeySettings</a></code>
+
+Methods:
+
+- <code title="get /organization/api_key_settings">client.admin.organization.apiKeySettings.<a href="./src/resources/admin/organization/api-key-settings.ts">retrieve</a>() -> OrganizationAPIKeySettings</code>
+- <code title="post /organization/api_key_settings">client.admin.organization.apiKeySettings.<a href="./src/resources/admin/organization/api-key-settings.ts">update</a>({ ...params }) -> OrganizationAPIKeySettings</code>
 
 # [Responses](src/resources/responses/api.md)
 

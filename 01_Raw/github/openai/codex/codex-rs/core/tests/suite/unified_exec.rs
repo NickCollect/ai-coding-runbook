@@ -3134,6 +3134,12 @@ async fn unified_exec_interrupt_preserves_long_running_session() -> Result<()> {
         _ => None,
     })
     .await;
+    tokio::time::timeout(core_test_support::startup::STARTUP_TIMEOUT, async {
+        while codex.list_background_terminals().await.is_empty() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await?;
 
     let pid = wait_for_pid_file(&pid_path).await?;
     assert!(
@@ -3156,7 +3162,7 @@ async fn unified_exec_interrupt_preserves_long_running_session() -> Result<()> {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn unified_exec_reuses_session_via_stdin() -> Result<()> {
+async fn unified_exec_reuses_session_via_stdin_without_world_state_updates() -> Result<()> {
     // TODO(anp): Remove after unified-exec interactive fixtures support Windows/ConPTY.
     skip_if_target_windows!(Ok(()), "uses POSIX interactive-process and EOF semantics");
     skip_if_no_network!(Ok(()));
@@ -3164,7 +3170,12 @@ async fn unified_exec_reuses_session_via_stdin() -> Result<()> {
 
     let server = start_mock_server().await;
 
-    let mut builder = test_codex();
+    let mut builder = test_codex().with_config(|config| {
+        config
+            .features
+            .disable(Feature::CommandSessionsWorldState)
+            .expect("disable command session updates");
+    });
     let test = builder.build_with_auto_env(&server).await?;
 
     let first_call_id = "uexec-start";
@@ -3215,7 +3226,12 @@ async fn unified_exec_reuses_session_via_stdin() -> Result<()> {
     .await;
 
     let requests = request_log.requests();
-    assert!(!requests.is_empty(), "expected at least one POST request");
+    assert!(requests.iter().all(|request| {
+        request
+            .message_input_texts("developer")
+            .iter()
+            .all(|text| !text.contains("<command_sessions>"))
+    }));
     let bodies = requests
         .into_iter()
         .map(|request| request.body_json())

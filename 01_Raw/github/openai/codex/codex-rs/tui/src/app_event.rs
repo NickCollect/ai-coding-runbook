@@ -173,6 +173,8 @@ pub(crate) enum HistoryLookupResponse {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ConsolidationScrollbackReflow {
+    /// Passive recovery must leave already printed terminal history intact.
+    Preserve,
     IfResizeReflowRan,
     Required,
 }
@@ -229,7 +231,7 @@ pub(crate) enum RateLimitRefreshOrigin {
     StartupPrefetch { reset_hint_request_id: u64 },
     /// User-initiated via `/status`; the `request_id` correlates with the
     /// status card that should be updated when the fetch completes.
-    StatusCommand { request_id: u64 },
+    StatusCommand { request_id: Uuid },
     /// User reopened `/usage` while the cached reset-credit count was zero.
     UsageMenu { request_id: u64 },
     /// User opened the reset-credit picker.
@@ -261,6 +263,7 @@ pub(crate) enum KeymapCaptureMode {
 pub(crate) enum TranscriptExportDestination {
     Clipboard,
     File(PathBuf),
+    ReplaceFile(crate::app::ExportConflict),
 }
 
 /// Deliver a generated title to its originating automatic rename or editable prompt.
@@ -352,9 +355,23 @@ impl CapturedSideWork {
     }
 }
 
+pub(crate) struct OriginRequestHandle(pub(crate) codex_app_server_client::AppServerRequestHandle);
+
+impl std::fmt::Debug for OriginRequestHandle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("OriginRequestHandle")
+    }
+}
+
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, IntoStaticStr)]
 pub(crate) enum AppEvent {
+    ThreadInterruptFailed(Arc<crate::app::ThreadInterruptFailure>),
+    BackendCompletion {
+        backend_id: BackendId,
+        generation: Uuid,
+        event: Box<AppEvent>,
+    },
     StatuslineRead(crate::chatwidget::StatuslineReadEvent),
     AccountEmailLoaded {
         request_id: uuid::Uuid,
@@ -392,7 +409,7 @@ pub(crate) enum AppEvent {
         id: Uuid,
         backend_id: crate::backend_id::BackendId,
         rows: Vec<(Thread, bool)>,
-        cursor: crate::app::agents_overview_discovery::AgentsOverviewDiscovery,
+        cursor: crate::app::agents_overview_discovery::HistoryCursor,
         ok: bool,
     },
     RefreshViewedThread {
@@ -415,6 +432,11 @@ pub(crate) enum AppEvent {
     /// Open a linked conversation in its owning session tree.
     OpenThreadLink {
         thread_id: ThreadId,
+    },
+    /// Restore only if the result still belongs to the originating search.
+    RestoreArchivedAgentsOverviewThread {
+        thread_id: ThreadId,
+        scan_id: Uuid,
     },
     SelectAgentsOverviewThread {
         thread_id: ThreadId,
@@ -463,6 +485,8 @@ pub(crate) enum AppEvent {
     },
     /// Register a hidden title-generation thread started in the background.
     ThreadTitleStarted {
+        backend_id: BackendId,
+        origin: OriginRequestHandle,
         cancellation: CancellationToken,
         thread_id: ThreadId,
         destination: ThreadTitleDestination,
@@ -474,6 +498,7 @@ pub(crate) enum AppEvent {
     },
     /// Finish title generation and deliver an editable suggestion when requested.
     GeneratedThreadTitle {
+        backend_id: BackendId,
         cancellation: CancellationToken,
         thread_id: ThreadId,
         temporary_thread_id: Option<ThreadId>,
@@ -608,12 +633,15 @@ pub(crate) enum AppEvent {
 
     /// Sign the challenge associated with an approved elicitation.
     UserVerificationApproved {
+        prompt_cancelled: tokio_util::sync::CancellationToken,
         thread_id: ThreadId,
         server_name: String,
         request_id: AppServerRequestId,
     },
     /// Return a controller-owned verification result, never a native provider handle.
     UserVerificationFinished {
+        prompt_cancelled: tokio_util::sync::CancellationToken,
+        backend_id: BackendId,
         thread_id: ThreadId,
         server_name: String,
         request_id: AppServerRequestId,
@@ -659,7 +687,9 @@ pub(crate) enum AppEvent {
     },
 
     /// Open the filename prompt for an on-demand Markdown transcript export.
-    OpenTranscriptExportFilePrompt,
+    OpenTranscriptExportFilePrompt {
+        alternative_to: Option<PathBuf>,
+    },
     /// Open retained warnings without changing the draft or transcript position.
     OpenWarnings,
     /// Copy a diagnostic and acknowledge in the footer, without appending history.
@@ -686,6 +716,7 @@ pub(crate) enum AppEvent {
 
     /// Copy text through the session clipboard worker.
     CopySelection {
+        feedback: Option<crate::chatwidget::StatusCopyFeedback>,
         text: Arc<str>,
         label: String,
         format: crate::clipboard_copy::CopyFormat,
@@ -741,7 +772,7 @@ pub(crate) enum AppEvent {
 
     /// Move the empty Cloud draft to the selected environment.
     StartCloudConversation {
-        source: ThreadId,
+        source: crate::backend_id::ThreadKey,
         saved_environment: Option<codex_app_server_client::SavedEnvironment>,
     },
 
@@ -794,10 +825,12 @@ pub(crate) enum AppEvent {
     StartupThreadStarted {
         backend_id: crate::backend_id::BackendId,
         result: color_eyre::Result<AppServerStartedThread>,
+        cloud_environment: Option<codex_app_server_client::SavedEnvironment>,
     },
 
     /// Register a tool-created or resumed background thread and its overview metadata.
     DynamicToolThreadStarted {
+        backend_id: Option<crate::backend_id::BackendId>,
         thread: Thread,
         task_tools_available: bool,
         registered: tokio::sync::oneshot::Sender<()>,
@@ -805,13 +838,15 @@ pub(crate) enum AppEvent {
 
     /// Return a completed client-owned dynamic tool call to app server.
     DynamicToolCallCompleted {
+        backend_id: crate::backend_id::BackendId,
+        generation: uuid::Uuid,
         request_id: AppServerRequestId,
         response: DynamicToolCallResponse,
-        reply: Option<codex_app_server_client::AppServerReplyHandle>,
     },
 
     /// Register task tools inherited by a dynamically created thread.
     TaskToolsAvailable {
+        backend_id: crate::backend_id::BackendId,
         thread_id: ThreadId,
     },
 
@@ -873,6 +908,10 @@ pub(crate) enum AppEvent {
 
     /// Archive the current active main thread and return to the command center.
     ArchiveCurrentThread,
+    /// Show the loss warning for the displayed side chat before archiving.
+    RequestSideArchive(ThreadId),
+    /// Archive the confirmed side chat, provided it is still displayed.
+    ArchiveSideThread(ThreadId),
     ArchiveFinished {
         backend_id: crate::backend_id::BackendId,
         thread_id: ThreadId,
@@ -1432,6 +1471,10 @@ pub(crate) enum AppEvent {
     FollowTranscript,
 
     InsertHistoryCell(Box<dyn HistoryCell>),
+    InsertRecoveredHistoryCell {
+        cell: Box<dyn HistoryCell>,
+        order: Arc<crate::thread_transcript::RecoveryOrder>,
+    },
     /// Finish a command whose running cell has already been committed to history.
     CompleteBackgroundCommand(Box<crate::exec_cell::ExecCell>),
     /// FIFO barrier after the completed turn's history insertions.
@@ -1475,6 +1518,7 @@ pub(crate) enum AppEvent {
         emitted_cells: usize,
         phase: Option<codex_protocol::models::MessagePhase>,
         interrupted_item: Option<(String, String)>,
+        completed_item_id: Option<String>,
         source: String,
         copy_source: Option<String>,
         cwd: PathBuf,
@@ -1485,6 +1529,7 @@ pub(crate) enum AppEvent {
 
     /// Update a message already committed before a tool started with its completed text.
     CorrectFlushedAgentMessage {
+        preserve_scrollback: bool,
         item: (String, String),
         cell: crate::history_cell::AgentMarkdownCell,
     },
@@ -1948,7 +1993,7 @@ pub(crate) enum AppEvent {
     },
     /// Async update of Git summary fields for status line rendering.
     StatusLineGitSummaryUpdated {
-        cwd: PathBuf,
+        task: tokio::task::Id,
         summary: crate::chatwidget::StatusLineGitSummary,
     },
     /// Async update of the workspace notification headline for status line rendering.
@@ -2081,6 +2126,8 @@ pub(crate) enum AppEvent {
 
     /// Deliver the result of starting a recap's temporary thread.
     RecapStarted {
+        backend_id: BackendId,
+        origin: OriginRequestHandle,
         thread_id: ThreadId,
         request_id: Uuid,
         trigger: RecapTrigger,
@@ -2092,6 +2139,7 @@ pub(crate) enum AppEvent {
 
     /// Deliver the generated recap from a temporary structured turn.
     RecapGenerated {
+        backend_id: BackendId,
         thread_id: ThreadId,
         request_id: Uuid,
         trigger: RecapTrigger,

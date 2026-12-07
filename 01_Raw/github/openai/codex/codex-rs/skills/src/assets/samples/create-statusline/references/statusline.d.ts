@@ -14,7 +14,11 @@ export type ApprovalPolicy = "untrusted" | "on-request" | "granular" | "never";
 
 export type ApprovalReviewer = "user" | "auto-review";
 
+export type BadgeChildren = [string] | [BadgeIcon] | [BadgeIcon, string] | [string, BadgeIcon];
+
 export type BadgeColor = "secondary" | "info" | "success" | "warning" | "danger";
+
+export type BadgeIcon = { "type": "icon" } & IconNode;
 
 export type BadgeProps = { color?: BadgeColor, };
 
@@ -43,7 +47,7 @@ export type DirectedBox = { "direction": "row" } & RowProps | { "direction": "co
 
 export type DisplayMode = "standard" | "raw";
 
-export type Element = { "type": "text", props?: TextProps, children: Array<Element | null>, } | { "type": "link", props: LinkProps, children: Array<Element | null>, } | { "type": "row", props: RowProps, children: Array<Element | null>, } | { "type": "spacer", children?: [], } | { "type": "badge", props?: BadgeProps, children: [string], } | { "type": "box", props: BoxProps, children: Array<Element | null>, } | { "type": "col", props: ColProps, children: Array<Element | null>, } | { "type": "bold", children: Array<Element | null>, } | { "type": "italic", children: Array<Element | null>, } | { "type": "underline", children: Array<Element | null>, } | { "type": "code", children: Array<Element | null>, } | string;
+export type Element = { "type": "text", props?: TextProps, children: Array<Element | null>, } | { "type": "link", props: LinkProps, children: Array<Element | null>, } | { "type": "row", props: RowProps, children: Array<Element | null>, } | { "type": "list", props?: ListProps, children: Array<Element>, } | { "type": "list-item", children: Array<Element | null>, } | { "type": "spacer", children?: [], } | { "type": "icon" } & IconNode | { "type": "badge", props?: BadgeProps, children: BadgeChildren, } | { "type": "box", props: BoxProps, children: Array<Element | null>, } | { "type": "col", props: ColProps, children: Array<Element | null>, } | { "type": "bold", children: Array<Element | null>, } | { "type": "italic", children: Array<Element | null>, } | { "type": "underline", children: Array<Element | null>, } | { "type": "code", children: Array<Element | null>, } | string;
 
 export type FileSystem = { "type": "restricted" } | { "type": "unrestricted" };
 
@@ -52,12 +56,26 @@ export type FileSystem = { "type": "restricted" } | { "type": "unrestricted" };
  */
 export type HexRgb = `#${string}`;
 
+export type IconName = "check" | "x" | "error" | "warning" | "info" | "clock" | "circle" | "empty-circle" | "circle-dashed" | "arrow-up" | "arrow-down" | "arrow-left" | "arrow-right" | "timer" | "branch" | "code";
+
+export type IconNode = { props: IconProps, children?: [], };
+
+export type IconProps = { name: IconName,
+/**
+ * Terminal icons always align with surrounding text.
+ */
+inline?: boolean, };
+
 /**
  * An absolute HTTP(S) URL without control characters, at most 8 KiB in UTF-8.
  */
 export type LinkHref = string;
 
 export type LinkProps = { href: LinkHref, title?: string | null, };
+
+export type ListMarker = "bullet" | "number" | "none";
+
+export type ListProps = { marker?: ListMarker, };
 
 export type Model = { access_program?: "standard" | "daybreak_blue" | "daybreak_red", display_name: string, id?: string, provider: string, reasoning_level?: string, service_tier?: string, service_tier_display_name?: string, };
 
@@ -128,7 +146,11 @@ export type LinkElement = Extract<Element, { type: "link" }>;
 export type RowElement = Extract<Element, { type: "row" }>;
 export type ColElement = Extract<Element, { type: "col" }>;
 export type BoxElement = Extract<Element, { type: "box" }>;
+export type ListElement = Extract<Element, { type: "list" }>;
+export type ListItemElement = Extract<Element, { type: "list-item" }>;
 export type BadgeElement = Extract<Element, { type: "badge" }>;
+export type IconElement = Extract<Element, { type: "icon" }>;
+/** If spacer support is unknown or absent for app.cli_version, return a literal string for the entire tree. */
 export type SpacerElement = Extract<Element, { type: "spacer" }>;
 export type CodeElement = Extract<Element, { type: "code" }>;
 type BoxColumnProps = ColProps & { [K in Exclude<keyof RowProps, keyof ColProps>]?: never };

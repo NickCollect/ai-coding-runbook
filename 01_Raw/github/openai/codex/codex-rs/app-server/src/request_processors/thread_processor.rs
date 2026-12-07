@@ -716,6 +716,7 @@ impl ThreadRequestProcessor {
 
     pub(crate) async fn thread_sample(
         &self,
+        request_id: &ConnectionRequestId,
         params: ThreadSampleParams,
         rpc_gate: Arc<ConnectionRpcGate>,
         context: RequestContext,
@@ -743,6 +744,8 @@ impl ThreadRequestProcessor {
             },
             &self.background_tasks,
             rpc_gate,
+            &self.outgoing,
+            request_id,
         )
         .await
     }
@@ -1320,6 +1323,7 @@ impl ThreadRequestProcessor {
         request_context: RequestContext,
     ) -> Result<(), JSONRPCErrorError> {
         let ThreadStartParams {
+            use_search_mcp,
             model,
             model_provider,
             allow_provider_model_fallback,
@@ -1400,6 +1404,7 @@ impl ThreadRequestProcessor {
             developer_instructions,
             personality,
         );
+        typesafe_overrides.use_search_mcp = use_search_mcp;
         typesafe_overrides.ephemeral = ephemeral;
         let listener_task_context = self.listener_task_context();
         let request_trace = request_context.request_trace();
@@ -2328,20 +2333,13 @@ impl ThreadRequestProcessor {
                 "thread/revert only supports paginated threads",
             ));
         }
-        let mut config = thread.config().await.as_ref().clone();
         // Give the replacement its own pending lifetime before removal revokes the old runtime.
-        let ema_cancellation = config
+        let ema_cancellation = thread
+            .config()
+            .await
             .config_layer_stack
             .mcp_ema_cancellation()
             .for_startup();
-        config.config_layer_stack = config
-            .config_layer_stack
-            .with_mcp_ema_cancellation(ema_cancellation);
-        let runtime_snapshot = ThreadRevertRuntimeSnapshot {
-            config,
-            settings: thread.restorable_thread_settings().await,
-            client_mcp_extensions: thread.client_mcp_extensions(),
-        };
 
         // Subscribe before shutdown so a pending idle unload either rejects this request or can
         // no longer race the replacement runtime. The same listener then drains Core's shutdown
@@ -2399,6 +2397,18 @@ impl ThreadRequestProcessor {
                 "thread {thread_id} listener stopped before draining shutdown events"
             ))
         })?;
+        // Shutdown drains accepted settings changes. Capture their final values
+        // before replacing the runtime, even if the user reverted during a save.
+        let mut config = thread.config().await.as_ref().clone();
+        config.config_layer_stack = config
+            .config_layer_stack
+            .with_mcp_ema_cancellation(ema_cancellation);
+        let runtime_snapshot = ThreadRevertRuntimeSnapshot {
+            config,
+            settings: thread.restorable_thread_settings().await,
+            client_mcp_extensions: thread.client_mcp_extensions(),
+        };
+
         // The listener is drained: even an interrupted turn is durable now. Inspect only the
         // suffix being reverted and remember the revision, not a collection of turn IDs.
         let receipt_to_retire = async {
@@ -2601,6 +2611,23 @@ impl ThreadRequestProcessor {
                 "rollout path missing after reloading thread {thread_id}"
             ))
         })?;
+        // Revert can drop a session-only override. Refresh subscribers before they
+        // see thread/reverted and send their cached settings back on the next turn.
+        if let Some(notification) =
+            thread_settings_updated_notification(thread_id, &codex_thread).await
+        {
+            let subscribers = self
+                .thread_state_manager
+                .subscribed_connection_ids(thread_id)
+                .await;
+            ThreadScopedOutgoingMessageSender::new(
+                Arc::clone(&self.outgoing),
+                subscribers,
+                thread_id,
+            )
+            .send_server_notification(ServerNotification::ThreadSettingsUpdated(notification))
+            .await;
+        }
         // Revert keeps the existing thread state and subscriptions across the internal reload.
         // Start the replacement listener from that state instead of depending on the requesting
         // connection still being open.
@@ -3393,16 +3420,21 @@ impl ThreadRequestProcessor {
         include_turns: bool,
         loaded_thread: &CodexThread,
     ) -> Result<Thread, ThreadReadViewError> {
+        if loaded_thread.config().await.ephemeral {
+            if include_turns {
+                return Err(ThreadReadViewError::InvalidRequest(
+                    "ephemeral threads do not support includeTurns".to_string(),
+                ));
+            }
+            let config_snapshot = loaded_thread.configured_snapshot().await;
+            return build_thread_from_loaded_snapshot(loaded_thread, &config_snapshot)
+                .map_err(ThreadReadViewError::JsonRpc);
+        }
+
         let persisted = self
             .load_persisted_thread_for_read(thread_id, /*include_turns*/ false)
             .await?;
         let config_snapshot = loaded_thread.configured_snapshot().await;
-        if include_turns && config_snapshot.ephemeral {
-            return Err(ThreadReadViewError::InvalidRequest(
-                "ephemeral threads do not support includeTurns".to_string(),
-            ));
-        }
-
         let mut thread = if let Some(mut thread) = persisted {
             if thread.path.is_none() {
                 thread.path = loaded_thread.rollout_path();
@@ -4133,6 +4165,7 @@ impl ThreadRequestProcessor {
         };
 
         let ThreadResumeParams {
+            use_search_mcp,
             thread_id,
             history,
             path,
@@ -4388,6 +4421,7 @@ impl ThreadRequestProcessor {
             developer_instructions,
             personality,
         );
+        typesafe_overrides.use_search_mcp = use_search_mcp;
         if typesafe_overrides.approval_policy.is_none()
             && let Some(value) = request_overrides
                 .as_mut()
@@ -5451,7 +5485,8 @@ impl ThreadRequestProcessor {
                 "`experimentalDisablePredictionMcp` requires `experimentalPredictionMode: true`",
             ));
         }
-        let has_config_overrides = params.model.is_some()
+        let has_config_overrides = params.use_search_mcp.is_some()
+            || params.model.is_some()
             || params.model_provider.is_some()
             || params.service_tier.is_some()
             || params.cwd.is_some()
@@ -5477,6 +5512,7 @@ impl ThreadRequestProcessor {
             ));
         }
         let ThreadForkParams {
+            use_search_mcp,
             thread_id,
             experimental_prediction_mode,
             experimental_disable_prediction_mcp,
@@ -5722,6 +5758,7 @@ impl ThreadRequestProcessor {
             developer_instructions,
             /*personality*/ None,
         );
+        typesafe_overrides.use_search_mcp = use_search_mcp;
         typesafe_overrides.ephemeral = ephemeral.then_some(true);
         let restore_approval_policy = typesafe_overrides.approval_policy.is_none();
         let restore_approvals_reviewer = typesafe_overrides.approvals_reviewer.is_none()

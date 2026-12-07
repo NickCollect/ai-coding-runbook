@@ -1741,10 +1741,75 @@ async fn code_mode_exec_emits_correlated_production_analytics() -> Result<()> {
     Ok(())
 }
 
+#[tokio::test]
+async fn deferred_goal_tools_are_discovered_by_search() -> Result<()> {
+    let server = responses::start_mock_server().await;
+    let search = responses::sse(vec![
+        responses::ev_tool_search_call("search", &json!({"query": "goal"})),
+        responses::ev_completed("resp-1"),
+    ]);
+    let read = responses::sse(vec![
+        responses::ev_function_call_with_namespace("read-goal", "goals", "get_goal", "{}"),
+        responses::ev_completed("resp-2"),
+    ]);
+    let mock = responses::mount_sse_sequence(
+        &server,
+        vec![search, read, responses::sse_completed("resp-3")],
+    )
+    .await;
+    let home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri())
+        .with_model("gpt-5.5")
+        // Excluding goals from Code Mode must not affect native discovery.
+        .with_extra_config(
+            "[features.code_mode]\nenabled = false\nexcluded_tool_namespaces = ['goals']",
+        )
+        .write(home.path())?;
+    let mut app = TestAppServer::builder()
+        .with_codex_home(home.path())
+        .without_managed_config()
+        .build_initialized()
+        .await?;
+    let thread = app.start_thread(ThreadStartParams::default()).await?.thread;
+    app.start_turn_and_wait_for_completion(TurnStartParams {
+        thread_id: thread.id,
+        input: vec![V2UserInput::Text {
+            text: "Find the goal tools.".into(),
+            text_elements: vec![],
+        }],
+        ..Default::default()
+    })
+    .await?;
+    let requests = mock.requests();
+    let initial = requests[0].body_json();
+    let eager = initial["tools"].as_array().expect("initial tools");
+    assert!(eager.iter().any(|tool| tool["type"] == "tool_search"));
+    assert!(!eager.iter().any(|tool| tool["name"] == "goals"));
+    assert!(
+        requests[0]
+            .message_input_texts("developer")
+            .iter()
+            .any(|text| text.contains("<tools>") && text.contains("- goals"))
+    );
+    let search = requests[1].tool_search_output("search");
+    for name in ["create_goal", "get_goal", "update_goal"] {
+        assert!(!eager.iter().any(|tool| tool["name"] == name));
+        assert!(responses::namespace_child_tool(&search, "goals", name).is_some());
+    }
+    let output = requests[2]
+        .function_call_output_text("read-goal")
+        .expect("goal lookup");
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&output)?,
+        json!({"goal": null, "remainingTokens": null, "completionBudgetReport": null})
+    );
+    Ok(())
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn turn_profile_tracks_blocking_tool_and_follow_up_sampling() -> Result<()> {
     let control_tools = [
-        ("call1", "request_user_input", json!({})),
+        ("call1", "message_user.request_user_input", json!({})),
         (
             "plan-call",
             "update_plan",
@@ -1755,15 +1820,15 @@ async fn turn_profile_tracks_blocking_tool_and_follow_up_sampling() -> Result<()
             "view_image",
             json!({"path": "PRIVATE_IMAGE_PATH.png"}),
         ),
-        ("get-goal-call", "get_goal", json!({})),
+        ("get-goal-call", "goals.get_goal", json!({})),
         (
             "create-goal-call",
-            "create_goal",
+            "goals.create_goal",
             json!({"objective": "PRIVATE_GOAL"}),
         ),
         (
             "update-goal-call",
-            "update_goal",
+            "goals.update_goal",
             json!({"status": "complete"}),
         ),
     ];
@@ -1775,7 +1840,15 @@ async fn turn_profile_tracks_blocking_tool_and_follow_up_sampling() -> Result<()
         let response_id = format!("resp-{call_id}");
         responses::sse(vec![
             responses::ev_response_created(&response_id),
-            responses::ev_function_call(call_id, tool, &args.to_string()),
+            match tool.split_once('.') {
+                Some((namespace, name)) => responses::ev_function_call_with_namespace(
+                    call_id,
+                    namespace,
+                    name,
+                    &args.to_string(),
+                ),
+                None => responses::ev_function_call(call_id, tool, &args.to_string()),
+            },
             responses::ev_completed(&response_id),
         ])
     }));

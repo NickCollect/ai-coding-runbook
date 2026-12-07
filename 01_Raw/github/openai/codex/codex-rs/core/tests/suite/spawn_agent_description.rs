@@ -92,6 +92,7 @@ fn test_model_info(
         supported_in_api: true,
         input_modalities: default_input_modalities(),
         supports_search_tool: false,
+        deferred_message_user_tools: false,
         supports_experimental_context: false,
         use_responses_lite: false,
         supports_reasoning_effort_updates: false,
@@ -104,6 +105,7 @@ fn test_model_info(
         multi_agent_version: None,
         multi_agent_reasoning_effort: None,
         multi_agent_tools_in_code_mode: None,
+        code_mode_all_tools_schema: None,
         priority: 1,
         additional_speed_tiers: Vec::new(),
         service_tiers,
@@ -284,57 +286,57 @@ async fn expanded_spawn_model_catalog_and_error_preserve_the_visible_limit(
     Ok(())
 }
 
+pub(super) fn spawn_model_catalog() -> ModelsResponse {
+    ModelsResponse {
+        models: vec![
+            test_model_info(
+                "visible-model",
+                "Visible Model",
+                "Fast and capable",
+                ModelVisibility::List,
+                ReasoningEffort::Medium,
+                vec![
+                    ReasoningEffortPreset {
+                        effort: ReasoningEffort::Low,
+                        description: "Quick scan".to_string(),
+                    },
+                    ReasoningEffortPreset {
+                        effort: ReasoningEffort::Medium,
+                        description: "Balanced".to_string(),
+                    },
+                    ReasoningEffortPreset {
+                        effort: ReasoningEffort::High,
+                        description: "Deep dive".to_string(),
+                    },
+                ],
+                vec![ModelServiceTier {
+                    id: "priority".to_string(),
+                    name: "Fast".to_string(),
+                    description: "1.5x speed, increased usage".to_string(),
+                }],
+            ),
+            test_model_info(
+                "hidden-model",
+                "Hidden Model",
+                "Should not be shown",
+                ModelVisibility::Hide,
+                ReasoningEffort::Low,
+                vec![ReasoningEffortPreset {
+                    effort: ReasoningEffort::Low,
+                    description: "Not visible".to_string(),
+                }],
+                Vec::new(),
+            ),
+        ],
+    }
+}
+
 pub(super) async fn model_catalog_refresh_requests(
     multi_agent_version: MultiAgentVersion,
     model_catalog_in_context: bool,
 ) -> Result<Vec<ResponsesRequest>> {
     let server = start_mock_server().await;
-    mount_models_once(
-        &server,
-        ModelsResponse {
-            models: vec![
-                test_model_info(
-                    "visible-model",
-                    "Visible Model",
-                    "Fast and capable",
-                    ModelVisibility::List,
-                    ReasoningEffort::Medium,
-                    vec![
-                        ReasoningEffortPreset {
-                            effort: ReasoningEffort::Low,
-                            description: "Quick scan".to_string(),
-                        },
-                        ReasoningEffortPreset {
-                            effort: ReasoningEffort::Medium,
-                            description: "Balanced".to_string(),
-                        },
-                        ReasoningEffortPreset {
-                            effort: ReasoningEffort::High,
-                            description: "Deep dive".to_string(),
-                        },
-                    ],
-                    vec![ModelServiceTier {
-                        id: "priority".to_string(),
-                        name: "Fast".to_string(),
-                        description: "1.5x speed, increased usage".to_string(),
-                    }],
-                ),
-                test_model_info(
-                    "hidden-model",
-                    "Hidden Model",
-                    "Should not be shown",
-                    ModelVisibility::Hide,
-                    ReasoningEffort::Low,
-                    vec![ReasoningEffortPreset {
-                        effort: ReasoningEffort::Low,
-                        description: "Not visible".to_string(),
-                    }],
-                    Vec::new(),
-                ),
-            ],
-        },
-    )
-    .await;
+    mount_models_once(&server, spawn_model_catalog()).await;
     let resp_mock = mount_sse_once(
         &server,
         sse(vec![ev_response_created("resp1"), ev_completed("resp1")]),
@@ -375,7 +377,7 @@ pub(super) async fn model_catalog_refresh_requests(
     let body = request.body_json();
     let namespace = match multi_agent_version {
         MultiAgentVersion::V1 => MULTI_AGENT_V1_NAMESPACE,
-        MultiAgentVersion::V2 => MULTI_AGENT_V2_NAMESPACE,
+        MultiAgentVersion::V2 | MultiAgentVersion::V3 => MULTI_AGENT_V2_NAMESPACE,
         MultiAgentVersion::Disabled => unreachable!("this scenario requires spawning"),
     };
     let description = spawn_agent_description(&body, namespace)

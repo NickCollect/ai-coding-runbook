@@ -1,4 +1,4 @@
-//! Width-specific layouts retained only for recently displayed conversation entries.
+//! Width-specific layouts for the visible transcript and nearby history.
 //!
 //! Mutable cells refresh each frame, then share that frame's layout across measurement and paint.
 //! Stable cells also invalidate when animation ticks, syntax themes, or terminal colors change.
@@ -10,7 +10,9 @@ use std::sync::Weak;
 
 use super::*;
 
-const MAX_CACHED_ENTRIES: usize = 64;
+const MIN_ENTRY_LIMIT: usize = 64;
+// Bound the work of the linear lookup even for exceptionally tall viewports.
+const MAX_ENTRY_LIMIT: usize = 512;
 const MAX_CACHED_LAYOUT_BYTES: usize = 8 * 1024 * 1024;
 
 /// The selected activity presentation and any live content that follows it.
@@ -66,7 +68,7 @@ fn cell_content_layout(
     presentation: CellPresentation,
     shortcut: Option<ShortcutHint>,
 ) -> TextLayout {
-    let mut layout = if presentation.disclosure {
+    if presentation.disclosure {
         activity_layout(
             ActivityTranscriptLines {
                 activity: if presentation.expanded {
@@ -90,25 +92,7 @@ fn cell_content_layout(
             mode,
         );
         TextLayout::new(bidi::session_lines(lines, presentation.bidi_layout), width)
-    };
-    if let Some(protocol) = presentation.image_protocol
-        && let Some(path) = cell.image_path()
-    {
-        use crate::transcript_image::PreviewKind;
-        let kind = if cell
-            .as_any()
-            .is::<crate::history_cell::ImageGenerationHistoryCell>()
-        {
-            PreviewKind::Generated
-        } else {
-            PreviewKind::Inspected
-        };
-        layout.image =
-            crate::transcript_image::TranscriptImage::load(path.as_path(), width, protocol, kind)
-                .map(Arc::new);
-        layout.image_left_aligned = kind == PreviewKind::Generated;
     }
-    layout
 }
 
 fn is_rich_user_prompt(cell: &dyn HistoryCell, mode: HistoryRenderMode) -> bool {
@@ -117,8 +101,9 @@ fn is_rich_user_prompt(cell: &dyn HistoryCell, mode: HistoryRenderMode) -> bool 
 
 #[derive(Default)]
 pub(super) struct LayoutCache {
-    pub(super) images: markdown_images::MarkdownImages,
+    pub(super) images: image_requests::TranscriptImages,
     entries: Vec<CachedLayout>,
+    viewport_height: u16,
     document_resize_preview: bool,
     frame: u64,
     render_state: Option<RenderState>,
@@ -197,9 +182,38 @@ impl TranscriptView {
         }
         let key = self.entry_key(cells, index);
         if let Some(layout) = self.search.match_layout(key) {
+            if layout.tool_image.is_some() {
+                return Some(self.refit_tool_image(&layout));
+            }
             return Some(layout);
         }
         self.base_layout(cells, index)
+    }
+
+    // Keep the held text revision, disclosure and selection offsets while
+    // refreshing raster geometry and file contents through the image cache.
+    fn refit_tool_image(&mut self, held: &Arc<TextLayout>) -> Arc<TextLayout> {
+        let Some(mut request) = held.tool_image.clone() else {
+            return Arc::clone(held);
+        };
+        request.cell_size = self.cache.cell_size();
+        let image = if held.width > 2 {
+            self.cache.images.fitted(&request, held.width - 2)
+        } else {
+            None
+        };
+        let unchanged_image = match (&held.image, &image) {
+            (Some(previous), Some(current)) => Arc::ptr_eq(previous, current),
+            (None, None) => true,
+            _ => false,
+        };
+        if held.tool_image.as_ref() == Some(&request) && unchanged_image {
+            return Arc::clone(held);
+        }
+        let mut layout = held.rewrap(held.width);
+        layout.tool_image = Some(request);
+        layout.image = image;
+        Arc::new(layout)
     }
 
     /// Resolve manual disclosure and retained revisions, without Find's temporary expansion.
@@ -213,10 +227,14 @@ impl TranscriptView {
         if let Some(layout) = self
             .snapshot()
             .and_then(|snapshot| snapshot.pinned.get(&key))
-            // Refresh previews after selection releases the pinned text layout.
+            // Inline markdown images still refresh after selection releases.
             .filter(|layout| self.selection.is_some() || !layout.has_markdown_images)
+            .cloned()
         {
-            return Some(Arc::clone(layout));
+            if layout.tool_image.is_some() {
+                return Some(self.refit_tool_image(&layout));
+            }
+            return Some(layout);
         }
         if index == cells.len() && self.snapshot().is_some() {
             return None;
@@ -356,7 +374,9 @@ impl LayoutCache {
         })
     }
 
-    pub(super) fn begin_frame(&mut self) {
+    pub(super) fn begin_frame(&mut self, viewport_height: u16, cell_size: Option<(u32, u32)>) {
+        self.viewport_height = viewport_height;
+        self.trim_to_viewport();
         self.frame = self.frame.wrapping_add(/*rhs*/ 1);
         let state = RenderState {
             theme: crate::render::highlight::syntax_theme_revision(),
@@ -364,14 +384,14 @@ impl LayoutCache {
             foreground: crate::terminal_palette::default_fg(),
             background: crate::terminal_palette::default_bg(),
             color_level: crate::terminal_palette::stdout_color_level(),
-            cell_size: crate::transcript_image::terminal_cell_size(),
+            cell_size,
         };
         if self.render_state.as_ref() != Some(&state) {
             self.entries.clear();
             self.render_state = Some(state);
         }
-        if let Some(reply) = self.images.poll() {
-            self.entries.retain(|entry| !entry.source.ptr_eq(&reply));
+        if let Some(source) = self.images.poll() {
+            self.entries.retain(|entry| !entry.source.ptr_eq(&source));
         }
     }
 
@@ -382,6 +402,11 @@ impl LayoutCache {
         presentation: CellPresentation,
         render: impl FnOnce() -> TextLayout,
     ) -> Arc<TextLayout> {
+        // Transcript-only reasoning takes no rows in compact mode. A run of
+        // these entries should not displace layouts for the surrounding text.
+        if !presentation.detailed && crate::thread_transcript::is_hidden_activity_detail(cell) {
+            return Arc::new(TextLayout::new(Vec::new(), width));
+        }
         let source = Arc::downgrade(cell);
         let animation_tick = cell.transcript_animation_tick();
         if let Some(index) = self.entries.iter().position(|entry| {
@@ -406,11 +431,38 @@ impl LayoutCache {
             return layout;
         }
         let mut layout = render();
+        if !presentation.summarized
+            && let Some(protocol) = presentation.image_protocol
+            && width > 2
+            && let Some(path) = cell.image_path()
+        {
+            use crate::transcript_image::PreviewKind;
+            let kind = if cell
+                .as_any()
+                .is::<crate::history_cell::ImageGenerationHistoryCell>()
+            {
+                PreviewKind::Generated
+            } else {
+                PreviewKind::Inspected
+            };
+            let request = image_requests::Request {
+                reply: source.clone(),
+                path: path.as_path().into(),
+                // Refit the widest useful tool preview across viewport changes.
+                columns: u16::MAX,
+                kind,
+                protocol,
+                cell_size: self.cell_size(),
+            };
+            layout.image = self.images.fitted(&request, width - 2);
+            layout.tool_image = Some(Box::new(request));
+            layout.image_left_aligned = kind == PreviewKind::Generated;
+        }
         if let Some(protocol) = presentation.image_protocol
             && cell.as_any().is::<crate::history_cell::AgentMarkdownCell>()
         {
             let size = self.cell_size();
-            images::attach(&mut layout, cell, protocol, size, &self.images);
+            images::attach(&mut layout, cell, protocol, size, &mut self.images);
         }
         let layout = if presentation.separated {
             layout.with_leading_separator()
@@ -473,7 +525,18 @@ impl LayoutCache {
         self.entries.clear();
     }
 
+    fn trim_to_viewport(&mut self) {
+        // Painting and pagination each visit a screenful. The paging check reads
+        // one entry past its threshold, and painting also checks the latest entry.
+        let limit =
+            (2 * usize::from(self.viewport_height) + 2).clamp(MIN_ENTRY_LIMIT, MAX_ENTRY_LIMIT);
+        if self.entries.len() > limit {
+            self.entries.drain(..self.entries.len() - limit);
+        }
+    }
+
     fn evict(&mut self) {
+        self.trim_to_viewport();
         let retained_bytes = |entry: &CachedLayout| {
             entry.layout.text().len()
                 + entry.layout.mapping_bytes
@@ -486,9 +549,7 @@ impl LayoutCache {
         };
         let mut bytes = self.entries.iter().map(retained_bytes).sum::<usize>();
         // Retain a single oversized entry rather than repeatedly laying it out while visible.
-        while self.entries.len() > 1
-            && (self.entries.len() > MAX_CACHED_ENTRIES || bytes > MAX_CACHED_LAYOUT_BYTES)
-        {
+        while self.entries.len() > 1 && bytes > MAX_CACHED_LAYOUT_BYTES {
             bytes -= retained_bytes(&self.entries.remove(/*index*/ 0));
         }
     }

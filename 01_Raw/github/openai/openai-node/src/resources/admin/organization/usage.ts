@@ -117,7 +117,7 @@ export class Usage extends APIResource {
    * ```ts
    * const response =
    *   await client.admin.organization.usage.costs({
-   *     start_time: 0,
+   *     start_time: 1796256000,
    *   });
    * ```
    */
@@ -389,6 +389,8 @@ export namespace UsageAudioSpeechesResponse {
        * batch or not.
        */
       batch?: boolean | null;
+
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
 
       /**
        * The aggregated number of uncached audio input tokens used.
@@ -990,6 +992,8 @@ export namespace UsageAudioTranscriptionsResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -1589,6 +1593,8 @@ export namespace UsageCodeInterpreterSessionsResponse {
        * batch or not.
        */
       batch?: boolean | null;
+
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
 
       /**
        * The aggregated number of uncached audio input tokens used.
@@ -2190,6 +2196,8 @@ export namespace UsageCompletionsResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -2790,6 +2798,8 @@ export namespace UsageCostsResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -3262,10 +3272,25 @@ export namespace UsageCostsResponse {
       api_source?: 'agents_api' | 'unlabeled' | null;
 
       /**
+       * The background completion window for this result. When group_by includes
+       * completion_window, the value is 2h, 8h, or unlabeled if the window is unknown or
+       * does not apply. Otherwise, the value is null.
+       */
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
+      /**
        * When `group_by=line_item`, this field provides the line item of the grouped
        * costs result.
        */
       line_item?: string | null;
+
+      /**
+       * The model associated with the billed product, including purchased capacity. This
+       * may differ from the model ID used in a request, including fine-tuned model IDs.
+       * Null when line_item is null or a model association is unavailable or not
+       * applicable.
+       */
+      model?: string | null;
 
       /**
        * When `group_by=project_id`, this field provides the project ID of the grouped
@@ -3284,6 +3309,16 @@ export namespace UsageCostsResponse {
        * result, this field is `null`.
        */
       quantity_unit?: UsageAPI.CostQuantityUnit | null;
+
+      /**
+       * The billed token category: `input`, `output`, `input_cached`,
+       * `input_cache_write_30m`, `input_cache_write_12h`, or `total`. For inference
+       * charges, `input` excludes separately billed cache reads and writes. For Scale
+       * Tier purchases, these categories describe purchased capacity. Null when
+       * line_item is null or when the category is unknown or inapplicable. Additional
+       * values may be introduced in the future.
+       */
+      token_type?: string | null;
 
       /**
        * When `group_by=user_id`, this field provides the user ID of the grouped costs
@@ -3559,6 +3594,8 @@ export namespace UsageEmbeddingsResponse {
        * batch or not.
        */
       batch?: boolean | null;
+
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
 
       /**
        * The aggregated number of uncached audio input tokens used.
@@ -4160,6 +4197,8 @@ export namespace UsageFileSearchCallsResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -4759,6 +4798,8 @@ export namespace UsageImagesResponse {
        * batch or not.
        */
       batch?: boolean | null;
+
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
 
       /**
        * The aggregated number of uncached audio input tokens used.
@@ -5360,6 +5401,8 @@ export namespace UsageModerationsResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -5960,6 +6003,8 @@ export namespace UsageVectorStoresResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -6559,6 +6604,8 @@ export namespace UsageWebSearchCallsResponse {
        * batch or not.
        */
       batch?: boolean | null;
+
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
 
       /**
        * The aggregated number of uncached audio input tokens used.
@@ -7272,14 +7319,28 @@ export interface UsageCompletionsParams {
   end_time?: number;
 
   /**
-   * Group the usage data by the specified fields. Support fields include
+   * Group the usage data by the specified fields. Supported fields include
    * `project_id`, `user_id`, `api_key_id`, `model`, `batch`, `service_tier`,
-   * `api_source` or any combination of them. When grouped by `api_source`, results
-   * use `agents_api` for attributed Agents API activity and `unlabeled` for all
-   * other activity. Without source grouping, `api_source` is null.
+   * `api_source`, `completion_window` or any combination of them. When grouped by
+   * `api_source`, results use `agents_api` for attributed Agents API activity and
+   * `unlabeled` for all other activity. Without source grouping, `api_source` is
+   * null. When grouped by `completion_window`, results use `2h`, `8h`, or
+   * `unlabeled` when no known or applicable window is available. Without window
+   * grouping, `completion_window` is null. Unlabeled does not imply Standard
+   * traffic. The field may be omitted when completion-window reporting is
+   * unavailable. Completion window is separate from `service_tier`; Batch's 24h
+   * window and legacy Flex scheduling are not included. Keep the same grouping and
+   * filters when following `next_page`.
    */
   group_by?: Array<
-    'project_id' | 'user_id' | 'api_key_id' | 'model' | 'batch' | 'service_tier' | 'api_source'
+    | 'project_id'
+    | 'user_id'
+    | 'api_key_id'
+    | 'model'
+    | 'batch'
+    | 'service_tier'
+    | 'api_source'
+    | 'completion_window'
   >;
 
   /**
@@ -7337,14 +7398,22 @@ export interface UsageCostsParams {
 
   /**
    * Group the costs by the specified fields. Supported fields include `project_id`,
-   * `user_id`, `line_item`, `api_key_id`, and `api_source`. Support for combining
-   * `user_id` with `project_id` grouping or the `project_ids` filter depends on the
-   * organization and requested time range. Unsupported combinations return HTTP 400.
-   * When grouped by `api_source`, results use `agents_api` for attributed Agents API
-   * activity and `unlabeled` for all other activity. Without source grouping,
-   * `api_source` is null.
+   * `user_id`, `line_item`, `api_key_id`, `api_source`, and `completion_window`.
+   * Support for combining `user_id` with `project_id` grouping or the `project_ids`
+   * filter depends on the organization and requested time range. Unsupported
+   * combinations return HTTP 400. When grouped by `api_source`, results use
+   * `agents_api` for attributed Agents API activity and `unlabeled` for all other
+   * activity. Without source grouping, `api_source` is null. When grouped by
+   * `completion_window`, results use `2h`, `8h`, or `unlabeled` when no known or
+   * applicable window is available. Without window grouping, `completion_window` is
+   * null. Unlabeled does not imply Standard traffic. The field may be omitted when
+   * completion-window reporting is unavailable. Batch's 24h window and legacy Flex
+   * scheduling are not included. Existing line item names and exact-name filters are
+   * unchanged. Keep the same grouping and filters when following `next_page`.
    */
-  group_by?: Array<'project_id' | 'user_id' | 'line_item' | 'api_key_id' | 'api_source'>;
+  group_by?: Array<
+    'project_id' | 'user_id' | 'line_item' | 'api_key_id' | 'api_source' | 'completion_window'
+  >;
 
   /**
    * A limit on the number of buckets to be returned. Limit can range between 1 and

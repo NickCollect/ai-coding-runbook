@@ -5,12 +5,52 @@
 
 use super::*;
 
+// These targets log raw upgrade headers, signaling data, messages, or reversible frame hex.
+// Filter before *all* TUI log sinks: marking individual headers sensitive cannot redact bytes.
+fn safe_to_log(metadata: &tracing::Metadata<'_>) -> bool {
+    !matches!(
+        (*metadata.level(), metadata.target()),
+        (tracing::Level::DEBUG, "tungstenite::protocol")
+            | (
+                tracing::Level::TRACE,
+                "tungstenite::handshake::client"
+                    | "tungstenite::protocol"
+                    | "tungstenite::protocol::frame"
+            )
+    )
+}
+
+#[cfg(test)]
+#[path = "startup_orchestration_tests.rs"]
+mod tests;
+
 pub(super) async fn run_main_inner(
     mut cli: Cli,
     arg0_paths: Arg0DispatchPaths,
     loader_overrides: LoaderOverrides,
     mut explicit_remote_endpoint: Option<RemoteAppServerEndpoint>,
 ) -> std::io::Result<AppExitInfo> {
+    cli.cloud
+        .validate(
+            &cli.shared,
+            &cli.config_overrides,
+            cli.resume_picker || cli.resume_last || cli.resume_session_id.is_some(),
+        )
+        .map_err(std::io::Error::other)?;
+    if cli.cloud.enabled
+        && (cli.approval_policy.is_some()
+            || cli.initial_approval_preset.is_some()
+            || cli.web_search)
+    {
+        return Err(std::io::Error::other(
+            "--cloud uses server-managed permissions and web search",
+        ));
+    }
+    if cli.cloud.enabled && cli.resume_include_non_interactive {
+        return Err(std::io::Error::other(
+            "--include-non-interactive is not supported with --cloud",
+        ));
+    }
     if cli.no_daemon && explicit_remote_endpoint.is_some() {
         return Err(std::io::Error::other(
             "--no-daemon cannot be used with --remote.",
@@ -58,24 +98,7 @@ pub(super) async fn run_main_inner(
         )
     };
 
-    cli.shared
-        .take_auto_review_config_overrides(&mut cli.config_overrides);
-
-    // Map the legacy --search flag to the canonical web_search mode.
-    let overrides_before_search = cli.config_overrides.raw_overrides.len();
-    if cli.web_search {
-        cli.config_overrides
-            .raw_overrides
-            .push("web_search=\"live\"".to_string());
-    }
-
-    // When using `--oss`, let the bootstrapper pick the model (defaulting to
-    // gpt-oss:20b) and ensure it is present locally. Also, force the built‑in
-    let raw_overrides = cli.config_overrides.raw_overrides.clone();
-    // `oss` model provider.
-    let overrides_cli = codex_utils_cli::CliConfigOverrides { raw_overrides };
-    let mut cli_kv_overrides = match overrides_cli.parse_overrides() {
-        // Parse `-c` overrides from the CLI.
+    let mut cli_kv_overrides = match cli.config_overrides.parse_overrides() {
         Ok(v) => v,
         #[allow(clippy::print_stderr)]
         Err(e) => {
@@ -141,8 +164,55 @@ pub(super) async fn run_main_inner(
         codex_app_server_client::EmbeddedNetworkPolicy::load(&launch_loader_overrides).await;
     let workload_identity_selected = is_workload_identity_selected();
 
+    let override_usage = std::mem::take(&mut cli.shared.override_usage);
+    let exclusion = |overrides: &[_]| {
+        daemon_startup::exclusion(
+            &cli,
+            overrides,
+            &launch_loader_overrides,
+            workload_identity_selected,
+            |name| std::env::var_os(name).is_some(),
+        )
+    };
+    let mut daemon_exclusion = exclusion(&cli_kv_overrides);
+    // The policy reports only the first exclusion. Check the remaining flags
+    // too, because -c can mask other reasons to select an embedded server.
+    let overrides_block_initial_discovery = daemon_exclusion.is_some()
+        && override_usage.explicit_entries() > 0
+        && cli_kv_overrides
+            .get(override_usage.explicit_entries()..)
+            .is_some_and(|remaining| exclusion(remaining).is_none());
+    // Preserve first-login preflight for search even when --no-daemon or an
+    // explicit executor rules out a shared server.
+    let embedded_search_preflight = cli.web_search
+        && cli_kv_overrides.is_empty()
+        && !workload_identity_selected
+        && loader_overrides_are_default(&launch_loader_overrides)
+        && !strict_config
+        && !cli.bypass_hook_trust;
+    // Only explicit launch overrides participate in daemon selection.
+    if cli.auto_review {
+        let mut config = cli.config_overrides.clone();
+        cli.shared.take_auto_review_config_overrides(&mut config);
+        if cli.agents_overview {
+            // The overview has no initial thread. Keep its invocation defaults locally.
+            cli_kv_overrides = config.parse_overrides().map_err(std::io::Error::other)?;
+        } else {
+            cli.initial_approval_preset = Some(InitialApprovalPreset {
+                config,
+                overrides_root_permissions: false,
+            });
+        }
+    }
+    // Like --model, --search applies to the thread without configuring the daemon.
+    // Append it after explicit -c overrides to preserve its precedence.
+    if cli.web_search {
+        cli_kv_overrides.push(("web_search".into(), "live".into()));
+    }
+
     if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
         let validation_target = app_server_target_for_launch(
+            cli.cloud.enabled,
             explicit_remote_endpoint.clone(),
             explicit_local_daemon_socket.clone(),
             /*can_reuse_implicit_local_daemon*/ false,
@@ -163,7 +233,7 @@ pub(super) async fn run_main_inner(
         )?;
         let mut validation_loader_overrides = launch_loader_overrides.clone();
         validation_loader_overrides.ignore_login_requirements =
-            validation_target.uses_remote_workspace();
+            matches!(validation_target, AppServerTarget::Remote { .. });
         let validation_bootstrap = load_bootstrap_config_or_exit(
             &codex_home,
             validation_cwd.as_ref(),
@@ -212,33 +282,13 @@ pub(super) async fn run_main_inner(
         .await;
     }
 
-    let mut daemon_exclusion = daemon_startup::exclusion(
-        &cli,
-        &cli_kv_overrides,
-        &launch_loader_overrides,
-        workload_identity_selected,
-        std::env::var_os(codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR).as_deref(),
-    );
     let reuse_implicit_local_daemon = daemon_exclusion.is_none();
-    let search_forces_embedded = cli.web_search
-        && daemon_startup::config_exclusion(
-            &cli_kv_overrides[..overrides_before_search],
-            &launch_loader_overrides,
-            strict_config,
-            cli.bypass_hook_trust,
-        )
-        .is_none();
-    let search_only_config_override = !workload_identity_selected
-        && cli.web_search
-        && startup_preflight::has_only_search_config_override(&cli_kv_overrides)
-        && loader_overrides_are_default(&launch_loader_overrides)
-        && !strict_config
-        && !cli.bypass_hook_trust;
     let initial_screen = if cli.resume_picker || cli.fork_picker || cli.agents_overview {
         startup_draft::StartupDraftInitialScreen::SessionPicker
-    } else if !cli.oss
+    } else if !cli.cloud.enabled
+        && !cli.oss
         && explicit_remote_endpoint.is_none()
-        && (reuse_implicit_local_daemon || search_only_config_override)
+        && (reuse_implicit_local_daemon || embedded_search_preflight)
         && launch_loader_overrides.packaged_defaults_path.is_none()
         && startup_preflight::should_delay_startup_composer_for_first_login(
             &codex_home,
@@ -261,6 +311,7 @@ pub(super) async fn run_main_inner(
     // Local-daemon discovery does not change client config precedence. Resolve explicit
     // remote selection and the environment without opening a server connection.
     let presentation_target = app_server_target_for_launch(
+        cli.cloud.enabled,
         explicit_remote_endpoint.clone(),
         explicit_local_daemon_socket.clone(),
         reuse_implicit_local_daemon,
@@ -290,7 +341,8 @@ pub(super) async fn run_main_inner(
     )?;
     // Reuse the profile path resolved above; do not reconstruct profile precedence here.
     let mut loader_overrides = launch_loader_overrides;
-    loader_overrides.ignore_login_requirements = presentation_target.uses_remote_workspace();
+    loader_overrides.ignore_login_requirements =
+        matches!(presentation_target, AppServerTarget::Remote { .. });
     let presentation = startup_presentation::load(
         &cli,
         &codex_home,
@@ -361,7 +413,7 @@ pub(super) async fn run_main_inner(
         screen,
     )?;
 
-    let implicit_connection = explicit_remote_endpoint.is_none();
+    let implicit_connection = !cli.cloud.enabled && explicit_remote_endpoint.is_none();
     let default_daemon = if implicit_connection && reuse_implicit_local_daemon {
         startup_draft
             .run_until(maybe_probe_default_daemon_socket(&codex_home))
@@ -370,6 +422,7 @@ pub(super) async fn run_main_inner(
         explicit_local_daemon_socket
     };
     let mut app_server_target = app_server_target_for_launch(
+        cli.cloud.enabled,
         explicit_remote_endpoint,
         default_daemon,
         reuse_implicit_local_daemon,
@@ -380,7 +433,7 @@ pub(super) async fn run_main_inner(
     let remote_cwd_override = cli
         .cwd
         .clone()
-        .filter(|_| app_server_target.uses_remote_workspace());
+        .filter(|_| matches!(app_server_target, AppServerTarget::Remote { .. }));
 
     let local_runtime_paths = ExecServerRuntimeOptions::from_optional_paths(
         arg0_paths.codex_self_exe.clone(),
@@ -408,7 +461,7 @@ pub(super) async fn run_main_inner(
         .await??;
     let bootstrap_config_toml = &bootstrap_config.config_toml;
 
-    let cwd_override = if app_server_target.uses_remote_workspace() {
+    let cwd_override = if matches!(app_server_target, AppServerTarget::Remote { .. }) {
         None
     } else {
         cwd.clone()
@@ -450,10 +503,8 @@ pub(super) async fn run_main_inner(
                     lmstudio_status,
                     ollama_status,
                 } => {
-                    startup_draft.flush_pending_events().await?;
                     startup_draft
-                        .tui_mut()
-                        .with_restored(crate::tui::TerminalHandoff::Restore, || {
+                        .with_picker(|| {
                             oss_selection::select_oss_provider(lmstudio_status, ollama_status)
                         })
                         .await?
@@ -473,6 +524,16 @@ pub(super) async fn run_main_inner(
     } else {
         None
     };
+
+    // A custom OSS provider can come from the CLI or the merged config. Its auth
+    // settings are launch-specific, so keep it on the embedded startup path.
+    let custom_oss_provider = model_provider_override
+        .as_deref()
+        .is_some_and(|provider| !daemon_startup::is_builtin_oss_provider(provider));
+    if implicit_connection && daemon_exclusion.is_none() && custom_oss_provider {
+        daemon_exclusion = Some(daemon_startup::CUSTOM_OSS_PROVIDER_EXCLUSION);
+        app_server_target = AppServerTarget::Embedded;
+    }
 
     // Pass the --oss provider to the embedded app-server so catalog reloads keep
     // the launch choice after workspace requirements are removed.
@@ -521,7 +582,12 @@ pub(super) async fn run_main_inner(
             strict_config,
         ))
         .await?;
-    if app_server_target.uses_embedded_network_policy() {
+    if app_server_target == AppServerTarget::Cloud {
+        cloud_backend::validate_cli_config(&config).map_err(std::io::Error::other)?;
+    }
+    if app_server_target == AppServerTarget::Cloud
+        || app_server_target.uses_embedded_network_policy()
+    {
         embedded_network_policy.activate(&mut config);
     }
     let mut local_settings =
@@ -575,8 +641,10 @@ pub(super) async fn run_main_inner(
         && implicit_connection
         && !cli.no_daemon
         && !app_server_target.uses_remote_workspace();
-    if auto_start_daemon
-        && daemon_exclusion.is_none()
+    let overrides_block_discovery =
+        implicit_connection && overrides_block_initial_discovery && !custom_oss_provider;
+    let wizard_possible = auto_start_daemon
+        && (daemon_exclusion.is_none() || overrides_block_discovery)
         && [Feature::GcpSetupWizard, Feature::GatewaySetupWizard]
             .into_iter()
             .any(|feature| {
@@ -587,7 +655,16 @@ pub(super) async fn run_main_inner(
                     &AppServerTarget::Embedded,
                     feature,
                 )
-            })
+            });
+    let eligibility = DaemonEligibility {
+        excluded: daemon_exclusion.is_some(),
+        overrides_block_discovery,
+        overrides_may_block_auto_start: auto_start_daemon
+            && overrides_block_discovery
+            && !daemon_startup::uses_wsl_drvfs(&config.codex_home),
+        wizard_possible,
+    };
+    if eligibility.needs_wizard_auth()
         && startup_draft
             .run_until(
                 config
@@ -714,8 +791,9 @@ pub(super) async fn run_main_inner(
                     {
                         eprintln!("Could not create otel exporter: {e}");
                     }
+                    Ok::<(), std::io::Error>(())
                 })
-                .await;
+                .await?;
             None
         }
         Err(_) => {
@@ -774,6 +852,14 @@ pub(super) async fn run_main_inner(
         ),
     ]);
     let selected_local_daemon = matches!(app_server_target, AppServerTarget::LocalDaemon { .. });
+    let command = match session_action {
+        _ if cli.agents_overview => "agents",
+        startup_draft::StartupDraftSessionAction::Resume => "resume",
+        startup_draft::StartupDraftSessionAction::Fork => "fork",
+        startup_draft::StartupDraftSessionAction::New
+        | startup_draft::StartupDraftSessionAction::NewWhileRunning => "tui",
+    };
+    let analytics_enabled = config.analytics_enabled;
     let launch_telemetry = move |app_server_mode| {
         let Some(metrics) = metrics else {
             return Vec::new();
@@ -785,30 +871,35 @@ pub(super) async fn run_main_inner(
             ("multiplexer", multiplexer),
         ]);
         let _ = metrics.counter("codex.tui.start", /*inc*/ 1, &launch_tags);
+        override_usage.record(
+            analytics_enabled,
+            command,
+            eligibility.override_label(app_server_mode),
+            |name, tags| {
+                let _ = metrics.counter(name, /*inc*/ 1, tags);
+            },
+        );
         if app_server_mode == "in_process" {
             let reason = match daemon_exclusion {
                 _ if elevated_warning.is_some() => "windows_elevated",
                 Some("--no-daemon") => "explicit_no_daemon",
                 Some("--profile") => "profile",
-                Some("--oss") => "oss",
+                Some(
+                    daemon_startup::OSS_ENDPOINT_EXCLUSION
+                    | daemon_startup::CUSTOM_OSS_PROVIDER_EXCLUSION,
+                ) => "oss",
                 Some("--strict-config") => "strict_config",
                 Some("--dangerously-bypass-hook-trust") => "bypass_hook_trust",
                 Some("workload identity") => "workload_identity",
                 Some("executor selection (CODEX_EXEC_SERVER_URL)") => "exec_server_url",
                 Some("custom configuration loader") => "custom_config_loader",
-                Some(
-                    "command-line configuration overrides (-c, --enable, --disable, or --search)",
-                ) => {
-                    if search_forces_embedded {
-                        "search"
-                    } else {
-                        "config_override"
-                    }
-                }
+                Some(daemon_startup::CONFIG_OVERRIDE_EXCLUSION) => "config_override",
                 Some("GCP sign-in") => "gcp_sign_in",
                 Some(daemon_startup::GATEWAY_SIGN_IN_EXCLUSION) => "gateway_sign_in",
                 Some(daemon_startup::WSL_DRVFS_EXCLUSION) => "wsl_drvfs",
-                Some("this Windows launcher") => "windows_detach_restricted",
+                Some("this Windows launcher") => {
+                    codex_app_server_daemon::telemetry::WINDOWS_DETACH_RESTRICTED
+                }
                 Some("daemon feature settings") => "daemon_compatibility",
                 None if selection_reason == "auto_start_disabled" => {
                     "auto_start_disabled_no_daemon"
@@ -846,8 +937,8 @@ pub(super) async fn run_main_inner(
 
     set_default_client_residency_requirement(config.enforce_residency.value());
 
-    // A resume-only preset is validated against the selected thread's config.
-    if cli.resume_approval_preset.is_none()
+    // The initial approval preset is validated against the selected thread's config.
+    if cli.initial_approval_preset.is_none()
         && let Some(warning) = add_dir_warning_message(
             &cli.add_dir,
             &config.permissions.effective_permission_profile(),
@@ -951,7 +1042,13 @@ pub(super) async fn run_main_inner(
                 // Provider setup may print progress or block in an external downloader.
                 // Restore ordinary signal handling so Ctrl+C can interrupt that process.
                 crossterm::terminal::disable_raw_mode()?;
-                ensure_oss_provider_ready(provider_id, &config).await
+                ensure_oss_provider_ready(
+                    provider_id,
+                    config.model_providers.get(provider_id),
+                    config.model.as_deref(),
+                    config.http_client_factory(),
+                )
+                .await
             })
             .await?;
     }
@@ -974,6 +1071,7 @@ pub(super) async fn run_main_inner(
         .with(log_db_layer)
         .with(otel_logger_layer)
         .with(otel_tracing_layer)
+        .with(tracing_subscriber::filter::filter_fn(safe_to_log))
         .try_init();
     if let Some(error) = state_db.as_ref().and_then(|db| db.diagnostic_logs_error()) {
         tracing::warn!(
@@ -1053,4 +1151,29 @@ pub(super) async fn run_main_inner(
     }
 
     app_result
+}
+
+struct DaemonEligibility {
+    excluded: bool,
+    overrides_block_discovery: bool,
+    overrides_may_block_auto_start: bool,
+    wizard_possible: bool,
+}
+
+impl DaemonEligibility {
+    fn needs_wizard_auth(&self) -> bool {
+        self.wizard_possible && !self.excluded
+    }
+
+    fn override_label(&self, mode: &str) -> &'static str {
+        if mode != "in_process" || !self.overrides_block_discovery {
+            "none"
+        } else if !self.overrides_may_block_auto_start {
+            "discovery_only"
+        } else if self.wizard_possible {
+            "auto_start_unknown"
+        } else {
+            "auto_start"
+        }
+    }
 }

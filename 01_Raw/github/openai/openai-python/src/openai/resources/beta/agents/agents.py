@@ -50,6 +50,22 @@ from .environments.environments import (
     AsyncEnvironmentsWithStreamingResponse,
 )
 from ....types.beta.agent_deleted import AgentDeleted
+from .memory_stores.memory_stores import (
+    MemoryStores,
+    AsyncMemoryStores,
+    MemoryStoresWithRawResponse,
+    AsyncMemoryStoresWithRawResponse,
+    MemoryStoresWithStreamingResponse,
+    AsyncMemoryStoresWithStreamingResponse,
+)
+from .history_stores.history_stores import (
+    HistoryStores,
+    AsyncHistoryStores,
+    HistoryStoresWithRawResponse,
+    AsyncHistoryStoresWithRawResponse,
+    HistoryStoresWithStreamingResponse,
+    AsyncHistoryStoresWithStreamingResponse,
+)
 from ....types.beta.agent_text_param import AgentTextParam
 from ....types.beta.agent_reasoning_param import AgentReasoningParam
 from ....types.beta.multi_agent_config_param import MultiAgentConfigParam
@@ -74,6 +90,14 @@ class Agents(SyncAPIResource):
     @cached_property
     def sessions(self) -> Sessions:
         return Sessions(self._client)
+
+    @cached_property
+    def history_stores(self) -> HistoryStores:
+        return HistoryStores(self._client)
+
+    @cached_property
+    def memory_stores(self) -> MemoryStores:
+        return MemoryStores(self._client)
 
     @cached_property
     def with_raw_response(self) -> AgentsWithRawResponse:
@@ -123,7 +147,7 @@ class Agents(SyncAPIResource):
         Args:
           model: The model to use for the agent. The requested model name is preserved.
 
-          compaction: Context compaction settings. Omission or null uses blocking compaction.
+          compaction: Context compaction settings.
 
           experimental: Experimental agent settings. All experimental features default to disabled.
 
@@ -260,8 +284,7 @@ class Agents(SyncAPIResource):
         [agent configuration](https://developers.openai.com/api/docs/guides/agents-api/configuration).
 
         Args:
-          compaction: Context compaction settings. Omit to keep the current settings. A supplied
-              object replaces the settings; null or an empty object uses blocking compaction.
+          compaction: Context compaction settings.
 
           experimental: Experimental settings to merge by key. Omitted settings keep their current
               values.
@@ -452,6 +475,14 @@ class AsyncAgents(AsyncAPIResource):
         return AsyncSessions(self._client)
 
     @cached_property
+    def history_stores(self) -> AsyncHistoryStores:
+        return AsyncHistoryStores(self._client)
+
+    @cached_property
+    def memory_stores(self) -> AsyncMemoryStores:
+        return AsyncMemoryStores(self._client)
+
+    @cached_property
     def with_raw_response(self) -> AsyncAgentsWithRawResponse:
         """
         This property can be used as a prefix for any HTTP method call to return
@@ -499,7 +530,7 @@ class AsyncAgents(AsyncAPIResource):
         Args:
           model: The model to use for the agent. The requested model name is preserved.
 
-          compaction: Context compaction settings. Omission or null uses blocking compaction.
+          compaction: Context compaction settings.
 
           experimental: Experimental agent settings. All experimental features default to disabled.
 
@@ -636,8 +667,7 @@ class AsyncAgents(AsyncAPIResource):
         [agent configuration](https://developers.openai.com/api/docs/guides/agents-api/configuration).
 
         Args:
-          compaction: Context compaction settings. Omit to keep the current settings. A supplied
-              object replaces the settings; null or an empty object uses blocking compaction.
+          compaction: Context compaction settings.
 
           experimental: Experimental settings to merge by key. Omitted settings keep their current
               values.
@@ -846,6 +876,14 @@ class AgentsWithRawResponse:
     def sessions(self) -> SessionsWithRawResponse:
         return SessionsWithRawResponse(self._agents.sessions)
 
+    @cached_property
+    def history_stores(self) -> HistoryStoresWithRawResponse:
+        return HistoryStoresWithRawResponse(self._agents.history_stores)
+
+    @cached_property
+    def memory_stores(self) -> MemoryStoresWithRawResponse:
+        return MemoryStoresWithRawResponse(self._agents.memory_stores)
+
 
 class AsyncAgentsWithRawResponse:
     def __init__(self, agents: AsyncAgents) -> None:
@@ -882,6 +920,14 @@ class AsyncAgentsWithRawResponse:
     @cached_property
     def sessions(self) -> AsyncSessionsWithRawResponse:
         return AsyncSessionsWithRawResponse(self._agents.sessions)
+
+    @cached_property
+    def history_stores(self) -> AsyncHistoryStoresWithRawResponse:
+        return AsyncHistoryStoresWithRawResponse(self._agents.history_stores)
+
+    @cached_property
+    def memory_stores(self) -> AsyncMemoryStoresWithRawResponse:
+        return AsyncMemoryStoresWithRawResponse(self._agents.memory_stores)
 
 
 class AgentsWithStreamingResponse:
@@ -920,6 +966,14 @@ class AgentsWithStreamingResponse:
     def sessions(self) -> SessionsWithStreamingResponse:
         return SessionsWithStreamingResponse(self._agents.sessions)
 
+    @cached_property
+    def history_stores(self) -> HistoryStoresWithStreamingResponse:
+        return HistoryStoresWithStreamingResponse(self._agents.history_stores)
+
+    @cached_property
+    def memory_stores(self) -> MemoryStoresWithStreamingResponse:
+        return MemoryStoresWithStreamingResponse(self._agents.memory_stores)
+
 
 class AsyncAgentsWithStreamingResponse:
     def __init__(self, agents: AsyncAgents) -> None:
@@ -956,3 +1010,11 @@ class AsyncAgentsWithStreamingResponse:
     @cached_property
     def sessions(self) -> AsyncSessionsWithStreamingResponse:
         return AsyncSessionsWithStreamingResponse(self._agents.sessions)
+
+    @cached_property
+    def history_stores(self) -> AsyncHistoryStoresWithStreamingResponse:
+        return AsyncHistoryStoresWithStreamingResponse(self._agents.history_stores)
+
+    @cached_property
+    def memory_stores(self) -> AsyncMemoryStoresWithStreamingResponse:
+        return AsyncMemoryStoresWithStreamingResponse(self._agents.memory_stores)

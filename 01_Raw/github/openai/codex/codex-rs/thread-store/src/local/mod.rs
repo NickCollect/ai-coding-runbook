@@ -1352,6 +1352,7 @@ mod tests {
             store,
             params,
             &[user_message_item("legacy-only event"), parent.clone()],
+            /*create_preparation*/ None,
             &mut guard,
         )
         .await
@@ -1454,6 +1455,7 @@ mod tests {
                 TurnStartedEvent {
                     turn_attribution: None,
                     turn_id: "turn-1".to_string(),
+                    client_turn_id: None,
                     root_turn_id: None,
                     trace_id: None,
                     started_at: None,
@@ -1501,6 +1503,7 @@ mod tests {
                 RolloutItem::EventMsg(EventMsg::TurnComplete(TurnCompleteEvent {
                     root_turn_id: None,
                     turn_id: "turn-1".to_string(),
+                    client_turn_id: None,
                     started_at: None,
                     last_agent_message: None,
                     error: None,
@@ -2627,6 +2630,7 @@ mod tests {
             multi_agent_version: None,
             history_mode: ThreadHistoryMode::Legacy,
             history_base: None,
+            last_inherited_turn_id: None,
             inherited_history_visibility: Default::default(),
             subagent_history_start_ordinal: None,
             initial_window_id: codex_protocol::ContextWindowId::new_uuid_v7(),

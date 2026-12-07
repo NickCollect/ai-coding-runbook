@@ -16,6 +16,7 @@ from ..agent_session_input_message_param import AgentSessionInputMessageParam
 
 __all__ = [
     "SessionCreateParamsBase",
+    "AccessPrograms",
     "Agent",
     "AgentCompaction",
     "AgentExperimental",
@@ -30,6 +31,12 @@ __all__ = [
 class SessionCreateParamsBase(TypedDict, total=False):
     environment: Required[EnvironmentParam]
     """An inline execution environment or a reference to an environment template."""
+
+    access_programs: AccessPrograms
+    """Cyber access program for all turns in this session.
+
+    Omit to use the model default.
+    """
 
     agent: Agent
     """Agent configuration.
@@ -86,18 +93,24 @@ class SessionCreateParamsBase(TypedDict, total=False):
     """The IDs of vaults made available to the session."""
 
 
-class AgentCompaction(TypedDict, total=False):
-    """Context compaction settings.
+class AccessPrograms(TypedDict, total=False):
+    """Cyber access program for all turns in this session.
 
-    Omit to keep the current settings. A supplied object replaces the settings; null or an empty object uses blocking compaction.
+    Omit to use the model default.
     """
+
+    cyber: Literal["standard", "daybreak_blue", "daybreak_red"]
+    """Selects a cyber access program compatible with the model.
+
+    Daybreak requires access to the selected tier. Omit to use the model default.
+    """
+
+
+class AgentCompaction(TypedDict, total=False):
+    """Context compaction settings."""
 
     async_: Annotated[Optional[bool], PropertyInfo(alias="async")]
-    """Whether to compact context in the background.
-
-    Omission or null defaults to false. Set to true to enable background compaction.
-    Background compaction may increase token usage.
-    """
+    """Accepted for compatibility and ignored. Context compaction is always blocking."""
 
 
 class AgentExperimental(TypedDict, total=False):
@@ -120,11 +133,7 @@ class Agent(TypedDict, total=False):
     """
 
     compaction: Optional[AgentCompaction]
-    """Context compaction settings.
-
-    Omit to keep the current settings. A supplied object replaces the settings; null
-    or an empty object uses blocking compaction.
-    """
+    """Context compaction settings."""
 
     experimental: AgentExperimental
     """Experimental settings to merge by key.

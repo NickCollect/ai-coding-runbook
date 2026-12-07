@@ -325,6 +325,18 @@ The result measures the supplied recording under the thread's current policy,
 tool catalog and environment. It grants no permission to execute the call.
 Direct client input to V2 workers remains restricted.
 
+## Thread sampling
+
+`thread/sample` requires the `experimentalApi` opt-in. Set `stream: true` to
+receive `thread/sample/textDelta` notifications on the requesting connection.
+Each notification contains the original JSON-RPC `requestId` and a text
+`delta`. Commentary and reasoning are excluded.
+
+The final RPC response still contains the complete sample and token usage.
+Treat deltas as provisional and discard them if the request fails or the final
+`text` is null. Omit `stream` or set it to `false` to receive just the final
+response.
+
 # Thread removal
 
 `thread/archive` and `thread/delete` reject attempts to remove a live internal
@@ -432,6 +444,16 @@ concurrency limit, and cooldown. Acknowledgement does not imply completion or th
 any files were compressed; failures are reported through existing logs and metrics.
 There are no progress notifications or cancellation API. Clients sharing this
 Codex home must support compressed rollout files, including shared histories.
+
+## Local Codex policy
+
+`configRequirements/read` reports the effective `allow_local` requirement in
+`requirements.allowLocal`. Clients should use `true` when `requirements` is
+`null` or an older server omits the field. When the value is `false`, Core
+refuses to initialize a session on this device, even with a remote executor.
+This blocks `thread/start` and `thread/resume` for unloaded threads. Clients
+can still display saved history with `thread/read` and `includeTurns: true`.
+The startup check does not revoke sessions that are already loaded.
 
 ## Model provider admission
 
@@ -657,7 +679,11 @@ server's startup attempt, even when notifications arrive together. It is null
 when there is no new measurement, including for reused connections, `starting`
 and `cancelled`. Older servers omit the field.
 
-# MCP server capabilities
+# MCP server status
+
+For HTTP servers, `mcpServerStatus/list` returns the full configured endpoint in
+`httpUrl` and its origin in `httpOrigin`. Both are null for stdio servers.
+Older servers may omit `httpUrl`.
 
 `mcpServerStatus/list` returns `serverCapabilities` for each initialized MCP server
 in both `full` and `toolsAndAuthOnly` detail modes, including thread-scoped reads.
@@ -910,6 +936,39 @@ If the read reports `configServerLogin`, keep the connection open.
    only after validating the requirements. Older clients can still use the
    one-shot command before and after sign-in.
 
+# Provider spend in account usage reads
+
+Set `model_providers.<id>.usage_url` to the full URL of a trusted gateway's
+`GET /v1/usage/me` endpoint. By default, `account/rateLimits/read` uses the
+current non-project configuration. Pass `threadId` to select a loaded thread's
+provider, including any thread-specific provider definition. The returned
+limits are shared by the provider account across threads.
+
+A provider with `usage_url` uses its own credentials and skips ChatGPT usage
+and reset credits. Provider errors never fall back to a different account.
+A first-party thread reads ChatGPT account limits.
+
+If the thread's provider has neither `usage_url` nor first-party authentication, the
+request fails with code `-32600` and `error.data.reason` set to
+`"usageUnavailable"`. Clients can hide usage for that thread and should not
+retry without `threadId`, which could return a different account's limits.
+Unknown threads and gateway request failures do not carry this reason. Omitting
+`threadId` or passing `null` preserves the existing account backend behavior
+when the default provider has no `usage_url`.
+
+Monthly spend is in `rateLimits.individualLimit` and the corresponding
+`rateLimitsByLimitId` entry. The provider returns `unit: "usd"`, exact decimal
+strings for `used` and `limit`, an integer `remainingPercent`, and `resetsAt`
+in Unix seconds. A zero cap has 0% remaining. For an uncapped user, `limit`
+is `"unlimited"` and `remainingPercent` is 100 for compatibility. Clients
+should display the amount spent and skip percentage bars and threshold warnings
+for unlimited users. Rounded usage can leave 0% remaining before the cap is hit.
+Use `rateLimits.spendControlReached` (the gateway's `reached` flag) to check
+whether the cap has been reached. Both rolling windows stay null.
+
+ChatGPT spend controls also carry `unit` (`"credit"` or `"usd"`). When an
+older server omits it, clients should assume `"credit"`.
+
 # Item history anchors
 
 Live notifications and turn history return the same `ThreadItem`. Each item has
@@ -976,6 +1035,37 @@ workspace. Government workspaces require a separate sign-in.
 
 Use `modelProvider/list` with `{}` to list OpenAI and providers explicitly defined
 under `[model_providers.<id>]` in the effective configuration, including requirements.
+
+Admins can restrict inference by setting `allowed_model_providers` in
+`requirements.toml`. This example lets users choose between Company and OpenAI.
+
+```toml
+allowed_model_providers = ["company", "openai"]
+
+[model_providers.company]
+name = "Company"
+base_url = "https://company.example/v1"
+```
+
+The first ID is the default when nothing else selects a provider. An exact
+`model_provider` requirement pins one allowed ID. An empty list prevents strict
+startup and session creation. Omit the list to keep existing behavior.
+
+Only the built-in `openai` needs no managed definition. With a standalone
+`[config_server]`, deliver the list and definitions together. If you set the
+list locally, Codex needs the default definition before it can fetch policy.
+
+Local provider definitions and `openai_base_url` cannot redirect an allowed
+provider. For ChatGPT routing, put any custom `chatgpt_base_url` in requirements.
+Each provider keeps its own authentication settings.
+
+With a managed `[gateway]`, Codex always includes the enrolled gateway and uses it
+by default. An omitted or empty list allows only that gateway. To offer other
+routes, put their IDs and definitions in the gateway's managed requirements.
+An explicit MDM list takes precedence over the server list. Cloud `config.toml`
+can set a default among approved providers. A required `model_provider` pins one.
+Switching providers leaves policy retrieval on the enrolled gateway.
+
 Clients can filter the complete list by `settings.type === "customGateway"`.
 `defaultProviderId` reports the selected default even if it has no provider table.
 `canChangeDefault` accounts for required selection and higher-precedence overrides.

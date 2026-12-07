@@ -31,6 +31,7 @@ use codex_app_server_protocol::WebSearchAction as ApiWebSearchAction;
 use codex_app_server_protocol::WebSearchItem as ApiWebSearchItem;
 use codex_protocol::SessionId;
 use codex_protocol::ThreadId;
+use codex_protocol::models::MessagePhase;
 use codex_protocol::models::PermissionProfile;
 use codex_protocol::models::WebSearchAction;
 use codex_protocol::protocol::AskForApproval;
@@ -333,6 +334,7 @@ fn unsupported_items_do_not_consume_synthetic_ids() {
                     id: "item_0".to_string(),
                     details: ThreadItemDetails::AgentMessage(AgentMessageItem {
                         text: "hello".to_string(),
+                        phase: None,
                     }),
                 },
             })],
@@ -1012,42 +1014,44 @@ fn file_change_declined_maps_to_failed_status() {
 }
 
 #[test]
-fn agent_message_item_updates_final_message() {
-    let mut processor = EventProcessorWithJsonOutput::new(/*last_message_path*/ None);
+fn agent_message_item_preserves_phase_and_updates_final_message() {
+    for (phase, expected_phase) in [
+        (None, None),
+        (Some(MessagePhase::Commentary), Some("commentary")),
+        (Some(MessagePhase::PartialAnswer), Some("partial_answer")),
+        (Some(MessagePhase::FinalAnswer), Some("final_answer")),
+    ] {
+        let mut processor = EventProcessorWithJsonOutput::new(/*last_message_path*/ None);
 
-    let collected = processor.collect_thread_events(ServerNotification::ItemCompleted(
-        ItemCompletedNotification::new(
-            "thread-1".to_string(),
-            "turn-1".to_string(),
-            ThreadItemPayload::AgentMessage {
-                moderation: None,
-                id: "msg-1".to_string(),
-                text: "hello".to_string(),
-                phase: None,
-                memory_citation: None,
-                delivery: None,
-                questions: None,
-            },
-            /*started_at_ms*/ None,
-            /*completed_at_ms*/ 0,
-        ),
-    ));
-
-    assert_eq!(
-        collected,
-        CollectedThreadEvents {
-            events: vec![ThreadEvent::ItemCompleted(ItemCompletedEvent {
-                item: ExecThreadItem {
-                    id: "item_0".to_string(),
-                    details: ThreadItemDetails::AgentMessage(AgentMessageItem {
-                        text: "hello".to_string(),
-                    }),
+        let collected = processor.collect_thread_events(ServerNotification::ItemCompleted(
+            ItemCompletedNotification::new(
+                "thread-1".to_string(),
+                "turn-1".to_string(),
+                ThreadItemPayload::AgentMessage {
+                    moderation: None,
+                    id: "msg-1".to_string(),
+                    text: "hello".to_string(),
+                    phase,
+                    memory_citation: None,
+                    delivery: None,
+                    questions: None,
                 },
-            })],
-            status: CodexStatus::Running,
+                /*started_at_ms*/ None,
+                /*completed_at_ms*/ 0,
+            ),
+        ));
+
+        let mut expected_item = json!({"id": "item_0", "type": "agent_message", "text": "hello"});
+        if let Some(expected_phase) = expected_phase {
+            expected_item["phase"] = json!(expected_phase);
         }
-    );
-    assert_eq!(processor.final_message(), Some("hello"));
+        assert_eq!(
+            serde_json::to_value(collected.events).expect("serialize agent message events"),
+            json!([{"type": "item.completed", "item": expected_item}]),
+        );
+        assert_eq!(collected.status, CodexStatus::Running);
+        assert_eq!(processor.final_message(), Some("hello"));
+    }
 }
 
 #[test]
@@ -1404,6 +1408,23 @@ fn token_usage_update_is_emitted_on_turn_completion() {
     );
 }
 
+fn final_answer_events(id: &str) -> Vec<ThreadEvent> {
+    vec![
+        ThreadEvent::ItemCompleted(ItemCompletedEvent {
+            item: ExecThreadItem {
+                id: id.to_string(),
+                details: ThreadItemDetails::AgentMessage(AgentMessageItem {
+                    text: "final answer".to_string(),
+                    phase: None,
+                }),
+            },
+        }),
+        ThreadEvent::TurnCompleted(TurnCompletedEvent {
+            usage: Usage::default(),
+        }),
+    ]
+}
+
 #[test]
 fn turn_completion_recovers_final_message_from_turn_items() {
     let mut processor = EventProcessorWithJsonOutput::new(/*last_message_path*/ None);
@@ -1436,9 +1457,7 @@ fn turn_completion_recovers_final_message_from_turn_items() {
     assert_eq!(
         completed,
         CollectedThreadEvents {
-            events: vec![ThreadEvent::TurnCompleted(TurnCompletedEvent {
-                usage: Usage::default(),
-            })],
+            events: final_answer_events("item_0"),
             status: CodexStatus::InitiateShutdown,
         }
     );
@@ -1595,9 +1614,7 @@ fn turn_completion_overwrites_stale_final_message_from_turn_items() {
     assert_eq!(
         completed,
         CollectedThreadEvents {
-            events: vec![ThreadEvent::TurnCompleted(TurnCompletedEvent {
-                usage: Usage::default(),
-            })],
+            events: final_answer_events("item_1"),
             status: CodexStatus::InitiateShutdown,
         }
     );
@@ -1605,7 +1622,17 @@ fn turn_completion_overwrites_stale_final_message_from_turn_items() {
 }
 
 #[test]
-fn turn_completion_preserves_streamed_final_message_when_turn_items_are_empty() {
+fn turn_completion_preserves_streamed_final_message_without_repeating_it() {
+    check_streamed_final_message(Vec::new());
+    check_streamed_final_message(vec![ThreadItem::untimed(
+        serde_json::from_value(json!({
+            "type": "agentMessage", "id": "msg-streamed", "text": "streamed answer"
+        }))
+        .unwrap(),
+    )]);
+}
+
+fn check_streamed_final_message(items: Vec<ThreadItem>) {
     let mut processor = EventProcessorWithJsonOutput::new(/*last_message_path*/ None);
     let _ = processor.collect_thread_events(ServerNotification::ItemCompleted(
         ItemCompletedNotification::new(
@@ -1632,7 +1659,7 @@ fn turn_completion_preserves_streamed_final_message_when_turn_items_are_empty() 
                 id: "turn-1".to_string(),
                 root_turn_id: None,
                 items_view: codex_app_server_protocol::TurnItemsView::Full,
-                items: Vec::new(),
+                items,
                 status: TurnStatus::Completed,
                 error: None,
                 started_at: None,

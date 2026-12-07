@@ -28,7 +28,7 @@ class MathResponse(BaseModel):
 
 client = OpenAI()
 completion = client.chat.completions.parse(
-    model="gpt-4o-2024-08-06",
+    model="gpt-6.2-sol",
     messages=[
         {"role": "system", "content": "You are a helpful math tutor."},
         {"role": "user", "content": "solve 8x + 31 = 2"},
@@ -210,7 +210,7 @@ from openai import AsyncOpenAI
 client = AsyncOpenAI()
 
 async with client.chat.completions.stream(
-    model="gpt-4o-2024-08-06",
+    model="gpt-6.2-sol",
     messages=[...],
 ) as stream:
     async for event in stream:
@@ -577,6 +577,23 @@ client.vector_stores.file_batches.create_and_poll(...)
 client.vector_stores.file_batches.upload_and_poll(...)
 client.videos.create_and_poll(...)
 ```
+
+# Beta Agents session access programs
+
+Use `session_cyber_access_program` to read the explicit selection. It returns
+`None` when the session uses the model default. The original response dictionary
+remains available when the server sends `access_programs`.
+
+```python
+from openai.lib.beta.agents import session_cyber_access_program
+
+session = client.beta.agents.sessions.retrieve(SESSION_ID)
+program = session_cyber_access_program(session)
+```
+
+Pass `access_programs={"cyber": "standard"}` to `sessions.create()` or
+`sessions.update()` to select a program. On update, omit `access_programs` to keep
+the current selection. Pass `None` or `{"cyber": None}` to restore the model default.
 
 # Beta Agents turn results
 

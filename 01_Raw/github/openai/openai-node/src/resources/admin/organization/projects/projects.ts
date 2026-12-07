@@ -95,6 +95,8 @@ import {
   ProjectGroup,
   ProjectGroupsPage,
 } from './groups/groups';
+import * as HealthAPI from './health/health';
+import { Health } from './health/health';
 import * as ServiceAccountsAPI from './service-accounts/service-accounts';
 import {
   ProjectServiceAccount,
@@ -264,6 +266,7 @@ export class Projects extends APIResource {
   spendLimit: SpendLimitAPI.SpendLimit = new SpendLimitAPI.SpendLimit(this._client);
   spendAlerts: SpendAlertsAPI.SpendAlerts = new SpendAlertsAPI.SpendAlerts(this._client);
   certificates: CertificatesAPI.Certificates = new CertificatesAPI.Certificates(this._client);
+  health: HealthAPI.Health = new HealthAPI.Health(this._client);
 
   /**
    * Create a new project in the organization. Projects can be created and archived,
@@ -522,6 +525,45 @@ export interface Project {
   status?: string | null;
 }
 
+/**
+ * Represents a hard spend limit configured for a project API key.
+ */
+export interface ProjectAPIKeySpendLimit {
+  /**
+   * The currency for the threshold amount. Currently, only `USD` is supported.
+   */
+  currency: 'USD';
+
+  /**
+   * The current enforcement state of the hard spend limit.
+   */
+  enforcement: ProjectAPIKeySpendLimit.Enforcement;
+
+  /**
+   * The time interval for evaluating spend against the threshold. Currently, only
+   * `month` is supported.
+   */
+  interval: 'month';
+
+  /**
+   * The monthly hard spend limit amount, in USD cents.
+   */
+  threshold_amount: number;
+}
+
+export namespace ProjectAPIKeySpendLimit {
+  /**
+   * The current enforcement state of the hard spend limit.
+   */
+  export interface Enforcement {
+    /**
+     * The status is `enforcing` while the spend limit is blocking requests made with
+     * this API key, and `inactive` otherwise.
+     */
+    status: 'inactive' | 'enforcing';
+  }
+}
+
 export type ProjectResidency =
   | 'GLOBAL'
   | 'US_STORAGE_PROCESSING'
@@ -610,10 +652,12 @@ Projects.DataRetention = DataRetention;
 Projects.SpendLimit = SpendLimit;
 Projects.SpendAlerts = SpendAlerts;
 Projects.Certificates = Certificates;
+Projects.Health = Health;
 
 export declare namespace Projects {
   export {
     type Project as Project,
+    type ProjectAPIKeySpendLimit as ProjectAPIKeySpendLimit,
     type ProjectResidency as ProjectResidency,
     type ProjectsPage as ProjectsPage,
     type ProjectCreateParams as ProjectCreateParams,
@@ -743,4 +787,6 @@ export declare namespace Projects {
     type CertificateActivateParams as CertificateActivateParams,
     type CertificateDeactivateParams as CertificateDeactivateParams,
   };
+
+  export { Health as Health };
 }

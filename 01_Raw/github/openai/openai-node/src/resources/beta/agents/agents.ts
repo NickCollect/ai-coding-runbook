@@ -30,6 +30,25 @@ import {
   EnvironmentListParams,
   Environments,
 } from './environments/environments';
+import * as HistoryStoresAPI from './history-stores/history-stores';
+import {
+  HistoryStore,
+  HistoryStoreCreateParams,
+  HistoryStoreDeleted,
+  HistoryStoreListParams,
+  HistoryStoreUpdateParams,
+  HistoryStores,
+  HistoryStoresPage,
+} from './history-stores/history-stores';
+import * as MemoryStoresAPI from './memory-stores/memory-stores';
+import {
+  MemoryStore,
+  MemoryStoreCreateParams,
+  MemoryStoreListParams,
+  MemoryStoreUpdateParams,
+  MemoryStores,
+  MemoryStoresPage,
+} from './memory-stores/memory-stores';
 import * as SessionsAPI from './sessions/sessions';
 import {
   SessionCreateParams,
@@ -179,6 +198,8 @@ export class Agents extends APIResource {
   environments: EnvironmentsAPI.Environments = new EnvironmentsAPI.Environments(this._client);
   vaults: VaultsAPI.Vaults = new VaultsAPI.Vaults(this._client);
   sessions: SessionsAPI.Sessions = new SessionsAPI.Sessions(this._client);
+  historyStores: HistoryStoresAPI.HistoryStores = new HistoryStoresAPI.HistoryStores(this._client);
+  memoryStores: MemoryStoresAPI.MemoryStores = new MemoryStoresAPI.MemoryStores(this._client);
 
   /**
    * Creates a reusable agent without storing credentials. See
@@ -489,7 +510,7 @@ export namespace Agent {
    */
   export interface Compaction {
     /**
-     * Whether context is compacted in the background. Defaults to false.
+     * Always false. Context compaction is blocking.
      */
     async: boolean;
   }
@@ -1329,8 +1350,8 @@ export interface AgentSession {
   status: 'idle' | 'in_progress' | 'requires_action' | 'failed' | 'budget_reached';
 
   /**
-   * Best-effort token usage for the session, or null if unknown. Recorded usage may
-   * change.
+   * Best-effort token usage for the session, including its subagents, or null if
+   * unknown. Recorded usage may change.
    */
   usage: TokenUsage | null;
 
@@ -1338,6 +1359,12 @@ export interface AgentSession {
    * The IDs of vaults made available to the session.
    */
   vault_ids: Array<string>;
+
+  /**
+   * Access programs explicitly selected for this session. Omitted when the session
+   * uses the model default.
+   */
+  access_programs?: AgentSession.AccessPrograms;
 
   /**
    * Default prompt cache lifetime for turns in this session, when configured.
@@ -1419,7 +1446,7 @@ export namespace AgentSession {
      */
     export interface Compaction {
       /**
-       * Whether context is compacted in the background. Defaults to false.
+       * Always false. Context compaction is blocking.
        */
       async: boolean;
     }
@@ -1663,7 +1690,8 @@ export namespace AgentSession {
    */
   export interface SpendControl {
     /**
-     * Best-effort recorded spend floored to whole USD cents, or null when unavailable.
+     * Best-effort recorded spend for the session, including its subagents, floored to
+     * whole USD cents. Null when unavailable.
      */
     consumed: number | null;
 
@@ -1671,6 +1699,17 @@ export namespace AgentSession {
      * The configured positive limit in USD cents, or null when unlimited.
      */
     limit: number | null;
+  }
+
+  /**
+   * Access programs explicitly selected for this session. Omitted when the session
+   * uses the model default.
+   */
+  export interface AccessPrograms {
+    /**
+     * The cyber access program explicitly selected for this session.
+     */
+    cyber: 'standard' | 'daybreak_blue' | 'daybreak_red';
   }
 
   /**
@@ -3661,7 +3700,9 @@ export type AgentTool =
   | AgentTool.AgentToolResourceMcp
   | AgentTool.AgentToolResourceWebSearch
   | AgentTool.AgentToolResourceComputerUse
-  | AgentTool.AgentToolResourceAutomations;
+  | AgentTool.AgentToolResourceAutomations
+  | AgentTool.AgentToolResourceMemory
+  | AgentTool.AgentToolResourceHistory;
 
 export namespace AgentTool {
   /**
@@ -3841,6 +3882,44 @@ export namespace AgentTool {
      */
     type: 'automations';
   }
+
+  /**
+   * Enables notes in a project-owned memory store.
+   */
+  export interface AgentToolResourceMemory {
+    /**
+     * Additional instructions for this memory store.
+     */
+    instructions: string | null;
+
+    /**
+     * Share an existing store in this project, or omit to create a store for the
+     * session.
+     */
+    store_id: string | null;
+
+    /**
+     * The type of the object. Always `memory`.
+     */
+    type: 'memory';
+
+    /**
+     * @deprecated Deprecated response alias for `store_id`.
+     */
+    memory_store_id?: string | null;
+  }
+
+  /**
+   * Search, list, and read indexed session history.
+   */
+  export interface AgentToolResourceHistory {
+    store_id: string | null;
+
+    /**
+     * The type of the object. Always `history`.
+     */
+    type: 'history';
+  }
 }
 
 /**
@@ -3853,7 +3932,9 @@ export type AgentToolParam =
   | AgentToolParam.AgentToolConfigParamMcp
   | AgentToolParam.AgentToolConfigParamWebSearch
   | AgentToolParam.AgentToolConfigParamComputerUse
-  | AgentToolParam.AgentToolConfigParamAutomations;
+  | AgentToolParam.AgentToolConfigParamAutomations
+  | AgentToolParam.AgentToolConfigParamMemory
+  | AgentToolParam.AgentToolConfigParamHistory;
 
 export namespace AgentToolParam {
   /**
@@ -4054,6 +4135,42 @@ export namespace AgentToolParam {
      * The type of the object. Always `automations`.
      */
     type: 'automations';
+  }
+
+  /**
+   * Enables notes in a project-owned memory store.
+   */
+  export interface AgentToolConfigParamMemory {
+    /**
+     * The type of the object. Always `memory`.
+     */
+    type: 'memory';
+
+    /**
+     * Additional instructions for this memory store.
+     */
+    instructions?: string | null;
+
+    /**
+     * Share an existing store in this project, or omit to create a store for the
+     * session.
+     */
+    store_id?: string | null;
+  }
+
+  /**
+   * Search, list, and read indexed session history.
+   */
+  export interface AgentToolConfigParamHistory {
+    /**
+     * The type of the object. Always `history`.
+     */
+    type: 'history';
+
+    /**
+     * Reuse a project-owned history store, or omit to create one.
+     */
+    store_id?: string | null;
   }
 }
 
@@ -5004,7 +5121,9 @@ export type PersistedAgentTool =
   | PersistedAgentTool.PersistedAgentToolResourceMcp
   | PersistedAgentTool.PersistedAgentToolResourceWebSearch
   | PersistedAgentTool.PersistedAgentToolResourceComputerUse
-  | PersistedAgentTool.PersistedAgentToolResourceAutomations;
+  | PersistedAgentTool.PersistedAgentToolResourceAutomations
+  | PersistedAgentTool.PersistedAgentToolResourceMemory
+  | PersistedAgentTool.PersistedAgentToolResourceHistory;
 
 export namespace PersistedAgentTool {
   /**
@@ -5193,6 +5312,44 @@ export namespace PersistedAgentTool {
      */
     type: 'automations';
   }
+
+  /**
+   * Enables notes in a project-owned memory store.
+   */
+  export interface PersistedAgentToolResourceMemory {
+    /**
+     * Additional instructions for this memory store.
+     */
+    instructions: string | null;
+
+    /**
+     * Share an existing store in this project, or omit to create a store for the
+     * session.
+     */
+    store_id: string | null;
+
+    /**
+     * The type of the object. Always `memory`.
+     */
+    type: 'memory';
+
+    /**
+     * @deprecated Deprecated response alias for `store_id`.
+     */
+    memory_store_id?: string | null;
+  }
+
+  /**
+   * Search, list, and read indexed session history.
+   */
+  export interface PersistedAgentToolResourceHistory {
+    store_id: string | null;
+
+    /**
+     * The type of the object. Always `history`.
+     */
+    type: 'history';
+  }
 }
 
 /**
@@ -5205,7 +5362,9 @@ export type PersistedAgentToolParam =
   | PersistedAgentToolParam.PersistedAgentToolConfigParamMcp
   | PersistedAgentToolParam.PersistedAgentToolConfigParamWebSearch
   | PersistedAgentToolParam.PersistedAgentToolConfigParamComputerUse
-  | PersistedAgentToolParam.PersistedAgentToolConfigParamAutomations;
+  | PersistedAgentToolParam.PersistedAgentToolConfigParamAutomations
+  | PersistedAgentToolParam.PersistedAgentToolConfigParamMemory
+  | PersistedAgentToolParam.PersistedAgentToolConfigParamHistory;
 
 export namespace PersistedAgentToolParam {
   /**
@@ -5404,6 +5563,42 @@ export namespace PersistedAgentToolParam {
      * The type of the object. Always `automations`.
      */
     type: 'automations';
+  }
+
+  /**
+   * Enables notes in a project-owned memory store.
+   */
+  export interface PersistedAgentToolConfigParamMemory {
+    /**
+     * The type of the object. Always `memory`.
+     */
+    type: 'memory';
+
+    /**
+     * Additional instructions for this memory store.
+     */
+    instructions?: string | null;
+
+    /**
+     * Share an existing store in this project, or omit to create a store for the
+     * session.
+     */
+    store_id?: string | null;
+  }
+
+  /**
+   * Search, list, and read indexed session history.
+   */
+  export interface PersistedAgentToolConfigParamHistory {
+    /**
+     * The type of the object. Always `history`.
+     */
+    type: 'history';
+
+    /**
+     * Reuse a project-owned history store, or omit to create one.
+     */
+    store_id?: string | null;
   }
 }
 
@@ -5693,6 +5888,13 @@ export interface Subagent {
    * - `closed` - The subagent is closed.
    */
   status: 'active' | 'closed';
+
+  /**
+   * Best-effort token usage across this subagent's own turns, including turns after
+   * a resume. On list and retrieve, null means a subtotal is unavailable. Nested
+   * subagents have their own subtotals. Session usage already includes these tokens.
+   */
+  usage?: TokenUsage | null;
 }
 
 /**
@@ -5909,7 +6111,7 @@ export interface AgentCreateParams {
   model: string;
 
   /**
-   * Context compaction settings. Omission or null uses blocking compaction.
+   * Context compaction settings.
    */
   compaction?: AgentCreateParams.Compaction | null;
 
@@ -5973,13 +6175,11 @@ export interface AgentCreateParams {
 
 export namespace AgentCreateParams {
   /**
-   * Context compaction settings. Omission or null uses blocking compaction.
+   * Context compaction settings.
    */
   export interface Compaction {
     /**
-     * Whether to compact context in the background. Omission or null defaults to
-     * false. Set to true to enable background compaction. Background compaction may
-     * increase token usage.
+     * Accepted for compatibility and ignored. Context compaction is always blocking.
      */
     async?: boolean | null;
   }
@@ -5997,8 +6197,7 @@ export namespace AgentCreateParams {
 
 export interface AgentUpdateParams {
   /**
-   * Context compaction settings. Omit to keep the current settings. A supplied
-   * object replaces the settings; null or an empty object uses blocking compaction.
+   * Context compaction settings.
    */
   compaction?: AgentUpdateParams.Compaction | null;
 
@@ -6068,14 +6267,11 @@ export interface AgentUpdateParams {
 
 export namespace AgentUpdateParams {
   /**
-   * Context compaction settings. Omit to keep the current settings. A supplied
-   * object replaces the settings; null or an empty object uses blocking compaction.
+   * Context compaction settings.
    */
   export interface Compaction {
     /**
-     * Whether to compact context in the background. Omission or null defaults to
-     * false. Set to true to enable background compaction. Background compaction may
-     * increase token usage.
+     * Accepted for compatibility and ignored. Context compaction is always blocking.
      */
     async?: boolean | null;
   }
@@ -6114,6 +6310,8 @@ Agents.Automations = Automations;
 Agents.Environments = Environments;
 Agents.Vaults = Vaults;
 Agents.Sessions = Sessions;
+Agents.HistoryStores = HistoryStores;
+Agents.MemoryStores = MemoryStores;
 
 export declare namespace Agents {
   export {
@@ -6272,5 +6470,24 @@ export declare namespace Agents {
     type SessionCreateParamsStreaming as SessionCreateParamsStreaming,
     type SessionUpdateParams as SessionUpdateParams,
     type SessionListParams as SessionListParams,
+  };
+
+  export {
+    HistoryStores as HistoryStores,
+    type HistoryStore as HistoryStore,
+    type HistoryStoreDeleted as HistoryStoreDeleted,
+    type HistoryStoresPage as HistoryStoresPage,
+    type HistoryStoreCreateParams as HistoryStoreCreateParams,
+    type HistoryStoreUpdateParams as HistoryStoreUpdateParams,
+    type HistoryStoreListParams as HistoryStoreListParams,
+  };
+
+  export {
+    MemoryStores as MemoryStores,
+    type MemoryStore as MemoryStore,
+    type MemoryStoresPage as MemoryStoresPage,
+    type MemoryStoreCreateParams as MemoryStoreCreateParams,
+    type MemoryStoreUpdateParams as MemoryStoreUpdateParams,
+    type MemoryStoreListParams as MemoryStoreListParams,
   };
 }

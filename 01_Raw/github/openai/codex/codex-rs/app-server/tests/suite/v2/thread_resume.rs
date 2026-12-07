@@ -115,6 +115,7 @@ use codex_protocol::protocol::SessionMeta;
 use codex_protocol::protocol::SessionMetaLine;
 use codex_protocol::protocol::SessionSource as RolloutSessionSource;
 use codex_protocol::protocol::SubAgentSource;
+use codex_protocol::protocol::ThreadRolledBackEvent;
 use codex_protocol::protocol::ThreadSettingsAppliedEvent;
 use codex_protocol::protocol::TokenCountEvent;
 use codex_protocol::protocol::TokenUsage;
@@ -2328,6 +2329,13 @@ async fn cold_resume_permission_overrides_win_over_persisted_profile() -> Result
     AppSandboxPolicy::ReadOnly { network_access: false };
     "saved read-only wins before incompatible default validation"
 )]
+#[cfg_attr(unix, test_case(
+    SandboxMode::ReadOnly,
+    "scoped",
+    "",
+    AppSandboxPolicy::ReadOnly { network_access: false };
+    "repeated resume under scoped writable default"
+))]
 #[tokio::test]
 async fn cold_resume_without_active_permission_profile_restores_base_permissions(
     saved_sandbox: SandboxMode,
@@ -2338,8 +2346,8 @@ async fn cold_resume_without_active_permission_profile_restores_base_permissions
     let server = create_mock_responses_server_repeating_assistant("Done").await;
     let codex_home = TempDir::new()?;
     mock_responses_config(&server.uri()).write(codex_home.path())?;
-    // Only deny-read names a path on the app-server host.
-    let local = requirements.contains("deny_read");
+    // Deny-read and scoped permissions use paths on the app-server host.
+    let local = requirements.contains("deny_read") || configured_default == "scoped";
     let thread_id = {
         let mut builder = TestAppServer::builder()
             .with_codex_home(codex_home.path())
@@ -2376,29 +2384,40 @@ async fn cold_resume_without_active_permission_profile_restores_base_permissions
         thread.id
     };
 
-    MockResponsesConfig::new(&server.uri())
+    let mut config = MockResponsesConfig::new(&server.uri())
         .with_approval_policy("on-request")
-        .with_root_config(&format!("default_permissions = \"{configured_default}\""))
-        .write(codex_home.path())?;
-    std::fs::write(codex_home.path().join("requirements.toml"), requirements)?;
-    let mut builder = TestAppServer::builder().with_codex_home(codex_home.path());
-    if local {
-        builder = builder.without_auto_env();
+        .with_root_config(&format!("default_permissions = \"{configured_default}\""));
+    if configured_default == "scoped" {
+        config = config.with_extra_config(
+            r#"[permissions.scoped.filesystem]
+":minimal" = "read"
+":workspace_roots" = "write"
+"#,
+        );
     }
-    let mut mcp = builder.build_initialized().await?;
-    let resume_id = mcp
-        .send_thread_resume_request(ThreadResumeParams {
-            thread_id,
-            ..Default::default()
-        })
-        .await?;
-    let response: ThreadResumeResponse =
-        timeout(DEFAULT_READ_TIMEOUT, mcp.read_response(resume_id)).await??;
-    assert_eq!(
-        (response.sandbox, response.approval_policy),
-        (expected, AskForApproval::Never),
-        "requirements: {requirements}"
-    );
+    config.write(codex_home.path())?;
+    std::fs::write(codex_home.path().join("requirements.toml"), requirements)?;
+    for _ in 0..2 {
+        let mut builder = TestAppServer::builder().with_codex_home(codex_home.path());
+        if local {
+            builder = builder.without_auto_env();
+        }
+        let mut mcp = builder.build_initialized().await?;
+        let resume_id = mcp
+            .send_thread_resume_request(ThreadResumeParams {
+                thread_id: thread_id.clone(),
+                ..Default::default()
+            })
+            .await?;
+        let response: ThreadResumeResponse =
+            timeout(DEFAULT_READ_TIMEOUT, mcp.read_response(resume_id)).await??;
+        assert_eq!(
+            (&response.sandbox, response.approval_policy),
+            (&expected, AskForApproval::Never),
+            "requirements: {requirements}"
+        );
+        timeout(DEFAULT_READ_TIMEOUT, mcp.shutdown_gracefully()).await??;
+    }
     Ok(())
 }
 
@@ -3567,8 +3586,9 @@ async fn thread_resume_keeps_tool_paused_goal_paused() -> Result<()> {
         create_request_user_input_sse_response("confirm-goal")?,
         responses::sse(vec![
             responses::ev_response_created("create-goal"),
-            responses::ev_function_call(
+            responses::ev_function_call_with_namespace(
                 "create-goal-call",
+                "goals",
                 "create_goal",
                 r#"{"objective":"keep polishing"}"#,
             ),
@@ -3576,7 +3596,12 @@ async fn thread_resume_keeps_tool_paused_goal_paused() -> Result<()> {
         ]),
         responses::sse(vec![
             responses::ev_response_created("pause-goal"),
-            responses::ev_function_call("pause-goal-call", "update_goal", r#"{"status":"paused"}"#),
+            responses::ev_function_call_with_namespace(
+                "pause-goal-call",
+                "goals",
+                "update_goal",
+                r#"{"status":"paused"}"#,
+            ),
             responses::ev_completed("pause-goal"),
         ]),
         create_final_assistant_message_sse_response("The goal is paused.")?,
@@ -4117,8 +4142,9 @@ async fn check_thread_goal_continuation_program(enrolled: bool) -> Result<()> {
     let (server, _response_completions) = start_streaming_sse_server(vec![
         ungated_goal_response(responses::sse(vec![
             responses::ev_response_created("create-original-goal"),
-            responses::ev_function_call(
+            responses::ev_function_call_with_namespace(
                 "create-original-goal-call",
+                "goals",
                 "create_goal",
                 r#"{"objective":"keep its original owner","token_budget":100}"#,
             ),
@@ -4693,8 +4719,27 @@ async fn thread_resume_emits_restored_token_usage_before_next_turn() -> Result<(
     Ok(())
 }
 
+async fn append_compaction_with_context(path: &Path, cwd: &Path, turn_id: &str) -> Result<()> {
+    let checkpoint = serde_json::from_value(json!({
+        "message": "summary", "replacement_history": [], "window_number": 1,
+    }))?;
+    append_rollout_item_to_path(path, &RolloutItem::Compacted(checkpoint)).await?;
+    let context = serde_json::from_value(json!({
+        "turn_id": turn_id,
+        "cwd": cwd,
+        "approval_policy": "never",
+        "sandbox_policy": {"type": "read-only"},
+        "model": "gpt-5.4",
+        "summary": "auto",
+    }))?;
+    append_rollout_item_to_path(path, &RolloutItem::TurnContext(context)).await?;
+    Ok(())
+}
+
+#[test_case(false; "explicit turn start")]
+#[test_case(true; "compaction inside the last turn")]
 #[tokio::test]
-async fn cold_paginated_resume_restores_usage_without_loading_turns() -> Result<()> {
+async fn cold_paginated_resume_restores_usage_without_loading_turns(compacted: bool) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
     let codex_home = TempDir::new()?;
     mock_responses_config(&server.uri()).write(codex_home.path())?;
@@ -4713,6 +4758,7 @@ async fn cold_paginated_resume_restores_usage_without_loading_turns() -> Result<
         &RolloutItem::EventMsg(EventMsg::TurnStarted(TurnStartedEvent {
             turn_attribution: None,
             turn_id: canonical_turn_id.to_string(),
+            client_turn_id: None,
             root_turn_id: None,
             trace_id: None,
             started_at: None,
@@ -4721,6 +4767,9 @@ async fn cold_paginated_resume_restores_usage_without_loading_turns() -> Result<
         })),
     )
     .await?;
+    if compacted {
+        append_compaction_with_context(&path, codex_home.path(), canonical_turn_id).await?;
+    }
     append_rollout_item_to_path(
         &path,
         &RolloutItem::EventMsg(EventMsg::TokenCount(TokenCountEvent {
@@ -4771,6 +4820,8 @@ async fn cold_paginated_resume_restores_usage_without_loading_turns() -> Result<
     assert_eq!(notification.thread_id, thread.id);
     assert_eq!(notification.turn_id, canonical_turn_id);
     assert_eq!(notification.token_usage.total.total_tokens, 150);
+    assert_eq!(notification.token_usage.last.total_tokens, 90);
+    assert_eq!(notification.token_usage.model_context_window, Some(200_000));
 
     let turns_id = app_server
         .send_thread_turns_list_request(ThreadTurnsListParams {
@@ -4820,8 +4871,12 @@ async fn cold_paginated_resume_restores_usage_without_loading_turns() -> Result<
     Ok(())
 }
 
+#[test_case(false; "implicit turn")]
+#[test_case(true; "rolled back compacted turn")]
 #[tokio::test]
-async fn cold_paginated_resume_omits_usage_when_its_turn_is_ambiguous() -> Result<()> {
+async fn cold_paginated_resume_omits_usage_when_its_turn_is_ambiguous(
+    rolled_back: bool,
+) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
     let codex_home = TempDir::new()?;
     mock_responses_config(&server.uri()).write(codex_home.path())?;
@@ -4835,6 +4890,16 @@ async fn cold_paginated_resume_omits_usage_when_its_turn_is_ambiguous() -> Resul
         /*git_info*/ None,
     )?;
     let path = rollout_path(codex_home.path(), filename_ts, &conversation_id);
+    if rolled_back {
+        append_compaction_with_context(&path, codex_home.path(), "rolled-back-turn").await?;
+        append_rollout_item_to_path(
+            &path,
+            &RolloutItem::EventMsg(EventMsg::ThreadRolledBack(ThreadRolledBackEvent {
+                num_turns: 1,
+            })),
+        )
+        .await?;
+    }
     append_rollout_item_to_path(
         &path,
         &RolloutItem::EventMsg(EventMsg::TokenCount(TokenCountEvent {
@@ -4860,6 +4925,7 @@ async fn cold_paginated_resume_omits_usage_when_its_turn_is_ambiguous() -> Resul
         &RolloutItem::EventMsg(EventMsg::TurnStarted(TurnStartedEvent {
             turn_attribution: None,
             turn_id: interrupted_turn_id.to_string(),
+            client_turn_id: None,
             root_turn_id: None,
             trace_id: None,
             started_at: None,
@@ -4902,7 +4968,7 @@ async fn cold_paginated_resume_omits_usage_when_its_turn_is_ambiguous() -> Resul
         )
         .await
         .is_err(),
-        "usage owned by an implicit turn must not be attributed to {interrupted_turn_id}"
+        "usage with no known owner must not be replayed"
     );
 
     Ok(())
@@ -5004,6 +5070,7 @@ async fn thread_resume_token_usage_replay_ignores_stale_interrupted_tail_turn() 
             "payload": serde_json::to_value(EventMsg::TurnStarted(TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: stale_turn_id.to_string(),
+                client_turn_id: None,
                 root_turn_id: None,
                 trace_id: None,
                 started_at: None,
@@ -5095,6 +5162,7 @@ async fn thread_resume_token_usage_replay_can_belong_to_interrupted_turn() -> Re
             "payload": serde_json::to_value(EventMsg::TurnStarted(TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: interrupted_turn_id.to_string(),
+                client_turn_id: None,
                 root_turn_id: None,
                 trace_id: None,
                 started_at: None,
@@ -5152,6 +5220,7 @@ async fn thread_resume_token_usage_replay_can_belong_to_interrupted_turn() -> Re
             "payload": serde_json::to_value(EventMsg::TurnAborted(TurnAbortedEvent {
                 root_turn_id: None,
                 turn_id: Some(interrupted_turn_id.to_string()),
+                client_turn_id: None,
                 started_at: None,
                 reason: TurnAbortReason::Interrupted,
                 error: None,
@@ -5418,6 +5487,7 @@ async fn thread_resume_and_read_interrupt_incomplete_rollout_turn_when_thread_is
             "payload": serde_json::to_value(EventMsg::TurnStarted(TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: turn_id.to_string(),
+                client_turn_id: None,
                 root_turn_id: None,
                 trace_id: None,
                 started_at: None,

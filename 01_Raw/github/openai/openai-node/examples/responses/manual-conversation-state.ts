@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import OpenAI from 'openai';
 import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems';
@@ -15,7 +15,7 @@ async function main() {
   ];
 
   const response = await client.responses.create({
-    model: 'gpt-5.5',
+    model: 'gpt-6.2-sol',
     input,
     reasoning: { effort: 'high' },
   });
@@ -30,7 +30,7 @@ async function main() {
   });
 
   const followup = await client.responses.create({
-    model: 'gpt-5.5',
+    model: 'gpt-6.2-sol',
     input,
     reasoning: { effort: 'high' },
   });

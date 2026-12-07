@@ -57,6 +57,7 @@ fn text(value: &str) -> ContentItem {
 
 fn trim(items: Vec<ResponseItem>, max_tokens: usize) -> Vec<ResponseItem> {
     truncate_retained_messages(
+        &Default::default(),
         items.into_iter().map(ResponseItemEnvelope::new).collect(),
         max_tokens,
         RetainedImageBudget::Enabled,
@@ -158,6 +159,7 @@ fn file_audio_is_charged_and_atomic_in_both_image_budget_modes() {
             ),
         ] {
             let actual = truncate_retained_messages(
+                &Default::default(),
                 vec![
                     message(vec![text("older")]),
                     boundary.clone(),
@@ -209,20 +211,32 @@ fn file_audio_cutoff_does_not_backfill_older_uncharged_media() {
         &FileAudioDurations::default(),
     ) - 1;
 
+    let boundary = ResponseItemEnvelope {
+        item: boundary,
+        metadata: Some(CodexHarnessMetadata {
+            file_audio_transcripts: [("file_audio".to_string(), "Uploaded audio".into())].into(),
+            ..Default::default()
+        }),
+    };
     for image_budget in [RetainedImageBudget::Disabled, RetainedImageBudget::Enabled] {
         let actual = truncate_retained_messages(
-            vec![ResponseItemEnvelope::new(boundary.clone())],
+            &Default::default(),
+            vec![boundary.clone()],
             max_tokens,
             image_budget,
             &FileAudioDurations::default(),
-        )
-        .into_iter()
-        .map(ResponseItemEnvelope::into_item)
-        .collect::<Vec<_>>();
-        let [ResponseItem::Message { content, .. }] = actual.as_slice() else {
+        );
+        let [
+            ResponseItemEnvelope {
+                item: ResponseItem::Message { content, .. },
+                metadata: Some(metadata),
+            },
+        ] = actual.as_slice()
+        else {
             panic!("expected one truncated user message");
         };
         assert_eq!(content, std::slice::from_ref(&trailing_text));
+        assert!(metadata.file_audio_transcripts.is_empty());
     }
 }
 
@@ -265,6 +279,7 @@ fn older_media_keeps_both_labels_or_is_dropped_after_file_audio_fits() {
                 (whole_tokens, parts.clone()),
             ] {
                 let actual = truncate_retained_messages(
+                    &Default::default(),
                     vec![ResponseItemEnvelope::new(source.clone())],
                     budget,
                     image_budget,
@@ -362,12 +377,14 @@ fn image_treatment_preserves_text_only_boundary_behavior() {
     for max_tokens in [0, 1, 4, 16, 100] {
         assert_eq!(
             truncate_retained_messages(
+                &Default::default(),
                 vec![source.clone()],
                 max_tokens,
                 RetainedImageBudget::Enabled,
                 &FileAudioDurations::default()
             ),
             truncate_retained_messages_for_remote_compaction(
+                &Default::default(),
                 vec![source.clone()],
                 max_tokens,
                 &FileAudioDurations::default()
@@ -393,12 +410,14 @@ fn image_treatment_preserves_client_developer_boundary_behavior() {
     for max_tokens in [1871, 1879, 1880, 1950, 2200] {
         assert_eq!(
             truncate_retained_messages(
+                &Default::default(),
                 vec![source.clone()],
                 max_tokens,
                 RetainedImageBudget::Enabled,
                 &FileAudioDurations::default()
             ),
             truncate_retained_messages_for_remote_compaction(
+                &Default::default(),
                 vec![source.clone()],
                 max_tokens,
                 &FileAudioDurations::default()

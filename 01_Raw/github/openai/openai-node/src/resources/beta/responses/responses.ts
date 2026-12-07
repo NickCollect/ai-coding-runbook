@@ -160,7 +160,7 @@ export class Responses extends APIResource {
    * @example
    * ```ts
    * const betaResponse = await client.beta.responses.create({
-   *   model: 'gpt-6.2-astra',
+   *   model: 'gpt-6.2-sol',
    *   input: 'Write a one-sentence bedtime story about a unicorn.',
    * });
    * ```
@@ -465,7 +465,7 @@ export class Responses extends APIResource {
    * ```ts
    * const betaCompactedResponse =
    *   await client.beta.responses.compact({
-   *     model: 'gpt-6-astra',
+   *     model: 'gpt-6.2-sol',
    *   });
    * ```
    */
@@ -1797,8 +1797,11 @@ export interface BetaResponse {
   previous_response_id?: string | null;
 
   /**
-   * Reference to a prompt template and its variables.
-   * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+   * @deprecated Reference to a prompt template and its variables.
+   *
+   * This field is deprecated in favor of
+   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
    */
   prompt?: BetaResponsePrompt | null;
 
@@ -10371,8 +10374,11 @@ export namespace BetaResponseOutputTextAnnotationAddedEvent {
 }
 
 /**
- * Reference to a prompt template and its variables.
- * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+ * @deprecated Reference to a prompt template and its variables.
+ *
+ * This field is deprecated in favor of
+ * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+ * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
  */
 export interface BetaResponsePrompt {
   /**
@@ -13330,8 +13336,11 @@ export namespace BetaResponsesClientEvent {
     previous_response_id?: string | null;
 
     /**
-     * Reference to a prompt template and its variables.
-     * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+     * @deprecated Reference to a prompt template and its variables.
+     *
+     * This field is deprecated in favor of
+     * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+     * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
      */
     prompt?: ResponsesAPI.BetaResponsePrompt | null;
 
@@ -13421,6 +13430,11 @@ export namespace BetaResponsesClientEvent {
      * parameter.
      */
     service_tier?: ResponsesAPI.BetaServiceTier | null;
+
+    /**
+     * Routing for customer-hosted PSP storage.
+     */
+    storage_routing?: ResponseCreate.StorageRouting | null;
 
     /**
      * Whether to store the generated model response for later retrieval via API.
@@ -13775,6 +13789,16 @@ export namespace BetaResponsesClientEvent {
        * models after `gpt-5`.
        */
       summary?: 'auto' | 'concise' | 'detailed' | null;
+    }
+
+    /**
+     * Routing for customer-hosted PSP storage.
+     */
+    export interface StorageRouting {
+      /**
+       * Customer-provided routing key for PSP storage.
+       */
+      routing_key?: string | null;
     }
 
     /**
@@ -15822,8 +15846,11 @@ export interface ResponseCreateParamsBase {
   previous_response_id?: string | null;
 
   /**
-   * Body param: Reference to a prompt template and its variables.
-   * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+   * @deprecated Body param: Reference to a prompt template and its variables.
+   *
+   * This field is deprecated in favor of
+   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
    */
   prompt?: BetaResponsePrompt | null;
 
@@ -15914,6 +15941,11 @@ export interface ResponseCreateParamsBase {
    * parameter.
    */
   service_tier?: BetaServiceTier | null;
+
+  /**
+   * Body param: Routing for customer-hosted PSP storage.
+   */
+  storage_routing?: ResponseCreateParams.StorageRouting | null;
 
   /**
    * Body param: Whether to store the generated model response for later retrieval
@@ -16267,6 +16299,16 @@ export namespace ResponseCreateParams {
      * models after `gpt-5`.
      */
     summary?: 'auto' | 'concise' | 'detailed' | null;
+  }
+
+  /**
+   * Routing for customer-hosted PSP storage.
+   */
+  export interface StorageRouting {
+    /**
+     * Customer-provided routing key for PSP storage.
+     */
+    routing_key?: string | null;
   }
 
   /**

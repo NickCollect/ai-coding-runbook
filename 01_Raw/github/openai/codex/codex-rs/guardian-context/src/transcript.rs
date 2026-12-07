@@ -189,10 +189,10 @@ fn collect_transcript_for_review(
         .retained_context()
         .filter(|context| !crate::retained_instructions::has_legacy_order(context));
 
-    for (item, source) in history.items_with_sources() {
+    for (item, source, metadata) in history.items_with_sources() {
         entries.extend(
             history
-                .audio_transcripts_for(item)
+                .audio_transcripts_for(item, metadata)
                 .filter_map(|transcript| collect_audio_transcript(transcript, &config.options)),
         );
         let is_enclosing_call = matches!(
@@ -346,7 +346,11 @@ fn collect_transcript_for_review(
                         })
                     && matches!(
                         name.as_str(),
-                        "spawn_agent" | "send_message" | "followup_task" | "interrupt_agent"
+                        "spawn_agent"
+                            | "send_message"
+                            | "followup_task"
+                            | "interrupt_agent"
+                            | "stop_agent"
                     )
                 {
                     entries.push(ConversationTranscriptEntry {

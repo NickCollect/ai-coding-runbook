@@ -62,6 +62,10 @@ pub enum ThreadStartSource {
 #[serde(rename_all = "camelCase")]
 #[ts(export_to = "v2/")]
 pub struct ThreadStartParams {
+    /// Select MCP with true or native web search with false. Omit to use existing routing.
+    #[experimental("thread/start.useSearchMcp")]
+    #[ts(optional = nullable)]
+    pub use_search_mcp: Option<bool>,
     #[ts(optional = nullable)]
     pub model: Option<String>,
     #[ts(optional = nullable)]
@@ -146,8 +150,7 @@ pub struct ThreadStartParams {
     ///
     /// Omitted selects the default environment when environment access is
     /// enabled. Empty disables environment access for turns that do not
-    /// provide a turn override. Non-empty selects the first environment as the
-    /// current turn environment.
+    /// provide a turn override. Only a sole selection is the default.
     #[experimental("thread/start.environments")]
     #[ts(optional = nullable)]
     pub environments: Option<Vec<TurnEnvironmentParams>>,
@@ -327,7 +330,7 @@ pub struct ThreadSettings {
     #[schemars(with = "codex_utils_absolute_path::AbsolutePathBuf")]
     #[ts(as = "codex_utils_absolute_path::AbsolutePathBuf")]
     pub cwd: LegacyAppPathString,
-    /// Environments configured for future turns, in priority order, primary first.
+    /// Environments configured for future turns. Only a sole selection is the default.
     /// `null` means the server does not expose the selection; [] means none are selected.
     #[experimental("thread/settings.environments")]
     #[serde(default)]
@@ -378,6 +381,10 @@ pub struct ThreadSettingsUpdatedNotification {
 ///
 /// Prefer using thread_id whenever possible.
 pub struct ThreadResumeParams {
+    /// Select MCP with true or native web search with false. Omit to use existing routing.
+    #[experimental("thread/resume.useSearchMcp")]
+    #[ts(optional = nullable)]
+    pub use_search_mcp: Option<bool>,
     pub thread_id: String,
 
     /// [UNSTABLE] FOR CODEX CLOUD - DO NOT USE.
@@ -574,6 +581,10 @@ impl From<ThreadTurnsListResponse> for TurnsPage {
 ///
 /// Prefer using thread_id whenever possible.
 pub struct ThreadForkParams {
+    /// Select MCP with true or native web search with false. Omit to use existing routing.
+    #[experimental("thread/fork.useSearchMcp")]
+    #[ts(optional = nullable)]
+    pub use_search_mcp: Option<bool>,
     pub thread_id: String,
 
     /// Start from the loaded parent's effective config, tools, environments, and

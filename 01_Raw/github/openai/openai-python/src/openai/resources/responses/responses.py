@@ -153,17 +153,18 @@ class Responses(SyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream: Optional[Literal[False]] | Literal[True] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
         text: ResponseTextConfigParam | Omit = omit,
         tool_choice: response_create_params.ToolChoice | Omit = omit,
-        tools: Iterable[ParseableToolParam] | Omit = omit,
         top_logprobs: Optional[int] | Omit = omit,
         top_p: Optional[float] | Omit = omit,
         truncation: Optional[Literal["auto", "disabled"]] | Omit = omit,
         user: str | Omit = omit,
+        tools: Iterable[ParseableToolParam] | Omit = omit,
         verbosity: Optional[Literal["low", "medium", "high"]] | Omit = omit,
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
@@ -200,17 +201,18 @@ class Responses(SyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream: Optional[Literal[False]] | Literal[True] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
         text: ResponseTextConfigParam | Omit = omit,
         tool_choice: response_create_params.ToolChoice | Omit = omit,
-        tools: Iterable[ParseableToolParam] | Omit = omit,
         top_logprobs: Optional[int] | Omit = omit,
         top_p: Optional[float] | Omit = omit,
         truncation: Optional[Literal["auto", "disabled"]] | Omit = omit,
         user: str | Omit = omit,
+        tools: Iterable[ParseableToolParam] | Omit = omit,
         verbosity: Optional[Literal["low", "medium", "high"]] | Omit = omit,
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
@@ -246,17 +248,18 @@ class Responses(SyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream: Optional[Literal[False]] | Literal[True] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
         text: ResponseTextConfigParam | Omit = omit,
         tool_choice: response_create_params.ToolChoice | Omit = omit,
-        tools: Iterable[ParseableToolParam] | Omit = omit,
         top_logprobs: Optional[int] | Omit = omit,
         top_p: Optional[float] | Omit = omit,
         truncation: Optional[Literal["auto", "disabled"]] | Omit = omit,
         user: str | Omit = omit,
+        tools: Iterable[ParseableToolParam] | Omit = omit,
         verbosity: Optional[Literal["low", "medium", "high"]] | Omit = omit,
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
@@ -291,17 +294,18 @@ class Responses(SyncAPIResource):
             reasoning=reasoning,
             safety_identifier=safety_identifier,
             service_tier=service_tier,
+            storage_routing=storage_routing,
             store=store,
             stream=stream,
             stream_options=stream_options,
             temperature=temperature,
             text=text,
             tool_choice=tool_choice,
-            tools=tools,
             top_logprobs=top_logprobs,
             top_p=top_p,
             truncation=truncation,
             user=user,
+            tools=tools,
             verbosity=verbosity,
             extra_headers=extra_headers,
             extra_query=extra_query,
@@ -330,12 +334,12 @@ class Responses(SyncAPIResource):
         *,
         input: Union[str, ResponseInputParam],
         model: ResponsesModel,
+        text_format: type[TextFormatT] | Omit = omit,
+        tools: Iterable[ParseableToolParam] | Omit = omit,
         access_programs: response_create_params.AccessPrograms | Omit = omit,
         background: Optional[bool] | Omit = omit,
         background_options: response_create_params.BackgroundOptions | Omit = omit,
         context_management: Optional[Iterable[response_create_params.ContextManagement]] | Omit = omit,
-        text_format: type[TextFormatT] | Omit = omit,
-        tools: Iterable[ParseableToolParam] | Omit = omit,
         conversation: Optional[response_create_params.Conversation] | Omit = omit,
         image: response_create_params.Image | Omit = omit,
         include: Optional[List[ResponseIncludable]] | Omit = omit,
@@ -343,8 +347,8 @@ class Responses(SyncAPIResource):
         max_output_tokens: Optional[int] | Omit = omit,
         max_tool_calls: Optional[int] | Omit = omit,
         metadata: Optional[Metadata] | Omit = omit,
-        parallel_tool_calls: Optional[bool] | Omit = omit,
         moderation: Optional[response_create_params.Moderation] | Omit = omit,
+        parallel_tool_calls: Optional[bool] | Omit = omit,
         previous_response_id: Optional[str] | Omit = omit,
         prompt: Optional[ResponsePromptParam] | Omit = omit,
         prompt_cache_key: Optional[str] | Omit = omit,
@@ -353,6 +357,7 @@ class Responses(SyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
@@ -375,12 +380,12 @@ class Responses(SyncAPIResource):
         response_id: str | Omit = omit,
         input: Union[str, ResponseInputParam] | Omit = omit,
         model: ResponsesModel | Omit = omit,
+        text_format: type[TextFormatT] | Omit = omit,
+        tools: Iterable[ParseableToolParam] | Omit = omit,
         access_programs: response_create_params.AccessPrograms | Omit = omit,
         background: Optional[bool] | Omit = omit,
         background_options: response_create_params.BackgroundOptions | Omit = omit,
         context_management: Optional[Iterable[response_create_params.ContextManagement]] | Omit = omit,
-        text_format: type[TextFormatT] | Omit = omit,
-        tools: Iterable[ParseableToolParam] | Omit = omit,
         conversation: Optional[response_create_params.Conversation] | Omit = omit,
         image: response_create_params.Image | Omit = omit,
         include: Optional[List[ResponseIncludable]] | Omit = omit,
@@ -388,8 +393,8 @@ class Responses(SyncAPIResource):
         max_output_tokens: Optional[int] | Omit = omit,
         max_tool_calls: Optional[int] | Omit = omit,
         metadata: Optional[Metadata] | Omit = omit,
-        parallel_tool_calls: Optional[bool] | Omit = omit,
         moderation: Optional[response_create_params.Moderation] | Omit = omit,
+        parallel_tool_calls: Optional[bool] | Omit = omit,
         previous_response_id: Optional[str] | Omit = omit,
         prompt: Optional[ResponsePromptParam] | Omit = omit,
         prompt_cache_key: Optional[str] | Omit = omit,
@@ -398,6 +403,7 @@ class Responses(SyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
@@ -417,23 +423,23 @@ class Responses(SyncAPIResource):
         return stream(
             self,
             response_id=response_id,
-            input=input,
-            model=model,
+            text_format=text_format,
+            tools=tools,
             access_programs=access_programs,
             background=background,
             background_options=background_options,
             context_management=context_management,
-            text_format=text_format,
-            tools=tools,
             conversation=conversation,
             image=image,
             include=include,
+            input=input,
             instructions=instructions,
             max_output_tokens=max_output_tokens,
             max_tool_calls=max_tool_calls,
             metadata=metadata,
-            parallel_tool_calls=parallel_tool_calls,
+            model=model,
             moderation=moderation,
+            parallel_tool_calls=parallel_tool_calls,
             previous_response_id=previous_response_id,
             prompt=prompt,
             prompt_cache_key=prompt_cache_key,
@@ -442,6 +448,7 @@ class Responses(SyncAPIResource):
             reasoning=reasoning,
             safety_identifier=safety_identifier,
             service_tier=service_tier,
+            storage_routing=storage_routing,
             store=store,
             stream_options=stream_options,
             temperature=temperature,
@@ -485,6 +492,7 @@ class Responses(SyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream: Optional[Literal[False]] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
@@ -602,7 +610,10 @@ class Responses(SyncAPIResource):
               Cannot be used in conjunction with `conversation`.
 
           prompt: Reference to a prompt template and its variables.
-              [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+
+              This field is deprecated in favor of
+              [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+              OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
 
           prompt_cache_key: Used by OpenAI to cache responses for similar requests to optimize your cache
               hit rates. Replaces the `user` field.
@@ -672,6 +683,8 @@ class Responses(SyncAPIResource):
               `service_tier` value based on the processing mode actually used to serve the
               request. This response value may be different from the value set in the
               parameter.
+
+          storage_routing: Routing for customer-hosted PSP storage.
 
           store: Whether to store the generated model response for later retrieval via API.
               Defaults to true when omitted. If set to true, response data will be stored for
@@ -787,6 +800,7 @@ class Responses(SyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
@@ -910,7 +924,10 @@ class Responses(SyncAPIResource):
               Cannot be used in conjunction with `conversation`.
 
           prompt: Reference to a prompt template and its variables.
-              [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+
+              This field is deprecated in favor of
+              [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+              OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
 
           prompt_cache_key: Used by OpenAI to cache responses for similar requests to optimize your cache
               hit rates. Replaces the `user` field.
@@ -980,6 +997,8 @@ class Responses(SyncAPIResource):
               `service_tier` value based on the processing mode actually used to serve the
               request. This response value may be different from the value set in the
               parameter.
+
+          storage_routing: Routing for customer-hosted PSP storage.
 
           store: Whether to store the generated model response for later retrieval via API.
               Defaults to true when omitted. If set to true, response data will be stored for
@@ -1088,6 +1107,7 @@ class Responses(SyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
@@ -1211,7 +1231,10 @@ class Responses(SyncAPIResource):
               Cannot be used in conjunction with `conversation`.
 
           prompt: Reference to a prompt template and its variables.
-              [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+
+              This field is deprecated in favor of
+              [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+              OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
 
           prompt_cache_key: Used by OpenAI to cache responses for similar requests to optimize your cache
               hit rates. Replaces the `user` field.
@@ -1281,6 +1304,8 @@ class Responses(SyncAPIResource):
               `service_tier` value based on the processing mode actually used to serve the
               request. This response value may be different from the value set in the
               parameter.
+
+          storage_routing: Routing for customer-hosted PSP storage.
 
           store: Whether to store the generated model response for later retrieval via API.
               Defaults to true when omitted. If set to true, response data will be stored for
@@ -1387,6 +1412,7 @@ class Responses(SyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream: Optional[Literal[False]] | Literal[True] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
@@ -1433,6 +1459,7 @@ class Responses(SyncAPIResource):
                     "prompt_cache_retention": prompt_cache_retention,
                     "reasoning": reasoning,
                     "safety_identifier": safety_identifier,
+                    "storage_routing": storage_routing,
                     "store": store,
                     "stream_options": stream_options,
                     "temperature": temperature,
@@ -2133,17 +2160,18 @@ class AsyncResponses(AsyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream: Optional[Literal[False]] | Literal[True] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
         text: ResponseTextConfigParam | Omit = omit,
         tool_choice: response_create_params.ToolChoice | Omit = omit,
-        tools: Iterable[ParseableToolParam] | Omit = omit,
         top_logprobs: Optional[int] | Omit = omit,
         top_p: Optional[float] | Omit = omit,
         truncation: Optional[Literal["auto", "disabled"]] | Omit = omit,
         user: str | Omit = omit,
+        tools: Iterable[ParseableToolParam] | Omit = omit,
         verbosity: Optional[Literal["low", "medium", "high"]] | Omit = omit,
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
@@ -2180,17 +2208,18 @@ class AsyncResponses(AsyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream: Optional[Literal[False]] | Literal[True] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
         text: ResponseTextConfigParam | Omit = omit,
         tool_choice: response_create_params.ToolChoice | Omit = omit,
-        tools: Iterable[ParseableToolParam] | Omit = omit,
         top_logprobs: Optional[int] | Omit = omit,
         top_p: Optional[float] | Omit = omit,
         truncation: Optional[Literal["auto", "disabled"]] | Omit = omit,
         user: str | Omit = omit,
+        tools: Iterable[ParseableToolParam] | Omit = omit,
         verbosity: Optional[Literal["low", "medium", "high"]] | Omit = omit,
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
@@ -2226,17 +2255,18 @@ class AsyncResponses(AsyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream: Optional[Literal[False]] | Literal[True] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
         text: ResponseTextConfigParam | Omit = omit,
         tool_choice: response_create_params.ToolChoice | Omit = omit,
-        tools: Iterable[ParseableToolParam] | Omit = omit,
         top_logprobs: Optional[int] | Omit = omit,
         top_p: Optional[float] | Omit = omit,
         truncation: Optional[Literal["auto", "disabled"]] | Omit = omit,
         user: str | Omit = omit,
+        tools: Iterable[ParseableToolParam] | Omit = omit,
         verbosity: Optional[Literal["low", "medium", "high"]] | Omit = omit,
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
@@ -2271,17 +2301,18 @@ class AsyncResponses(AsyncAPIResource):
             reasoning=reasoning,
             safety_identifier=safety_identifier,
             service_tier=service_tier,
+            storage_routing=storage_routing,
             store=store,
             stream=stream,
             stream_options=stream_options,
             temperature=temperature,
             text=text,
             tool_choice=tool_choice,
-            tools=tools,
             top_logprobs=top_logprobs,
             top_p=top_p,
             truncation=truncation,
             user=user,
+            tools=tools,
             verbosity=verbosity,
             extra_headers=extra_headers,
             extra_query=extra_query,
@@ -2310,12 +2341,12 @@ class AsyncResponses(AsyncAPIResource):
         *,
         input: Union[str, ResponseInputParam],
         model: ResponsesModel,
+        text_format: type[TextFormatT] | Omit = omit,
+        tools: Iterable[ParseableToolParam] | Omit = omit,
         access_programs: response_create_params.AccessPrograms | Omit = omit,
         background: Optional[bool] | Omit = omit,
         background_options: response_create_params.BackgroundOptions | Omit = omit,
         context_management: Optional[Iterable[response_create_params.ContextManagement]] | Omit = omit,
-        text_format: type[TextFormatT] | Omit = omit,
-        tools: Iterable[ParseableToolParam] | Omit = omit,
         conversation: Optional[response_create_params.Conversation] | Omit = omit,
         image: response_create_params.Image | Omit = omit,
         include: Optional[List[ResponseIncludable]] | Omit = omit,
@@ -2323,8 +2354,8 @@ class AsyncResponses(AsyncAPIResource):
         max_output_tokens: Optional[int] | Omit = omit,
         max_tool_calls: Optional[int] | Omit = omit,
         metadata: Optional[Metadata] | Omit = omit,
-        parallel_tool_calls: Optional[bool] | Omit = omit,
         moderation: Optional[response_create_params.Moderation] | Omit = omit,
+        parallel_tool_calls: Optional[bool] | Omit = omit,
         previous_response_id: Optional[str] | Omit = omit,
         prompt: Optional[ResponsePromptParam] | Omit = omit,
         prompt_cache_key: Optional[str] | Omit = omit,
@@ -2333,6 +2364,7 @@ class AsyncResponses(AsyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
@@ -2355,12 +2387,12 @@ class AsyncResponses(AsyncAPIResource):
         response_id: str | Omit = omit,
         input: Union[str, ResponseInputParam] | Omit = omit,
         model: ResponsesModel | Omit = omit,
+        text_format: type[TextFormatT] | Omit = omit,
+        tools: Iterable[ParseableToolParam] | Omit = omit,
         access_programs: response_create_params.AccessPrograms | Omit = omit,
         background: Optional[bool] | Omit = omit,
         background_options: response_create_params.BackgroundOptions | Omit = omit,
         context_management: Optional[Iterable[response_create_params.ContextManagement]] | Omit = omit,
-        text_format: type[TextFormatT] | Omit = omit,
-        tools: Iterable[ParseableToolParam] | Omit = omit,
         conversation: Optional[response_create_params.Conversation] | Omit = omit,
         image: response_create_params.Image | Omit = omit,
         include: Optional[List[ResponseIncludable]] | Omit = omit,
@@ -2368,8 +2400,8 @@ class AsyncResponses(AsyncAPIResource):
         max_output_tokens: Optional[int] | Omit = omit,
         max_tool_calls: Optional[int] | Omit = omit,
         metadata: Optional[Metadata] | Omit = omit,
-        parallel_tool_calls: Optional[bool] | Omit = omit,
         moderation: Optional[response_create_params.Moderation] | Omit = omit,
+        parallel_tool_calls: Optional[bool] | Omit = omit,
         previous_response_id: Optional[str] | Omit = omit,
         prompt: Optional[ResponsePromptParam] | Omit = omit,
         prompt_cache_key: Optional[str] | Omit = omit,
@@ -2378,6 +2410,7 @@ class AsyncResponses(AsyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
@@ -2397,23 +2430,23 @@ class AsyncResponses(AsyncAPIResource):
         return async_stream(
             self,
             response_id=response_id,
-            input=input,
-            model=model,
+            text_format=text_format,
+            tools=tools,
             access_programs=access_programs,
             background=background,
             background_options=background_options,
             context_management=context_management,
-            text_format=text_format,
-            tools=tools,
             conversation=conversation,
             image=image,
             include=include,
+            input=input,
             instructions=instructions,
             max_output_tokens=max_output_tokens,
             max_tool_calls=max_tool_calls,
             metadata=metadata,
-            parallel_tool_calls=parallel_tool_calls,
+            model=model,
             moderation=moderation,
+            parallel_tool_calls=parallel_tool_calls,
             previous_response_id=previous_response_id,
             prompt=prompt,
             prompt_cache_key=prompt_cache_key,
@@ -2422,6 +2455,7 @@ class AsyncResponses(AsyncAPIResource):
             reasoning=reasoning,
             safety_identifier=safety_identifier,
             service_tier=service_tier,
+            storage_routing=storage_routing,
             store=store,
             stream_options=stream_options,
             temperature=temperature,
@@ -2465,6 +2499,7 @@ class AsyncResponses(AsyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream: Optional[Literal[False]] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
@@ -2582,7 +2617,10 @@ class AsyncResponses(AsyncAPIResource):
               Cannot be used in conjunction with `conversation`.
 
           prompt: Reference to a prompt template and its variables.
-              [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+
+              This field is deprecated in favor of
+              [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+              OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
 
           prompt_cache_key: Used by OpenAI to cache responses for similar requests to optimize your cache
               hit rates. Replaces the `user` field.
@@ -2652,6 +2690,8 @@ class AsyncResponses(AsyncAPIResource):
               `service_tier` value based on the processing mode actually used to serve the
               request. This response value may be different from the value set in the
               parameter.
+
+          storage_routing: Routing for customer-hosted PSP storage.
 
           store: Whether to store the generated model response for later retrieval via API.
               Defaults to true when omitted. If set to true, response data will be stored for
@@ -2767,6 +2807,7 @@ class AsyncResponses(AsyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
@@ -2890,7 +2931,10 @@ class AsyncResponses(AsyncAPIResource):
               Cannot be used in conjunction with `conversation`.
 
           prompt: Reference to a prompt template and its variables.
-              [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+
+              This field is deprecated in favor of
+              [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+              OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
 
           prompt_cache_key: Used by OpenAI to cache responses for similar requests to optimize your cache
               hit rates. Replaces the `user` field.
@@ -2960,6 +3004,8 @@ class AsyncResponses(AsyncAPIResource):
               `service_tier` value based on the processing mode actually used to serve the
               request. This response value may be different from the value set in the
               parameter.
+
+          storage_routing: Routing for customer-hosted PSP storage.
 
           store: Whether to store the generated model response for later retrieval via API.
               Defaults to true when omitted. If set to true, response data will be stored for
@@ -3068,6 +3114,7 @@ class AsyncResponses(AsyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
         temperature: Optional[float] | Omit = omit,
@@ -3191,7 +3238,10 @@ class AsyncResponses(AsyncAPIResource):
               Cannot be used in conjunction with `conversation`.
 
           prompt: Reference to a prompt template and its variables.
-              [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+
+              This field is deprecated in favor of
+              [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+              OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
 
           prompt_cache_key: Used by OpenAI to cache responses for similar requests to optimize your cache
               hit rates. Replaces the `user` field.
@@ -3261,6 +3311,8 @@ class AsyncResponses(AsyncAPIResource):
               `service_tier` value based on the processing mode actually used to serve the
               request. This response value may be different from the value set in the
               parameter.
+
+          storage_routing: Routing for customer-hosted PSP storage.
 
           store: Whether to store the generated model response for later retrieval via API.
               Defaults to true when omitted. If set to true, response data will be stored for
@@ -3367,6 +3419,7 @@ class AsyncResponses(AsyncAPIResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[response_create_params.StorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream: Optional[Literal[False]] | Literal[True] | Omit = omit,
         stream_options: Optional[response_create_params.StreamOptions] | Omit = omit,
@@ -3413,6 +3466,7 @@ class AsyncResponses(AsyncAPIResource):
                     "prompt_cache_retention": prompt_cache_retention,
                     "reasoning": reasoning,
                     "safety_identifier": safety_identifier,
+                    "storage_routing": storage_routing,
                     "store": store,
                     "stream_options": stream_options,
                     "temperature": temperature,
@@ -4899,6 +4953,7 @@ class ResponsesResponseResource(BaseResponsesConnectionResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[responses_client_event_param.ResponseCreateStorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream: Optional[bool] | Omit = omit,
         stream_id: str | Omit = omit,
@@ -4952,6 +5007,7 @@ class ResponsesResponseResource(BaseResponsesConnectionResource):
                         "reasoning": reasoning,
                         "safety_identifier": safety_identifier,
                         "service_tier": service_tier,
+                        "storage_routing": storage_routing,
                         "store": store,
                         "stream": stream,
                         "stream_id": stream_id,
@@ -5040,6 +5096,7 @@ class AsyncResponsesResponseResource(BaseAsyncResponsesConnectionResource):
         reasoning: Optional[Reasoning] | Omit = omit,
         safety_identifier: Optional[str] | Omit = omit,
         service_tier: Optional[ServiceTier] | Omit = omit,
+        storage_routing: Optional[responses_client_event_param.ResponseCreateStorageRouting] | Omit = omit,
         store: Optional[bool] | Omit = omit,
         stream: Optional[bool] | Omit = omit,
         stream_id: str | Omit = omit,
@@ -5093,6 +5150,7 @@ class AsyncResponsesResponseResource(BaseAsyncResponsesConnectionResource):
                         "reasoning": reasoning,
                         "safety_identifier": safety_identifier,
                         "service_tier": service_tier,
+                        "storage_routing": storage_routing,
                         "store": store,
                         "stream": stream,
                         "stream_id": stream_id,

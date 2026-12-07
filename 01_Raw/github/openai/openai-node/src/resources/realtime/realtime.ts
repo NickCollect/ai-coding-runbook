@@ -1234,7 +1234,7 @@ export interface RealtimeAudioConfigInput {
    * detection accuracy (reducing false positives) and model performance by improving
    * perception of the input audio.
    */
-  noise_reduction?: RealtimeAudioConfigInput.NoiseReduction;
+  noise_reduction?: RealtimeAudioConfigInput.NoiseReduction | null;
 
   /**
    * Configuration for input audio transcription, defaults to off and can be set to
@@ -2492,8 +2492,11 @@ export interface RealtimeResponseCreateParams {
   parallel_tool_calls?: boolean;
 
   /**
-   * Reference to a prompt template and its variables.
-   * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+   * @deprecated Reference to a prompt template and its variables.
+   *
+   * This field is deprecated in favor of
+   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
    */
   prompt?: ResponsesAPI.ResponsePrompt | null;
 
@@ -2596,8 +2599,11 @@ export interface RealtimeResponseCreateParamsWithReferencesParam {
   parallel_tool_calls?: boolean;
 
   /**
-   * Reference to a prompt template and its variables.
-   * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+   * @deprecated Reference to a prompt template and its variables.
+   *
+   * This field is deprecated in favor of
+   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
    */
   prompt?: ResponsesAPI.ResponsePrompt | null;
 
@@ -3269,8 +3275,11 @@ export interface RealtimeSession {
   output_audio_format?: 'pcm16' | 'g711_ulaw' | 'g711_alaw';
 
   /**
-   * Reference to a prompt template and its variables.
-   * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+   * @deprecated Reference to a prompt template and its variables.
+   *
+   * This field is deprecated in favor of
+   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
    */
   prompt?: ResponsesAPI.ResponsePrompt | null;
 
@@ -3579,8 +3588,11 @@ export interface RealtimeSessionCreateRequest {
   parallel_tool_calls?: boolean;
 
   /**
-   * Reference to a prompt template and its variables.
-   * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+   * @deprecated Reference to a prompt template and its variables.
+   *
+   * This field is deprecated in favor of
+   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
    */
   prompt?: ResponsesAPI.ResponsePrompt | null;
 
@@ -3885,7 +3897,7 @@ export interface RealtimeTranscriptionSessionAudioInput {
    * detection accuracy (reducing false positives) and model performance by improving
    * perception of the input audio.
    */
-  noise_reduction?: RealtimeTranscriptionSessionAudioInput.NoiseReduction;
+  noise_reduction?: RealtimeTranscriptionSessionAudioInput.NoiseReduction | null;
 
   /**
    * Configuration for input audio transcription, defaults to off and can be set to

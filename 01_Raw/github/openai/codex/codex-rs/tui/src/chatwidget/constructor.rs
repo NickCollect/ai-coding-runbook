@@ -76,8 +76,9 @@ impl ChatWidget {
             .map(PathUri::from_abs_path)
             .collect();
         let effective_service_tier = crate::service_tier_resolution::effective_service_tier(
-            &config,
-            &local_settings.notices,
+            config.service_tier.as_deref(),
+            local_settings.notices.fast_default_opt_out,
+            config.features.get(),
             &header_model,
             &model_catalog.try_list_models().unwrap_or_default(),
         );
@@ -98,13 +99,6 @@ impl ChatWidget {
         let pet_http_client = codex_http_client::RouteAwareClientPool::new(
             config.http_client_factory(),
             codex_http_client::ClientRouteClass::Other,
-        );
-        let configured_pet_load_generation = pets::start_configured_pet_load_if_needed(
-            &local_settings,
-            /*ambient_pet_missing*/ true,
-            frame_requester.clone(),
-            app_event_tx.clone(),
-            pet_http_client.clone(),
         );
         let config_panel_tui = local_settings.tui.clone();
         let mut widget = Self {
@@ -172,8 +166,8 @@ impl ChatWidget {
             token_usage_pending: false,
             rate_limit_snapshots_by_limit_id: BTreeMap::new(),
             inherited_quota_provider: None,
-            refreshing_status_outputs: Vec::new(),
-            next_status_refresh_request_id: 0,
+            active_status: std::sync::Weak::new(),
+            pending_status_quota: HashMap::new(),
             pending_rate_limit_reset_request_id: None,
             pending_rate_limit_reset_idempotency_key: None,
             rate_limit_reset_picker_request_id: None,
@@ -208,6 +202,7 @@ impl ChatWidget {
             plan_stream_controller: None,
             pending_stream_consolidations: 0,
             pending_clipboard: None,
+            pending_image_paste: None,
             suppress_image_paste_until: Instant::now(),
             copy_last_response_binding,
             running_commands: HashMap::new(),
@@ -246,12 +241,12 @@ impl ChatWidget {
             active_hook_cell: None,
             pet_http_client,
             ambient_pet: None,
-            configured_pet_load_generation,
+            configured_pet_load_generation: None,
             pet_picker_preview_state: crate::pets::PetPickerPreviewState::default(),
             pet_picker_preview_pet: None,
-            pet_picker_preview_request_id: 0,
+            pet_picker_preview_request_id: None,
             pet_picker_preview_image_visible: std::cell::Cell::new(/*value*/ false),
-            pet_selection_load_request_id: 0,
+            pet_selection_load_request_id: None,
             #[cfg(test)]
             pet_image_support_override: None,
             thread_id: None,
@@ -272,6 +267,8 @@ impl ChatWidget {
             interrupted_turn_notice_mode: InterruptedTurnNoticeMode::Default,
             input_queue: InputQueueState::default(),
             thread_stream_disconnected: false,
+            pending_cloud_status: None,
+            intercepted_cloud_completion: None,
             safety_buffering_prompt: None,
             safety_buffering_source: UserMessageSource::Prompt,
             chat_keymap,
@@ -293,7 +290,7 @@ impl ChatWidget {
             current_rollout_path: None,
             current_cwd,
             current_workspace_roots,
-            primary_environment_cwd: None,
+            default_environment_cwd: None,
             workspace_command_runner,
             instruction_source_paths: Vec::new(),
             session_network_proxy: None,
@@ -311,8 +308,8 @@ impl ChatWidget {
             status_line_branch_pending: false,
             status_line_branch_lookup_complete: false,
             status_line_git_summary: None,
-            status_line_git_summary_cwd: None,
-            status_line_git_summary_pending: false,
+            status_line_git_summary_context: None,
+            status_line_git_summary_pending: None,
             status_line_git_summary_lookup_complete: false,
             status_line_workspace_headline: None,
             status_line_workspace_headline_pending_request_id: None,
@@ -329,7 +326,7 @@ impl ChatWidget {
             test_codex_home: None,
         };
 
-        widget.bottom_pane.set_mention_usage_home(
+        widget.bottom_pane.set_picker_usage_home(
             widget.local_settings.codex_home.as_path(),
             widget.local_settings.history.persistence,
         );
@@ -351,6 +348,7 @@ impl ChatWidget {
         widget.sync_worktrees_enabled();
         widget.sync_plugins_command_enabled();
         widget.sync_goal_command_enabled();
+        widget.sync_pets_enabled();
         widget
             .bottom_pane
             .set_voice_command_enabled(/*enabled*/ false);

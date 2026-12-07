@@ -108,6 +108,7 @@ pub(super) struct DocumentRenderOptions<'a> {
     pub(super) resize_hint: Option<&'a str>,
     pub(super) hint_focus: HintFocus,
     pub(super) image_protocol: Option<ImageProtocol>,
+    pub(super) cell_size: Option<(u32, u32)>,
 }
 
 const MAX_MODEL_DOCUMENTS: usize = 8;
@@ -466,6 +467,7 @@ impl Document {
             hint_focus,
             resize_preview,
             image_protocol,
+            cell_size,
         } = options;
         let buf = &mut *frame.buffer;
         let [_, area] = side_pane::tab_and_body(panel);
@@ -567,7 +569,7 @@ impl Document {
             State::Image(image) => {
                 frame
                     .image_placements
-                    .extend(image.paint(body, buf, image_protocol))
+                    .extend(image.paint(body, buf, image_protocol, cell_size))
             }
             State::Loading(started) => {
                 let glyph = crate::motion::loading_glyph(*started, motion, frames);
@@ -744,7 +746,7 @@ impl App {
             && tui.is_terminal_focused()
             && self.overlay.is_none()
             && self.conversation_frame.panel_area().is_some();
-        for (owner, pane) in &mut self.sidebars {
+        for (owner, pane) in &mut self.threads.sidebars {
             pane.cancel_hidden_document_primary(visible && *owner == parent);
         }
     }
@@ -891,6 +893,7 @@ impl App {
         }
         if matches!(origin, DocumentOrigin::Model { .. })
             && self
+                .threads
                 .sidebars
                 .values()
                 .flat_map(|pane| pane.documents.values())
@@ -999,7 +1002,7 @@ impl App {
         let focused = self.panel_focus() == Some(PaneFocus::Sidebar);
         let panel = self.conversation_frame.panel_area();
         let parent = self.sidebar_parent();
-        let Some(pane) = self.sidebars.get_mut(&parent) else {
+        let Some(pane) = self.threads.sidebars.get_mut(&parent) else {
             return false;
         };
         let Some(SidebarContent::Document(id)) = pane.visible_content() else {
@@ -1178,11 +1181,12 @@ impl App {
                     None
                 } else if let State::Ready { view, cells, .. } = &mut doc.state {
                     doc.link = None;
-                    view.mouse_scroll_speed = self.transcript_view.mouse_scroll_speed;
-                    view.copy_on_select = self.transcript_view.copy_on_select;
+                    let thread_view = self.thread_views.current();
+                    view.mouse_scroll_speed = thread_view.transcript_view.mouse_scroll_speed;
+                    view.copy_on_select = thread_view.transcript_view.copy_on_select;
                     view.copy_on_select_clear_selection =
-                        self.transcript_view.copy_on_select_clear_selection;
-                    view.primary_selection = self.transcript_view.primary_selection;
+                        thread_view.transcript_view.copy_on_select_clear_selection;
+                    view.primary_selection = thread_view.transcript_view.primary_selection;
                     let mut mouse = *mouse;
                     if matches!(
                         mouse.kind,

@@ -11,6 +11,7 @@ use super::*;
 use crate::bottom_pane::selection_style;
 use crate::resume_picker::format_relative_time;
 use crate::status::format_directory_display;
+use std::ops::Range;
 
 fn columns(area: Rect, widths: Option<(u16, u16)>) -> (Rect, Rect, Rect) {
     let gutter = area.width.min(/*other*/ 4);
@@ -35,29 +36,105 @@ fn columns(area: Rect, widths: Option<(u16, u16)>) -> (Rect, Rect, Rect) {
     (title, status, updated)
 }
 
+pub(super) struct TaskListLayout {
+    area: Rect,
+    padding: u16,
+    heading: &'static str,
+    indices: Vec<usize>,
+    entries: Vec<TaskListRow>,
+    selected: usize,
+    page: Range<usize>,
+}
+
 impl AgentsOverviewView {
-    pub(super) fn render_center_rows(
-        &self,
-        area: Rect,
-        buf: &mut Buffer,
-        progress_in_footer: bool,
-    ) {
-        let row_width = area.width;
+    pub(super) fn layout_task_viewport(&self, area: Rect) -> TaskListLayout {
         let area = Rect {
-            width: row_width.saturating_sub(/*rhs*/ 1),
+            width: area.width.saturating_sub(/*rhs*/ 1),
             ..area
         };
+        // Start an empty query on first paint. Typing before paint replaces it
+        // without scheduling a redundant search of the entire history.
+        if self.state().search.is_empty() {
+            self.load_search_matches(/*additional*/ 0);
+        }
         let indices = self.selectable_indices();
         let mut state = self.state();
         let padding = u16::from(area.height >= 3);
         state.list_width = area.width;
         let top_padding = padding;
+        let heading = "Tasks";
         let viewport = row(area, top_padding, area.height - top_padding - padding);
-        state.page_height = usize::from(viewport.height);
+        state.scroll_area = viewport;
         let entries = self.center_rows(&indices, &state);
-        if area.is_empty() {
-            return;
+        let limit = entries.len().saturating_sub(usize::from(viewport.height));
+        state.scroll_limit = limit;
+        // At two or three lines high, the wheel pages by whole items. Each
+        // heading, task or notice can start a page, with its details below.
+        state.short_page_starts.clear();
+        if (2..=3).contains(&viewport.height) && state.list_width < STATUS_COLUMNS_MIN_WIDTH {
+            state
+                .short_page_starts
+                .extend((0..limit).filter(|&i| {
+                    !matches!(entries[i], TaskListRow::Context(_) | TaskListRow::Gap)
+                }));
+            state.short_page_starts.push(limit);
         }
+        let (selected, page) = visible_page(&entries, self.selected, &mut state);
+        TaskListLayout {
+            area,
+            padding,
+            heading,
+            indices,
+            entries,
+            selected,
+            page,
+        }
+    }
+
+    fn render_opening_spinner(
+        &self,
+        opening: OpeningTask,
+        x: u16,
+        y: u16,
+        style: Style,
+        buf: &mut Buffer,
+    ) {
+        let glyph = self.dock_loading_glyph(opening.started_at);
+        // In reverse video the foreground supplies the selection fill.
+        let style = if style
+            .add_modifier
+            .contains(ratatui::style::Modifier::REVERSED)
+        {
+            style
+        } else {
+            style.fg(crate::style::accent_color_on(style.bg))
+        };
+        buf.set_string(x, y, glyph, style);
+    }
+
+    /// Returns whether the opening status has a visible slot, even before the spinner appears.
+    pub(super) fn render_center_rows(
+        &self,
+        area: Rect,
+        buf: &mut Buffer,
+        progress_in_footer: bool,
+    ) -> bool {
+        let row_width = area.width;
+        let TaskListLayout {
+            area,
+            padding,
+            heading,
+            indices,
+            entries,
+            selected,
+            page,
+        } = self.layout_task_viewport(area);
+        let mut state = self.state();
+        let viewport = state.scroll_area;
+        if area.is_empty() {
+            return false;
+        }
+        state.selection_offscreen = !entries.is_empty() && !page.contains(&selected);
         if entries.is_empty() {
             line(
                 if state.connection_notice.is_some() {
@@ -81,22 +158,24 @@ impl AgentsOverviewView {
                 area,
                 buf,
             );
-            return;
+            return false;
         }
         let selected_style = if self.dock_focused == Some(false) {
             crate::style::quiet_workspace_style()
         } else {
             selection_style()
         };
-        let opening = state.opening_task.map(|task| task.thread_id);
+        let opening = state.opening_task;
+        let mut opening_visible = false;
         let status_for = |task: &AgentsOverviewRow| {
             let (status, dot) = Self::status(task);
-            let label = if opening == Some(task.thread_id) {
+            let opening = opening.filter(|opening| opening.thread_id == task.thread_id);
+            let label = if opening.is_some() {
                 "Opening…"
             } else {
                 status
             };
-            (label, dot)
+            (label, dot, opening)
         };
         let reference = chrono::Utc::now();
         let sort = if state.searching {
@@ -122,14 +201,12 @@ impl AgentsOverviewView {
         });
         if padding > 0 && self.dock_focused.is_none() {
             let (title, status, updated) = columns(row(area, /*offset*/ 0, /*height*/ 1), widths);
-            let heading = "Tasks";
             line(heading.dim(), title, buf);
             line("Status".dim(), status, buf);
             Line::from(sort.label().dim())
                 .right_aligned()
                 .render(updated, buf);
         }
-        let (_, page) = visible_page(&entries, self.selected, &mut state);
         let has_previous = page.start > 0;
         let has_next = page.end < entries.len();
         for (offset, entry) in entries[page].iter().enumerate() {
@@ -151,7 +228,7 @@ impl AgentsOverviewView {
                         Style::default().dim()
                     };
                     buf.set_style(background, style);
-                    let (status, _) = status_for(task);
+                    let (status, _, opening) = status_for(task);
                     let branch = task
                         .thread
                         .git_info
@@ -162,6 +239,16 @@ impl AgentsOverviewView {
                         None => format!("    {status}"),
                     };
                     line(Line::from(detail).style(style), rect, buf);
+                    if let Some(opening) = opening
+                        && rect.width > 4
+                    {
+                        opening_visible = true;
+                        self.render_opening_spinner(opening, rect.x + 2, rect.y, style, buf);
+                    }
+                    continue;
+                }
+                TaskListRow::Archived => {
+                    line("Archived".bold(), rect, buf);
                     continue;
                 }
                 TaskListRow::Gap => continue,
@@ -255,7 +342,7 @@ impl AgentsOverviewView {
                 Style::default()
             };
             buf.set_style(background, style);
-            let (status, mut dot) = status_for(task);
+            let (status, mut dot, opening) = status_for(task);
             let idle = matches!(
                 task.group,
                 AgentsOverviewGroup::Ready | AgentsOverviewGroup::Finished
@@ -281,6 +368,14 @@ impl AgentsOverviewView {
                 buf,
             );
             let (mut title, status_area, updated) = columns(rect, widths);
+            if let Some(opening) = opening
+                && !status_area.is_empty()
+            {
+                // Leave the status text aligned and preserve the gap after a long title.
+                opening_visible = true;
+                self.render_opening_spinner(opening, title.right(), rect.y, style, buf);
+                title.width -= 2;
+            }
             if task.has_voice && title.width >= 8 {
                 let badge = Rect::new(
                     title.right() - 8,
@@ -302,7 +397,7 @@ impl AgentsOverviewView {
             }
             // On narrow rows the result dot shares the only slot for the working or alert icon.
             if task.unread && !idle && status_area.is_empty() {
-                prefix.push_str(status);
+                prefix.push_str(Self::status(task).0);
                 prefix.push_str(": ");
             }
             let prefix = Span::from(prefix);
@@ -341,5 +436,6 @@ impl AgentsOverviewView {
                 buf,
             );
         }
+        opening_visible
     }
 }

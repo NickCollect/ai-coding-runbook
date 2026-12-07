@@ -4,6 +4,7 @@ from typing import Optional
 from typing_extensions import Literal
 
 from ....._models import BaseModel
+from ..project_api_key_spend_limit import ProjectAPIKeySpendLimit
 
 __all__ = ["ProjectAPIKey", "Owner", "OwnerServiceAccount", "OwnerUser"]
 
@@ -80,8 +81,19 @@ class ProjectAPIKey(BaseModel):
     redacted_value: str
     """The redacted value of the API key"""
 
+    deleted_at: Optional[int] = None
+    """
+    The Unix timestamp (in seconds) when the key was revoked, or null if
+    unavailable.
+    """
+
     expires_at: Optional[int] = None
     """
     The Unix timestamp (in seconds) when the API key expires, or null if it does not
     expire.
     """
+
+    spend_limit: Optional[ProjectAPIKeySpendLimit] = None
+    """Represents a hard spend limit configured for a project API key."""
+
+    status: Optional[Literal["active", "inactive"]] = None

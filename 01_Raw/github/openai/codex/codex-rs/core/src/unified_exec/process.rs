@@ -1,6 +1,7 @@
 #![allow(clippy::module_inception)]
 
 use std::sync::Arc;
+use std::sync::OnceLock;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 use tokio::sync::Mutex;
@@ -83,10 +84,18 @@ enum ProcessHandle {
     ExecServer(Arc<dyn ExecProcess>),
 }
 
+/// Before handoff, dropping the caller must abandon a live process, including
+/// during the early-exit grace period.
+enum StartupHandoff {
+    Managed,
+    Abandoned,
+}
+
 /// Unified wrapper over directly spawned PTY sessions and exec-server-backed
 /// processes.
 pub(crate) struct UnifiedExecProcess {
     process_handle: ProcessHandle,
+    startup_handoff: OnceLock<StartupHandoff>,
     output_tx: broadcast::Sender<Vec<u8>>,
     output: OutputHandles,
     output_drained: Arc<Notify>,
@@ -132,6 +141,7 @@ impl UnifiedExecProcess {
 
         Self {
             process_handle,
+            startup_handoff: OnceLock::new(),
             output_tx,
             output,
             output_drained,
@@ -211,6 +221,15 @@ impl UnifiedExecProcess {
         }
     }
 
+    pub(super) fn exit_reported(&self) -> bool {
+        match &self.process_handle {
+            ProcessHandle::Local(handle) => handle.has_exited(),
+            ProcessHandle::ExecServer(handle) => {
+                self.state_rx.borrow().exit_code.is_some() || handle.exit_reported()
+            }
+        }
+    }
+
     pub(super) fn mark_timed_out(&self) {
         self.timed_out.store(true, Ordering::Release);
     }
@@ -236,6 +255,21 @@ impl UnifiedExecProcess {
                     let _ = process_handle.terminate().await;
                 });
             }
+        }
+        self.finish_termination();
+    }
+
+    pub(super) fn mark_managed(&self) {
+        self.startup_handoff.get_or_init(|| StartupHandoff::Managed);
+    }
+
+    pub(super) fn abandon_start(&self) {
+        if self.startup_handoff.set(StartupHandoff::Abandoned).is_err() {
+            return;
+        }
+        match &self.process_handle {
+            ProcessHandle::Local(handle) => handle.terminate(),
+            ProcessHandle::ExecServer(handle) => Arc::clone(handle).abandon_start(),
         }
         self.finish_termination();
     }
@@ -665,6 +699,10 @@ impl UnifiedExecProcess {
 
 impl Drop for UnifiedExecProcess {
     fn drop(&mut self) {
-        self.terminate();
+        match self.startup_handoff.get() {
+            Some(StartupHandoff::Abandoned) => {}
+            None if !self.exit_reported() => self.abandon_start(),
+            None | Some(StartupHandoff::Managed) => self.terminate(),
+        }
     }
 }

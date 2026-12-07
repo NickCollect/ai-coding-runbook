@@ -14,6 +14,7 @@
 //! search, or blocking view. The app reads clipboard text asynchronously and delivers a normal
 //! paste only while the same thread, draft, and cursor remain eligible. Intervening input or focus
 //! loss cancels the pending paste; a late clipboard result cannot overwrite newer input.
+//! Pending WSL image pastes track disjoint edits, preserve selection and guard submission.
 //! The live voice strip renders after effort ignition, followed by the Astra sparkle when eligible.
 //! Owned transcripts keep persistent status below the composer and hints on a separate final row.
 //! Shortcut help opens a grouped action list above the composer and can switch to a keyboard.
@@ -37,7 +38,8 @@
 //! By default, `@` lists plugins, filesystem entries, and skills. Skills are hidden when their
 //! owning plugin is listed. `$` lists individual skills and apps, but not plugins.
 //! Disabling `mentions_v2` restores file-only `@` search and adds plugins back to `$`.
-//! Confirmed `$` picker selections inform future ordering within each match tier.
+//! Confirmed `$` selections and dispatched slash commands rank future matches within each
+//! tier using separate rolling usage windows.
 //! A cached plugin skill keeps its ranking when its installed version changes.
 //!
 //! Ordinary prompt undo records the complete draft before each edit. Contiguous typing shares a
@@ -96,6 +98,10 @@
 //! Slash-command dismissal is tracked separately. Pressing `Esc` while the command popup is active
 //! records the first-line `/name` token and keeps the popup closed while that token is unchanged.
 //! Editing the command token clears the dismissal and allows the popup to reopen.
+//! Changes to pet availability refresh an open command popup without selecting a different command.
+//! Tab completes a unique shutdown prefix with the usual trailing space, so the next Tab
+//! submits or queues the command. Enter on an unhighlighted partial match leaves the draft intact.
+//! When completion preserves draft text after a shutdown name, popup Enter keeps it editable.
 //! Slash argument completion revalidates the live token before Tab replaces it; restricted
 //! command dispatch dismisses completion immediately when it clears the draft.
 //!
@@ -169,7 +175,7 @@
 //! - Treats a leading `!` revealed only by paste expansion as literal model input, not shell input.
 //! - Prunes local attached images so only placeholders that survive expansion are sent.
 //! - Preserves remote image URLs as separate attachments even when text is empty.
-//! - Copies pasted image files into private temporary attachments before retaining their paths.
+//! - Stages pasted image files privately and retains the basename separately for display.
 //!
 //! When these paths clear the visible textarea after a successful submit or slash-command
 //! dispatch, they intentionally preserve the textarea kill buffer. That lets users `Ctrl+K` part
@@ -287,8 +293,10 @@
 //! [`PasteBurst`](super::paste_burst::PasteBurst) buffers text-producing keys (plain, Shift, or
 //! Windows AltGr) and integrates buffered text through the composer, avoiding transient shortcut UI.
 //! It briefly holds the first ASCII char or an eligible skill-completion punctuation mark to detect
-//! a burst. Other non-ASCII chars appear immediately for IME responsiveness, but still participate
-//! in burst detection.
+//! a burst. Outside Windows an early draw can show ordinary typing by painting the held
+//! character over the rendered row. The real draft is unchanged until the key settles. Edits
+//! that may replace text or change wrapping wait for classification. Other non-ASCII chars
+//! appear immediately for IME responsiveness, but still participate in burst detection.
 //! Parent views must keep flushing editors that lose focus while input is buffered; a hidden
 //! editor's pending burst can otherwise keep the shared draw loop waiting indefinitely.
 //!
@@ -317,6 +325,8 @@
 //!   pasted text. This preserves the order when a paste arrives before the next burst-flush tick;
 //!   buffered keys have already been classified and go directly through `apply_paste`.
 //!   Image detection probes only regular files. Pasted device and FIFO paths stay literal.
+//! - A typing preview can paint a held character and advance the caret before the edit commits.
+//!   Edits touching a linked URL wait so its text and terminal destination update together.
 //! - Accepted clipboard images during Cloud handoff settle buffered typing before inserting their
 //!   placeholder. This edit keeps a newly settled leading bang literal if navigation fails.
 //! - Startup recovery previews held keys with the live Vim Replace policy without consuming them.
@@ -389,11 +399,11 @@ use super::footer::render_footer_line;
 use super::footer::reset_mode_after_activity;
 use super::footer::side_conversation_context_line;
 use super::footer::toggle_shortcut_mode;
-use super::mention_usage::MentionUsage;
 use super::mentions_v2::MentionV2Popup;
 use super::mentions_v2::MentionV2Selection;
 use super::paste_burst::CharDecision;
 use super::paste_burst::PasteBurst;
+use super::picker_usage::PickerUsage;
 use super::prompt_args::parse_slash_name;
 use super::prompt_args::slash_args_elements;
 use super::skill_popup::MentionItem;
@@ -428,6 +438,7 @@ pub(super) mod composer_layout;
 mod draft_state;
 mod footer_state;
 mod history_search;
+mod image_paste;
 mod inline_input;
 mod mouse;
 pub(crate) use mouse::ClipboardPasteTarget;
@@ -442,6 +453,8 @@ mod slash_argument;
 mod slash_input;
 mod sparkle;
 mod status_surface;
+#[cfg(test)]
+mod test_support;
 mod vim_register;
 mod vim_search;
 mod warning_notice;
@@ -657,7 +670,7 @@ impl ChatComposerConfig {
 pub(crate) struct ChatComposer {
     draft: DraftState,
     popups: PopupState,
-    pub(super) mention_usage: MentionUsage,
+    pub(super) picker_usage: PickerUsage,
     app_event_tx: AppEventSender,
     history: ChatComposerHistory,
     pub(super) command_center_enabled: bool,
@@ -694,8 +707,10 @@ pub(crate) struct ChatComposer {
     token_activity_command_enabled: bool,
     service_tier_commands_enabled: bool,
     service_tier_commands: Vec<ServiceTierCommand>,
+    model_speeds: crate::slash_command_settings::ModelSpeeds,
     mentions_v2_enabled: bool,
     goal_command_enabled: bool,
+    pets_command_enabled: bool,
     voice_command_enabled: bool,
     worktrees_enabled: bool,
     windows_degraded_sandbox_active: bool,
@@ -766,23 +781,6 @@ impl ChatComposer {
         )
     }
 
-    pub fn new(
-        has_input_focus: bool,
-        app_event_tx: AppEventSender,
-        enhanced_keys_supported: bool,
-        placeholder_text: String,
-        disable_paste_burst: bool,
-    ) -> Self {
-        Self::new_with_config(
-            has_input_focus,
-            app_event_tx,
-            enhanced_keys_supported,
-            placeholder_text,
-            disable_paste_burst,
-            ChatComposerConfig::default(),
-        )
-    }
-
     /// Construct a composer with explicit feature gating.
     ///
     /// This enables reuse in contexts like request-user-input where we want
@@ -803,7 +801,7 @@ impl ChatComposer {
         let mut this = Self {
             draft: DraftState::new(),
             popups: PopupState::default(),
-            mention_usage: MentionUsage::default(),
+            picker_usage: PickerUsage::default(),
             app_event_tx,
             history: ChatComposerHistory::new(),
             command_center_enabled: false,
@@ -815,6 +813,7 @@ impl ChatComposer {
                 mode: FooterMode::ComposerEmpty,
                 hint_override: None,
                 flash: None,
+                image_submit_blocked: false,
                 context_window_percent: None,
                 context_window_used_tokens: None,
                 context_window_hidden: false,
@@ -849,6 +848,7 @@ impl ChatComposer {
                     .primary_hint(KeymapContext::Composer, "toggle_shortcuts"),
                 shortcut_guide_keys: super::shortcut_overlay::ShortcutGuideKeys::from_keymap(
                     &default_keymap,
+                    crate::terminal_capabilities::image_paste_shortcut(),
                 ),
                 history_search_key: default_keymap
                     .primary_hint(KeymapContext::Composer, "history_search_previous"),
@@ -885,8 +885,10 @@ impl ChatComposer {
             token_activity_command_enabled: false,
             service_tier_commands_enabled: false,
             service_tier_commands: Vec::new(),
+            model_speeds: HashMap::new(),
             mentions_v2_enabled: false,
             goal_command_enabled: false,
+            pets_command_enabled: false,
             voice_command_enabled: false,
             worktrees_enabled: false,
             windows_degraded_sandbox_active: false,
@@ -1095,8 +1097,15 @@ impl ChatComposer {
         });
     }
 
-    pub fn set_service_tier_commands(&mut self, commands: Vec<ServiceTierCommand>) {
-        self.update_slash_command_catalog(|composer| composer.service_tier_commands = commands);
+    pub fn set_service_tier_commands(
+        &mut self,
+        commands: Vec<ServiceTierCommand>,
+        speeds: crate::slash_command_settings::ModelSpeeds,
+    ) {
+        self.update_slash_command_catalog(|composer| {
+            composer.service_tier_commands = commands;
+            composer.model_speeds = speeds;
+        });
     }
 
     pub fn set_goal_command_enabled(&mut self, enabled: bool) {
@@ -1156,8 +1165,10 @@ impl ChatComposer {
         self.footer.queue_key = keymap.primary_hint(KeymapContext::Composer, "queue");
         self.footer.toggle_shortcuts_key =
             keymap.primary_hint(KeymapContext::Composer, "toggle_shortcuts");
-        self.footer.shortcut_guide_keys =
-            super::shortcut_overlay::ShortcutGuideKeys::from_keymap(keymap);
+        self.footer.shortcut_guide_keys = super::shortcut_overlay::ShortcutGuideKeys::from_keymap(
+            keymap,
+            crate::terminal_capabilities::image_paste_shortcut(),
+        );
         self.footer.history_search_key =
             keymap.primary_hint(KeymapContext::Composer, "history_search_previous");
         self.footer.reasoning_down_key =
@@ -1951,11 +1962,23 @@ impl ChatComposer {
 
     /// Insert an attachment placeholder and track it for the next submission.
     pub fn attach_image(&mut self, path: PathBuf) {
+        self.attach_images([path]);
+    }
+
+    pub(super) fn attach_images(&mut self, paths: impl IntoIterator<Item = PathBuf>) {
+        self.attach_images_at(paths, self.draft.textarea.edit_target());
+    }
+
+    fn attach_images_at(
+        &mut self,
+        paths: impl IntoIterator<Item = PathBuf>,
+        target: super::textarea::EditTarget,
+    ) {
         self.dismiss_sparkle();
         let started_edit = self.begin_direct_edit();
         let elements_before = self.draft.textarea.element_payloads();
         self.attachments
-            .attach_image(&mut self.draft.textarea, path);
+            .attach_images(&mut self.draft.textarea, paths, target);
         self.reconcile_deleted_elements(elements_before);
         if started_edit {
             self.finish_edit();
@@ -2410,7 +2433,7 @@ impl ChatComposer {
             {
                 self.insert_selected_mention(target.range, &insert_text, path.as_deref());
                 if let Some(path) = path {
-                    self.mention_usage.record(&path);
+                    self.picker_usage.mentions.record(&path);
                 }
             }
             self.popups.active = ActivePopup::None;
@@ -3342,6 +3365,9 @@ impl ChatComposer {
             return (InputResult::None, true);
         }
 
+        if self.guard_pending_image() {
+            return (InputResult::None, true);
+        }
         if let Some(result) = self.handle_parent_owned_submission() {
             return result;
         }
@@ -3892,7 +3918,7 @@ impl ChatComposer {
                         return (InputResult::None, true);
                     }
                     CharDecision::RetainFirstChar => {
-                        // Keep the first fast char pending momentarily.
+                        self.draft.preview_started = None;
                         self.draft.skill_completion_space =
                             completion_punctuation.map(|(space, _)| space);
                         return (InputResult::None, true);
@@ -4013,6 +4039,11 @@ impl ChatComposer {
         if self.config.shell_commands_enabled
             && !self.draft.is_bash_mode
             && self.draft.textarea.text().starts_with('!')
+            && self
+                .draft
+                .textarea
+                .pending_image_target()
+                .is_none_or(|target| target.start() != 0)
         {
             self.draft.textarea.absorb_prompt_prefix(/*prefix_len*/ 1);
             self.draft.is_bash_mode = true;
@@ -4064,6 +4095,7 @@ impl ChatComposer {
         if key_event.kind == KeyEventKind::Press
             && self.footer.hint_override.is_none()
             && self.toggle_shortcuts_keys.is_pressed(*key_event)
+            && self.draft.textarea.pending_image_target().is_none()
             && self.is_empty()
             && !self.is_in_paste_burst()
         {
@@ -4250,9 +4282,11 @@ impl ChatComposer {
                 if is_editing_slash_command_name
                     && let Some(command_filter_text) = command_filter_text.as_deref()
                 {
-                    let command_popup = self
-                        .slash_input()
-                        .command_popup(command_filter_text, disconnected);
+                    let command_popup = self.slash_input().command_popup(
+                        command_filter_text,
+                        disconnected,
+                        &self.picker_usage.commands,
+                    );
                     self.popups.active = ActivePopup::Command(command_popup);
                 }
             }
@@ -4332,7 +4366,8 @@ impl ChatComposer {
                 popup.set_mentions(mentions);
             }
             _ => {
-                let mut popup = SkillPopup::new(mentions).with_frequencies(&self.mention_usage);
+                let mut popup =
+                    SkillPopup::new(mentions).with_frequencies(&self.picker_usage.mentions);
                 popup.set_query(&query);
                 self.popups.active = ActivePopup::Skill(popup);
             }
@@ -4992,7 +5027,8 @@ impl ChatComposer {
         if options.max_height.is_none() {
             state.follow_cursor();
         }
-        let textarea_is_empty = self.draft.textarea.text().is_empty() && !self.draft.is_bash_mode;
+        let mut textarea_is_empty =
+            self.draft.textarea.text().is_empty() && !self.draft.is_bash_mode;
         if self.draft.input_enabled {
             if let Some(mask_char) = mask_char {
                 self.draft
@@ -5024,6 +5060,20 @@ impl ChatComposer {
                         &highlights,
                     );
                 }
+            }
+            if self.draft.preview_started.is_some()
+                && let Some((x, y)) = self
+                    .draft
+                    .textarea
+                    .cursor_pos_with_state(textarea_rect, *state)
+                && let Some((ch, suffix)) = self.preview_at(textarea_rect, x)
+                && buf.area.contains((x, y).into())
+                && buf.area.contains((x + suffix as u16, y).into())
+            {
+                let caret = buf.index_of(x, y);
+                buf.content[caret..=caret + suffix].rotate_right(1);
+                buf.content[caret].set_char(mask_char.unwrap_or(ch));
+                textarea_is_empty = false;
             }
         }
         if !options.unfocused && (!self.draft.input_enabled || textarea_is_empty) {
@@ -5136,6 +5186,7 @@ mod skill_completion_tests;
 
 #[cfg(test)]
 mod tests {
+    pub(super) use super::test_support::new_test_composer;
     use super::*;
     use crate::test_support::PathBufExt;
     use crate::test_support::test_path_buf;
@@ -5153,23 +5204,7 @@ mod tests {
     use crate::bottom_pane::chat_composer::LARGE_PASTE_CHAR_THRESHOLD;
     use crate::bottom_pane::textarea::TextArea;
     use codex_protocol::models::local_image_label_text;
-    use tokio::sync::mpsc::UnboundedReceiver;
     use tokio::sync::mpsc::unbounded_channel;
-
-    pub(super) fn new_test_composer() -> (ChatComposer, UnboundedReceiver<AppEvent>) {
-        let (tx, rx) = unbounded_channel::<AppEvent>();
-        let sender = AppEventSender::new(tx);
-        (
-            ChatComposer::new(
-                /*has_input_focus*/ true,
-                sender,
-                /*enhanced_keys_supported*/ false,
-                "Ask Codex to do anything".to_string(),
-                /*disable_paste_burst*/ false,
-            ),
-            rx,
-        )
-    }
 
     #[test]
     fn parent_owned_thread_placeholder_snapshot() {
@@ -7291,7 +7326,7 @@ mod tests {
             "skill_popup_prefers_confirmed_selections_within_match_tier",
             /*enhanced_keys_supported*/ false,
             |composer| {
-                composer.mention_usage = MentionUsage::load(
+                composer.picker_usage = PickerUsage::load(
                     home.path(),
                     codex_config::types::HistoryPersistence::SaveAll,
                 );
@@ -9471,8 +9506,10 @@ mod tests {
             "image_placeholder_multiple",
             /*enhanced_keys_supported*/ false,
             |composer| {
-                composer.attach_image(PathBuf::from("/tmp/image1.png"));
-                composer.attach_image(PathBuf::from("/tmp/image2.png"));
+                composer.attach_images([
+                    PathBuf::from("/tmp/image1.png"),
+                    PathBuf::from("/tmp/image2.png"),
+                ]);
             },
         );
     }
@@ -9565,6 +9602,7 @@ mod tests {
                 "Ask Codex to do anything".to_string(),
                 /*disable_paste_burst*/ false,
             );
+            composer.set_pets_command_enabled(/*enabled*/ true);
             type_chars_humanlike(&mut composer, &input.chars().collect::<Vec<_>>());
 
             match &composer.popups.active {
@@ -9592,11 +9630,14 @@ mod tests {
             /*disable_paste_burst*/ false,
         );
         composer.set_service_tier_commands_enabled(/*enabled*/ true);
-        composer.set_service_tier_commands(vec![ServiceTierCommand {
-            id: "priority".to_string(),
-            name: "fast".to_string(),
-            description: "Fastest inference with increased plan usage".to_string(),
-        }]);
+        composer.set_service_tier_commands(
+            vec![ServiceTierCommand {
+                id: "priority".to_string(),
+                name: "fast".to_string(),
+                description: "Fastest inference with increased plan usage".to_string(),
+            }],
+            Default::default(),
+        );
         type_chars_humanlike(&mut composer, &['/', 'f', 'a', 's', 't']);
 
         let (result, _needs_redraw) =
@@ -12126,57 +12167,6 @@ mod tests {
         assert!(flushed, "expected pending first char to flush");
         assert_eq!(composer.draft.textarea.text(), "h");
         assert!(!composer.is_in_paste_burst());
-    }
-
-    /// Behavior: fast "paste-like" ASCII input should buffer and then flush as a single paste. If
-    /// the payload is small, it should insert directly (no placeholder).
-    #[test]
-    fn burst_paste_fast_small_buffers_and_flushes_on_stop() {
-        use crossterm::event::KeyCode;
-        use crossterm::event::KeyEvent;
-        use crossterm::event::KeyModifiers;
-
-        let (tx, _rx) = unbounded_channel::<AppEvent>();
-        let sender = AppEventSender::new(tx);
-        let mut composer = ChatComposer::new(
-            /*has_input_focus*/ true,
-            sender,
-            /*enhanced_keys_supported*/ false,
-            "Ask Codex to do anything".to_string(),
-            /*disable_paste_burst*/ false,
-        );
-
-        let count = 32;
-        let mut now = Instant::now();
-        let step = Duration::from_millis(/*millis*/ 1);
-        for _ in 0..count {
-            let _ = composer.handle_input_basic_with_time(
-                KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE),
-                now,
-            );
-            assert!(
-                composer.is_in_paste_burst(),
-                "expected active paste burst during fast typing"
-            );
-            assert!(
-                composer.draft.textarea.text().is_empty(),
-                "text should not appear during burst"
-            );
-            now += step;
-        }
-
-        assert!(
-            composer.draft.textarea.text().is_empty(),
-            "text should remain empty until flush"
-        );
-        let flush_time = now + PasteBurst::recommended_active_flush_delay() + step;
-        let flushed = composer.handle_paste_burst_flush(flush_time);
-        assert!(flushed, "expected buffered text to flush after stop");
-        assert_eq!(composer.draft.textarea.text(), "a".repeat(count));
-        assert!(
-            composer.draft.pending_pastes.is_empty(),
-            "no placeholder for small burst"
-        );
     }
 
     /// Behavior: fast "paste-like" ASCII input should buffer and then flush as a single paste. If

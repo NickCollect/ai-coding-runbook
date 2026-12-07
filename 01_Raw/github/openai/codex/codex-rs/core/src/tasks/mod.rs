@@ -45,6 +45,7 @@ use crate::state::ActiveTurn;
 use crate::state::RunningTask;
 use crate::state::TaskKind;
 use crate::turn_diff_tracker::TurnDiffTracker;
+use crate::turn_milestones::TurnMilestoneWatches;
 use codex_analytics::IncompleteReason;
 use codex_analytics::TurnProfileFact;
 use codex_analytics::TurnTokenUsageFact;
@@ -109,7 +110,7 @@ impl InterruptedTurnHistoryMarker {
         if !config.agent_interrupt_message_enabled {
             return Self::Disabled;
         }
-        if multi_agent_version == MultiAgentVersion::V2 {
+        if multi_agent_version.uses_v2_runtime() {
             Self::Developer
         } else {
             Self::ContextualUser
@@ -383,7 +384,7 @@ impl Session {
             .as_ref()
             .filter(|reporting| {
                 reporting.reporter.is_some()
-                    || turn_context.multi_agent_version == MultiAgentVersion::V2
+                    || turn_context.multi_agent_version.uses_v2_runtime()
                         && (!turn_context.session_source.is_non_root_agent()
                             || turn_context.session_source.get_agent_path().is_some())
             })
@@ -410,6 +411,13 @@ impl Session {
         .await;
         self.bind_realtime_handoffs_to_turn(&input, &turn_context.sub_id)
             .await;
+        if task_kind == TaskKind::Regular
+            && let Some(watches) = turn_context.extension_data.get::<TurnMilestoneWatches>()
+        {
+            turn_context
+                .turn_timing_state
+                .bind_milestone_watches(&watches);
+        }
         let host_admission = self.host_turn_admission();
         let (agent_execution_guard, task_input) = match &host_admission {
             Some(_) => {
@@ -450,6 +458,7 @@ impl Session {
             codex.turn.token_usage.total_tokens = field::Empty,
         );
         let storage_originator = AuthStorageOriginator::from_client_name(&turn_context.originator);
+        let span_link = codex_otel::SpanLink::capture(&task_span);
         let task_future = async move {
             let ctx_for_finish = Arc::clone(&ctx);
             let mut _tool_result_capture = None;
@@ -534,6 +543,7 @@ impl Session {
             .start_timer(TURN_E2E_DURATION_METRIC, &[])
             .ok();
         let running_task = RunningTask {
+            span_link,
             done,
             handle: AbortOnDropHandle::new(handle),
             kind: task_kind,
@@ -546,6 +556,7 @@ impl Session {
             cancellation_token,
             turn_context: Arc::clone(&turn_context),
             _agent_execution_guard: agent_execution_guard,
+            slot_released: self.track_worker_slot(),
             outcome_handoff,
             _diagnostics_guard: ACTIVE_TURNS.track(),
             _timer: timer,
@@ -609,6 +620,7 @@ impl Session {
         let triggered = wake_options.is_some();
         let start_options = wake_options.unwrap_or(previous_options);
         let options = NewTurnContextOptions {
+            client_turn_id: None,
             direct_only_tool_namespaces: start_options.direct_only_tool_namespaces,
             final_output_json_schema: start_options.final_output_json_schema,
             prompt_cache_ttl: start_options.prompt_cache_ttl,
@@ -698,6 +710,7 @@ impl Session {
                     reason.clone(),
                     &active_turn,
                     /*error*/ None,
+                    /*record_interrupted_turn_marker*/ true,
                     std::future::ready(()),
                 )
                 .await;
@@ -742,8 +755,14 @@ impl Session {
             return false;
         };
 
-        self.finish_turn_abort(active_turn, reason, error, publication)
-            .await;
+        self.finish_turn_abort(
+            active_turn,
+            reason,
+            error,
+            /*record_interrupted_turn_marker*/ true,
+            publication,
+        )
+        .await;
         true
     }
 
@@ -771,12 +790,20 @@ impl Session {
         mut active_turn: ActiveTurn,
         reason: TurnAbortReason,
         error: Option<ErrorEvent>,
+        record_interrupted_turn_marker: bool,
         publication: impl Future<Output = ()>,
     ) {
         let task = active_turn.task.take();
         if let Some(task) = task {
-            self.handle_task_abort(task, reason.clone(), &active_turn, error, publication)
-                .await;
+            self.handle_task_abort(
+                task,
+                reason.clone(),
+                &active_turn,
+                error,
+                record_interrupted_turn_marker,
+                publication,
+            )
+            .await;
         } else {
             publication.await;
         }
@@ -819,7 +846,14 @@ impl Session {
             && !self.work_budget().is_exhausted();
         let finishing = CancellationToken::new();
         let finish_recording = finishing.clone().drop_guard();
-        let (turn_state, unadmitted_task, initial_input, outcome_handoff, sampling_interrupted) = {
+        let (
+            turn_state,
+            unadmitted_task,
+            initial_input,
+            outcome_handoff,
+            slot_released,
+            sampling_interrupted,
+        ) = {
             let mut active = self.active_turn.lock().await;
             let active_turn = active.as_mut()?;
             if !Arc::ptr_eq(&active_turn.task.as_ref()?.turn_context, &turn_context) {
@@ -847,6 +881,7 @@ impl Session {
                     .then_some(task.task),
                 initial_input,
                 task.outcome_handoff,
+                task.slot_released,
                 sampling_interrupted,
             )
         };
@@ -917,6 +952,7 @@ impl Session {
         if sampling_interrupted || stop_cause.is_some() {
             self.record_interrupted_turn_history(&turn_context, stop_cause.as_ref())
                 .await;
+            self.flush_rollout_before_terminal_event().await;
         }
         drop(finish_recording);
         // A retry on the first error must start a new turn with the denied turn's input in history.
@@ -1069,6 +1105,7 @@ impl Session {
             EventMsg::TurnAborted(TurnAbortedEvent {
                 root_turn_id: Some(turn_context.root_turn_id()),
                 turn_id: Some(turn_context.sub_id.clone()),
+                client_turn_id: turn_context.client_turn_id.clone(),
                 reason,
                 error,
                 started_at,
@@ -1086,6 +1123,7 @@ impl Session {
             EventMsg::TurnComplete(TurnCompleteEvent {
                 root_turn_id: Some(turn_context.root_turn_id()),
                 turn_id: turn_context.sub_id.clone(),
+                client_turn_id: turn_context.client_turn_id.clone(),
                 last_agent_message,
                 error,
                 started_at,
@@ -1102,6 +1140,7 @@ impl Session {
         }
 
         let cleared_active_turn = self.clear_taskless_turn(&turn_state).await;
+        drop(slot_released);
         if saved_guardian_completion {
             // The parent can request another review as soon as it receives this event.
             self.send_event(turn_context.as_ref(), event).await;
@@ -1191,9 +1230,12 @@ impl Session {
             )
             .await;
         }
+    }
+
+    async fn flush_rollout_before_terminal_event(&self) {
         // Clients may re-read the rollout as soon as they receive the terminal event.
         if let Err(err) = self.flush_rollout().await {
-            warn!("failed to flush interrupted-turn history before terminal event: {err}");
+            warn!("failed to flush rollout before terminal event: {err}");
         }
     }
 
@@ -1203,6 +1245,7 @@ impl Session {
         reason: TurnAbortReason,
         active_turn: &ActiveTurn,
         error: Option<ErrorEvent>,
+        record_interrupted_turn_marker: bool,
         publication: impl Future<Output = ()>,
     ) {
         let turn_state = active_turn.turn_state.as_ref();
@@ -1320,13 +1363,16 @@ impl Session {
             self.input_queue
                 .extend_pending_input_for_turn_state(turn_state, remaining_input)
                 .await;
-            self.record_interrupted_turn_history(
-                &task.turn_context,
-                error
-                    .as_ref()
-                    .and_then(|error| error.codex_error_info.as_ref()),
-            )
-            .await;
+            if record_interrupted_turn_marker {
+                self.record_interrupted_turn_history(
+                    &task.turn_context,
+                    error
+                        .as_ref()
+                        .and_then(|error| error.codex_error_info.as_ref()),
+                )
+                .await;
+            }
+            self.flush_rollout_before_terminal_event().await;
             drop(finish_recording);
             run_turn_interrupt_hooks(self, &task.turn_context, turn_state).await;
         }
@@ -1357,6 +1403,7 @@ impl Session {
         let event = EventMsg::TurnAborted(TurnAbortedEvent {
             root_turn_id: Some(task.turn_context.root_turn_id()),
             turn_id: Some(task.turn_context.sub_id.clone()),
+            client_turn_id: task.turn_context.client_turn_id.clone(),
             reason,
             error,
             started_at,

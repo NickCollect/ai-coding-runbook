@@ -1,4 +1,5 @@
 //! Display elements for the terminal UI and their JSON representation.
+//! See `ui_tree/AGENTS.md` for the object deserialization rule.
 
 mod decode;
 mod render;
@@ -26,7 +27,12 @@ const MAX_TEXT_BYTES: usize = 16 * 1024;
 pub(crate) struct UiTree(pub(crate) Option<UiNode>);
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "kebab-case", deny_unknown_fields)]
+#[serde(
+    remote = "Self",
+    tag = "type",
+    rename_all = "kebab-case",
+    deny_unknown_fields
+)]
 #[cfg_attr(
     test,
     derive(ts_rs::TS),
@@ -47,18 +53,29 @@ pub(crate) enum UiNode {
         props: RowProps,
         children: Vec<Option<UiNode>>,
     },
+    /// Each direct child is one item. Use list-item to compose an item from siblings.
+    List {
+        #[serde(default, skip_serializing_if = "is_default")]
+        #[cfg_attr(test, ts(as = "Option<ListProps>", optional))]
+        props: ListProps,
+        children: Vec<UiNode>,
+    },
+    ListItem {
+        children: Vec<Option<UiNode>>,
+    },
     /// Empty flex item sharing spare space on its parent's main axis.
     Spacer {
         #[serde(default, skip_serializing_if = "is_default")]
         #[cfg_attr(test, ts(as = "Option<[(); 0]>", optional))]
         children: [(); 0],
     },
+    Icon(IconNode),
     /// A compact, single-line state label.
     Badge {
         #[serde(default, skip_serializing_if = "is_default")]
         #[cfg_attr(test, ts(as = "Option<BadgeProps>", optional))]
         props: BadgeProps,
-        children: [String; 1],
+        children: BadgeChildren,
     },
     Box {
         props: BoxProps,
@@ -85,8 +102,108 @@ pub(crate) enum UiNode {
     String(String),
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub(crate) struct IconNode {
+    props: IconProps,
+    #[serde(default, skip_serializing_if = "is_default")]
+    #[cfg_attr(test, ts(as = "Option<[(); 0]>", optional))]
+    children: [(); 0],
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub(crate) struct IconProps {
+    #[serde(deserialize_with = "decode::token")]
+    name: IconName,
+    /// Terminal icons always align with surrounding text.
+    #[serde(default, skip_serializing_if = "is_default")]
+    #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+    inline: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum IconName {
+    Check,
+    X,
+    Error,
+    Warning,
+    Info,
+    Clock,
+    Circle,
+    EmptyCircle,
+    CircleDashed,
+    ArrowUp,
+    ArrowDown,
+    ArrowLeft,
+    ArrowRight,
+    Timer,
+    Branch,
+    Code,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[serde(tag = "type", rename_all = "kebab-case")]
+pub(crate) enum BadgeIcon {
+    Icon(IconNode),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[serde(untagged)]
+pub(crate) enum BadgeChildren {
+    Label([String; 1]),
+    Icon([BadgeIcon; 1]),
+    Leading(BadgeIcon, String),
+    Trailing(String, BadgeIcon),
+}
+
+impl BadgeChildren {
+    fn count(&self) -> usize {
+        match self {
+            Self::Label(_) | Self::Icon(_) => 1,
+            Self::Leading(..) | Self::Trailing(..) => 2,
+        }
+    }
+
+    fn label(&self) -> &str {
+        match self {
+            Self::Label([label]) | Self::Leading(_, label) | Self::Trailing(label, _) => label,
+            Self::Icon(_) => "",
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(remote = "Self", deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+pub(crate) struct ListProps {
+    #[serde(
+        default,
+        deserialize_with = "decode::token",
+        skip_serializing_if = "is_default"
+    )]
+    #[cfg_attr(test, ts(as = "Option<ListMarker>", optional))]
+    marker: ListMarker,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+enum ListMarker {
+    #[default]
+    Bullet,
+    Number,
+    None,
+}
+
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
 pub(crate) struct BadgeProps {
     #[serde(
@@ -129,7 +246,7 @@ pub(crate) enum DirectedBox {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(remote = "Self", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
 pub(crate) struct ColProps {
     /// Blank terminal rows between flex items, as a non-negative JavaScript-safe integer.
@@ -140,7 +257,7 @@ pub(crate) struct ColProps {
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+#[serde(remote = "Self", default, deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts", optional_fields = nullable))]
 pub(crate) struct TextProps {
     #[serde(
@@ -173,7 +290,7 @@ pub(crate) struct TextProps {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(remote = "Self", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts", optional_fields = nullable))]
 pub(crate) struct LinkProps {
     pub(crate) href: LinkHref,
@@ -215,7 +332,7 @@ impl TryFrom<&str> for LinkHref {
 /// elements to position fields independently. Rows with a direct spacer also group adjacent strings. Other rows with omitted
 /// `justify` keep gaps between authored children.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(remote = "Self", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts", optional_fields = nullable))]
 pub(crate) struct RowProps {
     /// Horizontal spacing in terminal columns, expressed as a non-negative JavaScript-safe integer.

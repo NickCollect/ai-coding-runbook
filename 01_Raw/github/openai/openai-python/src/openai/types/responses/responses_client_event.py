@@ -38,6 +38,7 @@ __all__ = [
     "ResponseCreateModerationPolicyInput",
     "ResponseCreateModerationPolicyOutput",
     "ResponseCreatePromptCacheOptions",
+    "ResponseCreateStorageRouting",
     "ResponseCreateStreamOptions",
     "ResponseCreateToolChoice",
     "ResponseCreateToolChoiceSpecificProgrammaticToolCallingParam",
@@ -187,6 +188,13 @@ class ResponseCreatePromptCacheOptions(BaseModel):
     written by the request. Supported values are `30m` (the default) and `12h`. The
     backend may retain cache entries for longer.
     """
+
+
+class ResponseCreateStorageRouting(BaseModel):
+    """Routing for customer-hosted PSP storage."""
+
+    routing_key: Optional[str] = None
+    """Customer-provided routing key for PSP storage."""
 
 
 class ResponseCreateStreamOptions(BaseModel):
@@ -366,9 +374,11 @@ class ResponseCreate(BaseModel):
     """
 
     prompt: Optional[ResponsePrompt] = None
-    """
-    Reference to a prompt template and its variables.
-    [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+    """Reference to a prompt template and its variables.
+
+    This field is deprecated in favor of
+    [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+    OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
     """
 
     prompt_cache_key: Optional[str] = None
@@ -456,6 +466,9 @@ class ResponseCreate(BaseModel):
     request. This response value may be different from the value set in the
     parameter.
     """
+
+    storage_routing: Optional[ResponseCreateStorageRouting] = None
+    """Routing for customer-hosted PSP storage."""
 
     store: Optional[bool] = None
     """Whether to store the generated model response for later retrieval via API.

@@ -219,7 +219,12 @@ impl BlockedThreadNotice<'_> {
 }
 
 impl ChatWidget {
-    pub(crate) fn prepare_composer_images(&mut self, protocol: Option<crate::pets::ImageProtocol>) {
+    pub(crate) fn prepare_composer_images(
+        &mut self,
+        protocol: Option<crate::pets::ImageProtocol>,
+        cell_size: Option<(u32, u32)>,
+        frames: &crate::tui::FrameRequester,
+    ) {
         self.composer_images = protocol
             .filter(|_| {
                 !self.bottom_pane.composer_local_images().is_empty()
@@ -228,20 +233,34 @@ impl ChatWidget {
             .and_then(|protocol| {
                 crate::transcript_image::composer::ComposerImages::for_terminal(
                     protocol,
+                    cell_size,
                     self.composer_images.take(),
+                    frames,
                 )
             });
     }
 
     pub(crate) fn as_renderable(&self) -> RenderableItem<'_> {
-        self.as_renderable_with_options(crate::bottom_pane::ComposerRenderOptions::default())
+        self.as_renderable_with_options(
+            crate::bottom_pane::ComposerRenderOptions::default(),
+            /*backdrop_right_inset*/ 0,
+        )
     }
 
     pub(crate) fn as_renderable_with_options<'a>(
         &'a self,
         options: crate::bottom_pane::ComposerRenderOptions<'a>,
+        backdrop_right_inset: u16,
     ) -> RenderableItem<'a> {
-        let backdrop = self.as_backdrop_renderable(options);
+        let mut backdrop = self.as_backdrop_renderable(options);
+        if backdrop_right_inset > 0 {
+            backdrop = backdrop.inset(Insets::tlbr(
+                /*top*/ 0,
+                /*left*/ 0,
+                /*bottom*/ 0,
+                backdrop_right_inset,
+            ));
+        }
         match self.centered_dialog() {
             Some(dialog) => RenderableItem::Owned(Box::new(crate::bottom_pane::DialogOverlay {
                 backdrop,
@@ -390,6 +409,13 @@ impl ChatWidget {
             }
             options.warning_count = self.warning_display_state.count;
             options.textarea_right_reserve = right_reserve;
+            if let Some(pet) = &self.ambient_pet
+                && pet.image_protocol() == Some(crate::pets::ImageProtocol::Sixel)
+                && self.bottom_pane.no_modal_or_popup_active()
+            {
+                options.surface_right_reserve =
+                    right_reserve.saturating_sub(AMBIENT_PET_WRAP_GAP_COLUMNS);
+            }
             options.separate_status_line = options.command_popup_placement
                 != crate::bottom_pane::CommandPopupPlacement::AboveComposer;
             let bottom_pane = self.bottom_pane.backdrop_with_options(options);

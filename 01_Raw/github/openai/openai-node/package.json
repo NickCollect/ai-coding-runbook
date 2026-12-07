@@ -1,6 +1,6 @@
 {
   "name": "openai",
-  "version": "7.65.0",
+  "version": "7.71.0",
   "description": "The official TypeScript library for the OpenAI API",
   "author": "OpenAI <support@openai.com>",
   "types": "dist/index.d.ts",
@@ -24,7 +24,6 @@
     "test:unit": "vitest run --config vitest.config.mts",
     "test:generated": "OPENAI_TEST_SUITE=generated ./scripts/test",
     "test:live:bedrock": "jest --config jest.live.config.ts --runInBand tests/live/bedrock.live.test.ts",
-    "test:live:x509": "pnpm build && node --input-type=module < examples/mtls/x509-workload-identity.mjs",
     "bench": "vitest bench --run --config vitest.bench.config.mts",
     "bench:json": "vitest bench --run --config vitest.bench.config.mts --reporter=default --reporter=json --outputFile=benchmark-results.json",
     "build": "./scripts/build",
@@ -32,7 +31,9 @@
     "format": "./scripts/format",
     "prepare": "if ./scripts/utils/check-is-in-git-install.sh; then ./scripts/build && ./scripts/utils/git-swap.sh; fi",
     "tsn": "ts-node -r tsconfig-paths/register",
-    "lint": "./scripts/lint"
+    "lint": "./scripts/lint",
+    "examples:typecheck": "node scripts/check-examples.mts && tsc --project examples/tsconfig.json",
+    "examples:test": "pnpm --dir examples test:live"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.3",
@@ -66,7 +67,7 @@
     "typescript-4-9": "npm:typescript@4.9.5",
     "ultracite": "8.2.1",
     "undici": "8.12.2",
-    "vitest": "5.1.0",
+    "vitest": "5.1.1",
     "ws": "^8.21.0",
     "yargs": "^18.1.0",
     "zod": "^3.25 || ^4.0"

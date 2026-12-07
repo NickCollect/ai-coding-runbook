@@ -1,5 +1,6 @@
 //! Records client injections and preserves their existing active-turn delivery.
 
+use super::InputOrigin;
 use super::RealtimeRecord;
 use super::TurnInput as PendingTurnInput;
 use super::session::Session;
@@ -80,7 +81,8 @@ impl Session {
                     && self.session_id() == SessionId::from(self.thread_id())
                     && self.has_outstanding_durable_sleep()
             } else {
-                self.multi_agent_version() == Some(MultiAgentVersion::V2)
+                self.multi_agent_version()
+                    .is_some_and(MultiAgentVersion::uses_v2_runtime)
             };
             if !eligible {
                 return Ok(());
@@ -199,7 +201,7 @@ impl Session {
     }
 
     /// Applies client developer-message retention before queueing or recording items.
-    /// Returns the recorded history sequence, or zero for input queued into an active turn.
+    /// Returns the recorded history sequence, or zero for queued input.
     #[expect(
         clippy::await_holding_invalid_type,
         reason = "active turn checks and turn state updates must remain atomic"
@@ -209,12 +211,20 @@ impl Session {
         items: Vec<impl Into<ResponseItemEnvelope>>,
         turn_context: &TurnContext,
     ) -> u64 {
-        let items = items
+        let mut items = items
             .into_iter()
             .map(Into::into)
             .map(|item| self.annotate_client_response_item(item))
             .collect::<Vec<_>>();
         let mut active = self.active_turn.lock().await;
+        if turn_context.config.multi_agent_v2.disable_native_tools
+            && self
+                .input_queue
+                .try_enqueue_after_followup(&mut items)
+                .await
+        {
+            return 0;
+        }
         if let Some(active_turn) = active.as_mut().filter(|turn| turn.finishing.is_none()) {
             self.input_queue
                 .extend_pending_input_and_notify_for_turn_state(
@@ -276,22 +286,32 @@ impl Session {
         .await
     }
 
-    pub(crate) async fn record_realtime_session_chunk(
+    pub(crate) async fn record_input_item(
         &self,
         turn: &TurnContext,
+        model_info: &ModelInfo,
         item: ResponseItemEnvelope,
+        origin: InputOrigin,
     ) -> std::io::Result<()> {
-        self.try_ensure_rollout_materialized(PersistContext::Standard)
-            .await?;
+        let sealed_chunk = matches!(origin, InputOrigin::Transcript(_))
+            && item
+                .metadata
+                .as_ref()
+                .is_some_and(|m| m.realtime_session_input.is_some());
+        if sealed_chunk {
+            self.try_ensure_rollout_materialized(PersistContext::Standard)
+                .await?;
+        }
         let (items, images) = self
-            .prepare_conversation_items_for_history(turn, turn.model_info(), vec![item])
+            .prepare_conversation_items_for_history(turn, model_info, vec![item])
             .await;
         self.record_prepared_items(
             turn,
-            turn.model_info(),
+            model_info,
             items,
             images,
-            Some(RealtimeRecord::Chunk),
+            sealed_chunk.then_some(RealtimeRecord::Chunk),
+            Some(origin),
         )
         .await
         .map(|_| ())

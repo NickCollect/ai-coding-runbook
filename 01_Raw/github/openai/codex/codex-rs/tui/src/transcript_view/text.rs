@@ -55,6 +55,7 @@ use ratatui::text::Line;
 pub(crate) struct TextLayout {
     blocks: std::sync::OnceLock<blocks::BlockIndex>,
     pub(super) image: Option<std::sync::Arc<crate::transcript_image::TranscriptImage>>,
+    pub(super) tool_image: Option<Box<super::image_requests::Request>>,
     pub(super) image_left_aligned: bool,
     pub(super) has_markdown_images: bool,
     inline_images: Vec<images::InlineImage>,
@@ -248,6 +249,7 @@ impl TextLayout {
             layout = layout.with_control(control.label.clone(), control.anchor);
         }
         layout.image = self.image.clone();
+        layout.tool_image = self.tool_image.clone();
         layout.image_left_aligned = self.image_left_aligned;
         if self.leading_blank_hidden {
             layout = layout.without_leading_blank_row();
@@ -703,12 +705,10 @@ impl TextLayout {
     pub(super) fn visible_image(
         &self,
     ) -> Option<&std::sync::Arc<crate::transcript_image::TranscriptImage>> {
-        self.image.as_ref().filter(|image| {
-            image.columns + 2 <= self.width
-                && (image.protocol != crate::pets::ImageProtocol::Sixel
-                    || crate::transcript_image::terminal_cell_size()
-                        == Some((image.cell_width, image.cell_height)))
-        })
+        // LayoutCache drops these layouts when the frame's cell size changes.
+        self.image
+            .as_ref()
+            .filter(|image| image.columns + 2 <= self.width)
     }
 
     /// A control label is visible activity even when its selectable source is empty.
@@ -1140,6 +1140,7 @@ impl TextLayout {
         Self {
             blocks: Default::default(),
             image: None,
+            tool_image: None,
             image_left_aligned: false,
             has_markdown_images: false,
             inline_images: Vec::new(),

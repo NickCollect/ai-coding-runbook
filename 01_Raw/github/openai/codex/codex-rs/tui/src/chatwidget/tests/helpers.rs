@@ -413,7 +413,7 @@ pub(crate) async fn make_chatwidget_manual_with_sender() -> (
     (widget, app_event_tx, rx, op_rx)
 }
 
-pub(super) fn drain_insert_history(
+pub(in crate::chatwidget) fn drain_insert_history(
     rx: &mut tokio::sync::mpsc::UnboundedReceiver<AppEvent>,
 ) -> Vec<Vec<ratatui::text::Line<'static>>> {
     drain_insert_history_with(rx, |cell| cell.display_lines(/*width*/ 80))
@@ -1123,6 +1123,7 @@ pub(super) fn pending_steer(text: &str) -> PendingSteer {
     PendingSteer {
         client_id: "test-submission".to_string(),
         admitted_turn_id: None,
+        retry_on_interrupt: false,
         optimistically_rendered: false,
         user_message: UserMessage::from(text),
         history_record: UserMessageHistoryRecord::UserMessageText,
@@ -1380,7 +1381,10 @@ pub(super) fn render_bottom_first_row(chat: &ChatWidget, width: u16) -> String {
 }
 
 pub(crate) fn render_bottom_popup(chat: &ChatWidget, width: u16) -> String {
-    let height = chat.desired_height(width);
+    render_bottom_popup_at_size(chat, width, chat.desired_height(width))
+}
+
+pub(super) fn render_bottom_popup_at_size(chat: &ChatWidget, width: u16, height: u16) -> String {
     let area = Rect::new(0, 0, width, height);
     let mut buf = Buffer::empty(area);
     chat.render(area, &mut buf);

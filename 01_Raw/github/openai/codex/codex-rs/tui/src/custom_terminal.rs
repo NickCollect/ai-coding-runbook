@@ -274,6 +274,11 @@ where
         terminal
     }
 
+    #[cfg(all(test, unix))]
+    pub(crate) fn set_screen_size_for_test(&mut self, size: Size) {
+        self.screen_size_override = Some(size);
+    }
+
     /// Get a Frame object which provides a consistent view into the terminal state for rendering.
     pub fn get_frame(&mut self) -> Frame<'_> {
         Frame {
@@ -548,6 +553,10 @@ where
         self.swap_buffers();
 
         Backend::flush(&mut self.backend)?;
+
+        #[cfg(test)]
+        let _ =
+            test_support::RENDERED_FRAMES.try_with(|tx| tx.send(self.previous_buffer().clone()));
 
         Ok(())
     }
@@ -1036,15 +1045,15 @@ mod tests {
             (crate::pets::ImageProtocol::KittyLocalFile, None),
             (crate::pets::ImageProtocol::Kitty, Some(0x80_0100)),
         ] {
-            let image = std::sync::Arc::new(
-                crate::transcript_image::TranscriptImage::load(
-                    &path,
-                    /*width*/ 40,
-                    protocol,
-                    crate::transcript_image::PreviewKind::Inspected,
-                )
-                .unwrap(),
-            );
+            let image = crate::transcript_image::PreparedImage::load_for_cells(
+                &crate::transcript_image::local::ImageFile::at(&path).unwrap(),
+                /*columns*/ 38,
+                protocol,
+                crate::transcript_image::PreviewKind::Inspected,
+                /*cell_size*/ None,
+            )
+            .unwrap()
+            .image;
             let mut terminal =
                 Terminal::with_options(CaptureBackend::new(/*width*/ 40, /*height*/ 12)).unwrap();
             terminal.virtual_image_base = tmux_base;

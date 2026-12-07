@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Optional
 from typing_extensions import Literal
 
 import httpx2
@@ -14,7 +15,7 @@ from ....._resource import SyncAPIResource, AsyncAPIResource
 from ....._response import to_streamed_response_wrapper, async_to_streamed_response_wrapper
 from .....pagination import SyncConversationCursorPage, AsyncConversationCursorPage
 from ....._base_client import AsyncPaginator, make_request_options
-from .....types.admin.organization.projects import api_key_list_params, api_key_update_params
+from .....types.admin.organization.projects import api_key_list_params, api_key_update_params, api_key_retrieve_params
 from .....types.admin.organization.projects.project_api_key import ProjectAPIKey
 from .....types.admin.organization.projects.api_key_delete_response import APIKeyDeleteResponse
 
@@ -46,6 +47,7 @@ class APIKeys(SyncAPIResource):
         api_key_id: str,
         *,
         project_id: str,
+        include_disabled: bool | Omit = omit,
         # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
         # The extra values given here take precedence over values defined on the client or passed to this method.
         extra_headers: Headers | None = None,
@@ -54,9 +56,20 @@ class APIKeys(SyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> ProjectAPIKey:
         """
-        Retrieves an API key in the project.
+        Retrieves an API key's current retained metadata in the project.
+
+        Set `include_disabled=true` to retrieve disabled or revoked keys, or active
+        keys whose owners have lost project access. Revoked keys return
+        `status: "inactive"`. Without this option, existing not-found responses are
+        preserved. Keys whose owner or redacted value is no longer retained return
+        `404` even when `include_disabled=true`.
 
         Args:
+          include_disabled: Allow retrieval of disabled or revoked keys with retained owner and redacted
+              metadata. Also returns active keys whose owners have lost project access; their
+              `owner_project_access` is `inactive`. Defaults to `false`, preserving existing
+              not-found responses.
+
           extra_headers: Send extra headers
 
           extra_query: Add additional query parameters to the request
@@ -80,6 +93,9 @@ class APIKeys(SyncAPIResource):
                 extra_query=extra_query,
                 extra_body=extra_body,
                 timeout=timeout,
+                query=maybe_transform(
+                    {"include_disabled": include_disabled}, api_key_retrieve_params.APIKeyRetrieveParams
+                ),
                 security={"admin_api_key_auth": True},
             ),
             cast_to=ProjectAPIKey,
@@ -92,6 +108,7 @@ class APIKeys(SyncAPIResource):
         project_id: str,
         expires_in_seconds: int | Omit = omit,
         scopes: SequenceNotStr[str] | Omit = omit,
+        spend_limit: Optional[api_key_update_params.SpendLimit] | Omit = omit,
         # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
         # The extra values given here take precedence over values defined on the client or passed to this method.
         extra_headers: Headers | None = None,
@@ -100,12 +117,12 @@ class APIKeys(SyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> ProjectAPIKey:
         """
-        Updates the scopes and/or expiration of an existing API key in the project,
-        including a service-account-owned key. Requires permission to write project API
-        keys.
+        Updates the scopes, expiration, or monthly hard spend limit of an existing
+        project API key, including keys owned by service accounts. Requires
+        permission to write project API keys.
 
-        Provide at least one of `scopes` or `expires_in_seconds`. Omitted fields stay
-        unchanged; neither field accepts `null`. Both changes are saved together.
+        Provide at least one of `scopes`, `expires_in_seconds`, or `spend_limit`.
+        Omitted fields stay unchanged. Set `spend_limit` to `null` to remove the limit.
 
         `scopes` replaces the key's scope restrictions using the same scope identifiers
         as the dashboard. An empty array means All permissions, subject to the owner's
@@ -131,6 +148,9 @@ class APIKeys(SyncAPIResource):
               effective permissions. Use ["api.all.read"] for read-only access. Scopes do not
               change the owner's roles or grant administrative permissions.
 
+          spend_limit: The monthly hard spend limit for this API key. Set to `null` to remove the
+              limit.
+
           extra_headers: Send extra headers
 
           extra_query: Add additional query parameters to the request
@@ -153,6 +173,7 @@ class APIKeys(SyncAPIResource):
                 {
                     "expires_in_seconds": expires_in_seconds,
                     "scopes": scopes,
+                    "spend_limit": spend_limit,
                 },
                 api_key_update_params.APIKeyUpdateParams,
             ),
@@ -173,6 +194,7 @@ class APIKeys(SyncAPIResource):
         after: str | Omit = omit,
         limit: int | Omit = omit,
         owner_project_access: Literal["active", "inactive", "any"] | Omit = omit,
+        status: Literal["active", "inactive", "all"] | Omit = omit,
         # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
         # The extra values given here take precedence over values defined on the client or passed to this method.
         extra_headers: Headers | None = None,
@@ -180,8 +202,18 @@ class APIKeys(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> SyncConversationCursorPage[ProjectAPIKey]:
-        """
-        Returns a list of API keys in the project.
+        """Returns a list of API keys in the project.
+
+        Use `status` to list active,
+        inactive, or all retained keys. Inactive keys include expired, disabled, and
+        revoked keys. Omitting `status` preserves the existing results and ordering,
+        which can include expired keys.
+
+        Status-filtered lists may take time to reflect changes, including revocations.
+        Keep filters unchanged between pages; each page is a separate read. To check a
+        known key's current retained metadata, use the retrieve endpoint with
+        `include_disabled=true`. Keys whose owner or redacted value is no longer
+        retained are omitted.
 
         Args:
           after: A cursor for use in pagination. `after` is an object ID that defines your place
@@ -194,9 +226,14 @@ class APIKeys(SyncAPIResource):
 
           owner_project_access: Filter API keys by whether the owner currently has effective access to the
               project. Use `active` for owners with access, `inactive` for owners without
-              access, or `any` for all enabled project API keys. If omitted, the endpoint
-              applies its existing membership-based visibility rules, which may exclude some
-              enabled keys.
+              access, or `any` to include retained keys whose owners have lost access. This
+              filter is independent of the key's `status`. If omitted, the endpoint applies
+              its existing membership-based visibility rules.
+
+          status: Filter by the credential's status, independently of its owner's project access.
+              Use `active` for enabled, unexpired keys, `inactive` for expired, disabled, or
+              revoked keys, or `all` for both. If omitted, existing results and ordering are
+              preserved, which can include expired keys.
 
           extra_headers: Send extra headers
 
@@ -221,6 +258,7 @@ class APIKeys(SyncAPIResource):
                         "after": after,
                         "limit": limit,
                         "owner_project_access": owner_project_access,
+                        "status": status,
                     },
                     api_key_list_params.APIKeyListParams,
                 ),
@@ -304,6 +342,7 @@ class AsyncAPIKeys(AsyncAPIResource):
         api_key_id: str,
         *,
         project_id: str,
+        include_disabled: bool | Omit = omit,
         # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
         # The extra values given here take precedence over values defined on the client or passed to this method.
         extra_headers: Headers | None = None,
@@ -312,9 +351,20 @@ class AsyncAPIKeys(AsyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> ProjectAPIKey:
         """
-        Retrieves an API key in the project.
+        Retrieves an API key's current retained metadata in the project.
+
+        Set `include_disabled=true` to retrieve disabled or revoked keys, or active
+        keys whose owners have lost project access. Revoked keys return
+        `status: "inactive"`. Without this option, existing not-found responses are
+        preserved. Keys whose owner or redacted value is no longer retained return
+        `404` even when `include_disabled=true`.
 
         Args:
+          include_disabled: Allow retrieval of disabled or revoked keys with retained owner and redacted
+              metadata. Also returns active keys whose owners have lost project access; their
+              `owner_project_access` is `inactive`. Defaults to `false`, preserving existing
+              not-found responses.
+
           extra_headers: Send extra headers
 
           extra_query: Add additional query parameters to the request
@@ -338,6 +388,9 @@ class AsyncAPIKeys(AsyncAPIResource):
                 extra_query=extra_query,
                 extra_body=extra_body,
                 timeout=timeout,
+                query=await async_maybe_transform(
+                    {"include_disabled": include_disabled}, api_key_retrieve_params.APIKeyRetrieveParams
+                ),
                 security={"admin_api_key_auth": True},
             ),
             cast_to=ProjectAPIKey,
@@ -350,6 +403,7 @@ class AsyncAPIKeys(AsyncAPIResource):
         project_id: str,
         expires_in_seconds: int | Omit = omit,
         scopes: SequenceNotStr[str] | Omit = omit,
+        spend_limit: Optional[api_key_update_params.SpendLimit] | Omit = omit,
         # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
         # The extra values given here take precedence over values defined on the client or passed to this method.
         extra_headers: Headers | None = None,
@@ -358,12 +412,12 @@ class AsyncAPIKeys(AsyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> ProjectAPIKey:
         """
-        Updates the scopes and/or expiration of an existing API key in the project,
-        including a service-account-owned key. Requires permission to write project API
-        keys.
+        Updates the scopes, expiration, or monthly hard spend limit of an existing
+        project API key, including keys owned by service accounts. Requires
+        permission to write project API keys.
 
-        Provide at least one of `scopes` or `expires_in_seconds`. Omitted fields stay
-        unchanged; neither field accepts `null`. Both changes are saved together.
+        Provide at least one of `scopes`, `expires_in_seconds`, or `spend_limit`.
+        Omitted fields stay unchanged. Set `spend_limit` to `null` to remove the limit.
 
         `scopes` replaces the key's scope restrictions using the same scope identifiers
         as the dashboard. An empty array means All permissions, subject to the owner's
@@ -389,6 +443,9 @@ class AsyncAPIKeys(AsyncAPIResource):
               effective permissions. Use ["api.all.read"] for read-only access. Scopes do not
               change the owner's roles or grant administrative permissions.
 
+          spend_limit: The monthly hard spend limit for this API key. Set to `null` to remove the
+              limit.
+
           extra_headers: Send extra headers
 
           extra_query: Add additional query parameters to the request
@@ -411,6 +468,7 @@ class AsyncAPIKeys(AsyncAPIResource):
                 {
                     "expires_in_seconds": expires_in_seconds,
                     "scopes": scopes,
+                    "spend_limit": spend_limit,
                 },
                 api_key_update_params.APIKeyUpdateParams,
             ),
@@ -431,6 +489,7 @@ class AsyncAPIKeys(AsyncAPIResource):
         after: str | Omit = omit,
         limit: int | Omit = omit,
         owner_project_access: Literal["active", "inactive", "any"] | Omit = omit,
+        status: Literal["active", "inactive", "all"] | Omit = omit,
         # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
         # The extra values given here take precedence over values defined on the client or passed to this method.
         extra_headers: Headers | None = None,
@@ -438,8 +497,18 @@ class AsyncAPIKeys(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> AsyncPaginator[ProjectAPIKey, AsyncConversationCursorPage[ProjectAPIKey]]:
-        """
-        Returns a list of API keys in the project.
+        """Returns a list of API keys in the project.
+
+        Use `status` to list active,
+        inactive, or all retained keys. Inactive keys include expired, disabled, and
+        revoked keys. Omitting `status` preserves the existing results and ordering,
+        which can include expired keys.
+
+        Status-filtered lists may take time to reflect changes, including revocations.
+        Keep filters unchanged between pages; each page is a separate read. To check a
+        known key's current retained metadata, use the retrieve endpoint with
+        `include_disabled=true`. Keys whose owner or redacted value is no longer
+        retained are omitted.
 
         Args:
           after: A cursor for use in pagination. `after` is an object ID that defines your place
@@ -452,9 +521,14 @@ class AsyncAPIKeys(AsyncAPIResource):
 
           owner_project_access: Filter API keys by whether the owner currently has effective access to the
               project. Use `active` for owners with access, `inactive` for owners without
-              access, or `any` for all enabled project API keys. If omitted, the endpoint
-              applies its existing membership-based visibility rules, which may exclude some
-              enabled keys.
+              access, or `any` to include retained keys whose owners have lost access. This
+              filter is independent of the key's `status`. If omitted, the endpoint applies
+              its existing membership-based visibility rules.
+
+          status: Filter by the credential's status, independently of its owner's project access.
+              Use `active` for enabled, unexpired keys, `inactive` for expired, disabled, or
+              revoked keys, or `all` for both. If omitted, existing results and ordering are
+              preserved, which can include expired keys.
 
           extra_headers: Send extra headers
 
@@ -479,6 +553,7 @@ class AsyncAPIKeys(AsyncAPIResource):
                         "after": after,
                         "limit": limit,
                         "owner_project_access": owner_project_access,
+                        "status": status,
                     },
                     api_key_list_params.APIKeyListParams,
                 ),

@@ -95,8 +95,9 @@ impl App {
 
     fn mcp_inventory_request_thread_id(&self, thread_id: Option<ThreadId>) -> Option<ThreadId> {
         thread_id.filter(|thread_id| {
-            self.active_thread_id == Some(*thread_id)
+            self.active_thread_id() == Some(*thread_id)
                 && self
+                    .threads
                     .agent_navigation
                     .get(thread_id)
                     .is_none_or(|entry| !entry.is_closed)
@@ -716,33 +717,13 @@ impl App {
         thread_id: ThreadId,
         event: FeedbackThreadEvent,
     ) {
-        let (sender, store) = {
-            let channel = self.ensure_thread_channel(thread_id);
-            (channel.sender.clone(), Arc::clone(&channel.store))
-        };
-
-        let should_send = {
+        let store = Arc::clone(&self.ensure_thread_channel(thread_id).store);
+        {
             let mut guard = store.lock().await;
-            guard.replay_may_have_output |= !guard.active;
+            guard.replay_may_have_output |= self.active_thread_id() != Some(thread_id);
             guard.push_buffered_event(ThreadBufferedEvent::FeedbackSubmission(event.clone()));
-            guard.active
-        };
-
-        if should_send {
-            match sender.try_send(ThreadBufferedEvent::FeedbackSubmission(event)) {
-                Ok(()) => {}
-                Err(TrySendError::Full(event)) => {
-                    tokio::spawn(async move {
-                        if let Err(err) = sender.send(event).await {
-                            tracing::warn!("thread {thread_id} event channel closed: {err}");
-                        }
-                    });
-                }
-                Err(TrySendError::Closed(_)) => {
-                    tracing::warn!("thread {thread_id} event channel closed");
-                }
-            }
         }
+        self.deliver_view_event(thread_id, ThreadBufferedEvent::FeedbackSubmission(event));
     }
 
     pub(super) async fn handle_feedback_submitted(
@@ -814,9 +795,9 @@ impl App {
         };
 
         self.transcript_cells.remove(index);
-        self.native_history.retain(&self.transcript_cells);
+        self.retain_native_history();
         if let Some(Overlay::Transcript(overlay)) = &mut self.overlay {
-            overlay.replace_cells(self.transcript_cells.clone());
+            overlay.replace_cells(self.thread_views.current().transcript_cells.clone());
         }
     }
 }
@@ -867,6 +848,7 @@ pub(super) async fn fetch_account_rate_limits(
         .request_typed(ClientRequest::GetAccountRateLimits {
             request_id: request_id.clone(),
             params: Some(GetAccountRateLimitsParams {
+                thread_id: None,
                 supports_luna_reserve: true,
                 exclude_reset_credit_details: origin == RateLimitRefreshOrigin::Periodic,
             }),
@@ -1604,8 +1586,8 @@ mod tests {
     async fn mcp_inventory_omits_thread_id_for_closed_agent_thread() {
         let mut app = make_test_app().await;
         let thread_id = ThreadId::new();
-        app.active_thread_id = Some(thread_id);
-        app.agent_navigation.upsert(
+        app.bind_thread_view(Some(thread_id));
+        app.threads.agent_navigation.upsert(
             thread_id, /*agent_nickname*/ None, /*agent_role*/ None,
             /*is_closed*/ false,
         );
@@ -1615,7 +1597,7 @@ mod tests {
             Some(thread_id)
         );
 
-        app.agent_navigation.mark_closed(thread_id);
+        app.threads.agent_navigation.mark_closed(thread_id);
 
         assert_eq!(app.mcp_inventory_request_thread_id(Some(thread_id)), None);
     }

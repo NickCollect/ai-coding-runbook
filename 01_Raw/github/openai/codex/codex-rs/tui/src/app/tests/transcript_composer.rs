@@ -299,12 +299,11 @@ async fn transcript_flag_off_preserves_viewer_and_backtracking() -> Result<()> {
     let keymap_config = toml::from_str("[composer]\nsubmit = [\"ctrl-x enter\"]")?;
     app.keymap =
         crate::keymap::RuntimeKeymap::from_config(&keymap_config).expect("valid composer chord");
-    app.chat_widget
-        .apply_keymap_update(keymap_config, &app.keymap);
+    app.update_chat_keymap(keymap_config);
     let mut app_server = start_config_write_test_app_server(&app).await?;
     let mut tui = crate::tui::test_support::make_test_tui()?;
     let session = test_thread_session(ThreadId::new(), app.config.cwd.to_path_buf());
-    app.chat_widget.handle_thread_session(session);
+    app.configure_test_session(session);
     app.transcript_cells = ["first", "second"]
         .map(|message| {
             Arc::new(UserHistoryCell {
@@ -413,13 +412,7 @@ async fn assert_transcript_close_repaints_inline_draft(mut app: Box<App>) -> Res
     app.handle_tui_event(&mut tui, &mut app_server, TuiEvent::Draw)
         .await?;
     assert!(!app.transcript_reflow.has_pending_reflow());
-    assert_eq!(
-        app.last_rendered_history_tail
-            .as_ref()
-            .expect("inline history reflowed")
-            .lines,
-        deferred_history
-    );
+    assert!(app.deferred_history_lines.is_empty());
 
     insta::assert_snapshot!(
         "transcript_close_restores_inline_draft",

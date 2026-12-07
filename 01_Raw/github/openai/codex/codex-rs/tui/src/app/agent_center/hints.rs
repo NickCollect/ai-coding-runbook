@@ -151,7 +151,15 @@ impl AgentsOverviewView {
     pub(super) fn center_footer_hints(&self) -> Vec<(String, String)> {
         let state = self.state();
         let mut hints = Vec::new();
-        if !state.help
+        let help = state.help_top.is_some();
+        let hidden = !help && state.selection_offscreen;
+        if hidden
+            && let Some(hint) = self.center_list_hint(ListAction::Accept)
+            && self.editing_allows_hint(&state, hint)
+        {
+            hints.push((hint.display_label(), "show selection".into()));
+        }
+        if !help
             && !state.editing_metadata()
             && ![KeyModifiers::NONE, KeyModifiers::SHIFT]
                 .into_iter()
@@ -172,7 +180,7 @@ impl AgentsOverviewView {
                 format!("sort ({})", state.search_sort.label()),
             ));
         }
-        let cancel = if state.help {
+        let cancel = if help {
             self.keymap.primary_hint(ListAction::Cancel)
         } else if state.editing_metadata() || self.can_return_to_chat {
             self.center_list_hint(ListAction::Cancel)
@@ -182,19 +190,25 @@ impl AgentsOverviewView {
         if let Some(hint) = cancel.filter(|hint| self.editing_allows_hint(&state, *hint)) {
             hints.push((hint.display_label(), "back".into()));
         }
-        if state.help {
-            return hints;
-        }
-        if !state.editing_metadata() {
+        if !state.editing_metadata() && (!help || state.scroll_limit > 0) {
             let navigation = [ListAction::MoveUp, ListAction::MoveDown]
                 .into_iter()
-                .filter_map(|action| self.center_list_hint(action))
+                .filter_map(|action| {
+                    if help {
+                        self.keymap.primary_hint(action)
+                    } else {
+                        self.center_list_hint(action)
+                    }
+                })
                 .map(ShortcutHint::display_label)
                 .collect::<Vec<_>>()
                 .join("/");
             if !navigation.is_empty() {
-                hints.push((navigation, "move".into()));
+                hints.push((navigation, if help { "scroll" } else { "move" }.into()));
             }
+        }
+        if help || hidden {
+            return hints;
         }
         if let Some(hint) = self
             .center_list_hint(ListAction::Accept)
@@ -202,6 +216,7 @@ impl AgentsOverviewView {
         {
             let action = match self.selected {
                 _ if state.rename_target.is_some() => "rename",
+                index if self.rows.get(index).is_some_and(|row| row.archived) => "restore and open",
                 _ => "open",
             };
             hints.push((hint.display_label(), action.into()));

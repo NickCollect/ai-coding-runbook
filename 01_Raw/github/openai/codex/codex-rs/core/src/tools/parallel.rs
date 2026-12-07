@@ -98,7 +98,7 @@ fn direct_path_incomplete_reasons(
             &[CodeModeUnsupported]
         }
         "send_input" | "close_agent" | "resume_agent" | "list_agents" | "followup_task"
-        | "interrupt_agent" | "send_message" => &[UnsupportedOperation],
+        | "interrupt_agent" | "stop_agent" | "send_message" => &[UnsupportedOperation],
         _ => &[],
     };
     let trusted = registered_tool.is_some_and(|tool| tool.is_trusted);
@@ -528,20 +528,16 @@ impl ToolCallRuntime {
     }
 
     fn stopped_response(call: &ToolCall, stop: ToolAbort) -> AnyToolResult {
-        let message = match stop {
-            ToolAbort::BeforeDispatch => "aborted before dispatch".to_string(),
-            ToolAbort::User(secs)
-                if call.tool_name.is_default_namespace()
-                    && call.tool_name.name == "exec_command" =>
-            {
-                format!("Wall time: {secs:.1} seconds\naborted by user")
-            }
-            ToolAbort::User(secs) => format!("aborted by user after {secs:.1}s"),
+        let output = match stop {
+            ToolAbort::BeforeDispatch => AbortedToolOutput {
+                message: "aborted before dispatch".to_string(),
+            },
+            ToolAbort::User(secs) => AbortedToolOutput::by_user(&call.tool_name, secs),
         };
         AnyToolResult {
             call_id: call.call_id.clone(),
             payload: call.payload.clone(),
-            result: Box::new(AbortedToolOutput { message }),
+            result: Box::new(output),
             post_tool_use_payload: None,
         }
     }

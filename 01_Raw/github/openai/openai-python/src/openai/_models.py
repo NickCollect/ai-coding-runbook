@@ -242,7 +242,8 @@ class BaseModel(pydantic.BaseModel):
 
     @override
     def __str__(self) -> str:
-        return f"{self.__repr_name__()}({self.__repr_str__(', ')})"
+        # Pydantic borrows these methods from Representation without inheriting from it.
+        return f"{self.__repr_name__()}({self.__repr_str__(', ')})"  # ty: ignore[invalid-argument-type]
 
     # Override the 'construct' method in a way that supports recursive parsing without validation.
     # Based on https://github.com/samuelcolvin/pydantic/issues/1168#issuecomment-817742836.
@@ -549,7 +550,7 @@ def _get_extra_fields_type(cls: type[pydantic.BaseModel]) -> type | None:
             extras = fields.get("extras_schema")
             if extras and "cls" in extras:
                 # Pydantic core-schema metadata stores the model class as an object.
-                return extras["cls"]  # ty: ignore[invalid-return-type]
+                return extras["cls"]  # ty: ignore[invalid-explicit-return]
 
     return None
 

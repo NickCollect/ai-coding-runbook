@@ -113,7 +113,7 @@ impl App {
         }
         self.cancel_cloud_inventory_refresh(app_server).await;
         // Keep folder consent and config loading off the session-start stack frame.
-        let Some((config, local_settings, remote_cwd)) = Box::pin(
+        let Some((config, local_settings, remote_cwd, choices)) = Box::pin(
             self.agents_overview_session_config(tui, app_server, cwd, startup_draft.as_deref_mut()),
         )
         .await
@@ -129,7 +129,8 @@ impl App {
         };
         let selected_profile = self.chat_widget.thread_id().and_then(|thread_id| {
             if let Some(selection) = self
-                .agents_overview
+                .threads
+                .overview
                 .requested_permission_profiles
                 .get(&thread_id)
             {
@@ -138,7 +139,8 @@ impl App {
             let source = self.chat_widget.config_ref();
             let active = source.permissions.active_permission_profile()?;
             (self
-                .agents_overview
+                .threads
+                .overview
                 .selected_permission_profiles
                 .get(&thread_id)
                 == Some(&active.id))
@@ -149,16 +151,33 @@ impl App {
                 display_label: active.id,
             })
         });
+        let saved_environment = StartupDraftPump::run_during_navigation(
+            startup_draft.as_deref_mut(),
+            tui,
+            self.preferred_cloud_environment(&local_settings, app_server),
+        )
+        .await;
+        let cloud_start = match &saved_environment {
+            Some(environment) => {
+                crate::app_server_session::CloudThreadStart::Saved(environment.id.clone())
+            }
+            None => crate::app_server_session::CloudThreadStart::Project(
+                self.backend_preference_context.local_cwd.as_deref(),
+            ),
+        };
         let result = StartupDraftPump::run_with_optional_draft(
             startup_draft.as_deref_mut(),
             tui,
-            Box::pin(app_server.start_thread_with_session_start_source(
-                &local_settings,
-                &config,
+            Box::pin(app_server.start_thread_with_environment(
+                crate::session_start::SessionStartConfig {
+                    local_settings: &local_settings,
+                    config: &config,
+                },
+                crate::app_server_session::ThreadStartChoices::Launch(&choices),
                 /*session_start_source*/ None,
                 remote_cwd.as_deref(),
                 selected_profile.as_ref(),
-                self.backend_preference_context.local_cwd.as_deref(),
+                cloud_start,
             )),
         )
         .await;
@@ -192,7 +211,8 @@ impl App {
         };
         let thread_id = started.session.thread_id;
         if let Some(selected) = selected_profile {
-            self.agents_overview
+            self.threads
+                .overview
                 .selected_permission_profiles
                 .insert(thread_id, selected.profile_id);
         }
@@ -215,7 +235,8 @@ impl App {
         }
         self.backend_registry
             .register_started(app_server.backend_id(), &started)?;
-        self.agents_overview
+        self.threads
+            .overview
             .blank_sessions
             .insert(thread_id, started.clone());
         // Use the dashboard's existing attachment path, which preserves running agents
@@ -228,8 +249,16 @@ impl App {
             startup_draft,
         ))
         .await?;
+        if self.current_displayed_thread_id() == Some(thread_id)
+            && let Some(environment) = saved_environment
+        {
+            self.threads
+                .overview
+                .draft_cloud_environments
+                .insert(thread_id, (app_server.backend_id(), environment));
+        }
         if self.current_displayed_thread_id() != Some(thread_id) {
-            self.agents_overview.blank_sessions.remove(&thread_id);
+            self.threads.overview.blank_sessions.remove(&thread_id);
             let _ = app_server.thread_unsubscribe(thread_id).await;
             if let Some((_, checkout)) = &managed_worktree {
                 self.agents_overview_retained_worktree_error(
@@ -266,7 +295,7 @@ impl App {
             );
             return;
         }
-        let Some((config, _, _)) = self
+        let Some((config, ..)) = self
             .agents_overview_session_config(
                 tui,
                 app_server,

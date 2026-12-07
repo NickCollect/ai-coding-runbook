@@ -5066,12 +5066,16 @@ paths:
             }
   /evals:
     get:
+      deprecated: true
       operationId: listEvals
       tags:
       - Evals
       summary: List evals
       description: |
         List evaluations for a project.
+
+        Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30, 2026.
+        [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
       parameters:
       - name: after
         in: query
@@ -5213,6 +5217,7 @@ paths:
               "has_more": true
             }
     post:
+      deprecated: true
       operationId: createEval
       tags:
       - Evals
@@ -5221,6 +5226,9 @@ paths:
         Create the structure of an evaluation that can be used to test a model's performance.
         An evaluation is a set of testing criteria and the config for a data source, which dictates the schema of the data used in the evaluation. After creating an evaluation, you can run it on different models and model parameters. We support several types of graders and datasources.
         For more information, see the [Evals guide](https://developers.openai.com/api/docs/guides/evals).
+
+        Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30, 2026.
+        [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
       requestBody:
         required: true
         content:
@@ -5402,12 +5410,16 @@ paths:
             }
   /evals/{eval_id}:
     get:
+      deprecated: true
       operationId: getEval
       tags:
       - Evals
       summary: Get an eval
       description: |
         Get an evaluation by ID.
+
+        Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30, 2026.
+        [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
       parameters:
       - name: eval_id
         in: path
@@ -5497,12 +5509,16 @@ paths:
               "metadata": {}
             }
     post:
+      deprecated: true
       operationId: updateEval
       tags:
       - Evals
       summary: Update an eval
       description: |
         Update certain properties of an evaluation.
+
+        Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30, 2026.
+        [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
       parameters:
       - name: eval_id
         in: path
@@ -5622,12 +5638,16 @@ paths:
               "metadata": {"description": "Updated description"}
             }
     delete:
+      deprecated: true
       operationId: deleteEval
       tags:
       - Evals
       summary: Delete an eval
       description: |
         Delete an evaluation.
+
+        Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30, 2026.
+        [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
       parameters:
       - name: eval_id
         in: path
@@ -5699,12 +5719,16 @@ paths:
             }
   /evals/{eval_id}/runs:
     get:
+      deprecated: true
       operationId: getEvalRuns
       tags:
       - Evals
       summary: Get eval runs
       description: |
         Get a list of runs for an evaluation.
+
+        Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30, 2026.
+        [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
       parameters:
       - name: eval_id
         in: path
@@ -5870,12 +5894,16 @@ paths:
               "has_more": true
             }
     post:
+      deprecated: true
       operationId: createEvalRun
       tags:
       - Evals
       summary: Create eval run
       description: |
         Kicks off a new run for a given evaluation, specifying the data source, and what model configuration to use to test. The datasource will be validated against the schema specified in the config of the evaluation.
+
+        Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30, 2026.
+        [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
       parameters:
       - in: path
         name: eval_id
@@ -6071,12 +6099,16 @@ paths:
             }
   /evals/{eval_id}/runs/{run_id}:
     get:
+      deprecated: true
       operationId: getEvalRun
       tags:
       - Evals
       summary: Get an eval run
       description: |
         Get an evaluation run by ID.
+
+        Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30, 2026.
+        [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
       parameters:
       - name: eval_id
         in: path
@@ -6284,12 +6316,16 @@ paths:
               "metadata": {}
             }
     delete:
+      deprecated: true
       operationId: deleteEvalRun
       tags:
       - Evals
       summary: Delete eval run
       description: |
         Delete an eval run.
+
+        Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30, 2026.
+        [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
       parameters:
       - name: eval_id
         in: path
@@ -6371,12 +6407,16 @@ paths:
             }
   /evals/{eval_id}/runs/{run_id}/cancel:
     post:
+      deprecated: true
       operationId: cancelEvalRun
       tags:
       - Evals
       summary: Cancel eval run
       description: |
         Cancel an ongoing evaluation run.
+
+        Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30, 2026.
+        [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
       parameters:
       - name: eval_id
         in: path
@@ -6574,12 +6614,16 @@ paths:
             }
   /evals/{eval_id}/runs/{run_id}/output_items:
     get:
+      deprecated: true
       operationId: getEvalRunOutputItems
       tags:
       - Evals
       summary: Get eval run output items
       description: |
         Get a list of output items for an evaluation run.
+
+        Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30, 2026.
+        [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
       parameters:
       - name: eval_id
         in: path
@@ -6748,12 +6792,16 @@ paths:
             }
   /evals/{eval_id}/runs/{run_id}/output_items/{output_item_id}:
     get:
+      deprecated: true
       operationId: getEvalRunOutputItem
       tags:
       - Evals
       summary: Get an output item of an eval run
       description: |
         Get an evaluation run output item by ID.
+
+        Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30, 2026.
+        [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
       parameters:
       - name: eval_id
         in: path
@@ -9676,6 +9724,7 @@ paths:
       x-oaiMeta:
         group: models
         examples:
+        - title: Retrieve a model
           request:
             curl: |
               curl https://api.openai.com/v1/models/gpt-6.2-astra \
@@ -9707,11 +9756,24 @@ paths:
                   apiKey: Environment.GetEnvironmentVariable("OPENAI_API_KEY")
               );
 
-              ClientResult<OpenAIModel> model = client.GetModel("babbage-002");
+              ClientResult<OpenAIModel> model = client.GetModel("gpt-6.2-astra");
               Console.WriteLine(model.Value.Id);
           response: |
             {
               "id": "gpt-6.2-astra",
+              "object": "model",
+              "created": 1686935002,
+              "owned_by": "openai",
+              "shutdown_date": null
+            }
+        - title: Before shutdown (historical example)
+          request:
+            curl: |
+              curl https://api.openai.com/v1/models/gpt-4o-2024-05-13 \
+                -H "Authorization: Bearer $OPENAI_API_KEY"
+          response: |
+            {
+              "id": "gpt-4o-2024-05-13",
               "object": "model",
               "created": 1686935002,
               "owned_by": "openai",
@@ -11044,12 +11106,14 @@ paths:
         required: true
         schema:
           type: integer
+          example: 1796256000
       - name: end_time
         in: query
         description: End time (Unix seconds) of the query time range, exclusive.
         required: false
         schema:
           type: integer
+          example: 1796342400
       - name: bucket_width
         in: query
         description: Width of each time bucket in response. Currently only `1d` is supported, default to `1d`.
@@ -11085,7 +11149,7 @@ paths:
             type: string
       - name: group_by
         in: query
-        description: Group the costs by the specified fields. Supported fields include `project_id`, `user_id`, `line_item`, `api_key_id`, and `api_source`. Support for combining `user_id` with `project_id` grouping or the `project_ids` filter depends on the organization and requested time range. Unsupported combinations return HTTP 400. When grouped by `api_source`, results use `agents_api` for attributed Agents API activity and `unlabeled` for all other activity. Without source grouping, `api_source` is null.
+        description: Group the costs by the specified fields. Supported fields include `project_id`, `user_id`, `line_item`, `api_key_id`, `api_source`, and `completion_window`. Support for combining `user_id` with `project_id` grouping or the `project_ids` filter depends on the organization and requested time range. Unsupported combinations return HTTP 400. When grouped by `api_source`, results use `agents_api` for attributed Agents API activity and `unlabeled` for all other activity. Without source grouping, `api_source` is null. When grouped by `completion_window`, results use `2h`, `8h`, or `unlabeled` when no known or applicable window is available. Without window grouping, `completion_window` is null. Unlabeled does not imply Standard traffic. The field may be omitted when completion-window reporting is unavailable. Batch's 24h window and legacy Flex scheduling are not included. Existing line item names and exact-name filters are unchanged. Keep the same grouping and filters when following `next_page`.
         required: false
         schema:
           type: array
@@ -11097,6 +11161,7 @@ paths:
             - line_item
             - api_key_id
             - api_source
+            - completion_window
       - name: limit
         in: query
         description: |
@@ -11116,7 +11181,26 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UsageResponse'
+                allOf:
+                - $ref: '#/components/schemas/CostsResponseWithDimensions'
+              example:
+                object: page
+                data:
+                - object: bucket
+                  start_time: 1796256000
+                  end_time: 1796342400
+                  results:
+                  - object: organization.costs.result
+                    amount:
+                      value: 0.06
+                      currency: usd
+                    line_item: null
+                    model: null
+                    token_type: null
+                    completion_window: null
+                    project_id: null
+                has_more: false
+                next_page: null
         '400':
           description: The request parameters are invalid or the requested operation cannot be performed.
           content:
@@ -11134,9 +11218,10 @@ paths:
       x-oaiMeta:
         group: usage-costs
         examples:
+        - title: Total costs
           request:
             curl: |
-              curl "https://api.openai.com/v1/organization/costs?start_time=1730419200&limit=1" \
+              curl "https://api.openai.com/v1/organization/costs?start_time=1796256000&end_time=1796342400" \
               -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
               -H "Content-Type: application/json"
           response: |
@@ -11145,8 +11230,8 @@ paths:
                 "data": [
                     {
                         "object": "bucket",
-                        "start_time": 1730419200,
-                        "end_time": 1730505600,
+                        "start_time": 1796256000,
+                        "end_time": 1796342400,
                         "results": [
                             {
                                 "object": "organization.costs.result",
@@ -11155,10 +11240,49 @@ paths:
                                     "currency": "usd"
                                 },
                                 "line_item": null,
+                                "model": null,
+                                "token_type": null,
+                                "completion_window": null,
                                 "project_id": null,
                                 "api_key_id": null,
                                 "quantity": null,
                                 "quantity_unit": null
+                            }
+                        ]
+                    }
+                ],
+                "has_more": false,
+                "next_page": null
+            }
+        - title: Costs by line item and completion window
+          request:
+            curl: |
+              curl "https://api.openai.com/v1/organization/costs?start_time=1796256000&end_time=1796342400&group_by=line_item&group_by=completion_window" \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
+                -H "Content-Type: application/json"
+          response: |
+            {
+                "object": "page",
+                "data": [
+                    {
+                        "object": "bucket",
+                        "start_time": 1796256000,
+                        "end_time": 1796342400,
+                        "results": [
+                            {
+                                "object": "organization.costs.result",
+                                "amount": {
+                                    "value": 0.06,
+                                    "currency": "usd"
+                                },
+                                "line_item": "gpt-6.2-astra, input_tokens",
+                                "model": "gpt-6.2-astra",
+                                "token_type": "input",
+                                "completion_window": "2h",
+                                "project_id": null,
+                                "api_key_id": null,
+                                "quantity": 10000,
+                                "quantity_unit": "tokens"
                             }
                         ]
                     }
@@ -12840,7 +12964,17 @@ paths:
       security:
       - AdminApiKeyAuth: []
       summary: List project API keys
-      description: Returns a list of API keys in the project.
+      description: |
+        Returns a list of API keys in the project. Use `status` to list active,
+        inactive, or all retained keys. Inactive keys include expired, disabled,
+        and revoked keys. Omitting `status` preserves the existing results and
+        ordering, which can include expired keys.
+
+        Status-filtered lists may take time to reflect changes, including revocations.
+        Keep filters unchanged between pages; each page is a separate read. To check
+        a known key's current retained metadata, use the retrieve endpoint with
+        `include_disabled=true`. Keys whose owner or redacted value is no longer
+        retained are omitted.
       operationId: list-project-api-keys
       tags:
       - Projects
@@ -12869,7 +13003,7 @@ paths:
       - name: owner_project_access
         in: query
         description: |
-          Filter API keys by whether the owner currently has effective access to the project. Use `active` for owners with access, `inactive` for owners without access, or `any` for all enabled project API keys. If omitted, the endpoint applies its existing membership-based visibility rules, which may exclude some enabled keys.
+          Filter API keys by whether the owner currently has effective access to the project. Use `active` for owners with access, `inactive` for owners without access, or `any` to include retained keys whose owners have lost access. This filter is independent of the key's `status`. If omitted, the endpoint applies its existing membership-based visibility rules.
         required: false
         schema:
           type: string
@@ -12877,6 +13011,13 @@ paths:
           - active
           - inactive
           - any
+      - name: status
+        in: query
+        description: |
+          Filter by the credential's status, independently of its owner's project access. Use `active` for enabled, unexpired keys, `inactive` for expired, disabled, or revoked keys, or `all` for both. If omitted, existing results and ordering are preserved, which can include expired keys.
+        required: false
+        schema:
+          $ref: '#/components/schemas/ProjectApiKeyStatusFilter'
       responses:
         '200':
           description: Project API keys listed successfully.
@@ -12885,7 +13026,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProjectApiKeyListResponse'
         '400':
-          description: The listing parameters are invalid or the project is archived.
+          description: |
+            The listing parameters are invalid, the project is archived, or `status=inactive` or `status=all` was requested when history listing is not available for the organization.
           content:
             application/json:
               schema:
@@ -12911,9 +13053,10 @@ paths:
       x-oaiMeta:
         group: administration
         examples:
+        - title: List project keys
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/projects/proj_abc/api_keys?after=key_abc&limit=20&owner_project_access=any \
+              curl "https://api.openai.com/v1/organization/projects/proj_abc/api_keys?limit=20&owner_project_access=any" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -12925,6 +13068,9 @@ paths:
                         "redacted_value": "sk-abc...def",
                         "name": "My API Key",
                         "created_at": 1711471533,
+                        "status": "active",
+                        "deleted_at": null,
+                        "expires_at": null,
                         "last_used_at": 1711471534,
                         "id": "key_abc",
                         "owner_project_access": "active",
@@ -12941,7 +13087,44 @@ paths:
                     }
                 ],
                 "first_id": "key_abc",
-                "last_id": "key_xyz",
+                "last_id": "key_abc",
+                "has_more": false
+            }
+        - title: List inactive keys
+          request:
+            curl: |
+              curl "https://api.openai.com/v1/organization/projects/proj_abc/api_keys?status=inactive&limit=20&owner_project_access=any" \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
+                -H "Content-Type: application/json"
+          response: |
+            {
+                "object": "list",
+                "data": [
+                    {
+                        "object": "organization.project.api_key",
+                        "redacted_value": "sk-abc...def",
+                        "name": "Revoked API Key",
+                        "created_at": 1711471533,
+                        "status": "inactive",
+                        "deleted_at": 1711557933,
+                        "expires_at": null,
+                        "last_used_at": 1711471534,
+                        "id": "key_revoked",
+                        "owner_project_access": "active",
+                        "owner": {
+                            "type": "user",
+                            "user": {
+                                "id": "user_abc",
+                                "name": "First Last",
+                                "email": "user@example.com",
+                                "role": "owner",
+                                "created_at": 1711471533
+                            }
+                        }
+                    }
+                ],
+                "first_id": "key_revoked",
+                "last_id": "key_revoked",
                 "has_more": false
             }
   /organization/projects/{project_id}/api_keys/{api_key_id}:
@@ -12949,7 +13132,14 @@ paths:
       security:
       - AdminApiKeyAuth: []
       summary: Retrieve project API key
-      description: Retrieves an API key in the project.
+      description: |
+        Retrieves an API key's current retained metadata in the project.
+
+        Set `include_disabled=true` to retrieve disabled or revoked keys, or active
+        keys whose owners have lost project access. Revoked keys return
+        `status: "inactive"`. Without this option, existing not-found responses are
+        preserved. Keys whose owner or redacted value is no longer retained return
+        `404` even when `include_disabled=true`.
       operationId: retrieve-project-api-key
       tags:
       - Projects
@@ -12966,6 +13156,14 @@ paths:
         required: true
         schema:
           type: string
+      - name: include_disabled
+        in: query
+        description: |
+          Allow retrieval of disabled or revoked keys with retained owner and redacted metadata. Also returns active keys whose owners have lost project access; their `owner_project_access` is `inactive`. Defaults to `false`, preserving existing not-found responses.
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: Project API key retrieved successfully.
@@ -12974,7 +13172,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProjectApiKey'
         '400':
-          description: The project is archived.
+          description: The query parameters are invalid or the project is archived.
           content:
             application/json:
               schema:
@@ -12986,7 +13184,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/PermissionErrorResponse'
         '404':
-          description: The project or API key was not found.
+          description: |
+            The project or API key was not found, the key is not visible with the requested options, or its owner or redacted value is no longer retained.
           content:
             application/json:
               schema:
@@ -13000,9 +13199,10 @@ paths:
       x-oaiMeta:
         group: administration
         examples:
+        - title: Retrieve a key
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/projects/proj_abc/api_keys/key_abc \
+              curl "https://api.openai.com/v1/organization/projects/proj_abc/api_keys/key_abc" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -13011,8 +13211,40 @@ paths:
                 "redacted_value": "sk-abc...def",
                 "name": "My API Key",
                 "created_at": 1711471533,
+                "status": "active",
+                "deleted_at": null,
+                "expires_at": null,
                 "last_used_at": 1711471534,
                 "id": "key_abc",
+                "owner_project_access": "active",
+                "owner": {
+                    "type": "user",
+                    "user": {
+                        "id": "user_abc",
+                        "name": "First Last",
+                        "email": "user@example.com",
+                        "role": "owner",
+                        "created_at": 1711471533
+                    }
+                }
+            }
+        - title: Retrieve a revoked key
+          request:
+            curl: |
+              curl "https://api.openai.com/v1/organization/projects/proj_abc/api_keys/key_revoked?include_disabled=true" \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
+                -H "Content-Type: application/json"
+          response: |
+            {
+                "object": "organization.project.api_key",
+                "redacted_value": "sk-abc...def",
+                "name": "Revoked API Key",
+                "created_at": 1711471533,
+                "status": "inactive",
+                "deleted_at": 1711557933,
+                "expires_at": null,
+                "last_used_at": 1711471534,
+                "id": "key_revoked",
                 "owner_project_access": "active",
                 "owner": {
                     "type": "user",
@@ -13102,11 +13334,12 @@ paths:
       - AdminApiKeyAuth: []
       summary: Update project API key
       description: |
-        Updates the scopes and/or expiration of an existing API key in the project, including a
-        service-account-owned key. Requires permission to write project API keys.
+        Updates the scopes, expiration, or monthly hard spend limit of an existing
+        project API key, including keys owned by service accounts. Requires
+        permission to write project API keys.
 
-        Provide at least one of `scopes` or `expires_in_seconds`. Omitted fields stay
-        unchanged; neither field accepts `null`. Both changes are saved together.
+        Provide at least one of `scopes`, `expires_in_seconds`, or `spend_limit`.
+        Omitted fields stay unchanged. Set `spend_limit` to `null` to remove the limit.
 
         `scopes` replaces the key's scope restrictions using the same scope identifiers
         as the dashboard. An empty array means All permissions, subject to the owner's
@@ -13190,6 +13423,8 @@ paths:
                 "redacted_value": "sk-abc...def",
                 "name": "My API Key",
                 "created_at": 1711471533,
+                "status": "active",
+                "deleted_at": null,
                 "expires_at": 1711557933,
                 "last_used_at": null,
                 "id": "key_abc",
@@ -16862,7 +17097,7 @@ paths:
           type: boolean
       - name: group_by
         in: query
-        description: Group the usage data by the specified fields. Support fields include `project_id`, `user_id`, `api_key_id`, `model`, `batch`, `service_tier`, `api_source` or any combination of them. When grouped by `api_source`, results use `agents_api` for attributed Agents API activity and `unlabeled` for all other activity. Without source grouping, `api_source` is null.
+        description: Group the usage data by the specified fields. Supported fields include `project_id`, `user_id`, `api_key_id`, `model`, `batch`, `service_tier`, `api_source`, `completion_window` or any combination of them. When grouped by `api_source`, results use `agents_api` for attributed Agents API activity and `unlabeled` for all other activity. Without source grouping, `api_source` is null. When grouped by `completion_window`, results use `2h`, `8h`, or `unlabeled` when no known or applicable window is available. Without window grouping, `completion_window` is null. Unlabeled does not imply Standard traffic. The field may be omitted when completion-window reporting is unavailable. Completion window is separate from `service_tier`; Batch's 24h window and legacy Flex scheduling are not included. Keep the same grouping and filters when following `next_page`.
         required: false
         schema:
           type: array
@@ -16876,6 +17111,7 @@ paths:
             - batch
             - service_tier
             - api_source
+            - completion_window
       - name: limit
         in: query
         description: |
@@ -28024,6 +28260,35 @@ paths:
               "status": "pending",
               "created_at": 1711471300
             }
+        - title: Custom HTTPS endpoint
+          request:
+            curl: |
+              curl -X POST https://api.openai.com/v1/organization/external_storage \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
+                -H "Content-Type: application/json" \
+                -d '{
+                  "project_id": "proj_abc123",
+                  "provider": {
+                    "type": "custom_endpoint",
+                    "endpoint_url": "https://storage.example.com",
+                    "geography": "US"
+                  }
+                }'
+          response: |
+            {
+              "object": "organization.external_storage",
+              "id": "extstorage_example",
+              "project_id": "proj_abc123",
+              "provider": {
+                "type": "custom_endpoint",
+                "endpoint_url": "https://storage.example.com",
+                "signing_secret": "whsec_ZXhhbXBsZS1vbmx5LW5vdC1hLXNpZ25pbmcta2V5ISE=",
+                "signing_secret_hint": "whsec_...ISE="
+              },
+              "geography": "US",
+              "status": "pending",
+              "created_at": 1711471533
+            }
       security:
       - AdminApiKeyAuth: []
   /organization/external_storage/{external_storage_id}:
@@ -32588,7 +32853,7 @@ paths:
     post:
       operationId: createAgentEnvironmentFile
       summary: Write an agent environment file
-      description: Copies inline bytes or a Files API file into a connected execution environment, replacing an existing regular file at the same path. Upload between turns and wait for success before starting the next turn. See [environment files](https://developers.openai.com/api/docs/guides/agents-api/environments/files).
+      description: Writes inline bytes or a Files API file, replacing an existing regular file at the same path. Uploading wakes a suspended session-owned sandbox that supports restore. Early in that restore, uploads can return success once their files are durably saved. Later uploads wait for the sandbox to connect. Upload between turns and wait for all uploads to succeed before sending input. The next turn waits for all accepted files to be installed. If installation fails after a successful upload, the session fails and its error identifies the file. See [environment files](https://developers.openai.com/api/docs/guides/agents-api/environments/files).
       tags:
       - Agents
       parameters:
@@ -32607,7 +32872,7 @@ paths:
               $ref: '#/components/schemas/HostedEnvironmentFileParam'
       responses:
         '201':
-          description: The written live environment file.
+          description: The file accepted for this environment.
           content:
             application/json:
               schema:
@@ -34487,7 +34752,7 @@ paths:
     delete:
       operationId: deleteAgentSession
       summary: Delete an agent session
-      description: Removes a managed agent session from the public API and returns a deletion confirmation. If backend execution has ended, deletion can cancel a still-open public turn and abandon unpublished outputs. Running execution must be cancelled first. Physical cleanup may continue asynchronously. See [managing sessions](https://developers.openai.com/api/docs/guides/agents-api/sessions/manage).
+      description: Removes a managed agent session from the public API and returns a deletion confirmation. If backend execution has ended, deletion can cancel a still-open public turn and abandon unpublished outputs. Deletion may stop an active turn. If an active turn prevents deletion, cancel it or wait for it to finish, then retry. Physical cleanup may continue asynchronously. See [managing sessions](https://developers.openai.com/api/docs/guides/agents-api/sessions/manage).
       tags:
       - Agents
       parameters:
@@ -38688,6 +38953,1616 @@ paths:
               "object": "response.input_tokens",
               "input_tokens": 11
             }
+  /organization/health/alerts/{alert_id}:
+    get:
+      summary: Retrieve a health alert
+      description: Retrieve an immutable trigger or recovery snapshot, retained for 30 days.
+      operationId: Retrieveahealthalert
+      parameters:
+      - name: alert_id
+        in: path
+        description: The notification ID from the webhook's data.id.
+        required: true
+        schema:
+          description: The notification ID from the webhook's data.id.
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthAlertResource'
+      x-oaiMeta:
+        group: administration
+        examples:
+          request:
+            curl: |
+              curl https://api.openai.com/v1/organization/health/alerts/alertnotif_11111111111111111111111111111111 \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY"
+      security:
+      - AdminApiKeyAuth: []
+  /organization/health/alert_rules:
+    post:
+      summary: Create a health alert rule
+      description: Create an organization-owned health alert rule.
+      operationId: Createahealthalertrule
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHealthAlertRuleBody'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthAlertRuleResource'
+      x-oaiMeta:
+        group: administration
+        examples:
+          request:
+            curl: |
+              curl -X POST https://api.openai.com/v1/organization/health/alert_rules \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
+                -H "Content-Type: application/json" \
+                -d '{
+                  "name": "Production API errors",
+                  "condition": {
+                    "type": "error_rate",
+                    "threshold": 0.05,
+                    "window_seconds": 300
+                  },
+                  "filters": {
+                    "project_ids": [
+                      "proj_example"
+                    ]
+                  },
+                  "notifications": {
+                    "email": {
+                      "enabled": true,
+                      "org_owners": true
+                    }
+                  }
+                }'
+          response: |
+            {
+              "id": "alertrule_11111111111111111111111111111111",
+              "object": "health.alert_rule",
+              "organization_id": "org_example",
+              "name": "Production API errors",
+              "enabled": true,
+              "condition": {
+                "type": "error_rate",
+                "threshold": 0.05,
+                "window_seconds": 300,
+                "status_class": "all",
+                "status_codes": null
+              },
+              "filters": {
+                "project_ids": [
+                  "proj_example"
+                ],
+                "models": [],
+                "service_tiers": [],
+                "observability_tags": []
+              },
+              "notifications": {
+                "webhook": {
+                  "enabled": false
+                },
+                "email": {
+                  "enabled": true,
+                  "org_owners": true,
+                  "project_owners": false,
+                  "addresses": []
+                }
+              },
+              "version": 1,
+              "created_at": 1780000000,
+              "updated_at": 1780000000
+            }
+      security:
+      - AdminApiKeyAuth: []
+    get:
+      summary: List health alert rules
+      description: List organization-owned health alert rules. Follow next even when a page has no data.
+      operationId: Listhealthalertrules
+      parameters:
+      - name: type
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/RuleType'
+      - name: enabled
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 8192
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthAlertRulePageResource'
+      x-oaiMeta:
+        group: administration
+        examples:
+          request:
+            curl: |
+              curl 'https://api.openai.com/v1/organization/health/alert_rules?limit=20' \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY"
+          response: |
+            {
+              "object": "page",
+              "data": [],
+              "has_more": true,
+              "next": "opaque_next_page_token"
+            }
+      security:
+      - AdminApiKeyAuth: []
+  /organization/health/alert_rules/{alert_rule_id}:
+    get:
+      summary: Retrieve a health alert rule
+      description: Retrieve the current configuration of an organization-owned health alert rule.
+      operationId: Retrieveahealthalertrule
+      parameters:
+      - name: alert_rule_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^alertrule_[0-9a-f]{32}$
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthAlertRuleResource'
+      x-oaiMeta:
+        group: administration
+        examples:
+          request:
+            curl: |
+              curl https://api.openai.com/v1/organization/health/alert_rules/alertrule_11111111111111111111111111111111 \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY"
+      security:
+      - AdminApiKeyAuth: []
+    post:
+      summary: Update a health alert rule
+      description: Update an organization-owned health alert rule using its current version. Omitted fields are preserved.
+      operationId: Updateahealthalertrule
+      parameters:
+      - name: alert_rule_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^alertrule_[0-9a-f]{32}$
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateHealthAlertRuleBody'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthAlertRuleResource'
+      x-oaiMeta:
+        group: administration
+        examples:
+          request:
+            curl: |
+              curl -X POST https://api.openai.com/v1/organization/health/alert_rules/alertrule_11111111111111111111111111111111 \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
+                -H "Content-Type: application/json" \
+                -d '{
+                  "expected_version": 1,
+                  "condition": {
+                    "type": "error_rate",
+                    "threshold": 0.03,
+                    "window_seconds": 300
+                  }
+                }'
+      security:
+      - AdminApiKeyAuth: []
+    delete:
+      summary: Delete a health alert rule
+      description: Delete an organization-owned health alert rule using its current version.
+      operationId: Deleteahealthalertrule
+      parameters:
+      - name: alert_rule_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^alertrule_[0-9a-f]{32}$
+      - name: expected_version
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedHealthAlertRuleResource'
+      x-oaiMeta:
+        group: administration
+        examples:
+          request:
+            curl: |
+              curl -X DELETE 'https://api.openai.com/v1/organization/health/alert_rules/alertrule_11111111111111111111111111111111?expected_version=2' \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY"
+          response: |
+            {
+              "id": "alertrule_11111111111111111111111111111111",
+              "object": "health.alert_rule.deleted",
+              "deleted": true
+            }
+      security:
+      - AdminApiKeyAuth: []
+  /organization/projects/{project_id}/health/alerts/{alert_id}:
+    get:
+      summary: Retrieve a project health alert
+      description: Retrieve a retained notification owned by this project using an organization Admin API key.
+      operationId: Retrieveaprojecthealthalert
+      parameters:
+      - name: alert_id
+        in: path
+        description: The notification ID from the webhook's data.id.
+        required: true
+        schema:
+          description: The notification ID from the webhook's data.id.
+          type: string
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthAlertResource'
+      x-oaiMeta:
+        group: administration
+        examples:
+          request:
+            curl: |
+              curl https://api.openai.com/v1/organization/projects/proj_example/health/alerts/alertnotif_22222222222222222222222222222222 \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY"
+      security:
+      - AdminApiKeyAuth: []
+  /organization/projects/{project_id}/health/alert_rules:
+    post:
+      summary: Create a project health alert rule
+      description: Create a project-owned health alert rule. Project filters are bound to the URL project.
+      operationId: Createaprojecthealthalertrule
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHealthAlertRuleBody'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthAlertRuleResource'
+      x-oaiMeta:
+        group: administration
+        examples:
+          request:
+            curl: |
+              curl -X POST https://api.openai.com/v1/organization/projects/proj_example/health/alert_rules \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
+                -H "Content-Type: application/json" \
+                -d '{
+                  "name": "Project API errors",
+                  "condition": {
+                    "type": "error_rate",
+                    "threshold": 0.05,
+                    "window_seconds": 300
+                  },
+                  "notifications": {
+                    "email": {
+                      "enabled": true,
+                      "project_owners": true
+                    }
+                  }
+                }'
+      security:
+      - AdminApiKeyAuth: []
+    get:
+      summary: List project health alert rules
+      description: List health alert rules owned by this project. Follow next even when a page has no data.
+      operationId: Listprojecthealthalertrules
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: type
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/RuleType'
+      - name: enabled
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 8192
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthAlertRulePageResource'
+      x-oaiMeta:
+        group: administration
+        examples:
+          request:
+            curl: |
+              curl 'https://api.openai.com/v1/organization/projects/proj_example/health/alert_rules?limit=20' \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY"
+      security:
+      - AdminApiKeyAuth: []
+  /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}:
+    get:
+      summary: Retrieve a project health alert rule
+      description: Retrieve the current configuration of a health alert rule owned by this project.
+      operationId: Retrieveaprojecthealthalertrule
+      parameters:
+      - name: alert_rule_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^alertrule_[0-9a-f]{32}$
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthAlertRuleResource'
+      x-oaiMeta:
+        group: administration
+        examples:
+          request:
+            curl: |
+              curl https://api.openai.com/v1/organization/projects/proj_example/health/alert_rules/alertrule_22222222222222222222222222222222 \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY"
+      security:
+      - AdminApiKeyAuth: []
+    post:
+      summary: Update a project health alert rule
+      description: Update a project-owned health alert rule using its current version. Omitted fields are preserved.
+      operationId: Updateaprojecthealthalertrule
+      parameters:
+      - name: alert_rule_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^alertrule_[0-9a-f]{32}$
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateHealthAlertRuleBody'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthAlertRuleResource'
+      x-oaiMeta:
+        group: administration
+        examples:
+          request:
+            curl: |
+              curl -X POST https://api.openai.com/v1/organization/projects/proj_example/health/alert_rules/alertrule_22222222222222222222222222222222 \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
+                -H "Content-Type: application/json" \
+                -d '{
+                  "expected_version": 1,
+                  "condition": {
+                    "type": "error_rate",
+                    "threshold": 0.03,
+                    "window_seconds": 300
+                  }
+                }'
+      security:
+      - AdminApiKeyAuth: []
+    delete:
+      summary: Delete a project health alert rule
+      description: Delete a project-owned health alert rule using its current version.
+      operationId: Deleteaprojecthealthalertrule
+      parameters:
+      - name: alert_rule_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^alertrule_[0-9a-f]{32}$
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: expected_version
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedHealthAlertRuleResource'
+      x-oaiMeta:
+        group: administration
+        examples:
+          request:
+            curl: |
+              curl -X DELETE 'https://api.openai.com/v1/organization/projects/proj_example/health/alert_rules/alertrule_22222222222222222222222222222222?expected_version=2' \
+                -H "Authorization: Bearer $OPENAI_ADMIN_KEY"
+          response: |
+            {
+              "id": "alertrule_22222222222222222222222222222222",
+              "object": "health.alert_rule.deleted",
+              "deleted": true
+            }
+      security:
+      - AdminApiKeyAuth: []
+  /agents/history_stores:
+    post:
+      operationId: createHistoryStore
+      summary: Create a history store
+      description: Create a history store.
+      tags:
+      - Agents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreParams'
+        required: true
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryStoreResource'
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+    get:
+      operationId: listHistoryStores
+      summary: List history stores
+      description: List history stores.
+      tags:
+      - Agents
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: page
+        in: query
+        required: false
+        schema:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          maxLength: 1048576
+        description: Pass the next cursor from the previous page, even if that page was empty.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryStoreList'
+                description: A page of history stores.
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+  /agents/history_stores/{store_id}:
+    get:
+      operationId: retrieveHistoryStore
+      summary: Retrieve a history store
+      description: Retrieve a history store.
+      tags:
+      - Agents
+      parameters:
+      - name: store_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryStoreResource'
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+    post:
+      operationId: updateHistoryStore
+      summary: Update a history store
+      description: Update a history store name or metadata.
+      tags:
+      - Agents
+      parameters:
+      - name: store_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreParams'
+        required: true
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryStoreResource'
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+    delete:
+      operationId: deleteHistoryStore
+      summary: Delete a history store
+      description: Delete a history store without deleting its source sessions.
+      tags:
+      - Agents
+      parameters:
+      - name: store_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedHistoryStoreResource'
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+  /agents/history_stores/{store_id}/sessions:
+    get:
+      operationId: listHistoryStoreSessions
+      summary: List history store sessions
+      description: List sessions enrolled in a history store.
+      tags:
+      - Agents
+      parameters:
+      - name: store_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: page
+        in: query
+        required: false
+        schema:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          maxLength: 1048576
+        description: Pass the next cursor from the previous page, even if that page was empty.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryStoreSessionList'
+                description: A page of member sessions.
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+  /agents/memory_stores:
+    post:
+      operationId: createMemoryStore
+      summary: Create a memory store
+      description: Create a memory store.
+      tags:
+      - Agents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreParams'
+        required: true
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryStoreResource'
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+    get:
+      operationId: listMemoryStores
+      summary: List memory stores
+      description: List memory stores.
+      tags:
+      - Agents
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: page
+        in: query
+        required: false
+        schema:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          maxLength: 1048576
+        description: Pass the next cursor from the previous page, even if that page was empty.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryStoreList'
+                description: A page of memory stores.
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+  /agents/memory_stores/{store_id}:
+    get:
+      operationId: retrieveMemoryStore
+      summary: Retrieve a memory store
+      description: Retrieve a memory store.
+      tags:
+      - Agents
+      parameters:
+      - name: store_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryStoreResource'
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+    post:
+      operationId: updateMemoryStore
+      summary: Update a memory store
+      description: Update a memory store.
+      tags:
+      - Agents
+      parameters:
+      - name: store_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreParams'
+        required: true
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryStoreResource'
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+  /agents/memory_stores/{store_id}/notes:
+    post:
+      operationId: createMemoryNote
+      summary: Create a memory note
+      description: Create a memory note.
+      tags:
+      - Agents
+      parameters:
+      - name: store_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateNoteParams'
+        required: true
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryNoteResource'
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+    get:
+      operationId: listMemoryNotes
+      summary: List memory notes
+      description: List memory notes.
+      tags:
+      - Agents
+      parameters:
+      - name: store_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: after
+        in: query
+        required: false
+        schema:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          maxLength: 1048576
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryNoteList'
+                description: A page of memory note metadata.
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+  /agents/memory_stores/{store_id}/notes/{note_id}:
+    get:
+      operationId: retrieveMemoryNote
+      summary: Retrieve a memory note
+      description: Retrieve a memory note.
+      tags:
+      - Agents
+      parameters:
+      - name: store_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      - name: note_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryNoteResource'
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+    post:
+      operationId: updateMemoryNote
+      summary: Update a memory note
+      description: Update a memory note.
+      tags:
+      - Agents
+      parameters:
+      - name: store_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      - name: note_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateNoteParams'
+        required: true
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryNoteResource'
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+    delete:
+      operationId: deleteMemoryNote
+      summary: Delete a memory note
+      description: Delete a memory note.
+      tags:
+      - Agents
+      parameters:
+      - name: store_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      - name: note_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      - name: expected_revision
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedMemoryResource'
+        '400':
+          description: The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '401':
+          description: Authentication or project context was missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '404':
+          description: The requested session or event was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '409':
+          description: The request conflicted with the current session state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '429':
+          description: The request exceeded this endpoint's rate limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '500':
+          description: An internal error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
+        '503':
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse-2'
 webhooks:
   agent_environment_expired:
     post:
@@ -39125,6 +41000,36 @@ webhooks:
       responses:
         '200':
           description: Return any 2xx status code to acknowledge receipt. A 410 Gone response also stops retries; other non-2xx responses are retried.
+  health_alert_resolved:
+    post:
+      description: |
+        Sent when a health alert is resolved. Retrieve the notification using `data.id` and an organization Admin API key.
+      requestBody:
+        description: The event payload sent by the API.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookHealthAlertResolved'
+      responses:
+        '200':
+          description: |
+            Return a 200 status code to acknowledge receipt of the event. Non-200
+            status codes will be retried.
+  health_alert_triggered:
+    post:
+      description: |
+        Sent when a health alert is triggered. Retrieve the notification using `data.id` and an organization Admin API key.
+      requestBody:
+        description: The event payload sent by the API.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookHealthAlertTriggered'
+      responses:
+        '200':
+          description: |
+            Return a 200 status code to acknowledge receipt of the event. Non-200
+            status codes will be retried.
 components:
   schemas:
     AddUploadPartRequest:
@@ -39959,8 +41864,22 @@ components:
               description: The configuration for the external storage.
               properties:
                 provider:
-                  $ref: '#/components/schemas/provider'
                   description: The external storage provider configuration.
+                  discriminator:
+                    propertyName: type
+                  anyOf:
+                  - $ref: '#/components/schemas/AwsExternalStorageProviderResponse'
+                  - $ref: '#/components/schemas/AzureExternalStorageProviderResponse'
+                  - $ref: '#/components/schemas/GcpExternalStorageProviderResponse'
+                  - $ref: '#/components/schemas/OciExternalStorageProviderResponse'
+                  - type: object
+                    description: Registration of a custom endpoint. The audit event records only the provider type.
+                    properties:
+                      type:
+                        type: string
+                        const: custom_endpoint
+                    required:
+                    - type
                 geography:
                   type: string
                   description: The OpenAI geography derived from the storage region.
@@ -45404,6 +47323,10 @@ components:
           example: high
           description: |
             The quality of the image that will be generated for GPT image models. The GPT image models support `low`, `medium`, and `high`. `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`, including their `2026-09-08` snapshots, also support `xhigh` and `max`. Defaults to `auto`.
+        moderation:
+          $ref: '#/components/schemas/ImageModeration'
+          default: auto
+          description: Controls content filtering for GPT Image edits. Use `auto` for standard filtering or `low` for less restrictive filtering.
       required:
       - prompt
       - image
@@ -46262,6 +48185,8 @@ components:
               Options for background execution on HTTP requests. The `2h` and `8h`
               completion windows require `background: true`, Standard processing,
               and `stream: false` or omitted.
+          storage_routing:
+            $ref: '#/components/schemas/storage_routing'
     CreateRunRequest:
       type: object
       additionalProperties: false
@@ -54136,7 +56061,7 @@ components:
         name: The model object
         example: |
           {
-            "id": "gpt-6.2-astra",
+            "id": "gpt-4o-2024-05-13",
             "object": "model",
             "created": 1686935002,
             "owned_by": "openai",
@@ -55103,6 +57028,12 @@ components:
               $ref: '#/components/schemas/ProjectApiKeyOwnerUser'
             service_account:
               $ref: '#/components/schemas/ProjectApiKeyOwnerServiceAccount'
+        spend_limit:
+          $ref: '#/components/schemas/spend_limit'
+        status:
+          $ref: '#/components/schemas/ProjectApiKeyStatus'
+        deleted_at:
+          $ref: '#/components/schemas/deleted_at'
       required:
       - object
       - redacted_value
@@ -55120,7 +57051,9 @@ components:
               "redacted_value": "sk-abc...def",
               "name": "My API Key",
               "created_at": 1711471533,
-              "expires_at": 1714063533,
+              "status": "active",
+              "deleted_at": null,
+              "expires_at": null,
               "last_used_at": 1711471534,
               "id": "key_abc",
               "owner_project_access": "active",
@@ -55716,6 +57649,8 @@ components:
           description: The Unix timestamp (in seconds) when the API key expires, or null if it does not expire.
         id:
           type: string
+        spend_limit:
+          $ref: '#/components/schemas/spend_limit'
       required:
       - object
       - value
@@ -55740,6 +57675,8 @@ components:
             maximum: 31536000
           - type: 'null'
           description: Number of seconds until the initial API key expires. If omitted or null, the key does not expire unless the effective organization or project policy requires an expiration. When a policy sets a maximum lifetime, this value must be provided and must not exceed that limit. A non-null value cannot be used when `create_service_account_only` is true.
+        spend_limit:
+          $ref: '#/components/schemas/properties-spend_limit'
       required:
       - name
     ProjectServiceAccountCreateResponse:
@@ -56042,7 +57979,10 @@ components:
       - type: object
         description: |
           Reference to a prompt template and its variables.
-          [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+
+          This field is deprecated in favor of
+          [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+          OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
         required:
         - id
         properties:
@@ -56853,6 +58793,7 @@ components:
         metadata:
           $ref: '#/components/schemas/Metadata'
         prompt:
+          deprecated: true
           $ref: '#/components/schemas/Prompt'
         input:
           type: array
@@ -60108,6 +62049,7 @@ components:
         metadata:
           $ref: '#/components/schemas/Metadata'
         prompt:
+          deprecated: true
           $ref: '#/components/schemas/Prompt'
         input:
           type: array
@@ -60430,6 +62372,7 @@ components:
         metadata:
           $ref: '#/components/schemas/Metadata'
         prompt:
+          deprecated: true
           $ref: '#/components/schemas/Prompt'
         input:
           type: array
@@ -63132,6 +65075,7 @@ components:
           format: unixtime
           description: Expiration timestamp for the session, in seconds since epoch.
         prompt:
+          deprecated: true
           anyOf:
           - $ref: '#/components/schemas/Prompt'
           - type: 'null'
@@ -63331,6 +65275,7 @@ components:
         truncation:
           $ref: '#/components/schemas/RealtimeTruncation'
         prompt:
+          deprecated: true
           $ref: '#/components/schemas/Prompt'
       required:
       - client_secret
@@ -63452,22 +65397,20 @@ components:
                     Configuration for input audio transcription, defaults to off and can be set to `null` to turn off once on. Input audio transcription is not native to the model, since the model consumes audio directly. Transcription runs asynchronously through [the /audio/transcriptions endpoint](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create) and should be treated as guidance of input audio content rather than precisely what the model heard. The client can optionally set the language and prompt for transcription, these offer additional guidance to the transcription service.
                   $ref: '#/components/schemas/AudioTranscription'
                 noise_reduction:
-                  not:
-                    type:
-                    - array
-                    - string
-                    - number
-                    - boolean
-                  properties:
-                    type:
-                      $ref: '#/components/schemas/NoiseReductionType'
-                    strength:
-                      $ref: '#/components/schemas/RealtimeNoiseReductionStrength'
+                  type:
+                  - object
+                  - 'null'
+                  default: null
                   description: |
                     When you supply a `noise_reduction` object, you must set `type` to `near_field` or `far_field`.
                     Set `noise_reduction` to `null` to turn off input audio noise reduction.
                     Noise reduction filters audio added to the input audio buffer before it is sent to VAD and the model.
                     Filtering the audio can improve VAD and turn detection accuracy (reducing false positives) and model performance by improving perception of the input audio.
+                  properties:
+                    type:
+                      $ref: '#/components/schemas/NoiseReductionType'
+                    strength:
+                      $ref: '#/components/schemas/RealtimeNoiseReductionStrength'
                 turn_detection:
                   $ref: '#/components/schemas/RealtimeTurnDetection'
             output:
@@ -63583,6 +65526,7 @@ components:
         truncation:
           $ref: '#/components/schemas/RealtimeTruncation'
         prompt:
+          deprecated: true
           $ref: '#/components/schemas/Prompt'
       required:
       - type
@@ -64013,6 +65957,7 @@ components:
         truncation:
           $ref: '#/components/schemas/RealtimeTruncation'
         prompt:
+          deprecated: true
           $ref: '#/components/schemas/Prompt'
       required:
       - type
@@ -64117,21 +66062,19 @@ components:
                     Configuration for input audio transcription, defaults to off and can be set to `null` to turn off once on. Input audio transcription is not native to the model, since the model consumes audio directly. Transcription runs asynchronously through [the /audio/transcriptions endpoint](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create) and should be treated as guidance of input audio content rather than precisely what the model heard. The client can optionally set the language and prompt for transcription, these offer additional guidance to the transcription service.
                   $ref: '#/components/schemas/AudioTranscription'
                 noise_reduction:
-                  not:
-                    type:
-                    - array
-                    - string
-                    - number
-                    - boolean
+                  type:
+                  - object
+                  - 'null'
+                  default: null
+                  description: |
+                    Configuration for input audio noise reduction. This can be set to `null` to turn off.
+                    Noise reduction filters audio added to the input audio buffer before it is sent to VAD and the model.
+                    Filtering the audio can improve VAD and turn detection accuracy (reducing false positives) and model performance by improving perception of the input audio.
                   properties:
                     type:
                       $ref: '#/components/schemas/NoiseReductionType'
                     strength:
                       $ref: '#/components/schemas/RealtimeNoiseReductionStrength'
-                  description: |
-                    Configuration for input audio noise reduction. This can be set to `null` to turn off.
-                    Noise reduction filters audio added to the input audio buffer before it is sent to VAD and the model.
-                    Filtering the audio can improve VAD and turn detection accuracy (reducing false positives) and model performance by improving perception of the input audio.
                 turn_detection:
                   $ref: '#/components/schemas/RealtimeTurnDetection'
         include:
@@ -67546,6 +69489,7 @@ components:
         tool_choice:
           $ref: '#/components/schemas/ToolChoiceParam'
         prompt:
+          deprecated: true
           $ref: '#/components/schemas/Prompt'
     ResponseQueuedEvent:
       type: object
@@ -72407,6 +74351,8 @@ components:
       type: object
       description: The aggregated completions usage details of the specific time bucket.
       properties:
+        completion_window:
+          $ref: '#/components/schemas/completion_window'
         api_source:
           description: When grouped by `api_source`, `agents_api` identifies attributed Agents API activity and `unlabeled` includes all records without published source attribution, including historical and unknown origins. Unlabeled does not imply direct API usage. Without source grouping, this field is null.
           anyOf:
@@ -72533,7 +74479,8 @@ components:
               "api_key_id": "key_abc",
               "model": "gpt-6.2-astra",
               "batch": false,
-              "service_tier": "default"
+              "service_tier": "default",
+              "completion_window": null
           }
     UsageEmbeddingsResult:
       type: object
@@ -81188,14 +83135,6 @@ components:
       - tenancy_ocid
       - region
       - bucket
-    provider:
-      discriminator:
-        propertyName: type
-      anyOf:
-      - $ref: '#/components/schemas/AwsExternalStorageProviderResponse'
-      - $ref: '#/components/schemas/AzureExternalStorageProviderResponse'
-      - $ref: '#/components/schemas/GcpExternalStorageProviderResponse'
-      - $ref: '#/components/schemas/OciExternalStorageProviderResponse'
     PublicProjectResidency:
       type: string
       enum:
@@ -81220,6 +83159,8 @@ components:
         - scopes
       - required:
         - expires_in_seconds
+      - required:
+        - spend_limit
       properties:
         expires_in_seconds:
           type: integer
@@ -81232,6 +83173,11 @@ components:
             type: string
           type: array
           description: Replace the API key scope restrictions. Omit to leave scopes unchanged. An empty array removes key restrictions (All permissions), subject to the owner's effective permissions. Use ["api.all.read"] for read-only access. Scopes do not change the owner's roles or grant administrative permissions.
+        spend_limit:
+          anyOf:
+          - $ref: '#/components/schemas/UpdateProjectKeySpendLimitParams'
+            description: The monthly hard spend limit for this API key. Set to `null` to remove the limit.
+          - type: 'null'
       type: object
       required: []
     SpecificProgrammaticToolCallingParam:
@@ -83017,6 +84963,7 @@ components:
           - $ref: '#/components/schemas/AzureExternalStorageProviderResponse'
           - $ref: '#/components/schemas/GcpExternalStorageProviderResponse'
           - $ref: '#/components/schemas/OciExternalStorageProviderResponse'
+          - $ref: '#/components/schemas/CustomEndpointProviderResponse'
         geography:
           type: string
         status:
@@ -83161,6 +85108,7 @@ components:
           - $ref: '#/components/schemas/AzureExternalStorageProviderParams'
           - $ref: '#/components/schemas/GcpExternalStorageProviderParams'
           - $ref: '#/components/schemas/OciExternalStorageProviderParams'
+          - $ref: '#/components/schemas/CustomEndpointProviderParams'
       type: object
       required:
       - project_id
@@ -83442,6 +85390,11 @@ components:
             minimum: 1
             description: Number of seconds until the API key expires.
           - type: 'null'
+        spend_limit:
+          anyOf:
+          - $ref: '#/components/schemas/CreateSpendLimitParams'
+            description: The monthly hard spend limit for the new API key.
+          - type: 'null'
       type: object
       required: []
       description: The service account API key create request payload.
@@ -83473,6 +85426,11 @@ components:
         id:
           type: string
           description: The identifier of the API key.
+        spend_limit:
+          anyOf:
+          - $ref: '#/components/schemas/ApiKeySpendLimitBody'
+            description: The hard spend limit for this API key, or null if no limit is configured.
+          - type: 'null'
       type: object
       required:
       - object
@@ -87044,6 +89002,8 @@ components:
           web_search: '#/components/schemas/AgentToolResourceWebSearch'
           computer_use: '#/components/schemas/AgentToolResourceComputerUse'
           automations: '#/components/schemas/AgentToolResourceAutomations'
+          memory: '#/components/schemas/AgentToolResourceMemory'
+          history: '#/components/schemas/AgentToolResourceHistory'
       x-oai-discriminator-values:
       - function
       - programmatic_tool_calling
@@ -87051,6 +89011,8 @@ components:
       - web_search
       - computer_use
       - automations
+      - memory
+      - history
       anyOf:
       - $ref: '#/components/schemas/AgentToolResourceFunction'
       - $ref: '#/components/schemas/AgentToolResourceProgrammaticToolCalling'
@@ -87058,6 +89020,8 @@ components:
       - $ref: '#/components/schemas/AgentToolResourceWebSearch'
       - $ref: '#/components/schemas/AgentToolResourceComputerUse'
       - $ref: '#/components/schemas/AgentToolResourceAutomations'
+      - $ref: '#/components/schemas/AgentToolResourceMemory'
+      - $ref: '#/components/schemas/AgentToolResourceHistory'
     MultiAgentConfigResource:
       type: object
       properties:
@@ -87082,7 +89046,7 @@ components:
       properties:
         async:
           type: boolean
-          description: Whether context is compacted in the background. Defaults to false.
+          description: Always false. Context compaction is blocking.
       required:
       - async
       additionalProperties: false
@@ -88149,7 +90113,7 @@ components:
           type:
           - boolean
           - 'null'
-          description: Whether to compact context in the background. Omission or null defaults to false. Set to true to enable background compaction. Background compaction may increase token usage.
+          description: Accepted for compatibility and ignored. Context compaction is always blocking.
       additionalProperties: false
       description: Settings for compacting the agent's context.
     AgentToolConfigParamFunction:
@@ -88554,6 +90518,8 @@ components:
           web_search: '#/components/schemas/AgentToolConfigParamWebSearch'
           computer_use: '#/components/schemas/AgentToolConfigParamComputerUse'
           automations: '#/components/schemas/AgentToolConfigParamAutomations'
+          memory: '#/components/schemas/AgentToolConfigParamMemory'
+          history: '#/components/schemas/AgentToolConfigParamHistory'
       x-oai-discriminator-values:
       - function
       - tool_search
@@ -88562,6 +90528,8 @@ components:
       - web_search
       - computer_use
       - automations
+      - memory
+      - history
       anyOf:
       - $ref: '#/components/schemas/AgentToolConfigParamFunction'
       - $ref: '#/components/schemas/AgentToolConfigParamToolSearch'
@@ -88570,6 +90538,8 @@ components:
       - $ref: '#/components/schemas/AgentToolConfigParamWebSearch'
       - $ref: '#/components/schemas/AgentToolConfigParamComputerUse'
       - $ref: '#/components/schemas/AgentToolConfigParamAutomations'
+      - $ref: '#/components/schemas/AgentToolConfigParamMemory'
+      - $ref: '#/components/schemas/AgentToolConfigParamHistory'
     SessionAgentConfigParam:
       type: object
       properties:
@@ -88613,7 +90583,7 @@ components:
           anyOf:
           - $ref: '#/components/schemas/CompactionParam'
           - type: 'null'
-          description: Context compaction settings. Omit to keep the current settings. A supplied object replaces the settings; null or an empty object uses blocking compaction.
+          description: Context compaction settings.
         tools:
           type:
           - array
@@ -90042,7 +92012,7 @@ components:
       - path
       - size_bytes
       additionalProperties: false
-      description: A live file in an execution environment.
+      description: A file accepted for or present in an execution environment.
     EnvironmentFileListResource:
       type: object
       properties:
@@ -90185,6 +92155,11 @@ components:
           - 'null'
           format: int64
           description: The Unix timestamp, in seconds, when the subagent was closed. Null while active, including after resume.
+        usage:
+          anyOf:
+          - $ref: '#/components/schemas/TokenUsageResource'
+          - type: 'null'
+          description: Best-effort token usage across this subagent's own turns, including turns after a resume. On list and retrieve, null means a subtotal is unavailable. Nested subagents have their own subtotals. Session usage already includes these tokens.
       required:
       - id
       - object
@@ -91665,7 +93640,7 @@ components:
           anyOf:
           - $ref: '#/components/schemas/TokenUsageResource'
           - type: 'null'
-          description: Best-effort token usage for the turn, or null if unknown. Recorded usage may change.
+          description: Best-effort token usage for the turn, or null if unknown. A root turn includes usage from subagent turns attributed to it. A subagent turn reports its own usage. Recorded usage may change.
       required:
       - id
       - object
@@ -92018,6 +93993,8 @@ components:
           web_search: '#/components/schemas/PersistedAgentToolResourceWebSearch'
           computer_use: '#/components/schemas/PersistedAgentToolResourceComputerUse'
           automations: '#/components/schemas/PersistedAgentToolResourceAutomations'
+          memory: '#/components/schemas/PersistedAgentToolResourceMemory'
+          history: '#/components/schemas/PersistedAgentToolResourceHistory'
       x-oai-discriminator-values:
       - function
       - tool_search
@@ -92026,6 +94003,8 @@ components:
       - web_search
       - computer_use
       - automations
+      - memory
+      - history
       anyOf:
       - $ref: '#/components/schemas/PersistedAgentToolResourceFunction'
       - $ref: '#/components/schemas/PersistedAgentToolResourceToolSearch'
@@ -92034,6 +94013,8 @@ components:
       - $ref: '#/components/schemas/PersistedAgentToolResourceWebSearch'
       - $ref: '#/components/schemas/PersistedAgentToolResourceComputerUse'
       - $ref: '#/components/schemas/PersistedAgentToolResourceAutomations'
+      - $ref: '#/components/schemas/PersistedAgentToolResourceMemory'
+      - $ref: '#/components/schemas/PersistedAgentToolResourceHistory'
     AgentResource:
       type: object
       properties:
@@ -92492,6 +94473,8 @@ components:
           web_search: '#/components/schemas/PersistedAgentToolConfigParamWebSearch'
           computer_use: '#/components/schemas/PersistedAgentToolConfigParamComputerUse'
           automations: '#/components/schemas/PersistedAgentToolConfigParamAutomations'
+          memory: '#/components/schemas/PersistedAgentToolConfigParamMemory'
+          history: '#/components/schemas/PersistedAgentToolConfigParamHistory'
       x-oai-discriminator-values:
       - function
       - tool_search
@@ -92500,6 +94483,8 @@ components:
       - web_search
       - computer_use
       - automations
+      - memory
+      - history
       anyOf:
       - $ref: '#/components/schemas/PersistedAgentToolConfigParamFunction'
       - $ref: '#/components/schemas/PersistedAgentToolConfigParamToolSearch'
@@ -92508,6 +94493,8 @@ components:
       - $ref: '#/components/schemas/PersistedAgentToolConfigParamWebSearch'
       - $ref: '#/components/schemas/PersistedAgentToolConfigParamComputerUse'
       - $ref: '#/components/schemas/PersistedAgentToolConfigParamAutomations'
+      - $ref: '#/components/schemas/PersistedAgentToolConfigParamMemory'
+      - $ref: '#/components/schemas/PersistedAgentToolConfigParamHistory'
     CreateAgentParams:
       type: object
       properties:
@@ -92583,7 +94570,7 @@ components:
           anyOf:
           - $ref: '#/components/schemas/CompactionParam'
           - type: 'null'
-          description: Context compaction settings. Omission or null uses blocking compaction.
+          description: Context compaction settings.
       required:
       - model
       additionalProperties: false
@@ -92631,7 +94618,7 @@ components:
           anyOf:
           - $ref: '#/components/schemas/CompactionParam'
           - type: 'null'
-          description: Context compaction settings. Omit to keep the current settings. A supplied object replaces the settings; null or an empty object uses blocking compaction.
+          description: Context compaction settings.
         metadata:
           type:
           - object
@@ -93499,7 +95486,7 @@ components:
           - integer
           - 'null'
           minimum: 0
-          description: Best-effort recorded spend floored to whole USD cents, or null when unavailable.
+          description: Best-effort recorded spend for the session, including its subagents, floored to whole USD cents. Null when unavailable.
       required:
       - limit
       - consumed
@@ -93547,9 +95534,30 @@ components:
       - session
       additionalProperties: false
       description: Emitted when a session pauses because its spending limit was reached.
+    CyberAccessProgramResource:
+      type: string
+      enum:
+      - standard
+      - daybreak_blue
+      - daybreak_red
+      description: Cyber access program selected for a session.
+    AccessProgramsResource:
+      type: object
+      properties:
+        cyber:
+          $ref: '#/components/schemas/CyberAccessProgramResource'
+          description: The cyber access program explicitly selected for this session.
+      required:
+      - cyber
+      additionalProperties: false
     SessionResource:
       type: object
       properties:
+        usage:
+          anyOf:
+          - $ref: '#/components/schemas/TokenUsageResource'
+          - type: 'null'
+          description: Best-effort token usage for the session, including its subagents, or null if unknown. Recorded usage may change.
         prompt_cache_options:
           anyOf:
           - $ref: '#/components/schemas/PromptCacheOptionsResource'
@@ -93620,11 +95628,6 @@ components:
           minItems: 0
           maxItems: 2000
           description: The IDs of vaults made available to the session.
-        usage:
-          anyOf:
-          - $ref: '#/components/schemas/TokenUsageResource'
-          - type: 'null'
-          description: Best-effort token usage for the session, or null if unknown. Recorded usage may change.
       required:
       - spend_control
       - metadata
@@ -93724,6 +95727,20 @@ components:
           description: Whether to include obfuscation padding in events on this connection. Defaults to `true`.
       additionalProperties: false
       description: Options for a Managed Agents session event stream.
+    CyberAccessProgramParam:
+      type: string
+      enum:
+      - standard
+      - daybreak_blue
+      - daybreak_red
+      description: Cyber access program selected for a session.
+    AccessProgramsParam-2:
+      type: object
+      properties:
+        cyber:
+          $ref: '#/components/schemas/CyberAccessProgramParam'
+          description: Selects a cyber access program compatible with the model. Daybreak requires access to the selected tier. Omit to use the model default.
+      additionalProperties: false
     CreateAgentSessionParams:
       type: object
       properties:
@@ -93777,6 +95794,9 @@ components:
           - $ref: '#/components/schemas/CreateSessionInputParam'
           - type: 'null'
           description: Initial input to submit when the session is created. A string is shorthand for a single user message. Required when `environment.type` is `none`, or when `stream` is `true` for an environment that is not `self_hosted`; optional for self-hosted and non-streaming execution environments.
+        access_programs:
+          $ref: '#/components/schemas/AccessProgramsParam-2'
+          description: Cyber access program for all turns in this session. Omit to use the model default.
         prompt_cache_options:
           anyOf:
           - $ref: '#/components/schemas/PromptCacheOptionsParam-2'
@@ -95540,9 +97560,23 @@ components:
           x-openai-go-optional-enum: true
       additionalProperties: false
       description: Agent settings that can change after session creation.
+    AccessProgramsUpdateParam:
+      type: object
+      properties:
+        cyber:
+          anyOf:
+          - $ref: '#/components/schemas/CyberAccessProgramParam'
+          - type: 'null'
+          description: Cyber access program for subsequent turns. Omit to keep the current selection or send null to restore the model default.
+      additionalProperties: false
     UpdateAgentSessionParams:
       type: object
       properties:
+        access_programs:
+          anyOf:
+          - $ref: '#/components/schemas/AccessProgramsUpdateParam'
+          - type: 'null'
+          description: Cyber program for subsequent turns. Send null to restore the model default.
         prompt_cache_options:
           anyOf:
           - $ref: '#/components/schemas/PromptCacheOptionsParam-2'
@@ -97226,6 +99260,8 @@ components:
     ProjectEventTypeEnum:
       type: string
       enum:
+      - health.alert.triggered
+      - health.alert.resolved
       - batch.completed
       - batch.failed
       - batch.expired
@@ -108556,13 +110592,17 @@ components:
         tool_choice:
           $ref: '#/components/schemas/BetaToolChoiceParam'
         prompt:
+          deprecated: true
           $ref: '#/components/schemas/BetaPrompt'
     BetaPrompt:
       anyOf:
       - type: object
         description: |
           Reference to a prompt template and its variables.
-          [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+
+          This field is deprecated in favor of
+          [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+          OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
         required:
         - id
         properties:
@@ -113260,6 +115300,8 @@ components:
               Options for background execution on HTTP requests. The `2h` and `8h`
               completion windows require `background: true`, Standard processing,
               and `stream: false` or omitted.
+          storage_routing:
+            $ref: '#/components/schemas/Betastorage_routing'
     BetaMultiAgentParam:
       properties:
         enabled:
@@ -113675,6 +115717,1895 @@ components:
       required:
       - type
       description: Configure email notifications when the spend limit is reached. Leave this out to keep the current settings, or send null to reset to owner-only notifications.
+    HealthAlertResource:
+      properties:
+        id:
+          type: string
+        object:
+          $ref: '#/components/schemas/HealthAlertObject'
+        created_at:
+          type: integer
+          description: Initial notification persistence, in Unix seconds.
+        type:
+          $ref: '#/components/schemas/TransitionType'
+        alert_rule_id:
+          type: string
+        occurred_at:
+          type: integer
+          description: Evaluated transition time, in Unix seconds.
+        group_by:
+          items:
+            type: string
+          type: array
+          description: Present only on legacy notifications.
+        dimensions:
+          $ref: '#/components/schemas/AlertDimensions'
+        window:
+          $ref: '#/components/schemas/AlertWindow'
+        measurement:
+          discriminator:
+            propertyName: type
+          anyOf:
+          - $ref: '#/components/schemas/ErrorRateMeasurement'
+          - $ref: '#/components/schemas/PromptCacheHitRateMeasurement'
+          - $ref: '#/components/schemas/RateLimitUtilizationMeasurement'
+          - $ref: '#/components/schemas/ServiceTierFallbackRateMeasurement'
+      type: object
+      required:
+      - id
+      - object
+      - created_at
+      - type
+      - alert_rule_id
+      - occurred_at
+      - dimensions
+      - window
+      - measurement
+    HealthAlertObject:
+      type: string
+      enum:
+      - health.alert
+      - service_health.alert
+    TransitionType:
+      type: string
+      enum:
+      - triggered
+      - resolved
+    AlertDimensions:
+      properties:
+        project_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        model:
+          anyOf:
+          - type: string
+          - type: 'null'
+        service_tier:
+          anyOf:
+          - type: string
+          - type: 'null'
+        observability_tag:
+          type: string
+        http_status:
+          type: integer
+          description: Independently evaluated 4xx or 5xx code. Omitted for legacy aggregate snapshots and other alert types.
+      type: object
+      required:
+      - project_id
+      - model
+      - service_tier
+    AlertWindow:
+      properties:
+        started_at:
+          type: integer
+          description: Inclusive window start, in Unix seconds.
+        ended_at:
+          type: integer
+          description: Exclusive window end, in Unix seconds.
+      type: object
+      required:
+      - started_at
+      - ended_at
+    ErrorRateMeasurement:
+      properties:
+        type:
+          type: string
+          enum:
+          - error_rate
+          default: error_rate
+          x-stainless-const: true
+        value:
+          type: number
+        threshold:
+          type: number
+        request_count:
+          type: integer
+          description: All matching requests, including successes and other HTTP statuses.
+        error_count:
+          type: integer
+          description: Requests with dimensions.http_status for per-status rules; all 5xx errors for legacy aggregate snapshots.
+      type: object
+      required:
+      - type
+      - value
+      - threshold
+      - request_count
+      - error_count
+    PromptCacheHitRateMeasurement:
+      properties:
+        type:
+          type: string
+          enum:
+          - prompt_cache_hit_rate
+          default: prompt_cache_hit_rate
+          x-stainless-const: true
+        value:
+          type: number
+        threshold:
+          type: number
+        input_token_count:
+          type: integer
+        cached_input_token_count:
+          type: integer
+      type: object
+      required:
+      - type
+      - value
+      - threshold
+      - input_token_count
+      - cached_input_token_count
+    RateLimitUtilizationMeasurement:
+      properties:
+        type:
+          type: string
+          enum:
+          - rate_limit_utilization
+          default: rate_limit_utilization
+          x-stainless-const: true
+        value:
+          type: number
+          description: Peak utilization of the enforced bucket in the evaluated minute.
+        threshold:
+          type: number
+        metric:
+          $ref: '#/components/schemas/RateLimitMetric'
+        rate_limit_scope:
+          type: string
+          description: Enforced quota scope, which can be shared by multiple models.
+        consecutive_minutes:
+          type: integer
+          description: Configured consecutive breaching minutes required to trigger.
+      type: object
+      required:
+      - type
+      - value
+      - threshold
+      - metric
+      - rate_limit_scope
+      - consecutive_minutes
+    RateLimitMetric:
+      type: string
+      enum:
+      - rpm
+      - tpm
+    ServiceTierFallbackRateMeasurement:
+      properties:
+        type:
+          type: string
+          enum:
+          - service_tier_fallback_rate
+          default: service_tier_fallback_rate
+          x-stainless-const: true
+        value:
+          type: number
+          description: Fallback count divided by eligible attempt count.
+        threshold:
+          type: number
+        source_tier:
+          $ref: '#/components/schemas/FallbackSourceTier'
+          description: Effective requested service tier.
+        eligible_attempt_count:
+          type: integer
+          description: Eligible routing attempts in the evaluated window.
+        fallback_count:
+          type: integer
+          description: Eligible attempts downgraded to standard due to capacity.
+      type: object
+      required:
+      - type
+      - value
+      - threshold
+      - source_tier
+      - eligible_attempt_count
+      - fallback_count
+    FallbackSourceTier:
+      type: string
+      enum:
+      - fast
+    CreateHealthAlertRuleBody:
+      properties:
+        name:
+          type: string
+          maxLength: 256
+          minLength: 1
+        condition:
+          discriminator:
+            propertyName: type
+          anyOf:
+          - $ref: '#/components/schemas/ErrorRateConditionParams'
+          - $ref: '#/components/schemas/PromptCacheHitRateConditionParams'
+          - $ref: '#/components/schemas/RateLimitUtilizationConditionParams'
+          - $ref: '#/components/schemas/ServiceTierFallbackConditionParams'
+        enabled:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+        filters:
+          anyOf:
+          - $ref: '#/components/schemas/AlertRuleFiltersParams'
+          - type: 'null'
+        notifications:
+          anyOf:
+          - $ref: '#/components/schemas/AlertRuleNotificationsParams'
+          - type: 'null'
+      type: object
+      required:
+      - name
+      - condition
+    ErrorRateConditionParams:
+      properties:
+        type:
+          type: string
+          enum:
+          - error_rate
+          default: error_rate
+          x-stainless-const: true
+        threshold:
+          type: number
+          maximum: 1
+          minimum: 0
+        window_seconds:
+          type: integer
+          maximum: 1800
+          minimum: 300
+          description: Evaluation window in seconds. Must be 300, 900, or 1800 (5, 15, or 30 minutes).
+        status_class:
+          $ref: '#/components/schemas/ErrorStatusClass'
+        status_codes:
+          anyOf:
+          - items:
+              type: integer
+              maximum: 599
+              minimum: 400
+            type: array
+            maxItems: 100
+            minItems: 1
+          - type: 'null'
+      type: object
+      required:
+      - type
+      - threshold
+      - window_seconds
+    ErrorStatusClass:
+      type: string
+      enum:
+      - all
+      - 4xx
+      - 5xx
+    PromptCacheHitRateConditionParams:
+      properties:
+        type:
+          type: string
+          enum:
+          - prompt_cache_hit_rate
+          default: prompt_cache_hit_rate
+          x-stainless-const: true
+        threshold:
+          type: number
+          maximum: 1
+          minimum: 0
+      type: object
+      required:
+      - type
+      - threshold
+    RateLimitUtilizationConditionParams:
+      properties:
+        type:
+          type: string
+          enum:
+          - rate_limit_utilization
+          default: rate_limit_utilization
+          x-stainless-const: true
+        metric:
+          $ref: '#/components/schemas/RateLimitMetric1'
+        threshold:
+          anyOf:
+          - type: number
+            maximum: 1
+            minimum: 0
+          - type: 'null'
+        consecutive_minutes:
+          anyOf:
+          - type: integer
+            maximum: 60
+            minimum: 1
+          - type: 'null'
+      type: object
+      required:
+      - type
+      - metric
+    RateLimitMetric1:
+      type: string
+      enum:
+      - rpm
+      - tpm
+    ServiceTierFallbackConditionParams:
+      properties:
+        type:
+          type: string
+          enum:
+          - service_tier_fallback_rate
+          default: service_tier_fallback_rate
+          x-stainless-const: true
+        threshold:
+          type: number
+          maximum: 1
+          minimum: 0
+        source_tier:
+          anyOf:
+          - $ref: '#/components/schemas/SourceTier'
+          - type: 'null'
+      type: object
+      required:
+      - type
+      - threshold
+    SourceTier:
+      type: string
+      enum:
+      - fast
+    AlertRuleFiltersParams:
+      properties:
+        project_ids:
+          anyOf:
+          - items:
+              type: string
+              maxLength: 128
+              minLength: 1
+            type: array
+            maxItems: 200
+          - type: 'null'
+        models:
+          anyOf:
+          - items:
+              type: string
+              maxLength: 256
+              minLength: 1
+            type: array
+            maxItems: 64
+          - type: 'null'
+        service_tiers:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/ServiceTier-2'
+            type: array
+            maxItems: 16
+          - type: 'null'
+        observability_tags:
+          items:
+            type: string
+            pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+          type: array
+          maxItems: 64
+      type: object
+      required: []
+    ServiceTier-2:
+      type: string
+      enum:
+      - default
+      - priority
+      - flex
+      - scale
+    AlertRuleNotificationsParams:
+      properties:
+        webhook:
+          $ref: '#/components/schemas/WebhookParams'
+        email:
+          $ref: '#/components/schemas/EmailParams'
+      type: object
+      required: []
+    WebhookParams:
+      properties:
+        enabled:
+          type: boolean
+      type: object
+      required: []
+    EmailParams:
+      properties:
+        enabled:
+          type: boolean
+        org_owners:
+          type: boolean
+        project_owners:
+          type: boolean
+        addresses:
+          items:
+            type: string
+            maxLength: 320
+            minLength: 3
+          type: array
+          maxItems: 20
+      type: object
+      required: []
+    HealthAlertRuleResource:
+      properties:
+        id:
+          type: string
+        object:
+          type: string
+          enum:
+          - health.alert_rule
+          default: health.alert_rule
+          x-stainless-const: true
+        organization_id:
+          type: string
+        name:
+          type: string
+        enabled:
+          type: boolean
+        condition:
+          discriminator:
+            propertyName: type
+          anyOf:
+          - $ref: '#/components/schemas/ErrorRateCondition'
+          - $ref: '#/components/schemas/PromptCacheHitRateCondition'
+          - $ref: '#/components/schemas/RateLimitUtilizationCondition'
+          - $ref: '#/components/schemas/ServiceTierFallbackCondition'
+        filters:
+          $ref: '#/components/schemas/AlertRuleFilters'
+        notifications:
+          $ref: '#/components/schemas/AlertRuleNotifications'
+        version:
+          type: integer
+        created_at:
+          type: integer
+        updated_at:
+          type: integer
+      type: object
+      required:
+      - id
+      - object
+      - organization_id
+      - name
+      - enabled
+      - condition
+      - filters
+      - notifications
+      - version
+      - created_at
+      - updated_at
+    ErrorRateCondition:
+      properties:
+        type:
+          type: string
+          enum:
+          - error_rate
+          default: error_rate
+          x-stainless-const: true
+        threshold:
+          type: number
+        window_seconds:
+          type: integer
+        status_class:
+          $ref: '#/components/schemas/ErrorStatusClass'
+        status_codes:
+          anyOf:
+          - items:
+              type: integer
+            type: array
+          - type: 'null'
+      type: object
+      required:
+      - type
+      - threshold
+      - window_seconds
+      - status_class
+      - status_codes
+    PromptCacheHitRateCondition:
+      properties:
+        type:
+          type: string
+          enum:
+          - prompt_cache_hit_rate
+          default: prompt_cache_hit_rate
+          x-stainless-const: true
+        threshold:
+          type: number
+      type: object
+      required:
+      - type
+      - threshold
+    RateLimitUtilizationCondition:
+      properties:
+        type:
+          type: string
+          enum:
+          - rate_limit_utilization
+          default: rate_limit_utilization
+          x-stainless-const: true
+        threshold:
+          type: number
+        metric:
+          $ref: '#/components/schemas/RateLimitMetric1'
+        consecutive_minutes:
+          type: integer
+      type: object
+      required:
+      - type
+      - threshold
+      - metric
+      - consecutive_minutes
+    ServiceTierFallbackCondition:
+      properties:
+        type:
+          type: string
+          enum:
+          - service_tier_fallback_rate
+          default: service_tier_fallback_rate
+          x-stainless-const: true
+        threshold:
+          type: number
+        source_tier:
+          $ref: '#/components/schemas/SourceTier'
+      type: object
+      required:
+      - type
+      - threshold
+      - source_tier
+    AlertRuleFilters:
+      properties:
+        project_ids:
+          items:
+            type: string
+          type: array
+        models:
+          items:
+            type: string
+          type: array
+        service_tiers:
+          items:
+            $ref: '#/components/schemas/ServiceTier-2'
+          type: array
+        observability_tags:
+          items:
+            type: string
+          type: array
+      type: object
+      required:
+      - project_ids
+      - models
+      - service_tiers
+      - observability_tags
+    AlertRuleNotifications:
+      properties:
+        webhook:
+          $ref: '#/components/schemas/Webhook'
+        email:
+          $ref: '#/components/schemas/Email'
+      type: object
+      required:
+      - webhook
+      - email
+    Webhook:
+      properties:
+        enabled:
+          type: boolean
+      type: object
+      required:
+      - enabled
+    Email:
+      properties:
+        enabled:
+          type: boolean
+        org_owners:
+          type: boolean
+        project_owners:
+          type: boolean
+        addresses:
+          items:
+            type: string
+          type: array
+      type: object
+      required:
+      - enabled
+      - org_owners
+      - project_owners
+      - addresses
+    RuleType:
+      type: string
+      enum:
+      - error_rate
+      - prompt_cache_hit_rate
+      - rate_limit_utilization
+      - service_tier_fallback_rate
+    HealthAlertRulePageResource:
+      properties:
+        object:
+          type: string
+          enum:
+          - page
+          default: page
+          x-stainless-const: true
+        data:
+          items:
+            $ref: '#/components/schemas/HealthAlertRuleResource'
+          type: array
+        has_more:
+          type: boolean
+        next:
+          anyOf:
+          - type: string
+          - type: 'null'
+      type: object
+      required:
+      - object
+      - data
+      - has_more
+      - next
+    UpdateHealthAlertRuleBody:
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          maxLength: 256
+          minLength: 1
+        enabled:
+          type: boolean
+        condition:
+          discriminator:
+            propertyName: type
+          description: Update settings for the current condition type. To change the type, create a new alert rule.
+          anyOf:
+          - $ref: '#/components/schemas/ErrorRateConditionParams'
+          - $ref: '#/components/schemas/PromptCacheHitRateConditionParams'
+          - $ref: '#/components/schemas/RateLimitUtilizationConditionParams'
+          - $ref: '#/components/schemas/ServiceTierFallbackConditionParams'
+        filters:
+          $ref: '#/components/schemas/AlertRuleFiltersParams'
+        notifications:
+          $ref: '#/components/schemas/UpdateAlertRuleNotificationsParams'
+          description: Partially update notification settings. Omitted channels and fields retain their current values. An empty object resets both channels to disabled.
+      type: object
+      required:
+      - expected_version
+    UpdateAlertRuleNotificationsParams:
+      properties:
+        webhook:
+          $ref: '#/components/schemas/UpdateWebhookParams'
+        email:
+          $ref: '#/components/schemas/UpdateEmailParams'
+      type: object
+      required: []
+      description: Partially update notification settings. Omitted channels and fields retain their current values. An empty object resets both channels to disabled.
+    UpdateWebhookParams:
+      properties:
+        enabled:
+          type: boolean
+      type: object
+      required: []
+    UpdateEmailParams:
+      properties:
+        enabled:
+          type: boolean
+        org_owners:
+          type: boolean
+        project_owners:
+          type: boolean
+        addresses:
+          items:
+            type: string
+            maxLength: 320
+            minLength: 3
+          type: array
+          maxItems: 20
+      type: object
+      required: []
+    DeletedHealthAlertRuleResource:
+      properties:
+        id:
+          type: string
+        object:
+          type: string
+          enum:
+          - health.alert_rule.deleted
+          default: health.alert_rule.deleted
+          x-stainless-const: true
+        deleted:
+          type: boolean
+      type: object
+      required:
+      - id
+      - object
+      - deleted
+    WebhookHealthAlertResolved:
+      type: object
+      title: health.alert.resolved
+      description: |
+        Sent when a health alert is resolved. Retrieve the notification using `data.id` and an organization Admin API key.
+      required:
+      - created_at
+      - id
+      - data
+      - object
+      - type
+      properties:
+        created_at:
+          type: integer
+          format: unixtime
+          description: |
+            The Unix timestamp (in seconds) of when the event was created.
+        id:
+          type: string
+          description: |
+            The unique ID of the event.
+        data:
+          type: object
+          description: |
+            Event data payload.
+          required:
+          - id
+          properties:
+            id:
+              type: string
+              description: |
+                The ID of the immutable health alert notification.
+        object:
+          type: string
+          description: |
+            The object of the event. Always `event`.
+          const: event
+        type:
+          type: string
+          description: |
+            The type of the event. Always `health.alert.resolved`.
+          const: health.alert.resolved
+      x-oaiMeta:
+        name: health.alert.resolved
+        group: webhook-events
+        example: |
+          {
+            "id": "evt_abc123",
+            "object": "event",
+            "type": "health.alert.resolved",
+            "created_at": 1719168000,
+            "data": {
+              "id": "alertnotif_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          }
+    WebhookHealthAlertTriggered:
+      type: object
+      title: health.alert.triggered
+      description: |
+        Sent when a health alert is triggered. Retrieve the notification using `data.id` and an organization Admin API key.
+      required:
+      - created_at
+      - id
+      - data
+      - object
+      - type
+      properties:
+        created_at:
+          type: integer
+          format: unixtime
+          description: |
+            The Unix timestamp (in seconds) of when the event was created.
+        id:
+          type: string
+          description: |
+            The unique ID of the event.
+        data:
+          type: object
+          description: |
+            Event data payload.
+          required:
+          - id
+          properties:
+            id:
+              type: string
+              description: |
+                The ID of the immutable health alert notification.
+        object:
+          type: string
+          description: |
+            The object of the event. Always `event`.
+          const: event
+        type:
+          type: string
+          description: |
+            The type of the event. Always `health.alert.triggered`.
+          const: health.alert.triggered
+      x-oaiMeta:
+        name: health.alert.triggered
+        group: webhook-events
+        example: |
+          {
+            "id": "evt_abc123",
+            "object": "event",
+            "type": "health.alert.triggered",
+            "created_at": 1719168000,
+            "data": {
+              "id": "alertnotif_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          }
+    ApiKeySpendLimitEnforcementStatus:
+      type: string
+      enum:
+      - inactive
+      - enforcing
+    ApiKeySpendLimitEnforcementBody:
+      properties:
+        status:
+          $ref: '#/components/schemas/ApiKeySpendLimitEnforcementStatus'
+          description: The status is `enforcing` while the spend limit is blocking requests made with this API key, and `inactive` otherwise.
+      type: object
+      required:
+      - status
+    ApiKeySpendLimitBody:
+      properties:
+        threshold_amount:
+          type: integer
+          description: The monthly hard spend limit amount, in USD cents.
+        currency:
+          type: string
+          enum:
+          - USD
+          description: The currency for the threshold amount. Currently, only `USD` is supported.
+          default: USD
+          x-stainless-const: true
+        interval:
+          type: string
+          enum:
+          - month
+          description: The time interval for evaluating spend against the threshold. Currently, only `month` is supported.
+          default: month
+          x-stainless-const: true
+        enforcement:
+          $ref: '#/components/schemas/ApiKeySpendLimitEnforcementBody'
+          description: The current enforcement state of the hard spend limit.
+      type: object
+      required:
+      - threshold_amount
+      - currency
+      - interval
+      - enforcement
+      description: Represents a hard spend limit configured for a project API key.
+    spend_limit:
+      anyOf:
+      - $ref: '#/components/schemas/ApiKeySpendLimitBody'
+        description: The hard spend limit for this API key, or null if no limit is configured.
+      - type: 'null'
+    UpdateProjectKeySpendLimitParams:
+      properties:
+        threshold_amount:
+          type: integer
+          minimum: 1
+          description: The monthly hard spend limit amount, in USD cents.
+        currency:
+          type: string
+          enum:
+          - USD
+          description: The currency for the threshold amount. Currently, only `USD` is supported.
+          default: USD
+          x-stainless-const: true
+        interval:
+          type: string
+          enum:
+          - month
+          description: The time interval for evaluating spend against the threshold. Currently, only `month` is supported.
+          default: month
+          x-stainless-const: true
+      type: object
+      required:
+      - threshold_amount
+      - currency
+      - interval
+      description: The monthly hard spend limit for this API key. Set to `null` to remove the limit.
+    CreateSpendLimitParams:
+      properties:
+        threshold_amount:
+          type: integer
+          minimum: 1
+          description: The monthly hard spend limit amount, in USD cents.
+        currency:
+          type: string
+          enum:
+          - USD
+          description: The currency for the threshold amount. Currently, only `USD` is supported.
+          default: USD
+          x-stainless-const: true
+        interval:
+          type: string
+          enum:
+          - month
+          description: The time interval for evaluating spend against the threshold. Currently, only `month` is supported.
+          default: month
+          x-stainless-const: true
+      type: object
+      required:
+      - threshold_amount
+      - currency
+      - interval
+      description: The monthly hard spend limit to set on the API key.
+    properties-spend_limit:
+      anyOf:
+      - $ref: '#/components/schemas/CreateSpendLimitParams'
+        description: The monthly hard spend limit for the initial API key. You cannot set a spend limit when `create_service_account_only` is `true`.
+      - type: 'null'
+    OrganizationCostAmountModel:
+      properties:
+        value:
+          type: number
+        currency:
+          type: string
+      type: object
+      required:
+      - value
+      - currency
+    OrganizationCostQuantityUnit:
+      anyOf:
+      - type: string
+      - type: string
+        enum:
+        - tokens
+        - 1000_tokens
+        - duration_seconds
+        - duration_minutes
+        - duration_hours
+        - gibibyte_hours
+        - images
+        - characters
+    PublicOrganizationCostBucketModel:
+      properties:
+        object:
+          type: string
+          enum:
+          - bucket
+          default: bucket
+          x-stainless-const: true
+        start_time:
+          type: integer
+        end_time:
+          type: integer
+        results:
+          items:
+            $ref: '#/components/schemas/PublicOrganizationCostResultModel'
+          type: array
+      type: object
+      required:
+      - object
+      - start_time
+      - end_time
+      - results
+    PublicOrganizationCostResultModel:
+      properties:
+        completion_window:
+          anyOf:
+          - description: The background completion window for this result. When group_by includes completion_window, the value is 2h, 8h, or unlabeled if the window is unknown or does not apply. Otherwise, the value is null.
+            $ref: '#/components/schemas/ReportedCompletionWindow'
+          - type: 'null'
+        api_source:
+          anyOf:
+          - type: string
+            description: API source (agents_api or unlabeled) when grouped by api_source; otherwise null. Unlabeled includes records without published source attribution.
+          - type: 'null'
+        object:
+          type: string
+          enum:
+          - organization.costs.result
+          default: organization.costs.result
+          x-stainless-const: true
+        amount:
+          $ref: '#/components/schemas/OrganizationCostAmountModel'
+        line_item:
+          anyOf:
+          - type: string
+          - type: 'null'
+        model:
+          anyOf:
+          - type: string
+            description: The model associated with the billed product, including purchased capacity. This may differ from the model ID used in a request, including fine-tuned model IDs. Null when line_item is null or a model association is unavailable or not applicable.
+          - type: 'null'
+        token_type:
+          anyOf:
+          - type: string
+            description: 'The billed token category: `input`, `output`, `input_cached`, `input_cache_write_30m`, `input_cache_write_12h`, or `total`. For inference charges, `input` excludes separately billed cache reads and writes. For Scale Tier purchases, these categories describe purchased capacity. Null when line_item is null or when the category is unknown or inapplicable. Additional values may be introduced in the future.'
+          - type: 'null'
+        project_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        user_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        api_key_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        quantity:
+          anyOf:
+          - type: number
+          - type: 'null'
+        quantity_unit:
+          anyOf:
+          - $ref: '#/components/schemas/OrganizationCostQuantityUnit'
+          - type: 'null'
+      type: object
+      required:
+      - object
+      - amount
+      - line_item
+      - project_id
+    PublicOrganizationCostsResource:
+      properties:
+        object:
+          type: string
+          enum:
+          - page
+          default: page
+          x-stainless-const: true
+        data:
+          items:
+            $ref: '#/components/schemas/PublicOrganizationCostBucketModel'
+          type: array
+        has_more:
+          type: boolean
+        next_page:
+          anyOf:
+          - type: string
+          - type: 'null'
+      type: object
+      required:
+      - object
+      - data
+      - has_more
+      - next_page
+    ProjectApiKeyStatusFilter:
+      type: string
+      enum:
+      - active
+      - inactive
+      - all
+    ProjectApiKeyStatus:
+      type: string
+      enum:
+      - active
+      - inactive
+    deleted_at:
+      anyOf:
+      - type: integer
+        format: unixtime
+        description: The Unix timestamp (in seconds) when the key was revoked, or null if unavailable.
+      - type: 'null'
+    CreatedCustomEndpointProviderResponse:
+      properties:
+        type:
+          type: string
+          enum:
+          - custom_endpoint
+          default: custom_endpoint
+          x-stainless-const: true
+        endpoint_url:
+          type: string
+        signing_secret_hint:
+          type: string
+        signing_secret:
+          type: string
+          description: Signing secret returned only on creation.
+          x-openai-client-repr: false
+      type: object
+      required:
+      - type
+      - endpoint_url
+      - signing_secret_hint
+      - signing_secret
+    CustomEndpointProviderParams:
+      properties:
+        type:
+          type: string
+          enum:
+          - custom_endpoint
+          default: custom_endpoint
+          x-stainless-const: true
+        endpoint_url:
+          type: string
+          maxLength: 2048
+          description: The base URL for your storage endpoint. Use an absolute `https://` URL of up to 2,048 characters without credentials, a query string, or a fragment.
+        geography:
+          type: string
+          description: Required for a global project. Defaults to the assigned geography for a regional project and must match it when supplied.
+      type: object
+      required:
+      - type
+      - endpoint_url
+    CustomEndpointProviderResponse:
+      properties:
+        type:
+          type: string
+          enum:
+          - custom_endpoint
+          default: custom_endpoint
+          x-stainless-const: true
+        endpoint_url:
+          type: string
+        signing_secret_hint:
+          type: string
+        signing_secret:
+          type: string
+          description: Returned only when creating a custom endpoint. Save it when you create the endpoint.
+          x-openai-python-repr: false
+      type: object
+      required:
+      - type
+      - endpoint_url
+      - signing_secret_hint
+    ExternalStorageCreateResource:
+      properties:
+        object:
+          type: string
+          enum:
+          - organization.external_storage
+          default: organization.external_storage
+          x-stainless-const: true
+        id:
+          type: string
+        project_id:
+          type: string
+        provider:
+          discriminator:
+            propertyName: type
+          anyOf:
+          - $ref: '#/components/schemas/AwsExternalStorageProviderResponse'
+          - $ref: '#/components/schemas/AzureExternalStorageProviderResponse'
+          - $ref: '#/components/schemas/GcpExternalStorageProviderResponse'
+          - $ref: '#/components/schemas/OciExternalStorageProviderResponse'
+          - $ref: '#/components/schemas/CreatedCustomEndpointProviderResponse'
+        geography:
+          type: string
+        status:
+          $ref: '#/components/schemas/ExternalStorageStatus'
+        created_at:
+          type: integer
+          format: unixtime
+      type: object
+      required:
+      - object
+      - id
+      - project_id
+      - provider
+      - geography
+      - status
+      - created_at
+    storage_routing:
+      anyOf:
+      - $ref: '#/components/schemas/StorageRoutingParam'
+        description: Routing for customer-hosted PSP storage.
+      - type: 'null'
+    StorageRoutingParam:
+      properties:
+        routing_key:
+          anyOf:
+          - type: string
+            maxLength: 128
+            minLength: 1
+            description: Customer-provided routing key for PSP storage.
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      required: []
+      description: Routing for customer-hosted PSP storage.
+    Betastorage_routing:
+      anyOf:
+      - $ref: '#/components/schemas/BetaStorageRoutingParam'
+        description: Routing for customer-hosted PSP storage.
+      - type: 'null'
+    BetaStorageRoutingParam:
+      properties:
+        routing_key:
+          anyOf:
+          - type: string
+            maxLength: 128
+            minLength: 1
+            description: Customer-provided routing key for PSP storage.
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      required: []
+      description: Routing for customer-hosted PSP storage.
+    StoreParams:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 0
+            maxLength: 1048576
+          propertyNames:
+            type: string
+            minLength: 1
+            maxLength: 256
+          minProperties: 0
+          maxProperties: 1024
+      additionalProperties: false
+    HistoryStoreResource:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 0
+        created_at:
+          type: integer
+          format: int64
+        name:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+        metadata:
+          type:
+          - object
+          - 'null'
+          additionalProperties:
+            type: string
+            minLength: 0
+          propertyNames:
+            type: string
+            minLength: 0
+          minProperties: 0
+      required:
+      - id
+      - created_at
+      - name
+      - metadata
+      additionalProperties: false
+    DeletedHistoryStoreResource:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 0
+        deleted:
+          type: boolean
+      required:
+      - id
+      - deleted
+      additionalProperties: false
+    HistoryStoreSessionList:
+      type: object
+      properties:
+        object:
+          type: string
+          enum:
+          - page
+          default: page
+          x-stainless-const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionResource'
+          minItems: 0
+          maxItems: 2000
+        next:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          description: Pass this cursor as page to continue scanning. Null means the scan is complete.
+        has_more:
+          type: boolean
+          description: More candidates remain to check. A page can contain fewer than limit results or be empty.
+      required:
+      - object
+      - data
+      - next
+      - has_more
+      additionalProperties: false
+    MemoryStoreResource:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 0
+        created_at:
+          type: integer
+          format: int64
+        name:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+        metadata:
+          type:
+          - object
+          - 'null'
+          additionalProperties:
+            type: string
+            minLength: 0
+          propertyNames:
+            type: string
+            minLength: 0
+          minProperties: 0
+      required:
+      - id
+      - created_at
+      - name
+      - metadata
+      additionalProperties: false
+    CreateNoteParams:
+      type: object
+      properties:
+        path:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+        content:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+      required:
+      - path
+      - content
+      additionalProperties: false
+    MemoryNoteResource:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 0
+        path:
+          type: string
+          minLength: 0
+        content:
+          type: string
+          minLength: 0
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        created_at:
+          type: integer
+          format: int64
+        updated_at:
+          type: integer
+          format: int64
+      required:
+      - id
+      - path
+      - content
+      - revision
+      - created_at
+      - updated_at
+      additionalProperties: false
+    MemoryNoteList:
+      type: object
+      properties:
+        object:
+          type: string
+          enum:
+          - list
+          default: list
+          x-stainless-const: true
+          description: The object type, which is always `list`.
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoryNoteMetadataResource'
+          minItems: 0
+          maxItems: 2000
+          description: The resources returned in this page, in the requested sort order.
+        first_id:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          description: The ID of the first resource in `data`, or `null` if the page is empty.
+        last_id:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          description: The ID of the last resource in `data`, or `null` if the page is empty. Pass this as `after` with the same order and filters.
+        has_more:
+          type: boolean
+          description: Whether there are more resources to retrieve after this page.
+      required:
+      - object
+      - data
+      - first_id
+      - last_id
+      - has_more
+      additionalProperties: false
+      description: A page of Agents API resources, with IDs for retrieving additional pages.
+    UpdateNoteParams:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 0
+      required:
+      - content
+      - expected_revision
+      additionalProperties: false
+    DeletedMemoryResource:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 0
+        deleted:
+          type: boolean
+      required:
+      - id
+      - deleted
+      additionalProperties: false
+    AgentToolConfigParamMemory:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - memory
+          default: memory
+          x-stainless-const: true
+          description: The type of the object. Always `memory`.
+        store_id:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          maxLength: 1048576
+          description: Share an existing store in this project, or omit to create a store for the session.
+        instructions:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          maxLength: 1048576
+          description: Additional instructions for this memory store.
+      required:
+      - type
+      additionalProperties: false
+      description: Enables notes in a project-owned memory store.
+    AgentToolConfigParamHistory:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - history
+          default: history
+          x-stainless-const: true
+          description: The type of the object. Always `history`.
+        store_id:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          maxLength: 1048576
+          description: Reuse a project-owned history store, or omit to create one.
+      required:
+      - type
+      additionalProperties: false
+      description: Search, list, and read indexed session history.
+    AgentToolResourceMemory:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - memory
+          default: memory
+          x-stainless-const: true
+          description: The type of the object. Always `memory`.
+        store_id:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          description: Share an existing store in this project, or omit to create a store for the session.
+        memory_store_id:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          description: Deprecated response alias for `store_id`.
+          deprecated: true
+        instructions:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          description: Additional instructions for this memory store.
+      required:
+      - type
+      - store_id
+      - instructions
+      additionalProperties: false
+      description: Enables notes in a project-owned memory store.
+    AgentToolResourceHistory:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - history
+          default: history
+          x-stainless-const: true
+          description: The type of the object. Always `history`.
+        store_id:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+      required:
+      - type
+      - store_id
+      additionalProperties: false
+      description: Search, list, and read indexed session history.
+    PersistedAgentToolConfigParamMemory:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - memory
+          default: memory
+          x-stainless-const: true
+          description: The type of the object. Always `memory`.
+        store_id:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          maxLength: 1048576
+          description: Share an existing store in this project, or omit to create a store for the session.
+        instructions:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          maxLength: 1048576
+          description: Additional instructions for this memory store.
+      required:
+      - type
+      additionalProperties: false
+      description: Enables notes in a project-owned memory store.
+    PersistedAgentToolConfigParamHistory:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - history
+          default: history
+          x-stainless-const: true
+          description: The type of the object. Always `history`.
+        store_id:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          maxLength: 1048576
+          description: Reuse a project-owned history store, or omit to create one.
+      required:
+      - type
+      additionalProperties: false
+      description: Search, list, and read indexed session history.
+    PersistedAgentToolResourceMemory:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - memory
+          default: memory
+          x-stainless-const: true
+          description: The type of the object. Always `memory`.
+        store_id:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          description: Share an existing store in this project, or omit to create a store for the session.
+        memory_store_id:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          description: Deprecated response alias for `store_id`.
+          deprecated: true
+        instructions:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          description: Additional instructions for this memory store.
+      required:
+      - type
+      - store_id
+      - instructions
+      additionalProperties: false
+      description: Enables notes in a project-owned memory store.
+    PersistedAgentToolResourceHistory:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - history
+          default: history
+          x-stainless-const: true
+          description: The type of the object. Always `history`.
+        store_id:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+      required:
+      - type
+      - store_id
+      additionalProperties: false
+      description: Search, list, and read indexed session history.
+    MemoryNoteMetadataResource:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 0
+        path:
+          type: string
+          minLength: 0
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        created_at:
+          type: integer
+          format: int64
+        updated_at:
+          type: integer
+          format: int64
+      required:
+      - id
+      - path
+      - revision
+      - created_at
+      - updated_at
+      additionalProperties: false
+    MemoryStoreList:
+      type: object
+      properties:
+        object:
+          type: string
+          enum:
+          - page
+          default: page
+          x-stainless-const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoryStoreResource'
+          minItems: 0
+          maxItems: 2000
+        next:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          description: Pass this cursor as page to continue scanning. Null means the scan is complete.
+        has_more:
+          type: boolean
+          description: More candidates remain to check. A page can contain fewer than limit results or be empty.
+      required:
+      - object
+      - data
+      - next
+      - has_more
+      additionalProperties: false
+    HistoryStoreList:
+      type: object
+      properties:
+        object:
+          type: string
+          enum:
+          - page
+          default: page
+          x-stainless-const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryStoreResource'
+          minItems: 0
+          maxItems: 2000
+        next:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          description: Pass this cursor as page to continue scanning. Null means the scan is complete.
+        has_more:
+          type: boolean
+          description: More candidates remain to check. A page can contain fewer than limit results or be empty.
+      required:
+      - object
+      - data
+      - next
+      - has_more
+      additionalProperties: false
+    ReportedCompletionWindow:
+      type: string
+      enum:
+      - 2h
+      - 8h
+      - unlabeled
+    completion_window:
+      anyOf:
+      - description: The background completion window for this result. When group_by includes completion_window, the value is 2h, 8h, or unlabeled if the window is unknown or does not apply. Otherwise, the value is null.
+        $ref: '#/components/schemas/ReportedCompletionWindow'
+      - type: 'null'
+    ImageModeration:
+      type: string
+      enum:
+      - auto
+      - low
+    CostsResultWithDimensions:
+      type: object
+      description: The aggregated costs details of the specific time bucket.
+      properties:
+        api_source:
+          description: When grouped by `api_source`, `agents_api` identifies attributed Agents API activity and `unlabeled` includes all records without published source attribution, including historical and unknown origins. Unlabeled does not imply direct API usage. Without source grouping, this field is null.
+          anyOf:
+          - type: string
+            enum:
+            - agents_api
+            - unlabeled
+          - type: 'null'
+        object:
+          type: string
+          const: organization.costs.result
+        amount:
+          type: object
+          description: The monetary value in its associated currency.
+          properties:
+            value:
+              type: number
+              description: The numeric value of the cost.
+            currency:
+              type: string
+              description: Lowercase ISO-4217 currency e.g. "usd"
+        line_item:
+          anyOf:
+          - type: string
+            description: When `group_by=line_item`, this field provides the line item of the grouped costs result.
+          - type: 'null'
+        project_id:
+          anyOf:
+          - type: string
+            description: When `group_by=project_id`, this field provides the project ID of the grouped costs result.
+          - type: 'null'
+        user_id:
+          anyOf:
+          - type: string
+            description: When `group_by=user_id`, this field provides the user ID of the grouped costs result.
+          - type: 'null'
+        api_key_id:
+          anyOf:
+          - type: string
+            description: When `group_by=api_key_id`, this field provides the API Key ID of the grouped costs result.
+          - type: 'null'
+        quantity:
+          anyOf:
+          - type: number
+            description: When `group_by=line_item`, this field provides the quantity of the grouped costs result.
+          - type: 'null'
+        quantity_unit:
+          $ref: '#/components/schemas/CostsResult/properties/quantity_unit'
+        model:
+          anyOf:
+          - type: string
+            description: The model associated with the billed product, including purchased capacity. This may differ from the model ID used in a request, including fine-tuned model IDs. Null when line_item is null or a model association is unavailable or not applicable.
+          - type: 'null'
+        token_type:
+          anyOf:
+          - type: string
+            description: 'The billed token category: `input`, `output`, `input_cached`, `input_cache_write_30m`, `input_cache_write_12h`, or `total`. For inference charges, `input` excludes separately billed cache reads and writes. For Scale Tier purchases, these categories describe purchased capacity. Null when line_item is null or when the category is unknown or inapplicable. Additional values may be introduced in the future.'
+          - type: 'null'
+        completion_window:
+          anyOf:
+          - description: The background completion window for this result. When group_by includes completion_window, the value is 2h, 8h, or unlabeled if the window is unknown or does not apply. Otherwise, the value is null.
+            $ref: '#/components/schemas/ReportedCompletionWindow'
+          - type: 'null'
+      required:
+      - object
+      x-oaiMeta:
+        name: Costs object
+        example: |
+          {
+              "object": "organization.costs.result",
+              "amount": {
+                "value": 0.06,
+                "currency": "usd"
+              },
+              "line_item": "gpt-6.2-astra, input_tokens",
+              "project_id": "proj_abc",
+              "quantity": 10000,
+              "quantity_unit": "tokens"
+          }
+    CostsTimeBucketWithDimensions:
+      type: object
+      properties:
+        object:
+          type: string
+          const: bucket
+        start_time:
+          type: integer
+        end_time:
+          type: integer
+        results:
+          type: array
+          items:
+            discriminator:
+              propertyName: object
+            anyOf:
+            - $ref: '#/components/schemas/UsageCompletionsResult'
+            - $ref: '#/components/schemas/UsageEmbeddingsResult'
+            - $ref: '#/components/schemas/UsageModerationsResult'
+            - $ref: '#/components/schemas/UsageImagesResult'
+            - $ref: '#/components/schemas/UsageAudioSpeechesResult'
+            - $ref: '#/components/schemas/UsageAudioTranscriptionsResult'
+            - $ref: '#/components/schemas/UsageVectorStoresResult'
+            - $ref: '#/components/schemas/UsageCodeInterpreterSessionsResult'
+            - $ref: '#/components/schemas/UsageFileSearchCallsResult'
+            - $ref: '#/components/schemas/UsageWebSearchCallsResult'
+            - $ref: '#/components/schemas/CostsResultWithDimensions'
+      required:
+      - object
+      - start_time
+      - end_time
+      - results
+    CostsResponseWithDimensions:
+      type: object
+      properties:
+        object:
+          type: string
+          const: page
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostsTimeBucketWithDimensions'
+        has_more:
+          type: boolean
+        next_page:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - object
+      - data
+      - has_more
+      - next_page
     DecisionPromptCacheBreakpoint:
       type: object
       properties:

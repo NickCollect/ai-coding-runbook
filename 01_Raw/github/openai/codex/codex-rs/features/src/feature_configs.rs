@@ -205,8 +205,10 @@ pub struct GuardianV2ConfigToml {
     /// Deprecated and ignored; asynchronous classification always uses conversations.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub async_classifier_mode: Option<codex_protocol::openai_models::AsyncClassifierMode>,
-    /// Reset retained async history when the next request exceeds this token estimate.
-    /// Defaults to 100,000. Fresh requests remain subject to the model's input limit.
+    /// Soft reset limit for retained async history. Defaults to 100,000 tokens.
+    /// If a fresh review reaches this limit, projected input may grow up to 20,000
+    /// tokens beyond that review's reported usage. Even a limit of 1 can allow reuse.
+    /// The model's input limit still applies.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(range(min = 1))]
     pub async_classifier_conversation_token_limit: Option<usize>,
@@ -364,9 +366,26 @@ pub struct GuardianV3HousekeeperConfigToml {
     /// Guidance for grouping originals into channels and describing their topics. Ignored in project config.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub routing_instructions: Option<String>,
+    /// Size limit for one routing batch. Defaults to 100,000 estimated tokens.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub batch_limit: Option<GuardianV3HousekeeperBatchLimit>,
     /// Time budget for routing one batch, in milliseconds. Defaults to 90,000.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub batch_timeout_ms: Option<NonZeroU32>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, JsonSchema)]
+#[serde(
+    tag = "mode",
+    content = "limit",
+    rename_all = "snake_case",
+    deny_unknown_fields
+)]
+pub enum GuardianV3HousekeeperBatchLimit {
+    /// Estimated tokens in the serialized channel catalog and new evidence.
+    Tokens(NonZeroU32),
+    /// Number of new evidence records, counting each tool call and result separately.
+    Messages(NonZeroU32),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq, JsonSchema)]
@@ -439,7 +458,7 @@ pub struct MultiAgentV2ConfigToml {
     /// Hide native multi-agent tools while retaining the V2 runtime for host-provided tools.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub disable_native_tools: Option<bool>,
-    /// Disable the model's direct-message tools; spawning and automatic child results remain available.
+    /// Disable direct messages. V2 still delivers child results automatically. V3 workers need `post` to report results.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub disable_direct_message: Option<bool>,
     /// Keep the message board in memory for a training session, including ephemeral sessions.

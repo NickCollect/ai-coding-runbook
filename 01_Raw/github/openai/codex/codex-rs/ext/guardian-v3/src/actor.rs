@@ -29,6 +29,10 @@ use crate::host::RootWorker;
 use crate::host::TreeDelivery;
 use crate::inbox::ActorInbox;
 
+#[cfg(test)]
+#[path = "actor_tests.rs"]
+mod tests;
+
 pub struct ActorReviewer {
     manager: Weak<ThreadManager>,
     root: ThreadId,
@@ -44,6 +48,11 @@ pub struct ActorReviewer {
 struct ActorDelivery {
     tree: Arc<TreeDelivery>,
     binding: Option<LiveRetrievalBinding>,
+}
+
+pub(super) enum Shutdown {
+    ThreadStop,
+    ShadowRetirement,
 }
 
 pub struct PreparedReviewer {
@@ -67,6 +76,13 @@ impl PreparedReviewer {
 }
 
 impl ActorReviewer {
+    pub(super) async fn shared_worker_for_feedback(&self) -> Option<Arc<RootWorker>> {
+        let root = self.root_thread().await?;
+        let worker = root.thread_extension_data().get::<RootWorker>()?;
+        // A child can retain its cancelled reviewer until it joins a restarted shadow.
+        (!self.lifetime.cancellation.is_cancelled()).then_some(worker)
+    }
+
     pub(super) fn new(
         manager: Weak<ThreadManager>,
         root: ThreadId,
@@ -94,14 +110,21 @@ impl ActorReviewer {
         }
     }
 
-    pub(super) async fn shutdown(&self) {
+    pub(super) async fn shutdown(&self, reason: Shutdown) {
         self.lifetime.cancellation.cancel();
         self.lifetime.tasks.close();
         self.lifetime.tasks.wait().await;
-        // A loaded child may keep its cancelled registration until its next
-        // turn. Release the retired conversation and its board handles now.
-        if let Ok(mut slot) = self.slot.try_lock() {
-            slot.take();
+        match reason {
+            Shutdown::ThreadStop => {
+                if let Ok(mut slot) = self.slot.try_lock() {
+                    slot.take();
+                }
+            }
+            Shutdown::ShadowRetirement => {
+                // A reservation outlives its tracked preparation. Wait in the background
+                // so finish() cannot restore a retired board on a still-loaded child.
+                self.slot.lock().await.take();
+            }
         }
         let delivery = self
             .delivery
@@ -208,7 +231,7 @@ impl ActorReviewer {
         setup: &PreparedGuardianContext,
         worker: &RootWorker,
     ) -> Result<Conversation, ReviewPreparationError> {
-        let binding = self.binding(Arc::clone(&worker.reader))?;
+        let binding = self.binding(worker.reader.clone())?;
         let stop = self.lifetime.cancellation.child_token();
         let conversation = Conversation::start(
             manager,
@@ -221,7 +244,7 @@ impl ActorReviewer {
         .await
         .map_err(|_| ReviewPreparationError::ReviewerUnavailable)?;
         self.observe_inbox(
-            Arc::clone(&worker.reader),
+            worker.reader.clone(),
             &conversation.inbox,
             Arc::clone(&conversation.thread),
             stop,

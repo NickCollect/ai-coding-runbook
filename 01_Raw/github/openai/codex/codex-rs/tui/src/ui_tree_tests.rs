@@ -1037,12 +1037,8 @@ fn whitespace_collapses_across_styled_leaves() {
 }
 
 #[test]
-fn reads_row_layout_without_moving_existing_positional_props() {
+fn reads_named_row_layout_props() {
     let row = |props| json!({"type":"row","props":props,"children":["ok"]});
-    assert_eq!(
-        parse(row(json!([1, "red"]))).unwrap(),
-        parse(row(json!({"gap":1,"background":"red"}))).unwrap()
-    );
     assert_eq!(
         parse(row(json!({"gap":1,"wrap":"nowrap"}))).unwrap(),
         parse(row(json!({"gap":1}))).unwrap()
@@ -1050,14 +1046,11 @@ fn reads_row_layout_without_moving_existing_positional_props() {
     for invalid in [json!("wrap-reverse"), json!(null), json!({"wrap":null})] {
         assert!(parse(row(json!({"gap":0,"wrap":invalid}))).is_err());
     }
-    assert_eq!(
-        parse(row(json!([1, "red", "wrap"]))).unwrap(),
-        parse(row(json!({"gap":1,"background":"red","wrap":"wrap"}))).unwrap()
-    );
     let explicit = row(json!({"gap":1,"background":"red","wrap":"wrap","justify":"start"}));
-    let positional = parse(row(json!([1, "red", "wrap", "start"]))).unwrap();
-    assert_eq!(parse(explicit.clone()).unwrap(), positional);
-    assert_eq!(serde_json::to_value(positional).unwrap(), explicit);
+    assert_eq!(
+        serde_json::to_value(parse(explicit.clone()).unwrap()).unwrap(),
+        explicit
+    );
     for invalid in [json!("right"), json!("space-between"), json!(null)] {
         assert!(parse(row(json!({"gap":0,"justify":invalid}))).is_err());
     }
@@ -1521,6 +1514,72 @@ fn trailing_gap_keeps_the_aligned_glyph_at_the_viewport_edge() {
 }
 
 #[test]
+fn blank_wrapped_band_keeps_spacer_padding_for_clipping() {
+    let node = tree(
+        json!({"type":"row","props":{"gap":0,"justify":"end"},"children":[
+            {"type":"row","props":{"gap":1,"wrap":"wrap"},"children":[
+                {"type":"spacer"},{"type":"text","children":["\n\n"]},"xx"
+            ]}, "界"
+        ]}),
+    );
+    assert_eq!(painted_rows(&node, Size::new(4, 1)), [" 界…"]);
+}
+
+#[test]
+fn a_blank_nested_gap_retains_its_inline_code_surface() {
+    let node = tree(
+        json!({"type":"row","props":{"gap":0,"justify":"end"},"children":[
+            {"type":"code","children":[{"type":"row","props":{"gap":1},"children":[
+                {"type":"text","children":["\n\n"]},{"type":"text","children":["\n\n"]}
+            ]}]}, "A"
+        ]}),
+    );
+    let area = Rect::new(0, 0, 2, 2);
+    let mut buf = Buffer::empty(area);
+    let mut theme = Theme::default();
+    theme.settings.line_highlight = Some(syntect::highlighting::Color {
+        r: 3,
+        g: 0,
+        b: 0,
+        a: 0,
+    });
+    node.render(area, &theme, &mut buf, /*plain_style*/ None);
+    for y in 0..2 {
+        assert_eq!(buf[(0, y)].bg, ratatui::style::Color::Yellow);
+        assert_eq!(buf[(1, y)].bg, ratatui::style::Color::Reset);
+    }
+}
+
+#[test]
+fn stretched_wrapped_band_fills_the_last_background_cell() {
+    let spacer = json!({"type":"spacer"});
+    let inner = json!({"type":"row","props":{"gap":0,"wrap":"wrap","background":"red"},"children":["A",spacer,"B",spacer,"C"]});
+    let node = tree(json!({"type":"row","props":{"gap":0},"children":[inner,"1\n2\n3\n4\n5\n6"]}));
+    let area = Rect::new(0, 0, 2, 6);
+    let mut buf = Buffer::empty(area);
+    node.render(area, &Theme::default(), &mut buf, /*plain_style*/ None);
+    for y in 0..6 {
+        assert_eq!(buf[(0, y)].bg, ratatui::style::Color::Red);
+        assert_eq!(buf[(1, y)].bg, ratatui::style::Color::Reset);
+    }
+}
+
+#[test]
+fn a_blank_nested_gap_does_not_shift_text_when_clipped() {
+    let node = tree(json!({
+        "type":"row","props":{"gap":0,"justify":"end"},"children":[
+            "A",
+            {"type":"row","props":{"gap":1},"children":[
+                {"type":"text","children":["\n\n"]},
+                {"type":"text","children":["\n\n"]}
+            ]}
+        ]
+    }));
+    assert_eq!(painted_rows(&node, Size::new(4, 2)), ["  A", ""]);
+    assert_eq!(painted_rows(&node, Size::new(4, 1)), ["  A…"]);
+}
+
+#[test]
 fn nested_row_background_fills_blank_lines_independently_of_siblings() {
     let area = Rect::new(0, 0, 8, 4);
     for sibling in ["S\nT\n\nU", "S\n\n\nU"] {
@@ -1936,4 +1995,293 @@ fn clipping_only_the_badge_gutter_keeps_the_whole_label() {
     let row = tree(json!({"type":"row","props":{"gap":0},"children":["A",badge]}));
     assert_eq!(painted_rows(&row, Size::new(4, 1)), ["A 界"]);
     assert_eq!(painted_rows(&row, Size::new(3, 1)), ["A…"]);
+}
+
+#[test]
+fn list_markers_hang_beside_wrapped_and_composed_items() {
+    let children = json!(["first", {"type":"list-item","children":["run ", {"type":"bold","children":["tests"]}]}]);
+    for (props, expected) in [
+        (json!({}), vec![" • first", " • run", "   tests"]),
+        (
+            json!({"marker":"number"}),
+            vec!["1. first", "2. run", "   tests"],
+        ),
+        (json!({"marker":"none"}), vec!["first", "run", "tests"]),
+    ] {
+        let list = tree(json!({"type":"list","props":props,"children":children}));
+        assert_eq!(painted_rows(&list, Size::new(8, 3)), expected);
+    }
+}
+
+#[test]
+fn nested_lists_restart_numbering_and_keep_their_indent() {
+    let list = tree(
+        json!({"type":"list","props":{"marker":"number"},"children":[
+            {"type":"list-item","children":["outer", {"type":"list","props":{"marker":"number"},"children":["abcdef"]}]},
+            "next"
+        ]}),
+    );
+    assert_eq!(
+        painted_rows(&list, Size::new(10, 4)),
+        ["1. outer", "   1. abcd", "      ef", "2. next"]
+    );
+}
+
+#[test]
+fn list_rejects_unknown_markers_and_counts_nested_items() {
+    assert!(parse(json!({"type":"list","props":{"marker":"check"},"children":[]})).is_err());
+    let items = vec![json!({"type":"list-item","children":["X"]}); 128];
+    assert!(parse(json!({"type":"list","children":items})).is_err());
+}
+
+#[test]
+fn list_item_fills_the_remaining_width_with_one_indent_per_line() {
+    let list = tree(json!({"type":"list","children":[
+        {"type":"row","props":{"gap":0,"justify":"between"},"children":[
+            {"type":"text","children":["a\nb"]}, {"type":"text","children":["c\nd"]}
+        ]}
+    ]}));
+    insta::assert_snapshot!(painted_rows(&list, Size::new(9, 2)).join("\n"), @" • a    c\n   b    d");
+}
+
+#[test]
+fn lists_reserve_space_for_indivisible_labels_beside_wrapping_siblings() {
+    let badge = json!({"type":"badge","children":["ok"]});
+    for (marker, width, expected) in [("bullet", 10, "abc •  ok"), ("none", 7, "abc ok")] {
+        let row = tree(json!({"type":"row","props":{"gap":0},"children":[
+            "abc d", {"type":"list","props":{"marker":marker},"children":[badge]}
+        ]}));
+        assert_eq!(painted_rows(&row, Size::new(width, 2)), [expected, "d"]);
+    }
+    let row = tree(json!({"type":"row","props":{"gap":0},"children":[
+        "abc", {"type":"list","children":["abcd"]}
+    ]}));
+    assert_eq!(
+        painted_rows(&row, Size::new(8, 2)),
+        ["abc • ab", "      cd"]
+    );
+}
+
+#[test]
+fn descendant_items_use_the_nearest_lists_marker_lane_and_counter() {
+    let list = tree(
+        json!({"type":"list","props":{"marker":"number"},"children":[
+            {"type":"list-item","children":["A",{"type":"bold","children":[{"type":"list-item","children":["B"]}]},
+                {"type":"list","props":{"marker":"none"},"children":[{"type":"list-item","children":["C"]}]},
+                {"type":"list-item","children":["D"]}]},
+            "E"
+        ]}),
+    );
+    assert_eq!(
+        painted_rows(&list, Size::new(10, 5)),
+        ["1. A", "2. B", "   C", "3. D", "4. E"]
+    );
+}
+
+#[test]
+fn list_color_resets_to_prose_and_accepts_local_overrides() {
+    use ratatui::style::Color;
+    let node = tree(json!({"type":"text","props":{"color":"red"},"children":[
+        "A",{"type":"list","props":{"marker":"number"},"children":["B",{"type":"text","props":{"color":"red"},"children":["C"]}]}
+    ]}));
+    let area = Rect::new(0, 0, 4, 3);
+    let mut buf = Buffer::empty(area);
+    node.render(area, &Theme::default(), &mut buf, /*plain_style*/ None);
+    assert_eq!(
+        [(0, 0), (0, 1), (3, 1), (0, 2), (3, 2)].map(|p| buf[p].fg),
+        [
+            Color::Red,
+            Color::Reset,
+            Color::Reset,
+            Color::Reset,
+            Color::Red
+        ]
+    );
+}
+
+#[test]
+fn nested_list_markers_use_the_free_space_before_each_label() {
+    let item = |text| json!({"type":"list-item","children":[text]});
+    for (marker, gap, children, expected) in [
+        (
+            "number",
+            3,
+            json!([item("B"), item("C")]),
+            ["1. A", "2. B3. C", "4. D"],
+        ),
+        (
+            "bullet",
+            2,
+            json!([item("B"), item("C")]),
+            [" • A", " • B• C", " • D"],
+        ),
+        (
+            "number",
+            0,
+            json!(["L",{"type":"spacer"},item("R")]),
+            ["1. A", "   L2. R", "3. D"],
+        ),
+    ] {
+        let list = tree(json!({"type":"list","props":{"marker":marker},"children":[
+            {"type":"list-item","children":["A", {"type":"col","props":{"gap":0},"children":[
+                {"type":"row","props":{"gap":gap},"children":children}
+            ]}]}, "D"
+        ]}));
+        assert_eq!(painted_rows(&list, Size::new(8, 3)), expected);
+    }
+}
+
+#[test]
+fn list_in_code_uses_prose_on_the_surrounding_surface() {
+    let node = tree(
+        json!({"type":"code","children":[{"type":"text","props":{"color":"primary"},"children":["X"]},
+        {"type":"list","props":{"marker":"number"},"children":["Y"]}]}),
+    );
+    let area = Rect::new(0, 0, 4, 2);
+    let mut buf = Buffer::empty(area);
+    node.render(area, &Theme::default(), &mut buf, /*plain_style*/ None);
+    let style = |p: (u16, u16)| (buf[p].fg, buf[p].bg);
+    assert_eq!([style((0, 1)), style((3, 1))], [style((0, 0)); 2]);
+}
+
+#[test]
+fn clipped_list_keeps_a_lone_badge_after_its_marker() {
+    let node = tree(
+        json!({"type":"list","props":{"marker":"number"},"children":[
+            {"type":"badge","children":["ok"]}, "next"
+        ]}),
+    );
+    assert_eq!(painted_rows(&node, Size::new(7, 1)), ["1.  ok…"]);
+}
+
+#[test]
+fn list_markers_preserve_the_surface_under_each_cell() {
+    use ratatui::style::Color;
+    let row = json!({"type":"row","props":{"gap":3,"background":"red"},"children":[
+        {"type":"list-item","children":["B"]},
+        {"type":"list-item","children":["C"]}
+    ]});
+    let flex_item = json!({"type":"row","props":{"gap":0},"children":[row]});
+    for child in [row, flex_item] {
+        let list = tree(
+            json!({"type":"list","props":{"marker":"number"},"children":[
+                {"type":"list-item","children":["A", {"type":"col","props":{"gap":0},"children":[child]}]}
+            ]}),
+        );
+        let area = Rect::new(0, 0, 8, 2);
+        let mut buf = Buffer::empty(area);
+        list.render(area, &Theme::default(), &mut buf, /*plain_style*/ None);
+        assert_eq!(painted_rows(&list, area.as_size()), ["1. A", "2. B3. C"]);
+        for x in 0..8 {
+            assert_eq!(
+                buf[(x, 1)].bg,
+                if x < 3 { Color::Reset } else { Color::Red }
+            );
+        }
+    }
+}
+
+#[test]
+fn icon_and_badge_compositions_wrap_as_units() {
+    let icons = [
+        "circle",
+        "empty-circle",
+        "circle-dashed",
+        "arrow-up",
+        "arrow-down",
+        "arrow-left",
+        "arrow-right",
+    ]
+    .map(|name| json!({"type":"icon","props":{"name":name}}));
+    let group = tree(json!({"type":"text","children":icons}));
+    assert_eq!(painted_rows(&group, Size::new(7, 1)), ["●○◌↑↓←→"]);
+    let code = json!({"type":"icon","props":{"name":"code","inline":true}});
+    let node = tree(json!({"type":"text","children":["AB",code]}));
+    assert_eq!(painted_rows(&node, Size::new(4, 2)), ["AB", "</>"]);
+    let icon = json!({"type":"icon","props":{"name":"arrow-right","inline":true}});
+    let node = tree(json!({"type":"text","children":["AB",icon]}));
+    assert_eq!(painted_rows(&node, Size::new(3, 1)), ["AB→"]);
+    for (children, expected) in [
+        (json!([icon]), " →"),
+        (json!([icon, "  ok "]), " → ok"),
+        (json!(["ok", icon]), " ok →"),
+    ] {
+        let node = tree(json!({"type":"badge","children":children}));
+        assert_eq!(painted_rows(&node, Size::new(12, 1)), [expected]);
+    }
+}
+
+#[test]
+fn icons_require_a_supported_name_and_empty_children() {
+    for icon in [
+        json!({"type":"icon","props":["check",false]}),
+        json!({"type":"icon","props":{"name":"terminal"}}),
+        json!({"type":"icon","props":{"name":"spinner"}}),
+        json!({"type":"icon","props":{"name":"x-circle"}}),
+        json!({"type":"icon","props":{"name":"check"},"children":["x"]}),
+        json!({"type":"icon","props":{"name":{"check":null}}}),
+    ] {
+        assert!(parse(icon.clone()).is_err());
+        assert!(parse(json!({"type":"badge","children":[icon,"ok"]})).is_err());
+    }
+    let icon = json!({"type":"icon","props":{"name":"check"},"children":[]});
+    let badge = json!({"type":"badge","children":[icon,"ok"]});
+    assert!(parse(json!({"type":"text","children":vec![badge.clone();85]})).is_ok());
+    assert!(parse(json!({"type":"text","children":vec![badge;86]})).is_err());
+}
+
+#[test]
+fn ellipsis_never_splits_a_multi_cell_icon() {
+    let icon = json!({"type":"icon","props":{"name":"code","inline":true}});
+    for props in [json!({"maxLines":1}), json!({})] {
+        let node = tree(json!({"type":"text","props":props,"children":["A",icon,"B"]}));
+        assert_eq!(painted_rows(&node, Size::new(4, 1)), ["A…"]);
+        assert_eq!(painted_rows(&node, Size::new(5, 1)), ["A</>B"]);
+    }
+    let node = tree(json!({"type":"text","props":{"maxLines":1},"children":[icon,"B"]}));
+    assert_eq!(painted_rows(&node, Size::new(3, 1)), ["…"]);
+    let badge = tree(json!({"type":"badge","children":["A",icon]}));
+    assert_eq!(painted_rows(&badge, Size::new(5, 1)), [" A …"]);
+    assert_eq!(painted_rows(&badge, Size::new(6, 1)), [" A </>"]);
+}
+
+#[test]
+fn element_props_reject_positional_arrays() {
+    for (kind, props) in [
+        ("text", json!([])),
+        ("link", json!(["https://example.com"])),
+        ("row", json!([1, "red", "wrap", "start"])),
+        ("col", json!([1])),
+        ("box", json!([1])),
+        ("box", json!(["row", 1])),
+        ("box", json!(["col", 1])),
+        ("list", json!(["number"])),
+        ("badge", json!(["success"])),
+    ] {
+        let node = json!({"type":kind,"props":props,"children":["ok"]});
+        assert!(parse(node.clone()).is_err(), "{node}");
+    }
+}
+
+#[test]
+fn elements_reject_positional_arrays_at_every_depth() {
+    let icon = json!(["icon", {"name":"check"}, []]);
+    for node in [
+        json!(["bold", ["ready"]]),
+        json!({"type":"text","children":[["italic", ["ready"]]]}),
+        json!({"type":"badge","children":[icon, "ready"]}),
+        icon,
+    ] {
+        assert!(parse(node.clone()).is_err(), "{node}");
+    }
+}
+
+#[test]
+fn object_decoding_preserves_duplicate_field_errors() {
+    for raw in [
+        r#"{"type":"row","props":{"gap":0,"gap":1},"children":[]}"#,
+        r#"{"type":"bold","children":[],"children":[]}"#,
+    ] {
+        assert!(raw.parse::<UiTree>().is_err(), "{raw}");
+    }
 }

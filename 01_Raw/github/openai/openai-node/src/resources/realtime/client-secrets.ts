@@ -151,8 +151,11 @@ export interface RealtimeSessionCreateResponse {
   output_modalities?: Array<'text' | 'audio'>;
 
   /**
-   * Reference to a prompt template and its variables.
-   * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+   * @deprecated Reference to a prompt template and its variables.
+   *
+   * This field is deprecated in favor of
+   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
    */
   prompt?: ResponsesAPI.ResponsePrompt | null;
 
@@ -230,7 +233,7 @@ export namespace RealtimeSessionCreateResponse {
        * detection accuracy (reducing false positives) and model performance by improving
        * perception of the input audio.
        */
-      noise_reduction?: Input.NoiseReduction;
+      noise_reduction?: Input.NoiseReduction | null;
 
       transcription?: RealtimeAPI.AudioTranscription;
 
@@ -670,7 +673,7 @@ export namespace RealtimeTranscriptionSessionCreateResponse {
       /**
        * Configuration for input audio noise reduction.
        */
-      noise_reduction?: Input.NoiseReduction;
+      noise_reduction?: Input.NoiseReduction | null;
 
       transcription?: RealtimeAPI.AudioTranscription;
 

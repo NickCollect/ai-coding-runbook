@@ -43,7 +43,8 @@ pub async fn load_managed_requirements_state(
     }
 
     let mut bundle_requirements = Vec::new();
-    if let Some(bundle) = cloud_config_bundle.get().await.map_err(io::Error::other)? {
+    let snapshot = cloud_config_bundle.get_snapshot().await;
+    if let Some(bundle) = snapshot.bundle.map_err(io::Error::other)? {
         let base_dir = AbsolutePathBuf::from_absolute_path(codex_home)?;
         bundle_requirements = bundle
             .requirements_toml
@@ -58,6 +59,7 @@ pub async fn load_managed_requirements_state(
         &overrides,
         strict_config,
         bundle_requirements,
+        snapshot.config_server.as_ref(),
     )
     .await?;
     let _: ConfigRequirements = requirements.clone().try_into()?;
@@ -165,7 +167,12 @@ pub async fn load_guardian_policy_snapshot(
         })
         .collect::<io::Result<Vec<_>>>()?;
     let mut requirements = compose_requirements(requirements_layers)?.unwrap_or_default();
-    if requirements.config_server.take().map(|source| source.value) != snapshot.config_server {
+    let required = requirements.config_server.take().map(|source| source.value);
+    let applied = snapshot
+        .config_server
+        .as_ref()
+        .map(crate::BundleConfigServer::configured);
+    if required.as_ref() != applied {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
             "Required managed configuration has not been loaded",
@@ -187,6 +194,7 @@ pub(super) async fn load_requirements_from_sources(
     overrides: &LoaderOverrides,
     strict_config: bool,
     bundle_requirements: Vec<RequirementsLayerEntry>,
+    applied: Option<&crate::BundleConfigServer>,
 ) -> io::Result<(
     ConfigRequirementsWithSources,
     LoadedConfigLayers,
@@ -202,7 +210,27 @@ pub(super) async fn load_requirements_from_sources(
         bundle_requirements,
     )
     .await?;
-    let mut requirements = compose_requirements(requirements_layers.clone())?.unwrap_or_default();
+    let mut requirements = crate::requirements_layers::compose_requirements_with_config_server(
+        requirements_layers.clone(),
+        applied,
+    )?
+    .unwrap_or_default();
+    // An old server's allowlist must not authorize routes after local enrollment
+    // changes. This also guards live chats, which reload requirements without
+    // constructing a full session configuration.
+    if requirements.allowed_model_providers.is_some()
+        && let Some(applied) = applied
+        && requirements
+            .config_server
+            .as_ref()
+            .map(|server| &server.value)
+            != Some(applied.configured())
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "The configuration server changed. Reload managed configuration before using its model providers.",
+        ));
+    }
     if overrides.ignore_login_requirements {
         requirements.allowed_login_methods = None;
         requirements.allowed_chatgpt_workspaces = None;

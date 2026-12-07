@@ -1,5 +1,132 @@
 # Changelog
 
+## [7.71.0](https://github.com/openai/openai-node/compare/v7.70.0...v7.71.0) (2026-12-05)
+
+
+### Features
+
+* **api:** group Completions usage and costs by completion window ([#3243](https://github.com/openai/openai-node/issues/3243)) ([03107ed](https://github.com/openai/openai-node/commit/03107edcb6fc81fae0a739d99a95902eafef5b80))
+
+
+### Bug Fixes
+
+* **examples:** stage offline Node media before verification ([#3242](https://github.com/openai/openai-node/issues/3242)) ([9460357](https://github.com/openai/openai-node/commit/9460357286b421f20f96f51af5a0479d38c6398c))
+
+## [7.70.0](https://github.com/openai/openai-node/compare/v7.69.0...v7.70.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** On external storage list, retrieve, and validate results, TypeScript callers must check `provider.type !== 'custom_endpoint'` before reading `provider.region`, even if they only use buckets. The same applies to `create()` when the request is typed as `ExternalStorageCreateParams`. ([#3240](https://github.com/openai/openai-node/issues/3240))
+
+### Features
+
+* **agents:** wait for delayed turn usage on demand ([#3233](https://github.com/openai/openai-node/issues/3233)) ([0cbc6ac](https://github.com/openai/openai-node/commit/0cbc6aca173174a4d30f9b741a310ef7ad17f601))
+* **api:** add memory and history to beta agents ([#3238](https://github.com/openai/openai-node/issues/3238)) ([0abe342](https://github.com/openai/openai-node/commit/0abe342de2e6e2ddd15dcc382da4552624819bd6))
+* **api:** add model and token category to organization costs ([#3226](https://github.com/openai/openai-node/issues/3226)) ([1799f19](https://github.com/openai/openai-node/commit/1799f19552d40e49df09d6114ee77a1779bab37c))
+* **api:** add organization profile and policy management ([#3237](https://github.com/openai/openai-node/issues/3237)) ([a3e6f23](https://github.com/openai/openai-node/commit/a3e6f23aeb1afa8dec70cda4d9015881a6f89ed3))
+* **api:** add project API key status filters ([#3235](https://github.com/openai/openai-node/issues/3235)) ([38f33f5](https://github.com/openai/openai-node/commit/38f33f5fe937e8cc031341697e5e33b69fc6af08))
+* **api:** support custom HTTPS providers for external storage ([#3240](https://github.com/openai/openai-node/issues/3240)) ([3b367c1](https://github.com/openai/openai-node/commit/3b367c142ac9ff052b44416fd4957f00a318ecc0))
+
+
+### Bug Fixes
+
+* **polling:** ignore out-of-range server intervals ([#3241](https://github.com/openai/openai-node/issues/3241)) ([b253ab2](https://github.com/openai/openai-node/commit/b253ab2db4784f4dc79c050e90edda5de1cb36d7))
+
+
+### Performance Improvements
+
+* **agents:** skip the idle lookup for known idle sessions ([#3231](https://github.com/openai/openai-node/issues/3231)) ([cb67f74](https://github.com/openai/openai-node/commit/cb67f74910fc4f19d026763dab8f91f32aaf5e8d))
+
+
+### Chores
+
+* **api:** clarify agent session deletion ([#3229](https://github.com/openai/openai-node/issues/3229)) ([bb4b67a](https://github.com/openai/openai-node/commit/bb4b67a72a6e3a675c80cff69b555d49791edc3c))
+
+
+### Documentation
+
+* **agents:** Show how to import tool types ([#3234](https://github.com/openai/openai-node/issues/3234)) ([2e8226e](https://github.com/openai/openai-node/commit/2e8226edfcc39806c04852ec1687efa9d35be08c))
+
+## [7.69.0](https://github.com/openai/openai-node/compare/v7.68.0...v7.69.0) (2026-12-03)
+
+
+### Features
+
+* **api:** support monthly spend limits on project API keys ([#3227](https://github.com/openai/openai-node/issues/3227)) ([11ee148](https://github.com/openai/openai-node/commit/11ee148240b13f66652bc22e8517bfa40cb55f0e))
+
+
+### Chores
+
+* **api:** clarify blocking agent context compaction ([#3223](https://github.com/openai/openai-node/issues/3223)) ([19bb896](https://github.com/openai/openai-node/commit/19bb896127fd7f27890cd6083359791a097bf79b))
+* **api:** clarify environment file uploads and model examples ([#3225](https://github.com/openai/openai-node/issues/3225)) ([ffbff2d](https://github.com/openai/openai-node/commit/ffbff2def8b52f60e081fbc8411b991d22deef29))
+
+## [7.68.0](https://github.com/openai/openai-node/compare/v7.67.0...v7.68.0) (2026-12-02)
+
+
+### Features
+
+* **api:** allow disabling noise reduction in Realtime sessions ([#3222](https://github.com/openai/openai-node/issues/3222)) ([b2fa002](https://github.com/openai/openai-node/commit/b2fa002d66c3748025e72f98e5a30949ec82c7da))
+
+
+### Bug Fixes
+
+* **responses:** accept URL citations in streamed function arguments ([#3220](https://github.com/openai/openai-node/issues/3220)) ([e4cee61](https://github.com/openai/openai-node/commit/e4cee6128c9fdd5c6c4ceac86331d742fd340766))
+
+## [7.67.0](https://github.com/openai/openai-node/compare/v7.66.0...v7.67.0) (2026-12-01)
+
+
+### Features
+
+* **api:** add health alert rules and notification retrieval ([#3216](https://github.com/openai/openai-node/issues/3216)) ([88cd404](https://github.com/openai/openai-node/commit/88cd4046b72c2fbfa826393d16e67ad67fff0861))
+
+
+### Bug Fixes
+
+* **deps-dev:** bump http-proxy-middleware from 2.0.10 to 2.0.12 in /ecosystem-tests/ts-browser-webpack ([#3217](https://github.com/openai/openai-node/issues/3217)) ([9e2f97e](https://github.com/openai/openai-node/commit/9e2f97e2e1c6aacface95366ff72b32e6300adc3))
+* **deps-dev:** bump terser from 5.51.2 to 5.51.4 in /ecosystem-tests/ts-browser-webpack ([#3218](https://github.com/openai/openai-node/issues/3218)) ([8fdcfe8](https://github.com/openai/openai-node/commit/8fdcfe8c4ef8b00d02e5b8547d674a5c0116d861))
+* **deps-dev:** bump webpack-dev-middleware from 7.4.5 to 7.4.6 in /ecosystem-tests/ts-browser-webpack ([#3211](https://github.com/openai/openai-node/issues/3211)) ([41d38b7](https://github.com/openai/openai-node/commit/41d38b7e12948f6e61bc64617532a7c021a40686))
+* **deps-dev:** bump wrangler from 4.162.0 to 4.166.0 in /ecosystem-tests/cloudflare-worker ([#3200](https://github.com/openai/openai-node/issues/3200)) ([f021903](https://github.com/openai/openai-node/commit/f021903e918365d12bed0d3d10fa9faa84477808))
+* **deps:** bump @azure/identity from 4.14.0 to 4.14.1 ([#3208](https://github.com/openai/openai-node/issues/3208)) ([093adfc](https://github.com/openai/openai-node/commit/093adfc4ee7524d495d959155cf6d52bce59eb8f))
+
+
+### Chores
+
+* **api:** use GPT-6.2 Sol in API reference examples ([#3214](https://github.com/openai/openai-node/issues/3214)) ([1d6a0a1](https://github.com/openai/openai-node/commit/1d6a0a18e89a81193343025dab3e4153b8e9f48e))
+
+
+### Documentation
+
+* use GPT-6.2 Sol in SDK examples ([#3213](https://github.com/openai/openai-node/issues/3213)) ([570a24a](https://github.com/openai/openai-node/commit/570a24a4e532eeecd8f9f1aa620c8185addbb948))
+
+
+### Refactors
+
+* **examples:** standardize TypeScript packages and live tests ([#3215](https://github.com/openai/openai-node/issues/3215)) ([c415c96](https://github.com/openai/openai-node/commit/c415c961c5acff40336e9ada67a4da6110717eaa))
+
+## [7.66.0](https://github.com/openai/openai-node/compare/v7.65.0...v7.66.0) (2026-11-30)
+
+
+### Features
+
+* **api:** deprecate Evals and saved prompt references ([#3210](https://github.com/openai/openai-node/issues/3210)) ([3be15c7](https://github.com/openai/openai-node/commit/3be15c729126aa752bcda1853784a9476e7067c4))
+
+
+### Bug Fixes
+
+* **deps-dev:** bump @aws-sdk/credential-provider-node from 3.972.94 to 3.972.97 ([#3179](https://github.com/openai/openai-node/issues/3179)) ([3f29002](https://github.com/openai/openai-node/commit/3f29002444d578bf6d511ec4167faedc181af0b8))
+* **deps-dev:** bump @cloudflare/workers-types from 5.20261115.1 to 5.20261121.1 in /ecosystem-tests/cloudflare-worker ([#3201](https://github.com/openai/openai-node/issues/3201)) ([0775fb0](https://github.com/openai/openai-node/commit/0775fb05db02ef108d1a545ddac0d6877837c316))
+* **deps-dev:** bump @swc/core from 1.16.18 to 1.16.22 ([#3185](https://github.com/openai/openai-node/issues/3185)) ([8d3299e](https://github.com/openai/openai-node/commit/8d3299ee3f5eb1fe7a52f6e48be392d6dc1e2f14))
+* **deps-dev:** bump oxlint from 1.90.0 to 1.93.0 ([#3183](https://github.com/openai/openai-node/issues/3183)) ([38c87dd](https://github.com/openai/openai-node/commit/38c87dd1301f33c2b352f0d66d542d6f37c829d2))
+* **deps-dev:** bump puppeteer from 25.17.0 to 25.18.1 in /ecosystem-tests/browser-direct-import ([#3199](https://github.com/openai/openai-node/issues/3199)) ([d654d93](https://github.com/openai/openai-node/commit/d654d93d7f53a8b77f77c4f6bf748e2428c6c5b0))
+* **deps-dev:** bump puppeteer from 25.17.0 to 25.18.1 in /ecosystem-tests/ts-browser-webpack ([#3205](https://github.com/openai/openai-node/issues/3205)) ([2d5a7be](https://github.com/openai/openai-node/commit/2d5a7beec51b67f1a93e0ae43294e0c9c0d372c5))
+* **deps-dev:** bump tslib from 2.8.1 to 2.9.1 ([#3202](https://github.com/openai/openai-node/issues/3202)) ([8a5f490](https://github.com/openai/openai-node/commit/8a5f490f4f1c46075be39144cf1f933f4f9c8d90))
+* **deps-dev:** bump ultracite from 8.1.0 to 8.2.1 ([#3181](https://github.com/openai/openai-node/issues/3181)) ([69077c2](https://github.com/openai/openai-node/commit/69077c2568613764fc8d152dce7782348924ada9))
+* **deps-dev:** bump vitest from 5.0.5 to 5.1.0 ([#3186](https://github.com/openai/openai-node/issues/3186)) ([54de24f](https://github.com/openai/openai-node/commit/54de24ffc86be66147220056ce7d9d87db98f185))
+* **deps-dev:** bump vitest from 5.1.0 to 5.1.1 ([#3203](https://github.com/openai/openai-node/issues/3203)) ([661ab41](https://github.com/openai/openai-node/commit/661ab41dcedecd8badd39c82f019dea7c86b063a))
+* **deps-dev:** bump webpack from 5.112.2 to 5.113.0 in /ecosystem-tests/ts-browser-webpack ([#3204](https://github.com/openai/openai-node/issues/3204)) ([de82978](https://github.com/openai/openai-node/commit/de82978e267280021d775956306840473ef39dec))
+* **realtime:** allow explicitly configured ws endpoints ([#3209](https://github.com/openai/openai-node/issues/3209)) ([dc3c180](https://github.com/openai/openai-node/commit/dc3c18043da0f41924f5d0e3eec0c7028dea439e))
+
 ## [7.65.0](https://github.com/openai/openai-node/compare/v7.64.0...v7.65.0) (2026-11-26)
 
 

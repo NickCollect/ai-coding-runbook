@@ -136,6 +136,7 @@ use codex_protocol::openai_models::ModelsResponse;
 use codex_protocol::openai_models::ReasoningEffort;
 use codex_protocol::permissions::DenyReadValidator;
 use codex_protocol::permissions::DenyReadViolation;
+use codex_protocol::permissions::FileSystemAccessMode;
 use codex_protocol::permissions::FileSystemPath;
 use codex_protocol::permissions::FileSystemSandboxPolicy;
 use codex_protocol::permissions::FileSystemSandboxPolicyContext;
@@ -990,6 +991,7 @@ pub struct Config {
     /// file: CODEX_HOME/.credentials.json
     ///       This file will be readable to Codex and other applications running as the same user.
     /// auto (default): keyring if available, otherwise file.
+    /// disabled: Skip local credential reads, writes, deletes, and OAuth login.
     pub mcp_oauth_credentials_store_mode: OAuthCredentialsStoreMode,
 
     /// Optional fixed port to use for the local HTTP callback server used during MCP OAuth login.
@@ -1187,6 +1189,9 @@ pub struct Config {
 
     /// Additional parameters for the web search tool when it is enabled.
     pub web_search_config: Option<WebSearchConfig>,
+
+    /// Client-selected web search provider for this runtime and its children.
+    pub use_search_mcp: Option<bool>,
 
     /// Whether to register the experimental request_user_input tool.
     pub experimental_request_user_input_enabled: bool,
@@ -1548,6 +1553,7 @@ impl From<&Config> for ImageGenerationSettings {
             provider: config.model_provider.clone(),
             http_client_factory: config.http_client_factory(),
             gif_enabled: config.features.image_generation_animation_enabled(),
+            per_environment_context: config.features.enabled(Feature::PerEnvironmentContext),
             deferred: config.features.defer_image_generation_enabled()
                 && !config
                     .code_mode
@@ -1856,9 +1862,17 @@ impl Config {
             && reviewer_provider_id == OPENAI_PROVIDER_ID
     }
 
-    pub(crate) fn multi_agent_version_override(&self) -> Option<MultiAgentVersion> {
+    pub(crate) fn multi_agent_version_override(
+        &self,
+        selected: Option<MultiAgentVersion>,
+    ) -> Option<MultiAgentVersion> {
         if self.features.enabled(Feature::MultiAgentV2) {
-            Some(MultiAgentVersion::V2)
+            // This feature enables the shared runtime. Honor a more specific tool version.
+            Some(
+                selected
+                    .filter(|version| version.uses_v2_runtime())
+                    .unwrap_or(MultiAgentVersion::V2),
+            )
         } else if !self.agents_enabled {
             Some(MultiAgentVersion::Disabled)
         } else {
@@ -1867,20 +1881,21 @@ impl Config {
     }
 
     pub(crate) fn multi_agent_version_from_features(&self) -> MultiAgentVersion {
-        self.multi_agent_version_override().unwrap_or_else(|| {
-            if self.features.enabled(Feature::Collab) {
-                MultiAgentVersion::V1
-            } else {
-                MultiAgentVersion::Disabled
-            }
-        })
+        self.multi_agent_version_override(/*selected*/ None)
+            .unwrap_or_else(|| {
+                if self.features.enabled(Feature::Collab) {
+                    MultiAgentVersion::V1
+                } else {
+                    MultiAgentVersion::Disabled
+                }
+            })
     }
 
     pub(crate) fn multi_agent_version_for_model(
         &self,
         model_multi_agent_version: Option<MultiAgentVersion>,
     ) -> MultiAgentVersion {
-        self.multi_agent_version_override()
+        self.multi_agent_version_override(model_multi_agent_version)
             .or(model_multi_agent_version)
             .unwrap_or_else(|| self.multi_agent_version_from_features())
     }
@@ -1890,7 +1905,7 @@ impl Config {
         multi_agent_version: MultiAgentVersion,
     ) -> Option<usize> {
         match multi_agent_version {
-            MultiAgentVersion::V2 => Some(
+            MultiAgentVersion::V2 | MultiAgentVersion::V3 => Some(
                 self.multi_agent_v2
                     .max_concurrent_threads_per_session
                     .saturating_sub(1),
@@ -2128,6 +2143,7 @@ impl Config {
         }
 
         McpConfig {
+            parent_bindings: Default::default(),
             executor_discovery_v2: None,
             client: McpClientConfig {
                 chatgpt_base_url: self.chatgpt_base_url.clone(),
@@ -2387,12 +2403,17 @@ pub fn deserialize_config_toml_with_base(
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
 }
 
-/// Validate user-visible feature settings against managed feature requirements.
+/// Validate explicit feature writes and the normalized features of the complete candidate.
 pub fn validate_feature_requirements_for_config_toml(
     cfg: &ConfigToml,
+    written_settings: &ConfigToml,
     feature_requirements: Option<&Sourced<FeatureRequirementsToml>>,
 ) -> std::io::Result<()> {
-    managed_features::validate_explicit_feature_settings_in_config_toml(cfg, feature_requirements)?;
+    managed_features::resolve_runtime_auth_mode(cfg, feature_requirements)?;
+    managed_features::validate_explicit_feature_settings_in_config_toml(
+        written_settings,
+        feature_requirements,
+    )?;
     managed_features::validate_feature_requirements_in_config_toml(cfg, feature_requirements)
 }
 
@@ -2846,6 +2867,7 @@ pub struct ConfigOverrides {
     pub show_raw_agent_reasoning: Option<bool>,
     pub tools_web_search_request: Option<bool>,
     pub ephemeral: Option<bool>,
+    pub use_search_mcp: Option<bool>,
     pub bypass_hook_trust: Option<bool>,
     /// Additional directories that should be treated as writable roots for this session.
     pub additional_writable_roots: Vec<PathBuf>,
@@ -3597,10 +3619,10 @@ impl Config {
         // Packaged defaults supply a URL even when no override was configured.
         let chatgpt_base_url_is_explicit =
             config_layer_stack.requirements().chatgpt_base_url.is_some()
-                || config_layer_stack
+                || cfg.chatgpt_base_url.is_some() && config_layer_stack
                     .layers_high_to_low()
                     .find(|layer| layer.config.get("chatgpt_base_url").is_some())
-                    .map_or(cfg.chatgpt_base_url.is_some(), |layer| {
+                    .is_none_or(|layer| {
                         !matches!(layer.name, ConfigLayerSource::PackagedDefaults { .. })
                     });
         // Destructure every field to ensure ConfigRequirements additions are
@@ -3615,6 +3637,7 @@ impl Config {
             log_dir: _,
             model_catalog_json: _,
             model_provider: _,
+            allowed_model_providers: _,
             model_providers: _,
             check_for_update_on_startup: _,
             allow_login_shell: _,
@@ -3629,6 +3652,7 @@ impl Config {
             allow_managed_hooks_only: _,
             allow_appshots: _,
             allow_remote_control: _,
+            allow_local: _,
             computer_use: _,
             feature_requirements,
             managed_hooks: _,
@@ -3669,6 +3693,7 @@ impl Config {
             show_raw_agent_reasoning,
             tools_web_search_request: override_tools_web_search_request,
             ephemeral,
+            use_search_mcp,
             bypass_hook_trust,
             additional_writable_roots,
             workspace_roots: workspace_roots_override,
@@ -3824,10 +3849,30 @@ impl Config {
             && permission_profile.is_none()
             && default_permissions_override.is_none()
             && persisted_permission_profile_id.is_none();
-        let persisted_read_only = restore_persisted_profile
-            && persisted_permission_profile
-                .as_ref()
-                .is_some_and(|profile| *profile == PermissionProfile::read_only());
+        let persisted_permission_profile =
+            persisted_permission_profile.filter(|_| restore_persisted_profile);
+        let can_reuse_saved_profile = persisted_permission_profile.as_ref().is_some_and(|profile| {
+            requirements_toml.allowed_permission_profiles.is_none()
+                && !matches!(profile, PermissionProfile::External { .. })
+                && !profile.file_system_sandbox_policy().entries.iter().any(|entry| {
+                    entry.access.can_read()
+                        && matches!(entry.path, FileSystemPath::Path { .. } | FileSystemPath::GlobPattern { .. })
+                })
+                && permission_profile_catalog::permission_profile_satisfies_requirements(
+                    &config_layer_stack,
+                    profile,
+                )
+        });
+        // A checkpoint can contain concrete reads from a previous read-only recovery.
+        // When those grants cannot be reused, derive reads from today's configuration
+        // while keeping the saved restriction on writes and network access.
+        let persisted_read_only = persisted_permission_profile.as_ref().is_some_and(|profile| {
+            *profile == PermissionProfile::read_only()
+                || (!can_reuse_saved_profile
+                    && sandbox_mode_requirement_for_permission_profile(profile)
+                        == SandboxModeRequirement::ReadOnly
+                    && profile.network_sandbox_policy() == NetworkSandboxPolicy::Restricted)
+        });
         if persisted_read_only
             && !permission_profile_is_allowed(
                 &config_layer_stack,
@@ -3840,21 +3885,8 @@ impl Config {
                 "The saved read-only permission profile is disallowed by requirements. Select a permission profile explicitly to continue.",
             ));
         }
-        let persisted_permission_profile = persisted_permission_profile.filter(|profile| {
-            restore_persisted_profile
-                && (persisted_read_only || requirements_toml.allowed_permission_profiles.is_none())
-                // Executor-owned enforcement and materialized grants are not portable
-                // thread defaults. Reject the original mode before preserving denials.
-                && !matches!(profile, PermissionProfile::External { .. })
-                && !profile.file_system_sandbox_policy().entries.iter().any(|entry| {
-                    entry.access.can_read()
-                        && matches!(entry.path, FileSystemPath::Path { .. } | FileSystemPath::GlobPattern { .. })
-                })
-                && permission_profile_catalog::permission_profile_satisfies_requirements(
-                    &config_layer_stack,
-                    profile,
-                )
-        });
+        let persisted_permission_profile = persisted_permission_profile
+            .filter(|_| can_reuse_saved_profile || persisted_read_only);
         let persisted_permission_profile_id = if sandbox_mode.is_some()
             || permission_profile.is_some()
             || default_permissions_override.is_some()
@@ -4120,23 +4152,43 @@ impl Config {
             )
         };
         if let Some(saved) = persisted_permission_profile {
-            // Canonical read-only recovery can remove writes without replacing a
-            // narrower read allowlist from the current configuration.
-            let saved = if persisted_read_only
-                && (!file_system_sandbox_policy.has_full_disk_read_access()
-                    || matches!(permission_profile, PermissionProfile::External { .. }))
-            {
-                permission_profile.intersect_with_read_only().ok_or_else(|| {
-                    std::io::Error::new(
-                        std::io::ErrorKind::InvalidInput,
-                        "Could not restore the saved read-only permission profile under external enforcement. Select a permission profile explicitly to continue.",
-                    )
-                })?
-            } else {
-                saved
-            };
             let (mut saved_file_system, saved_network) = saved.to_runtime_permissions();
-            saved_file_system.preserve_deny_read_restrictions_from(&file_system_sandbox_policy);
+            if persisted_read_only {
+                let read_only = if file_system_sandbox_policy.has_full_disk_read_access()
+                    && !matches!(permission_profile, PermissionProfile::External { .. })
+                {
+                    PermissionProfile::read_only()
+                } else {
+                    permission_profile.intersect_with_read_only().ok_or_else(|| {
+                        std::io::Error::new(
+                            std::io::ErrorKind::InvalidInput,
+                            "Could not restore the saved read-only permission profile under external enforcement. Select a permission profile explicitly to continue.",
+                        )
+                    })?
+                };
+                // Only policies with deny globs contribute a scan depth. An
+                // unbounded scan must stay unbounded; bounded scans use the larger depth.
+                let glob_scan_max_depth = [&saved_file_system, &file_system_sandbox_policy]
+                    .into_iter()
+                    .filter(|policy| {
+                        policy.entries.iter().any(|entry| {
+                            entry.access == FileSystemAccessMode::Deny
+                                && matches!(entry.path, FileSystemPath::GlobPattern { .. })
+                        })
+                    })
+                    .map(|policy| policy.glob_scan_max_depth)
+                    .reduce(|saved, configured| {
+                        saved.zip(configured).map(|(saved, configured)| saved.max(configured))
+                    })
+                    .flatten();
+                let mut reads = read_only.file_system_sandbox_policy();
+                reads.preserve_deny_read_restrictions_from(&saved_file_system);
+                reads.preserve_deny_read_restrictions_from(&file_system_sandbox_policy);
+                reads.glob_scan_max_depth = glob_scan_max_depth;
+                saved_file_system = reads;
+            } else {
+                saved_file_system.preserve_deny_read_restrictions_from(&file_system_sandbox_policy);
+            }
             let restored = PermissionProfile::from_runtime_permissions_with_enforcement(
                 saved.enforcement(),
                 &saved_file_system,
@@ -4189,21 +4241,6 @@ impl Config {
                 "default approval policy is disallowed by requirements; falling back to required default"
             );
             approval_policy = constrained_approval_policy.value();
-        }
-        let approvals_reviewer_was_explicit =
-            approvals_reviewer_override.is_some() || cfg.approvals_reviewer.is_some();
-        let mut approvals_reviewer = approvals_reviewer_override
-            .or(cfg.approvals_reviewer)
-            .unwrap_or(ApprovalsReviewer::User);
-        let requested_approvals_reviewer = approvals_reviewer;
-        if !approvals_reviewer_was_explicit
-            && let Err(err) = constrained_approvals_reviewer.can_set(&approvals_reviewer)
-        {
-            tracing::warn!(
-                error = %err,
-                "default approvals reviewer is disallowed by requirements; falling back to required default"
-            );
-            approvals_reviewer = constrained_approvals_reviewer.value();
         }
         let web_search_mode = resolve_web_search_mode(&cfg, &features, &constrained_web_search_mode);
         let web_search_config = resolve_web_search_config(&cfg);
@@ -4258,10 +4295,24 @@ impl Config {
             apply_default_gcp_auth(provider, &resolved_cwd);
         }
 
-        let model_provider_id = config_layer_stack.required_model_provider().map(str::to_string)
+        model_providers.retain(|id, _| requirements_toml.allows_model_provider(id));
+        let mut model_provider_id = config_layer_stack.required_model_provider().map(str::to_string)
             .or(model_provider)
             .or(cfg.model_provider)
-            .unwrap_or_else(|| "openai".to_string());
+            .unwrap_or_else(|| OPENAI_PROVIDER_ID.to_owned());
+        // A saved selection can name a provider defined only by the required server.
+        // Use the local default to fetch policy. Sessions require the applied bundle
+        // and resolve the original selection again against its providers.
+        if requirements_toml.config_server.is_some()
+            && config_layer_stack.applied_config_server().is_none()
+            && requirements_toml.model_provider.is_none()
+            && !model_providers.contains_key(&model_provider_id)
+        {
+            model_provider_id = requirements_toml.default_allowed_model_provider()
+                .unwrap_or(OPENAI_PROVIDER_ID)
+                .to_owned();
+        }
+        requirements_toml.check_model_provider(&model_provider_id)?;
         let model_provider = model_providers
             .get(&model_provider_id)
             .ok_or_else(|| {
@@ -4611,12 +4662,6 @@ impl Config {
                 })
                 .map_err(std::io::Error::from)?;
         }
-        apply_requirement_constrained_value(
-            "approvals_reviewer",
-            approvals_reviewer,
-            &mut constrained_approvals_reviewer,
-            &mut startup_warnings,
-        )?;
         let permission_profile_was_constrained = apply_requirement_constrained_value(
             "permission_profile",
             permission_profile,
@@ -4639,6 +4684,39 @@ impl Config {
             // permissions after requirements forced a fallback.
             active_permission_profile = None;
             profile_workspace_roots.clear();
+        }
+        let requested_approvals_reviewer = approvals_reviewer_override.or(cfg.approvals_reviewer);
+        if let Some(reviewer) = requested_approvals_reviewer {
+            apply_requirement_constrained_value(
+                "approvals_reviewer",
+                reviewer,
+                &mut constrained_approvals_reviewer,
+                &mut startup_warnings,
+            )?;
+        } else {
+            let effective_profile = constrained_permission_profile
+                .get()
+                .clone()
+                .materialize_project_roots_with_workspace_roots(&workspace_roots);
+            let reviewer = if model_provider_id == OPENAI_PROVIDER_ID
+                && features.enabled(Feature::GuardianApproval)
+                && sandbox_mode_requirement_for_permission_profile(&effective_profile)
+                    == SandboxModeRequirement::WorkspaceWrite
+                && crate::guardian::routes_approval_policy_to_guardian(
+                    constrained_approval_policy.value(),
+                    ApprovalsReviewer::AutoReview,
+                )
+            {
+                ApprovalsReviewer::AutoReview
+            } else {
+                ApprovalsReviewer::User
+            };
+            if let Err(err) = constrained_approvals_reviewer.set(reviewer) {
+                tracing::warn!(
+                    error = %err,
+                    "default approvals reviewer is disallowed by requirements; falling back to required default"
+                );
+            }
         }
         apply_requirement_constrained_value(
             "web_search_mode",
@@ -4813,9 +4891,8 @@ impl Config {
             explicit_permission_profile_mode,
             custom_permission_profiles,
             approvals_reviewer: constrained_approvals_reviewer.value(),
-            requested_approvals_reviewer: (requested_approvals_reviewer
-                != constrained_approvals_reviewer.value())
-            .then_some(requested_approvals_reviewer),
+            requested_approvals_reviewer: requested_approvals_reviewer
+                .filter(|reviewer| *reviewer != constrained_approvals_reviewer.value()),
             enforce_residency: enforce_residency.value,
             notify: cfg.notify,
             base_instructions,
@@ -4981,6 +5058,7 @@ impl Config {
             web_search_mode: constrained_web_search_mode.value,
             web_search_mode_was_explicit,
             web_search_config,
+            use_search_mcp,
             experimental_request_user_input_enabled,
             update_plan_enabled,
             tool_registry,
@@ -5525,13 +5603,32 @@ pub fn log_dir(cfg: &Config) -> std::io::Result<PathBuf> {
 }
 
 #[cfg(test)]
-#[path = "config_tests.rs"]
-mod tests;
+mod config_fixture;
+
+#[cfg(test)]
+#[path = "agent_config_tests.rs"]
+mod agent_config_tests;
 
 #[cfg(test)]
 #[path = "config_loader_tests.rs"]
 mod config_loader_tests;
 
 #[cfg(test)]
-#[path = "runtime_auth_tests.rs"]
-mod runtime_auth_tests;
+#[path = "managed_config_tests.rs"]
+mod managed_config_tests;
+
+#[cfg(test)]
+#[path = "mcp_config_tests.rs"]
+mod mcp_config_tests;
+
+#[cfg(test)]
+#[path = "permission_profile_tests.rs"]
+mod permission_profile_tests;
+
+#[cfg(test)]
+#[path = "provider_and_auth_tests.rs"]
+mod provider_and_auth_tests;
+
+#[cfg(test)]
+#[path = "runtime_settings_tests.rs"]
+mod runtime_settings_tests;

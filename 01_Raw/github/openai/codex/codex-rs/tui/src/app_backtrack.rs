@@ -198,29 +198,16 @@ impl App {
             {
                 self.transcript_view.history = TranscriptHistoryState::Partial;
             }
-            self.transcript_view.set_presentation(
+            let thread_view = self.thread_views.current_mut();
+            thread_view.transcript_view.set_presentation(
                 /*detailed*/ true,
-                self.chat_widget.history_render_mode(),
+                thread_view.chat_widget.history_render_mode(),
             );
             tui.frame_requester().schedule_frame();
             return;
         }
         let _ = tui.enter_alt_screen();
-        self.overlay = Some(
-            Overlay::new_transcript(
-                self.transcript_cells.clone(),
-                self.keymap.pager.clone(),
-                self.local_settings.copy_on_select(),
-                self.local_settings
-                    .tui
-                    .mouse_scroll_speed
-                    .unwrap_or(/*default*/ 1.0),
-                tui.terminal.bidi_layout,
-            )
-            .with_copy_on_select_clear_selection(
-                self.local_settings.tui.copy_on_select_clear_selection,
-            ),
-        );
+        self.overlay = Some(self.new_transcript_reader(tui, self.transcript_cells.clone()));
         if self.scrollback_has_older_history
             && let Some(Overlay::Transcript(overlay)) = self.overlay.as_mut()
         {
@@ -229,12 +216,31 @@ impl App {
         tui.frame_requester().schedule_frame();
     }
 
+    pub(crate) fn new_transcript_reader(
+        &self,
+        tui: &tui::Tui,
+        cells: Vec<Arc<dyn crate::history_cell::HistoryCell>>,
+    ) -> Overlay {
+        Overlay::new_transcript(
+            cells,
+            self.keymap.pager.clone(),
+            self.local_settings.copy_on_select(),
+            self.local_settings
+                .tui
+                .mouse_scroll_speed
+                .unwrap_or(/*default*/ 1.0),
+            tui.terminal.bidi_layout,
+        )
+        .with_copy_on_select_clear_selection(self.local_settings.tui.copy_on_select_clear_selection)
+    }
+
     /// Close the current overlay and restore normal UI, retaining Analytics navigation state.
     pub(crate) fn close_transcript_overlay(&mut self, tui: &mut tui::Tui) {
         if tui.is_owned_screen() && self.overlay.is_none() {
-            self.transcript_view.set_presentation(
+            let thread_view = self.thread_views.current_mut();
+            thread_view.transcript_view.set_presentation(
                 /*detailed*/ false,
-                self.chat_widget.history_render_mode(),
+                thread_view.chat_widget.history_render_mode(),
             );
             self.backtrack.overlay_preview_active = false;
             self.reset_backtrack_state();
@@ -253,11 +259,6 @@ impl App {
         if let Some(Overlay::Analytics(mut view)) = self.overlay.take() {
             view.cancel_loads();
             self.retained_analytics = Some(view);
-        }
-        if self.pending_thread_usage_history_refresh
-            && let Err(err) = self.refresh_thread_usage_history_tail(tui)
-        {
-            tracing::warn!(error = %err, "failed to refresh thread usage after closing overlay");
         }
         self.backtrack.overlay_preview_active = false;
         tui.frame_requester().schedule_frame();
@@ -364,23 +365,9 @@ impl App {
 
     /// Apply a computed backtrack selection to the overlay and internal counter.
     pub(crate) fn apply_backtrack_selection_internal(&mut self, nth_user_message: usize) {
-        if let Some(cell_idx) = nth_user_position(&self.transcript_cells, nth_user_message) {
-            self.backtrack.nth_user_message = nth_user_message;
-            if let Some(Overlay::Transcript(t)) = &mut self.overlay {
-                t.set_highlight_cell(Some(cell_idx));
-            }
-            if self.overlay.is_none() {
-                self.transcript_view.set_highlight(Some(cell_idx));
-                self.transcript_view
-                    .ensure_entry_visible(&self.transcript_cells, cell_idx);
-            }
-        } else {
-            self.backtrack.nth_user_message = usize::MAX;
-            if let Some(Overlay::Transcript(t)) = &mut self.overlay {
-                t.set_highlight_cell(/*cell*/ None);
-            }
-            self.transcript_view.set_highlight(/*index*/ None);
-        }
+        self.thread_views
+            .current_mut()
+            .update_backtrack_selection(nth_user_message, self.overlay.as_mut());
     }
 
     /// Forwards an event to the overlay and closes it if done.
@@ -428,8 +415,9 @@ impl App {
             t.motion = crate::motion::MotionMode::from_animations_enabled(
                 self.local_settings.tui.animations && self.local_settings.tui.effects.shimmer,
             );
-            let active_key = self.chat_widget.active_cell_transcript_key();
-            let chat_widget = &self.chat_widget;
+            let thread_view = self.thread_views.current();
+            let active_key = thread_view.chat_widget.active_cell_transcript_key();
+            let chat_widget = &thread_view.chat_widget;
             let detailed = t.is_detailed();
             let size = tui.prepare_draw_size()?;
             t.sync_search_live_tail(size.width.max(/*other*/ 1), active_key, |width| {
@@ -448,13 +436,13 @@ impl App {
                 }
             });
             // Refresh visible rows before selection captures this live revision.
-            let result = tui.with_shortcut_hud(hud, |tui| {
-                if input { t.draw(tui) } else { Ok(()) }.and_then(|()| t.handle_event(tui, event))
-            });
+            let completed_copy = t.prepare_event(tui, &event);
+            let result = tui.with_shortcut_hud(hud, |tui| t.draw(tui));
             if result.is_err() {
                 let _ = tui.set_mouse_capture(tui::MouseCapture::Inherit);
             }
-            let completed_copy = result?;
+            result?;
+            t.handle_input(tui, event);
             let thread_link = t.pending_thread_link.take();
             let close_overlay = t.is_done() || thread_link.is_some();
             let select_mode_closed = was_select_mode && (!t.is_select_mode() || close_overlay);
@@ -470,19 +458,21 @@ impl App {
                 tui.frame_requester()
                     .schedule_frame_in(std::time::Duration::from_millis(50));
             }
+            let thread_view = self.thread_views.current_mut();
             if pending_follow_id != pending_follow_before
                 && let (Some(id), Some(key)) = (pending_follow_id, select_exit_key)
             {
-                self.backtrack.pending_select_exit_key = Some((id, key));
+                thread_view.backtrack.pending_select_exit_key = Some((id, key));
             }
             let completed_exit_key = completed_copy.and_then(|completed_id| {
-                self.backtrack
+                thread_view
+                    .backtrack
                     .finish_pending_select_exit_key(completed_id, select_mode_closed)
             });
             if select_mode_closed {
-                self.backtrack.select_exit_key = select_exit_key.or(completed_exit_key);
+                thread_view.backtrack.select_exit_key = select_exit_key.or(completed_exit_key);
                 if select_exit_key.is_some() {
-                    self.backtrack.pending_select_exit_key = None;
+                    thread_view.backtrack.pending_select_exit_key = None;
                 }
             }
             if close_overlay {
@@ -519,18 +509,6 @@ impl App {
         let selection = self.backtrack_selection(self.backtrack.nth_user_message);
         self.reset_backtrack_state();
         selection
-    }
-
-    /// Clear all backtrack-related state and composer hints.
-    pub(crate) fn reset_backtrack_state(&mut self) {
-        self.backtrack.origin = None;
-        self.backtrack.primed = false;
-        self.backtrack.overlay_preview_active = false;
-        self.backtrack.base_id = None;
-        self.backtrack.nth_user_message = usize::MAX;
-        self.transcript_view.set_highlight(/*index*/ None);
-        // In case a hint is somehow still visible (e.g., race with overlay open/close).
-        self.chat_widget.clear_esc_backtrack_hint();
     }
 
     fn backtrack_selection(&self, nth_user_message: usize) -> Option<BacktrackSelection> {

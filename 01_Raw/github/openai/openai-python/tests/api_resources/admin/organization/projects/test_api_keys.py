@@ -30,6 +30,15 @@ class TestAPIKeys:
         assert_matches_type(ProjectAPIKey, api_key, path=["response"])
 
     @parametrize
+    def test_method_retrieve_with_all_params(self, client: OpenAI) -> None:
+        api_key = client.admin.organization.projects.api_keys.retrieve(
+            api_key_id="api_key_id",
+            project_id="project_id",
+            include_disabled=True,
+        )
+        assert_matches_type(ProjectAPIKey, api_key, path=["response"])
+
+    @parametrize
     def test_raw_response_retrieve(self, client: OpenAI) -> None:
         response = client.admin.organization.projects.api_keys.with_raw_response.retrieve(
             api_key_id="api_key_id",
@@ -85,6 +94,11 @@ class TestAPIKeys:
             project_id="project_id",
             expires_in_seconds=1,
             scopes=["api.all.read"],
+            spend_limit={
+                "currency": "USD",
+                "interval": "month",
+                "threshold_amount": 1,
+            },
         )
         assert_matches_type(ProjectAPIKey, api_key, path=["response"])
 
@@ -146,6 +160,7 @@ class TestAPIKeys:
             after="after",
             limit=0,
             owner_project_access="active",
+            status="active",
         )
         assert_matches_type(SyncConversationCursorPage[ProjectAPIKey], api_key, path=["response"])
 
@@ -243,6 +258,15 @@ class TestAsyncAPIKeys:
         assert_matches_type(ProjectAPIKey, api_key, path=["response"])
 
     @parametrize
+    async def test_method_retrieve_with_all_params(self, async_client: AsyncOpenAI) -> None:
+        api_key = await async_client.admin.organization.projects.api_keys.retrieve(
+            api_key_id="api_key_id",
+            project_id="project_id",
+            include_disabled=True,
+        )
+        assert_matches_type(ProjectAPIKey, api_key, path=["response"])
+
+    @parametrize
     async def test_raw_response_retrieve(self, async_client: AsyncOpenAI) -> None:
         response = await async_client.admin.organization.projects.api_keys.with_raw_response.retrieve(
             api_key_id="api_key_id",
@@ -298,6 +322,11 @@ class TestAsyncAPIKeys:
             project_id="project_id",
             expires_in_seconds=1,
             scopes=["api.all.read"],
+            spend_limit={
+                "currency": "USD",
+                "interval": "month",
+                "threshold_amount": 1,
+            },
         )
         assert_matches_type(ProjectAPIKey, api_key, path=["response"])
 
@@ -359,6 +388,7 @@ class TestAsyncAPIKeys:
             after="after",
             limit=0,
             owner_project_access="active",
+            status="active",
         )
         assert_matches_type(AsyncConversationCursorPage[ProjectAPIKey], api_key, path=["response"])
 
