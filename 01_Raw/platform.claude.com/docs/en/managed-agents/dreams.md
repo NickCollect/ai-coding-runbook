@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/dreams
-fetched_at: 2026-11-23T08:28:15.460314+00:00
+fetched_at: 2026-12-07T09:17:18.285485+00:00
 fetch_method: mintlify_md
 ---
 
@@ -13,7 +13,7 @@ featureMetadata:
   betaHeader: managed-agents-2026-04-01, dreaming-2026-04-21
   zdr:
     eligibility: not-eligible
-    note: Not eligible for ZDR, except for self-hosted Managed Agents. Sessions are stateful resources; transcripts persist until you delete them.
+    note: Not eligible for ZDR, except for self-hosted Managed Agents under Legacy ZDR. Sessions are stateful resources; transcripts persist until you delete them.
   supportedModels:
     - claude-fable-5-2
     - claude-fable-5-1
@@ -317,7 +317,7 @@ When `status` (csharp, go: `Status`) reaches `completed`, the `memory_store` ent
 
 <CodeGroup>
   ```bash cURL
-  # $output_store_id is the memory_store_id of the completed dream's memory_store output
+  # Retrieve the completed dream, then set output_store_id to the memory_store_id in its outputs
   curl -s https://api.anthropic.com/v1/sessions \
     -H "x-api-key: $ANTHROPIC_API_KEY" \
     -H "anthropic-version: 2026-10-21" \
@@ -333,7 +333,7 @@ When `status` (csharp, go: `Status`) reaches `completed`, the `memory_store` ent
   ```
 
   ```bash CLI
-  # $output_store_id is the memory_store_id of the completed dream's memory_store output
+  # Retrieve the completed dream, then set output_store_id to the memory_store_id in its outputs
   ant beta:sessions create <<YAML
   agent: $agent_id
   environment_id: $environment_id
@@ -689,7 +689,7 @@ Dream endpoints require the `dreaming-2026-04-21` beta header. The `managed-agen
 | Item | Zero data retention | HIPAA |
 | ----- | ----- | ----- |
 | Status | Not eligible | Not eligible |
-| Details | Not eligible for ZDR, except for self-hosted Managed Agents. Sessions are stateful resources; transcripts persist until you delete them. [Learn more](https://platform.claude.com/docs/en/managed-agents/self-hosted-data-and-access#how-long-data-is-kept) | Not eligible for HIPAA. Applies to all Managed Agents sub-features. |
+| Details | Not eligible for ZDR, except for self-hosted Managed Agents under Legacy ZDR. Sessions are stateful resources; transcripts persist until you delete them. [Learn more](https://platform.claude.com/docs/en/managed-agents/self-hosted-data-and-access#how-long-data-is-kept) | Not eligible for HIPAA. Applies to all Managed Agents sub-features. |
 
 Applicable endpoints:
 

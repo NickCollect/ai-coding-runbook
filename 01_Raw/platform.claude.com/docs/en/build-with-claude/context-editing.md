@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/context-editing
-fetched_at: 2026-11-30T09:18:08.360300+00:00
+fetched_at: 2026-12-07T09:17:17.178366+00:00
 fetch_method: mintlify_md
 ---
 
@@ -33,7 +33,6 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: beta
     Amazon Bedrock: beta

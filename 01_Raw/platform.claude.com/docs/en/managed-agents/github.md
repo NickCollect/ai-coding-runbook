@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/github
-fetched_at: 2026-11-23T08:28:15.349327+00:00
+fetched_at: 2026-12-07T09:17:18.215277+00:00
 fetch_method: mintlify_md
 ---
 
@@ -16,7 +16,7 @@ featureMetadata:
   betaHeader: managed-agents-2026-04-01
   zdr:
     eligibility: not-eligible
-    note: Not eligible for ZDR, except for self-hosted Managed Agents. Sessions are stateful resources; transcripts persist until you delete them.
+    note: Not eligible for ZDR, except for self-hosted Managed Agents under Legacy ZDR. Sessions are stateful resources; transcripts persist until you delete them.
   supportedModels:
     - claude-fable-5-2
     - claude-mythos-5-2
@@ -36,7 +36,6 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: beta
     Claude Platform on AWS: beta
@@ -315,6 +314,32 @@ First, create an agent that declares the GitHub MCP server. The agent definition
       }
     ]
   )
+  ```
+
+  ```hcl Terraform
+  resource "anthropic_beta_agent" "code_reviewer" {
+    name  = "Code Reviewer"
+    model = { id = "claude-opus-5-5" }
+    mcp_servers = [
+      { url = { name = "github", url = "https://api.githubcopilot.com/mcp/" } },
+    ]
+    tools = [
+      {
+        agent_toolset_20260401 = {
+          configs = [
+            { web_search = { enabled = false } },
+            { web_fetch = { enabled = false } },
+          ]
+        }
+      },
+      {
+        mcp_toolset = {
+          mcp_server_name = "github"
+        }
+      },
+    ]
+    system = "You are a code review assistant with access to GitHub."
+  }
   ```
 </CodeGroup>
 
@@ -983,7 +1008,7 @@ GitHub access is in beta on every model.
 
 | Status | Cloud platforms |
 | ----- | ----- |
-| Beta | All supported platforms |
+| Beta | Claude API, [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) |
 
 ### Required beta headers
 
@@ -1000,7 +1025,7 @@ Beta headers allow you to access experimental features and new model capabilitie
 | Item | Zero data retention | HIPAA |
 | ----- | ----- | ----- |
 | Status | Not eligible | Not eligible |
-| Details | Not eligible for ZDR, except for self-hosted Managed Agents. Sessions are stateful resources; transcripts persist until you delete them. [Learn more](https://platform.claude.com/docs/en/managed-agents/self-hosted-data-and-access#how-long-data-is-kept) | Not eligible for HIPAA. Applies to all Managed Agents sub-features. |
+| Details | Not eligible for ZDR, except for self-hosted Managed Agents under Legacy ZDR. Sessions are stateful resources; transcripts persist until you delete them. [Learn more](https://platform.claude.com/docs/en/managed-agents/self-hosted-data-and-access#how-long-data-is-kept) | Not eligible for HIPAA. Applies to all Managed Agents sub-features. |
 
 Applicable endpoints:
 

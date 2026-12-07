@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/opentelemetry/sdk
-fetched_at: 2026-11-30T09:18:14.124889+00:00
+fetched_at: 2026-12-07T09:17:19.170271+00:00
 fetch_method: mintlify_md
 ---
 
@@ -32,7 +32,6 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: beta
     Amazon Bedrock: beta
@@ -109,7 +108,7 @@ Install or upgrade to the latest version of the Anthropic SDK:
     <Tabs>
       <Tab title="Gradle">
         ```kotlin
-        implementation("com.anthropic:anthropic-java:3.14.0")
+        implementation("com.anthropic:anthropic-java:3.17.0")
         ```
       </Tab>
 
@@ -118,7 +117,7 @@ Install or upgrade to the latest version of the Anthropic SDK:
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>
-            <version>3.14.0</version>
+            <version>3.17.0</version>
         </dependency>
         ```
       </Tab>

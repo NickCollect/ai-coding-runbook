@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/ruby
-fetched_at: 2026-11-30T09:18:18.785079+00:00
+fetched_at: 2026-12-07T09:17:21.051970+00:00
 fetch_method: mintlify_md
 ---
 
@@ -46,7 +46,11 @@ message.content.each do |block|
 end
 ```
 
-For authentication options including Workload Identity Federation, see [Authentication](https://platform.claude.com/docs/en/manage-claude/authentication). If your API key is a [personal or service account key](https://platform.claude.com/docs/en/manage-claude/authentication#key-types) that isn’t scoped to a workspace, set the workspace ID in the `anthropic-workspace-id` request header; [Select a workspace](https://platform.claude.com/docs/en/manage-claude/authentication#select-a-workspace) shows the per-request option for this SDK.
+For authentication options, including Workload Identity Federation, see [Authentication](https://platform.claude.com/docs/en/manage-claude/authentication). If your API key is a [personal or service account key](https://platform.claude.com/docs/en/manage-claude/api-keys#key-types) scoped to the organization, set the workspace ID in the `anthropic-workspace-id` request header. For this SDK’s per-request option, see [Select a workspace](https://platform.claude.com/docs/en/manage-claude/api-keys#select-a-workspace) on the Developer API keys page.
+
+If you sign in with `ant auth login`, the SDK doesn’t renew the access token that the sign-in stores. After the token expires, requests fail with an authentication error.
+
+To renew the token, run `ant auth print-credentials --access-token > /dev/null`. If the token has expired or expires within 2 minutes, the command renews it and saves the new one. The redirect keeps the token out of your terminal and logs. The SDK reads the new token on its next request, so you don’t need to restart your application. If the command warns that it couldn’t renew the token, sign in again with `ant auth login`.
 
 ## Streaming
 

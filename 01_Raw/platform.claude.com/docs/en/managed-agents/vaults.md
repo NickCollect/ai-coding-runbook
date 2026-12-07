@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/vaults
-fetched_at: 2026-11-23T08:28:15.293538+00:00
+fetched_at: 2026-12-07T09:17:18.250253+00:00
 fetch_method: mintlify_md
 ---
 
@@ -16,7 +16,7 @@ featureMetadata:
   betaHeader: managed-agents-2026-04-01
   zdr:
     eligibility: not-eligible
-    note: Not eligible for ZDR, except for self-hosted Managed Agents. Sessions are stateful resources; transcripts persist until you delete them.
+    note: Not eligible for ZDR, except for self-hosted Managed Agents under Legacy ZDR. Sessions are stateful resources; transcripts persist until you delete them.
   supportedModels:
     - claude-fable-5-2
     - claude-mythos-5-2
@@ -36,7 +36,6 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: beta
     Claude Platform on AWS: beta
@@ -143,6 +142,12 @@ A vault is the collection of `credentials` associated with an end user. Give it 
     metadata: {external_user_id: "usr_abc123"}
   )
   puts vault.id # "vlt_01ABC..."
+  ```
+
+  ```hcl Terraform
+  resource "anthropic_beta_vault" "service_accounts" {
+    display_name = "Service accounts"
+  }
   ```
 </CodeGroup>
 
@@ -390,6 +395,53 @@ To get the same behavior with a self-hosted sandbox, you can run your own proxy 
         }
       )
       ```
+
+      ```hcl Terraform
+      # Needs Terraform 1.11 or later for write-only arguments.
+      variable "slack_access_token" {
+        type      = string
+        sensitive = true
+        ephemeral = true
+      }
+
+      variable "slack_refresh_token" {
+        type      = string
+        sensitive = true
+        ephemeral = true
+      }
+
+      variable "slack_client_secret" {
+        type      = string
+        sensitive = true
+        ephemeral = true
+      }
+
+      resource "anthropic_beta_vault_credential" "slack" {
+        vault_id     = anthropic_beta_vault.service_accounts.id
+        display_name = "Slack"
+
+        auth = {
+          mcp_oauth = {
+            mcp_server_url          = "https://mcp.slack.com/mcp"
+            access_token_wo         = var.slack_access_token
+            access_token_wo_version = 1
+            refresh = {
+              token_endpoint           = "https://slack.com/api/oauth.v2.user.access"
+              client_id                = "1234567890.0987654321"
+              scope                    = "channels:read chat:write"
+              refresh_token_wo         = var.slack_refresh_token
+              refresh_token_wo_version = 1
+              token_endpoint_auth = {
+                client_secret_post = {
+                  client_secret_wo         = var.slack_client_secret
+                  client_secret_wo_version = 1
+                }
+              }
+            }
+          }
+        }
+      }
+      ```
     </CodeGroup>
 
     Set `refresh.token_endpoint` (java, php: `refresh.tokenEndpoint`; csharp, go: `Refresh.TokenEndpoint`) to the token endpoint of the OAuth flow that issued the refresh token, because Anthropic sends every refresh request to that URL and the field can’t be changed after the credential is created.
@@ -509,6 +561,28 @@ To get the same behavior with a self-hosted sandbox, you can run your own proxy 
           token: "lin_api_your_linear_key"
         }
       )
+      ```
+
+      ```hcl Terraform
+      # Needs Terraform 1.11 or later for write-only arguments.
+      variable "linear_api_key" {
+        type      = string
+        sensitive = true
+        ephemeral = true
+      }
+
+      resource "anthropic_beta_vault_credential" "linear" {
+        vault_id     = anthropic_beta_vault.service_accounts.id
+        display_name = "Linear API key"
+
+        auth = {
+          static_bearer = {
+            mcp_server_url   = "https://mcp.linear.app/mcp"
+            token_wo         = var.linear_api_key
+            token_wo_version = 1
+          }
+        }
+      }
       ```
     </CodeGroup>
   </Tab>
@@ -713,6 +787,36 @@ To get the same behavior with a self-hosted sandbox, you can run your own proxy 
         env_credential.auth.injection_location => {header:, body:}
         puts "header: #{header}, body: #{body}" # header: true, body: false
       end
+      ```
+
+      ```hcl Terraform
+      # Needs Terraform 1.11 or later for write-only arguments.
+      variable "notion_api_key" {
+        type      = string
+        sensitive = true
+        ephemeral = true
+      }
+
+      resource "anthropic_beta_vault_credential" "notion" {
+        vault_id     = anthropic_beta_vault.service_accounts.id
+        display_name = "Notion API key for sandbox"
+
+        auth = {
+          environment_variable = {
+            secret_name             = "NOTION_API_KEY"
+            secret_value_wo         = var.notion_api_key
+            secret_value_wo_version = 1
+            injection_location = {
+              header = true
+            }
+            networking = {
+              limited = {
+                allowed_hosts = ["api.notion.com"]
+              }
+            }
+          }
+        }
+      }
       ```
     </CodeGroup>
 
@@ -1156,7 +1260,7 @@ Beta headers allow you to access experimental features and new model capabilitie
 | Item | Zero data retention | HIPAA |
 | ----- | ----- | ----- |
 | Status | Not eligible | Not eligible |
-| Details | Not eligible for ZDR, except for self-hosted Managed Agents. Sessions are stateful resources; transcripts persist until you delete them. [Learn more](https://platform.claude.com/docs/en/managed-agents/self-hosted-data-and-access#how-long-data-is-kept) | Not eligible for HIPAA. Applies to all Managed Agents sub-features. |
+| Details | Not eligible for ZDR, except for self-hosted Managed Agents under Legacy ZDR. Sessions are stateful resources; transcripts persist until you delete them. [Learn more](https://platform.claude.com/docs/en/managed-agents/self-hosted-data-and-access#how-long-data-is-kept) | Not eligible for HIPAA. Applies to all Managed Agents sub-features. |
 
 Applicable endpoints:
 

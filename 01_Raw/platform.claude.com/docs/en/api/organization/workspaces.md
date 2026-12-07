@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/organization/workspaces
-fetched_at: 2026-11-30T09:18:22.247305+00:00
+fetched_at: 2026-12-07T09:17:22.189829+00:00
 fetch_method: mintlify_md
 ---
 
@@ -186,7 +186,7 @@ curl https://api.anthropic.com/v1/organizations/workspaces \
 {
   "data": [
     {
-      "id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ",
+      "id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx",
       "archived_at": "2024-11-01T23:59:27.427722Z",
       "compartment_id": "f8a7b6c5-4d3e-4f1a-8b9c-0d1e2f3a4b5c",
       "created_at": "2024-10-30T23:58:27.427722Z",
@@ -453,7 +453,7 @@ curl https://api.anthropic.com/v1/organizations/workspaces \
 
 ```json
 {
-  "id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ",
+  "id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx",
   "archived_at": "2024-11-01T23:59:27.427722Z",
   "compartment_id": "f8a7b6c5-4d3e-4f1a-8b9c-0d1e2f3a4b5c",
   "created_at": "2024-10-30T23:58:27.427722Z",
@@ -607,7 +607,7 @@ curl https://api.anthropic.com/v1/organizations/workspaces/$WORKSPACE_ID \
 
 ```json
 {
-  "id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ",
+  "id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx",
   "archived_at": "2024-11-01T23:59:27.427722Z",
   "compartment_id": "f8a7b6c5-4d3e-4f1a-8b9c-0d1e2f3a4b5c",
   "created_at": "2024-10-30T23:58:27.427722Z",
@@ -830,6 +830,10 @@ Each code below is the value of `error.details.error_code` in the response body.
 
   The Workspace's storage and its user profile don't match: the Workspace and its storage must have the same user profile, or both have none.
 
+- `user_profile_cleared` (HTTP status 400)
+
+  Deleting a user profile removed it from the Workspace, and a user profile can't be attached to that Workspace again. Create a new Workspace for the user profile.
+
 - `user_profile_not_found` (HTTP status 400)
 
   The request depends on a user profile that does not exist in the organization or is no longer active. The request either names this user profile by ID, or names a resource, such as an External Key, that is bound to it.
@@ -873,7 +877,7 @@ curl https://api.anthropic.com/v1/organizations/workspaces/$WORKSPACE_ID \
 
 ```json
 {
-  "id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ",
+  "id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx",
   "archived_at": "2024-11-01T23:59:27.427722Z",
   "compartment_id": "f8a7b6c5-4d3e-4f1a-8b9c-0d1e2f3a4b5c",
   "created_at": "2024-10-30T23:58:27.427722Z",
@@ -1040,7 +1044,7 @@ curl https://api.anthropic.com/v1/organizations/workspaces/$WORKSPACE_ID/archive
 
 ```json
 {
-  "id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ",
+  "id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx",
   "archived_at": "2024-11-01T23:59:27.427722Z",
   "compartment_id": "f8a7b6c5-4d3e-4f1a-8b9c-0d1e2f3a4b5c",
   "created_at": "2024-10-30T23:58:27.427722Z",
@@ -1184,6 +1188,12 @@ curl https://api.anthropic.com/v1/organizations/workspaces/$WORKSPACE_ID/archive
   - `field: string`
 
     The storage setting that doesn't match the Workspace's user profile.
+
+### User Profile Cleared Error Details
+
+- `UserProfileClearedErrorDetails object`
+
+  - `error_code: "user_profile_cleared"`
 
 ### Workspace
 
@@ -1370,7 +1380,7 @@ curl https://api.anthropic.com/v1/organizations/workspaces/$WORKSPACE_ID/archive
 
 HTTP status 400
 
-- `"key_profile_mismatch"`
+- `error_code: "key_profile_mismatch"`
 
   After this request, the External Key and the Workspace would not have the same user profile. A key and its Workspace must have the same user profile, or both have none.
 
@@ -1382,7 +1392,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"storage_profile_mismatch"`
+- `error_code: "storage_profile_mismatch"`
 
   The Workspace's storage and its user profile don't match: the Workspace and its storage must have the same user profile, or both have none.
 
@@ -1394,11 +1404,23 @@ HTTP status 400
 
       The storage setting that doesn't match the Workspace's user profile.
 
+### user_profile_cleared
+
+HTTP status 400
+
+- `error_code: "user_profile_cleared"`
+
+  Deleting a user profile removed it from the Workspace, and a user profile can't be attached to that Workspace again. Create a new Workspace for the user profile.
+
+  - `details: UserProfileClearedErrorDetails`
+
+    - `error_code: "user_profile_cleared"`
+
 ### workspace_member_limit_exceeded
 
 HTTP status 400
 
-- `"workspace_member_limit_exceeded"`
+- `error_code: "workspace_member_limit_exceeded"`
 
   The workspace has reached the member limit that Anthropic set for it.
 
@@ -1410,7 +1432,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"workspace_policy_violation"`
+- `error_code: "workspace_policy_violation"`
 
   The request breaks the organization's Workspace Policy. The message says which rule it broke; an organization admin can see and change the policy in the Console.
 
@@ -1426,7 +1448,7 @@ HTTP status 400
 
 HTTP status 409
 
-- `"storage_attached_during_archive"`
+- `error_code: "storage_attached_during_archive"`
 
   The Workspace was archived, but External Storage was attached to it during the archive and is still attached. To detach it, archive the Workspace again as a caller with the `org:external-storage:use` permission.
 
@@ -1438,7 +1460,7 @@ HTTP status 409
 
 HTTP status 503
 
-- `"workspace_created_incomplete"`
+- `error_code: "workspace_created_incomplete"`
 
   The Workspace was created, but some of what the request asked for did not take effect, or may not have. Don't send the create again. The error's `message` says what to do with the Workspace at `workspace_id`.
 
@@ -2068,7 +2090,7 @@ curl https://api.anthropic.com/v1/organizations/workspaces/$WORKSPACE_ID/members
     {
       "type": "workspace_member",
       "user_id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
-      "workspace_id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ",
+      "workspace_id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx",
       "workspace_role": "workspace_admin"
     }
   ],
@@ -2183,7 +2205,7 @@ curl https://api.anthropic.com/v1/organizations/workspaces/$WORKSPACE_ID/members
 {
   "type": "workspace_member",
   "user_id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
-  "workspace_id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ",
+  "workspace_id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx",
   "workspace_role": "workspace_admin"
 }
 ```
@@ -2260,7 +2282,7 @@ curl https://api.anthropic.com/v1/organizations/workspaces/$WORKSPACE_ID/members
 {
   "type": "workspace_member",
   "user_id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
-  "workspace_id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ",
+  "workspace_id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx",
   "workspace_role": "workspace_admin"
 }
 ```
@@ -2371,7 +2393,7 @@ curl https://api.anthropic.com/v1/organizations/workspaces/$WORKSPACE_ID/members
 {
   "type": "workspace_member",
   "user_id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
-  "workspace_id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ",
+  "workspace_id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx",
   "workspace_role": "workspace_admin"
 }
 ```
@@ -2443,7 +2465,7 @@ curl https://api.anthropic.com/v1/organizations/workspaces/$WORKSPACE_ID/members
 {
   "type": "workspace_member_deleted",
   "user_id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
-  "workspace_id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ"
+  "workspace_id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx"
 }
 ```
 

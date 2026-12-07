@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/organization/service_accounts/archive
-fetched_at: 2026-11-23T08:28:22.955019+00:00
+fetched_at: 2026-12-07T09:17:22.094022+00:00
 fetch_method: mintlify_md
 ---
 
@@ -83,7 +83,7 @@ those rules first or change their target to another service account.
 
   - `organization_role: "admin" or "developer"`
 
-    Org-level role. A federation rule may only be created or retargeted to grant `org:admin` scope when this is `admin`. A rule granting `org:admin` whose target is later demoted to `developer` is rejected at token exchange. Rules granting `org:admin` are managed in the Console.
+    Org-level role. A token with `org:admin` scope can do only what the service account's roles allow. Rules granting `org:admin` are managed in the Console.
 
     - `"admin"`
 
@@ -104,6 +104,10 @@ those rules first or change their target to another service account.
 Any method can also return the general [HTTP errors](https://platform.claude.com/docs/en/api/errors?sdk_languages=http).
 
 Each code below is the value of `error.details.error_code` in the response body.
+
+- `api_key_requester_unconfirmed` (HTTP status 403)
+
+  The API could not confirm that this request came from your organization, so it refused a change to an API key. If you were updating an API key, the key did not change. If you were archiving a service account, it is archived, but some of its API keys are not. If you were removing a user, they are still a member, but they may be signed out and some of their API keys may be turned off. It is safe to send the same request again. If the error continues, contact Anthropic support and give them the `request_id` from this response.
 
 - `sandbox_egress_restricted` (HTTP status 403)
 

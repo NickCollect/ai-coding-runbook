@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/messages/batches/create
-fetched_at: 2026-11-30T09:18:25.056067+00:00
+fetched_at: 2026-12-07T09:17:22.930478+00:00
 fetch_method: mintlify_md
 ---
 
@@ -129,6 +129,8 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -207,7 +209,7 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
 
       The maximum number of tokens to generate before stopping.
 
-      Note that our models may stop _before_ reaching this maximum. This parameter only specifies the absolute maximum number of tokens to generate.
+      Note that our models may stop _before_ reaching this maximum. The limit applies to each call to the requested model. A request that uses server tools can call the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
       Set to `0` to populate the [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching?sdk_languages=http#pre-warming-the-cache) without generating a response.
 
@@ -3262,18 +3264,6 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
 
                               Powerful intelligence for long-running agents and coding
 
-                            - `"claude-sonnet-4-5"`
-
-                              **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-                              High-performance model for agents and coding
-
-                            - `"claude-sonnet-4-5-20250929"`
-
-                              **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-                              High-performance model for agents and coding
-
                             - `string`
 
                           - `name: "advisor"`
@@ -4108,7 +4098,7 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
 
       The inference speed mode for this request. `"fast"` enables high output-tokens-per-second inference.
 
-      Some models require the `fast-mode-2026-02-01` beta header for any `speed` value. See [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode?sdk_languages=http) for which models.
+      Some models require the `fast-mode-2026-02-01` beta header when `speed` is `"fast"`. See [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode?sdk_languages=http) for which models.
 
       - `"standard"`
 

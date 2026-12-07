@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/messages
-fetched_at: 2026-11-30T09:18:19.553829+00:00
+fetched_at: 2026-12-07T09:17:21.419156+00:00
 fetch_method: mintlify_md
 ---
 
@@ -45,7 +45,7 @@ Learn more about the Messages API in our [user guide](https://platform.claude.co
 
   The maximum number of tokens to generate before stopping.
 
-  Note that our models may stop _before_ reaching this maximum. This parameter only specifies the absolute maximum number of tokens to generate.
+  Note that our models may stop _before_ reaching this maximum. The limit applies to each call to the requested model. A request that uses server tools can call the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
   Set to `0` to populate the [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching?sdk_languages=http#pre-warming-the-cache) without generating a response.
 
@@ -1193,18 +1193,6 @@ Learn more about the Messages API in our [user guide](https://platform.claude.co
 
     Powerful intelligence for long-running agents and coding
 
-  - `"claude-sonnet-4-5"`
-
-    **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-    High-performance model for agents and coding
-
-  - `"claude-sonnet-4-5-20250929"`
-
-    **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-    High-performance model for agents and coding
-
   - `string`
 
 - `cache_control: optional CacheControlEphemeral or null`
@@ -1321,7 +1309,7 @@ Learn more about the Messages API in our [user guide](https://platform.claude.co
 
   The inference speed mode for this request. `"fast"` enables high output-tokens-per-second inference.
 
-  Some models require the `fast-mode-2026-02-01` beta header for any `speed` value. See [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode?sdk_languages=http) for which models.
+  Some models require the `fast-mode-2026-02-01` beta header when `speed` is `"fast"`. See [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode?sdk_languages=http) for which models.
 
   - `"standard"`
 
@@ -4060,18 +4048,6 @@ Learn more about the Messages API in our [user guide](https://platform.claude.co
 
       Powerful intelligence for long-running agents and coding
 
-    - `"claude-sonnet-4-5"`
-
-      **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-      High-performance model for agents and coding
-
-    - `"claude-sonnet-4-5-20250929"`
-
-      **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-      High-performance model for agents and coding
-
     - `string`
 
   - `role: "assistant"`
@@ -4534,6 +4510,10 @@ On a streaming call, the errors listed below apply when the API rejects the requ
 
   Anthropic has disabled the organization for trust and safety reasons. An organization disabled for any other reason, such as billing, does not get this code. `appeal_url`, when present, is where the organization can appeal.
 
+- `organization_url_fetch_disabled` (HTTP status 400)
+
+  Anthropic has turned off URL image and document sources, the `web_fetch` tool and `mcp_servers` for the organization, so the request cannot use them.
+
 - `request_body_encoding_invalid` (HTTP status 400)
 
   The request body is not valid for its `Content-Encoding`.
@@ -4613,6 +4593,10 @@ On a streaming call, the errors listed below apply when the API rejects the requ
 - `cmek_key_unreachable` (HTTP status 503)
 
   The workspace's customer-managed encryption key could not be reached. Retry the request; if this continues, check that the key is available in your key management service, or contact Anthropic support.
+
+- `storage_not_ready` (HTTP status 503)
+
+  This workspace isn't ready yet: it's still being connected to its storage. Try again in a minute.
 
 - `compaction_unavailable` (HTTP status 529)
 
@@ -5886,18 +5870,6 @@ Learn more about token counting in our [user guide](https://platform.claude.com/
 
     Powerful intelligence for long-running agents and coding
 
-  - `"claude-sonnet-4-5"`
-
-    **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-    High-performance model for agents and coding
-
-  - `"claude-sonnet-4-5-20250929"`
-
-    **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-    High-performance model for agents and coding
-
   - `string`
 
 - `cache_control: optional CacheControlEphemeral or null`
@@ -5938,7 +5910,7 @@ Learn more about token counting in our [user guide](https://platform.claude.com/
 
   The inference speed mode for this request. `"fast"` enables high output-tokens-per-second inference.
 
-  Some models require the `fast-mode-2026-02-01` beta header for any `speed` value. See [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode?sdk_languages=http) for which models.
+  Some models require the `fast-mode-2026-02-01` beta header when `speed` is `"fast"`. See [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode?sdk_languages=http) for which models.
 
   - `"standard"`
 
@@ -7759,6 +7731,10 @@ Each code below is the value of `error.details.error_code` in the response body.
 - `organization_on_hold` (HTTP status 400)
 
   Anthropic has disabled the organization for trust and safety reasons. An organization disabled for any other reason, such as billing, does not get this code. `appeal_url`, when present, is where the organization can appeal.
+
+- `organization_url_fetch_disabled` (HTTP status 400)
+
+  Anthropic has turned off URL image and document sources, the `web_fetch` tool and `mcp_servers` for the organization, so the request cannot use them.
 
 - `request_body_encoding_invalid` (HTTP status 400)
 
@@ -22349,18 +22325,6 @@ curl https://api.anthropic.com/v1/messages/count_tokens \
 
       Powerful intelligence for long-running agents and coding
 
-    - `"claude-sonnet-4-5"`
-
-      **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-      High-performance model for agents and coding
-
-    - `"claude-sonnet-4-5-20250929"`
-
-      **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-      High-performance model for agents and coding
-
     - `string`
 
   - `role: "assistant"`
@@ -26266,7 +26230,7 @@ curl https://api.anthropic.com/v1/messages/count_tokens \
 
 ### Model
 
-- `Model = "claude-fable-5-2" or "claude-mythos-5-2" or "claude-haiku-5-5" or 19 more or string`
+- `Model = "claude-fable-5-2" or "claude-mythos-5-2" or "claude-haiku-5-5" or 17 more or string`
 
   The model that will complete your prompt.
 
@@ -26353,18 +26317,6 @@ curl https://api.anthropic.com/v1/messages/count_tokens \
     **Deprecated**: Will reach end-of-life on January 22, 2027. Please migrate to claude-opus-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
 
     Powerful intelligence for long-running agents and coding
-
-  - `"claude-sonnet-4-5"`
-
-    **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-    High-performance model for agents and coding
-
-  - `"claude-sonnet-4-5-20250929"`
-
-    **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-    High-performance model for agents and coding
 
   - `string`
 
@@ -28636,18 +28588,6 @@ curl https://api.anthropic.com/v1/messages/count_tokens \
 
         Powerful intelligence for long-running agents and coding
 
-      - `"claude-sonnet-4-5"`
-
-        **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-        High-performance model for agents and coding
-
-      - `"claude-sonnet-4-5-20250929"`
-
-        **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-        High-performance model for agents and coding
-
       - `string`
 
     - `role: "assistant"`
@@ -29815,18 +29755,6 @@ curl https://api.anthropic.com/v1/messages/count_tokens \
           **Deprecated**: Will reach end-of-life on January 22, 2027. Please migrate to claude-opus-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
 
           Powerful intelligence for long-running agents and coding
-
-        - `"claude-sonnet-4-5"`
-
-          **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-          High-performance model for agents and coding
-
-        - `"claude-sonnet-4-5-20250929"`
-
-          **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-          High-performance model for agents and coding
 
         - `string`
 
@@ -40044,7 +39972,7 @@ curl https://api.anthropic.com/v1/messages/count_tokens \
 
 HTTP status 400
 
-- `"available_tools_limit_exceeded"`
+- `error_code: "available_tools_limit_exceeded"`
 
   The tools available after a message exceed a limit on their number or their size.
 
@@ -40056,7 +39984,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"compaction_block_ambiguous"`
+- `error_code: "compaction_block_ambiguous"`
 
   `messages` holds more than one `compaction` block with content. Send only the block the conversation returned last.
 
@@ -40068,7 +39996,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"compaction_block_misplaced"`
+- `error_code: "compaction_block_misplaced"`
 
   The `compaction` block is not the first block of the conversation, or is in a `system` message.
 
@@ -40080,7 +40008,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"compaction_content_mismatch"`
+- `error_code: "compaction_content_mismatch"`
 
   The `compaction` block's `content` differs from the text its `signature` recorded.
 
@@ -40092,7 +40020,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"compaction_incomplete_turn"`
+- `error_code: "compaction_incomplete_turn"`
 
   The compaction request ends on an `assistant` turn that is not finished.
 
@@ -40104,7 +40032,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"compaction_nothing_to_summarize"`
+- `error_code: "compaction_nothing_to_summarize"`
 
   `messages` holds no `user` or `assistant` content to summarize or adopt.
 
@@ -40116,7 +40044,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"compaction_signature_invalid"`
+- `error_code: "compaction_signature_invalid"`
 
   The `compaction` block's `signature` does not verify.
 
@@ -40128,7 +40056,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"compaction_too_many_tool_references"`
+- `error_code: "compaction_too_many_tool_references"`
 
   The conversation references more distinct tools than a `compaction` block can record.
 
@@ -40140,7 +40068,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"compaction_tool_changes_mismatch"`
+- `error_code: "compaction_tool_changes_mismatch"`
 
   The `compaction` block's `tool_changes` differs from what was returned with the block.
 
@@ -40152,7 +40080,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"image_dimensions_too_large"`
+- `error_code: "image_dimensions_too_large"`
 
   The longest side of one or more images in the request exceeds the image size limit. Scale each image in `paths` so that neither side exceeds `max_side_length_pixels`, or remove it, then retry.
 
@@ -40172,7 +40100,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"thread_already_continued"`
+- `error_code: "thread_already_continued"`
 
   The response that `previous_message_id` names has already been continued, and each response can be continued only once. Continue from the Thread's most recent response `id`.
 
@@ -40184,7 +40112,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"thread_continue_in_flight"`
+- `error_code: "thread_continue_in_flight"`
 
   Another request is still continuing from the same `previous_message_id`. Wait for it to complete and continue from its response `id`, or replay the full conversation with `thread: {"type": "create"}`.
 
@@ -40196,7 +40124,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"thread_fingerprint_mismatch"`
+- `error_code: "thread_fingerprint_mismatch"`
 
   A field that must stay the same across a Thread's turns differs from the value stored with the Thread; the message names each such field. Send the stored values, or replay the full conversation with `thread: {"type": "create"}` to change them.
 
@@ -40208,7 +40136,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"thread_unsupported_request"`
+- `error_code: "thread_unsupported_request"`
 
   The request combines `thread` with a request field or an organization setting that Threads do not support; `unsupported`, when present, names it. Send the full conversation without `thread`, or change that field.
 
@@ -40236,7 +40164,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"tool_name_conflict"`
+- `error_code: "tool_name_conflict"`
 
   A tool made available in `messages` takes a name that an available tool of another kind, or of another MCP server, already holds.
 
@@ -40248,7 +40176,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"tool_reference_unresolved"`
+- `error_code: "tool_reference_unresolved"`
 
   A tool change or MCP tool listing references a tool or MCP server that is not defined at that position in the conversation.
 
@@ -40260,7 +40188,7 @@ HTTP status 400
 
 HTTP status 404
 
-- `"thread_not_found"`
+- `error_code: "thread_not_found"`
 
   No usable Thread state was found for `previous_message_id`. Replay the full conversation with `thread: {"type": "create"}` to start a new Thread.
 
@@ -40272,7 +40200,7 @@ HTTP status 404
 
 HTTP status 529
 
-- `"compaction_unavailable"`
+- `error_code: "compaction_unavailable"`
 
   The compaction could not be completed for a transient server reason. Retry the request.
 
@@ -40336,7 +40264,7 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
 
       The maximum number of tokens to generate before stopping.
 
-      Note that our models may stop _before_ reaching this maximum. This parameter only specifies the absolute maximum number of tokens to generate.
+      Note that our models may stop _before_ reaching this maximum. The limit applies to each call to the requested model. A request that uses server tools can call the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 
       Set to `0` to populate the [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching?sdk_languages=http#pre-warming-the-cache) without generating a response.
 
@@ -41484,18 +41412,6 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
 
         Powerful intelligence for long-running agents and coding
 
-      - `"claude-sonnet-4-5"`
-
-        **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-        High-performance model for agents and coding
-
-      - `"claude-sonnet-4-5-20250929"`
-
-        **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-        High-performance model for agents and coding
-
       - `string`
 
     - `cache_control: optional CacheControlEphemeral or null`
@@ -41612,7 +41528,7 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
 
       The inference speed mode for this request. `"fast"` enables high output-tokens-per-second inference.
 
-      Some models require the `fast-mode-2026-02-01` beta header for any `speed` value. See [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode?sdk_languages=http) for which models.
+      Some models require the `fast-mode-2026-02-01` beta header when `speed` is `"fast"`. See [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode?sdk_languages=http) for which models.
 
       - `"standard"`
 
@@ -45248,18 +45164,6 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
             **Deprecated**: Will reach end-of-life on January 22, 2027. Please migrate to claude-opus-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
 
             Powerful intelligence for long-running agents and coding
-
-          - `"claude-sonnet-4-5"`
-
-            **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-            High-performance model for agents and coding
-
-          - `"claude-sonnet-4-5-20250929"`
-
-            **Deprecated**: Will reach end-of-life on November 30, 2026. Please migrate to claude-sonnet-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-            High-performance model for agents and coding
 
           - `string`
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/claude_code/managed_settings/rbac_groups
-fetched_at: 2026-11-30T09:18:36.905040+00:00
+fetched_at: 2026-12-07T09:17:26.803965+00:00
 fetch_method: mintlify_md
 ---
 
@@ -146,6 +146,8 @@ Every request must include the beta header `anthropic-beta: ce-claude-code-manag
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -403,6 +405,8 @@ Every request must include the beta header `anthropic-beta: ce-claude-code-manag
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -495,7 +499,7 @@ Every request must include the beta header `anthropic-beta: ce-claude-code-manag
 
   - `settings: map[unknown] or null`
 
-    The group's settings document, or `null` if the stored document is damaged and can no longer be read. Replacing it fixes this.
+    The group's settings document, or `null` if it can no longer be read. Replacing it fixes this.
 
   - `updated_at: string`
 
@@ -679,6 +683,8 @@ A write that returns `503` may have applied. Retrying it is safe.
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -725,7 +731,7 @@ A write that returns `503` may have applied. Retrying it is safe.
 
 - `settings: map[unknown]`
 
-  The whole settings document, a JSON object of Claude Code managed settings. It replaces any stored document. At most 1 MiB as the server stores it, which can be larger than the request body.
+  The whole settings document, a JSON object of Claude Code managed settings. It replaces any stored document. At most 1 MiB, measured as compact JSON with non-ASCII characters written as Unicode escapes.
 
 ### Returns
 
@@ -777,7 +783,7 @@ A write that returns `503` may have applied. Retrying it is safe.
 
   - `settings: map[unknown] or null`
 
-    The group's settings document, or `null` if the stored document is damaged and can no longer be read. Replacing it fixes this.
+    The group's settings document, or `null` if it can no longer be read. Replacing it fixes this.
 
   - `updated_at: string`
 
@@ -985,6 +991,8 @@ A write that returns `503` may have applied. Retrying it is safe.
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -1134,7 +1142,7 @@ curl https://api.anthropic.com/v1/organizations/claude_code/managed_settings/rba
 
   - `settings: map[unknown] or null`
 
-    The group's settings document, or `null` if the stored document is damaged and can no longer be read. Replacing it fixes this.
+    The group's settings document, or `null` if it can no longer be read. Replacing it fixes this.
 
   - `updated_at: string`
 

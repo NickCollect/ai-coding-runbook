@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/organization-webhooks
-fetched_at: 2026-11-30T09:18:12.813365+00:00
+fetched_at: 2026-12-07T09:17:18.743238+00:00
 fetch_method: mintlify_md
 ---
 
@@ -35,9 +35,9 @@ You need the following:
 
   * An [Admin API key](https://platform.claude.com/docs/en/manage-claude/admin-api-keys).
   * An [OAuth bearer token](https://platform.claude.com/docs/en/manage-claude/admin-api#oauth-bearer-token) with the `org:admin` scope.
-  * A [personal or service account key](https://platform.claude.com/docs/en/manage-claude/authentication#key-types) that isn’t scoped to a workspace.
+  * A [personal or service account key](https://platform.claude.com/docs/en/manage-claude/api-keys#key-types) scoped to the organization.
 
-With an Admin API key, you can make every request in [Manage endpoints](https://platform.claude.com/docs/en/manage-claude/organization-webhooks#manage-endpoints). With an `org:admin` token, you can make the same requests. If the token is bound to a workspace other than your organization’s [Default Workspace](https://platform.claude.com/docs/en/manage-claude/workspaces#how-workspaces-work), you can’t make any of them. With a personal or service account key, the requests you can make depend on the account’s [organization role](https://platform.claude.com/docs/en/manage-claude/admin-api#organization-roles-and-permissions):
+With an Admin API key, you can make every request in [Manage endpoints](https://platform.claude.com/docs/en/manage-claude/organization-webhooks#manage-endpoints). An `org:admin` token scoped to a workspace other than your organization’s [default workspace](https://platform.claude.com/docs/en/manage-claude/workspaces#how-workspaces-work) can’t make any of them. With any other `org:admin` token, a personal key, or a service account key, the requests you can make depend on the account’s [organization role](https://platform.claude.com/docs/en/manage-claude/admin-api#organization-roles-and-permissions):
 
 * To list or get webhook endpoints: `developer` or `admin`
 * To create, update, or delete webhook endpoints, or to replace a signing secret: `admin`
@@ -165,7 +165,7 @@ In these cases, you might miss one or both events:
 | No request uses the key within about a day of the last refusal | `external_key.recovered`, because Anthropic stops waiting for a success |
 | Your KMS has an outage or times out | Both events, because an outage isn’t a refusal |
 | Keys at several organizations start to fail at about the same time | Both events and the emails, because the cause might be Anthropic or a cloud provider |
-| [Your Default Workspace’s key](https://platform.claude.com/docs/en/manage-claude/organization-webhooks#if-your-default-workspace-uses-an-encryption-key) fails, and it encrypts a value of your endpoint | Every event until the key works again, including its own `external_key.failed` |
+| [Your default workspace’s encryption key](https://platform.claude.com/docs/en/manage-claude/organization-webhooks#if-your-default-workspace-uses-an-encryption-key) fails, and it encrypts your endpoint’s name, description, or signing secret | Every event until the key works again, including its own `external_key.failed` |
 
 Because you can miss either event, you might receive `external_key.failed` twice in a row, or `external_key.recovered` with no `external_key.failed` before it.
 
@@ -206,7 +206,7 @@ The event names the bucket in `data.id`, which starts with `estrg_`:
 
 ### Respond to a storage event
 
-After you return `2xx` for either event, [get the bucket](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/external-storage-manage?method=api#api-check) with `GET /v1/organizations/external_storage/{external_storage_id}`. Use `data.id` as the ID, and an Admin API key or an `org:admin` token. The requests in this section need the `anthropic-beta: efs-2026-10-01` header.
+After you return `2xx` for either event, [get the bucket](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/external-storage-manage?method=api#api-check) with `GET /v1/organizations/external_storage/{external_storage_id}`. Use `data.id` as the ID, and an Admin API key or an `org:admin` token. The requests in this section need the `anthropic-beta: efs-2026-10-01` header. For a Google Cloud Storage bucket, the same request and its statuses are in [Check your bucket’s status](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/external-storage?bucket=gcs\&method=api#gcs-api-check).
 
 The response isn’t a live test. `status.healthy` says whether the bucket passed the latest check that reached a result, and `status.last_checked_at` says when that check ran.
 
@@ -245,7 +245,7 @@ In these cases, you might miss one or both events:
 | The check reaches no result | Both events, until a check reaches a result | Unchanged |
 | The bucket failed before you added these events to an endpoint | `external_storage.failed` | `false` |
 | Buckets at several organizations, yours included, start failing on the same day | Both events and the emails | Usually `false` |
-| [Your Default Workspace’s key](https://platform.claude.com/docs/en/manage-claude/organization-webhooks#if-your-default-workspace-uses-an-encryption-key) fails, and it encrypts a value of your endpoint | Every event until the key works again | Up to date |
+| [Your default workspace’s encryption key](https://platform.claude.com/docs/en/manage-claude/organization-webhooks#if-your-default-workspace-uses-an-encryption-key) fails, and it encrypts your endpoint’s name, description, or signing secret | Every event until the key works again | Up to date |
 
 Two of these cases need a check of your own:
 
@@ -594,9 +594,9 @@ The response is the new endpoint, as shown in [Endpoint fields](https://platform
 
 If you have the `admin` organization role, you can instead manage endpoints for encryption key events and customer-owned storage events in the Claude Console. Use the **Organization** tab of the [Webhooks](https://platform.claude.com/settings/webhooks) page, which shows the signing secret once, when you create an endpoint or replace its secret.
 
-## If your Default Workspace uses an encryption key
+## If your default workspace uses an encryption key
 
-Anthropic stores your organization’s endpoints in your [Default Workspace](https://platform.claude.com/docs/en/manage-claude/workspaces#how-workspaces-work). If that workspace uses a [customer-managed encryption key](https://platform.claude.com/docs/en/manage-claude/cmek), Anthropic encrypts these values with the key:
+Anthropic stores your organization’s endpoints in your [default workspace](https://platform.claude.com/docs/en/manage-claude/workspaces#how-workspaces-work). If that workspace uses a [customer-managed encryption key](https://platform.claude.com/docs/en/manage-claude/cmek), Anthropic encrypts these values with the key:
 
 | Value | Requests that encrypt it |
 | ----- | ----- |
@@ -625,7 +625,7 @@ If you delete the key in your KMS, all of these failures are permanent, and you 
 A request returns a `400` if:
 
 * Its `url` doesn’t meet the rules in [Endpoint fields](https://platform.claude.com/docs/en/manage-claude/organization-webhooks#endpoint-fields), or a create request lists no event types. The error message says what’s wrong.
-* Your organization has no Default Workspace.
+* Your organization has no default workspace.
 * It would give your organization more than 32 organization webhook endpoints.
 * Its `enabled_events` includes an event type that organization webhook endpoints don’t accept. The error message lists the accepted types.
 

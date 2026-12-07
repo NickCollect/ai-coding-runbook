@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/skills
-fetched_at: 2026-11-23T08:28:14.520436+00:00
+fetched_at: 2026-12-07T09:17:17.950676+00:00
 fetch_method: mintlify_md
 ---
 
@@ -16,7 +16,7 @@ featureMetadata:
   betaHeader: managed-agents-2026-04-01
   zdr:
     eligibility: not-eligible
-    note: Not eligible for ZDR, except for self-hosted Managed Agents. Sessions are stateful resources; transcripts persist until you delete them.
+    note: Not eligible for ZDR, except for self-hosted Managed Agents under Legacy ZDR. Sessions are stateful resources; transcripts persist until you delete them.
   supportedModels:
     - claude-fable-5-2
     - claude-mythos-5-2
@@ -36,9 +36,9 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: beta
+    Amazon Bedrock: beta
     Claude Platform on AWS: beta
     Claude Models on Google Cloud (Anthropic managed): beta
 ---
@@ -229,6 +229,22 @@ These examples omit the optional `display_name` (java, php: `displayName`; cshar
   puts "Created skill: #{skill.id}"
   puts "Latest version: #{skill.latest_version_id}"
   ```
+
+  ```hcl Terraform
+  # Publishes skills/pr-summary/ (SKILL.md at its root) as one skill.
+  # Paths are relative to skills/, so the skill's top-level directory
+  # is pr-summary/, matching the `name` in SKILL.md's frontmatter.
+  resource "anthropic_skill" "pr_summary" {
+    # ...
+    dynamic "file" {
+      for_each = fileset("${path.module}/skills", "pr-summary/**")
+      content {
+        path   = file.value
+        source = "${path.module}/skills/${file.value}"
+      }
+    }
+  }
+  ```
 </CodeGroup>
 
 To list, retrieve, delete, and version custom skills, see [Managing custom skills](https://platform.claude.com/docs/en/build-with-claude/skills-guide#managing-custom-skills). For the full request and response schemas, see the [Create Skill](https://platform.claude.com/docs/en/api/skills/create) API reference. Skill bundles upload directly to the Skills API rather than through the [Files API](https://platform.claude.com/docs/en/build-with-claude/files).
@@ -412,6 +428,27 @@ Each entry in the `skills` (csharp, go: `Skills`) array uses the following field
       {type: "custom", skill_id: "skill_01AbCdEfGhIjKlMnOpQrStUv", version: "latest"}
     ]
   )
+  ```
+
+  ```hcl Terraform
+  resource "anthropic_beta_agent" "financial_analyst" {
+    name  = "Financial Analyst"
+    model = { id = "claude-opus-5-5" }
+    skills = [
+      {
+        anthropic = {
+          skill_id = "xlsx"
+        }
+      },
+      {
+        custom = {
+          skill_id = "skill_01AbCdEfGhIjKlMnOpQrStUv" # or anthropic_skill.pr_summary.id
+          version  = "latest"
+        }
+      },
+    ]
+    system = "You are a financial analysis agent."
+  }
   ```
 </CodeGroup>
 

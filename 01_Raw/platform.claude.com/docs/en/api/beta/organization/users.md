@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/users
-fetched_at: 2026-11-30T09:18:32.277234+00:00
+fetched_at: 2026-12-07T09:17:25.334842+00:00
 fetch_method: mintlify_md
 ---
 
@@ -135,7 +135,7 @@ curl https://api.anthropic.com/v1/organizations/users \
     {
       "id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
       "added_at": "2024-10-30T23:58:27.427722Z",
-      "email": "user@emaildomain.com",
+      "email": "user@example.com",
       "name": "Jane Doe",
       "role": "admin",
       "type": "user"
@@ -233,7 +233,7 @@ curl https://api.anthropic.com/v1/organizations/users/$USER_ID \
 {
   "id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
   "added_at": "2024-10-30T23:58:27.427722Z",
-  "email": "user@emaildomain.com",
+  "email": "user@example.com",
   "name": "Jane Doe",
   "role": "admin",
   "type": "user"
@@ -358,7 +358,7 @@ curl https://api.anthropic.com/v1/organizations/users/$USER_ID \
 {
   "id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
   "added_at": "2024-10-30T23:58:27.427722Z",
-  "email": "user@emaildomain.com",
+  "email": "user@example.com",
   "name": "Jane Doe",
   "role": "admin",
   "type": "user"
@@ -408,6 +408,10 @@ Each code below is the value of `error.details.error_code` in the response body.
 - `cannot_remove_last_member` (HTTP status 400)
 
   The user is the organization's only member. Add another member before removing this one.
+
+- `api_key_requester_unconfirmed` (HTTP status 403)
+
+  The API could not confirm that this request came from your organization, so it refused a change to an API key. If you were updating an API key, the key did not change. If you were archiving a service account, it is archived, but some of its API keys are not. If you were removing a user, they are still a member, but they may be signed out and some of their API keys may be turned off. It is safe to send the same request again. If the error continues, contact Anthropic support and give them the `request_id` from this response.
 
 - `sandbox_egress_restricted` (HTTP status 403)
 
@@ -563,6 +567,8 @@ Every request must include the beta header `anthropic-beta: admin-user-sign-out-
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -711,7 +717,7 @@ curl https://api.anthropic.com/v1/organizations/users/$USER_ID/sign_out \
 {
   "id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
   "added_at": "2024-10-30T23:58:27.427722Z",
-  "email": "user@emaildomain.com",
+  "email": "user@example.com",
   "name": "Jane Doe",
   "role": "admin",
   "type": "user"
@@ -830,7 +836,7 @@ curl https://api.anthropic.com/v1/organizations/users/$USER_ID/sign_out \
 
 HTTP status 400
 
-- `"cannot_sign_out_primary_owner"`
+- `error_code: "cannot_sign_out_primary_owner"`
 
   The member is the organization's primary owner, whom no API key or token can sign out.
 
@@ -842,7 +848,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"cannot_sign_out_self"`
+- `error_code: "cannot_sign_out_self"`
 
   The member is the user the API key or token belongs to.
 
@@ -854,7 +860,7 @@ HTTP status 400
 
 HTTP status 403
 
-- `"cannot_sign_out_managed_member"`
+- `error_code: "cannot_sign_out_managed_member"`
 
   The member has the `managed` role, and this API key or token cannot sign them out. The error message says which keys and tokens can.
 
@@ -866,7 +872,7 @@ HTTP status 403
 
 HTTP status 403
 
-- `"cannot_sign_out_membership_admin"`
+- `error_code: "cannot_sign_out_membership_admin"`
 
   The member is a membership admin, and the person the API key or token belongs to is not allowed to sign out membership admins.
 
@@ -878,7 +884,7 @@ HTTP status 403
 
 HTTP status 403
 
-- `"cannot_sign_out_owner"`
+- `error_code: "cannot_sign_out_owner"`
 
   The member is an owner or has owner permissions, and this API key or token cannot sign them out. In a Claude Enterprise organization, an API key with the `write:members` scope can.
 
@@ -890,7 +896,7 @@ HTTP status 403
 
 HTTP status 403
 
-- `"cannot_sign_out_privileged_member"`
+- `error_code: "cannot_sign_out_privileged_member"`
 
   This OAuth token cannot sign out a membership admin or a member whose roles grant owner, user management, or identity and access management.
 

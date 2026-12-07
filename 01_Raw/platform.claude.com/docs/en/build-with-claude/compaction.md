@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/compaction
-fetched_at: 2026-11-23T08:28:13.274010+00:00
+fetched_at: 2026-12-07T09:17:17.248671+00:00
 fetch_method: mintlify_md
 ---
 
@@ -46,6 +46,7 @@ Find these topics on other pages:
 * When no summary comes back: see [Handle a missing summary or an error](https://platform.claude.com/docs/en/build-with-claude/compaction-on-demand#when-no-summary-comes-back) on Compaction on demand.
 * How it fits with the rest of the API: see [Limits and interactions with other features](https://platform.claude.com/docs/en/build-with-claude/compaction-on-demand#how-it-fits-with-the-rest-of-the-api) on Compaction on demand.
 * Understanding usage: see [Count compaction usage](https://platform.claude.com/docs/en/build-with-claude/compaction-on-demand#understanding-usage) for on-demand compaction, or [Understanding usage](https://platform.claude.com/docs/en/build-with-claude/compaction-threshold#understanding-usage) for threshold compaction.
+* Message threads: see [Message threads](https://platform.claude.com/docs/en/build-with-claude/compaction-threshold#message-threads) on Compaction at a token threshold. Compaction on demand is not available with threads.
 * Compatibility: each kind has its own beta header, so each page has its own section: [API support for on-demand compaction](https://platform.claude.com/docs/en/build-with-claude/compaction-on-demand#availability-feature-support) and [API support for threshold compaction](https://platform.claude.com/docs/en/build-with-claude/compaction-threshold#availability-feature-support).
 
 Threshold compaction has its own page: [Compaction at a token threshold](https://platform.claude.com/docs/en/build-with-claude/compaction-threshold).

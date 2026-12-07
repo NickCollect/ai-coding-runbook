@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/tools-web-restrictions
-fetched_at: 2026-11-23T08:28:14.458595+00:00
+fetched_at: 2026-12-07T09:17:17.880627+00:00
 fetch_method: mintlify_md
 ---
 
@@ -32,11 +32,12 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: stable
-    Claude Platform on AWS: beta
+    Claude Platform on AWS: stable
     Claude Models on Google Cloud (Anthropic managed): stable
+    Claude Models on Google Cloud (Google managed): stable
+    Microsoft Foundry: stable
 ---
 
 **API support**: Usage differs by product.
@@ -400,6 +401,36 @@ The following example creates an agent that limits `web_search` to two sites and
     end
   end
   ```
+
+  ```hcl Terraform
+  resource "anthropic_beta_agent" "research_agent" {
+    name  = "Research Agent"
+    model = { id = "claude-opus-5-5" }
+    tools = [
+      {
+        agent_toolset_20260401 = {
+          configs = [
+            {
+              web_search = {
+                allowed_domains = ["docs.example.com", "arxiv.org"]
+                user_location = {
+                  country  = "US"
+                  timezone = "America/Los_Angeles"
+                }
+              }
+            },
+            {
+              web_fetch = {
+                blocked_domains    = ["ads.example.com"]
+                max_content_tokens = 50000
+              }
+            },
+          ]
+        }
+      },
+    ]
+  }
+  ```
 </CodeGroup>
 
 In a cloud environment with `limited` [networking](https://platform.claude.com/docs/en/managed-agents/environments#networking), the environment’s `allowed_hosts` (java, php: `allowedHosts`; csharp, go: `AllowedHosts`) also applies to `web_search` and `web_fetch`. Creating a session fails with a 400 error when an enabled web tool’s `allowed_domains` (java, php: `allowedDomains`; csharp, go: `AllowedDomains`) has an entry that is not within `allowed_hosts` (java, php: `allowedHosts`; csharp, go: `AllowedHosts`). So does a session update that adds such an entry. To fix it, add the host to `allowed_hosts` (java, php: `allowedHosts`; csharp, go: `AllowedHosts`) or remove the entry from `allowed_domains` (java, php: `allowedDomains`; csharp, go: `AllowedDomains`). At runtime, a `web_fetch` call for a URL on a host that `allowed_hosts` (java, php: `allowedHosts`; csharp, go: `AllowedHosts`) does not match returns a `url_not_allowed` error result. `web_search` omits results from such hosts. The two lists match differently: a tool’s entry covers its subdomains, but an `allowed_hosts` (java, php: `allowedHosts`; csharp, go: `AllowedHosts`) entry matches one exact host unless it starts with `*.`. For example, the tool entry `docs.example.com` is not within an `allowed_hosts` (java, php: `allowedHosts`; csharp, go: `AllowedHosts`) of `["example.com"]`, but it is within `["docs.example.com"]` or `["*.example.com"]`.
@@ -568,7 +599,7 @@ Web domain restrictions are available or in beta, depending on the API.
 
 | Status | Cloud platforms |
 | ----- | ----- |
-| Available | Claude API, [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) |
+| Available | Claude API, [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed), [Claude Models on Google Cloud (Google managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed), [Microsoft Foundry](https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry) |
 
 #### [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview)
 
@@ -577,7 +608,7 @@ Web domain restrictions are available or in beta, depending on the API.
 
 | Status | Cloud platforms | Models |
 | ----- | ----- | ----- |
-| Beta | All supported platforms | [All models](https://platform.claude.com/docs/en/models/overview) |
+| Beta | Claude API, [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) | [All models](https://platform.claude.com/docs/en/models/overview) |
 
 ### Required beta headers
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk
-fetched_at: 2026-11-23T08:28:20.673215+00:00
+fetched_at: 2026-12-07T09:17:21.058237+00:00
 fetch_method: mintlify_md
 ---
 
@@ -29,7 +29,6 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: stable
 ---
@@ -55,8 +54,8 @@ To use the OpenAI SDK compatibility feature, you need to:
 2. Change the following:
 
    * Update your base URL to point to the Claude API.
-   * Replace your API key with a [Claude API key](https://platform.claude.com/settings/keys) from the Claude Console.
-   * If your key is a [personal or service account key](https://platform.claude.com/docs/en/manage-claude/authentication#key-types) that isn’t scoped to a workspace, also send the `anthropic-workspace-id` header on every request (for example, `default_headers` in the Python SDK or `defaultHeaders` in TypeScript); see [Select a workspace](https://platform.claude.com/docs/en/manage-claude/authentication#select-a-workspace).
+   * Replace your OpenAI key with a [Developer API key](https://platform.claude.com/keys/api-keys) from the Claude Console.
+   * If your key is a [personal or service account key](https://platform.claude.com/docs/en/manage-claude/api-keys#key-types) scoped to the organization, also send the `anthropic-workspace-id` header on every request. For example, set it as a default header on the client. See [Select a workspace](https://platform.claude.com/docs/en/manage-claude/api-keys#select-a-workspace) on the Developer API keys page.
    * Update your model name to use a [Claude model](https://platform.claude.com/docs/en/models/overview).
 
 3. Review the following sections for what features are supported.
@@ -70,7 +69,7 @@ To use the OpenAI SDK compatibility feature, you need to:
   from openai import OpenAI
 
   client = OpenAI(
-      api_key=os.environ.get("ANTHROPIC_API_KEY"),  # Your Claude API key
+      api_key=os.environ.get("ANTHROPIC_API_KEY"),  # Your Developer API key
       base_url="https://api.anthropic.com/v1/",  # the Claude API endpoint
   )
 
@@ -89,7 +88,7 @@ To use the OpenAI SDK compatibility feature, you need to:
   import OpenAI from "openai";
 
   const openai = new OpenAI({
-    apiKey: process.env.ANTHROPIC_API_KEY, // Your Claude API key
+    apiKey: process.env.ANTHROPIC_API_KEY, // Your Developer API key
     baseURL: "https://api.anthropic.com/v1/" // Claude API endpoint
   });
 
@@ -112,7 +111,7 @@ To use the OpenAI SDK compatibility feature, you need to:
   ChatClient chatClient = new(
       model: "claude-opus-5-5", // Claude model name
       credential: new ApiKeyCredential(
-          Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")), // Your Claude API key
+          Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")), // Your Developer API key
       options: new OpenAIClientOptions()
       {
           Endpoint = new Uri("https://api.anthropic.com/v1/") // the Claude API endpoint
@@ -139,7 +138,7 @@ To use the OpenAI SDK compatibility feature, you need to:
 
   func main() {
   	client := openai.NewClient(
-  		option.WithAPIKey(os.Getenv("ANTHROPIC_API_KEY")),   // Your Claude API key
+  		option.WithAPIKey(os.Getenv("ANTHROPIC_API_KEY")),   // Your Developer API key
   		option.WithBaseURL("https://api.anthropic.com/v1/"), // the Claude API endpoint
   	)
 
@@ -164,34 +163,32 @@ To use the OpenAI SDK compatibility feature, you need to:
   import com.openai.models.chat.completions.ChatCompletion;
   import com.openai.models.chat.completions.ChatCompletionCreateParams;
 
-  public class QuickStart {
-      public static void main(String[] args) {
-          OpenAIClient client = OpenAIOkHttpClient.builder()
-              .apiKey(System.getenv("ANTHROPIC_API_KEY")) // Your Claude API key
-              .baseUrl("https://api.anthropic.com/v1/") // the Claude API endpoint
-              .build();
+  void main() {
+      OpenAIClient client = OpenAIOkHttpClient.builder()
+          .apiKey(System.getenv("ANTHROPIC_API_KEY")) // Your Developer API key
+          .baseUrl("https://api.anthropic.com/v1/") // the Claude API endpoint
+          .build();
 
-          ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
-              .model("claude-opus-5-5") // Claude model name
-              .addSystemMessage("You are a helpful assistant.")
-              .addUserMessage("Who are you?")
-              .build();
+      ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
+          .model("claude-opus-5-5") // Claude model name
+          .addSystemMessage("You are a helpful assistant.")
+          .addUserMessage("Who are you?")
+          .build();
 
-          ChatCompletion completion = client.chat().completions().create(params);
-          System.out.println(completion.choices().get(0).message().content().orElse(""));
-      }
+      ChatCompletion completion = client.chat().completions().create(params);
+      IO.println(completion.choices().get(0).message().content().orElse(""));
   }
   ```
 
   <CodeGroupItem language="PHP">
-    OpenAI has no official PHP SDK. To use Claude from PHP, use the [Anthropic SDK for PHP](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/php) instead.
+    OpenAI has no official PHP SDK. To use Claude from PHP, use the Anthropic [PHP SDK](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/php) instead.
   </CodeGroupItem>
 
   ```ruby Ruby
   require "openai"
 
   openai = OpenAI::Client.new(
-    api_key: ENV["ANTHROPIC_API_KEY"], # Your Claude API key
+    api_key: ENV["ANTHROPIC_API_KEY"], # Your Developer API key
     base_url: "https://api.anthropic.com/v1/" # the Claude API endpoint
   )
 
@@ -302,7 +299,7 @@ The OpenAI SDK has no `thinking` parameter, so the following example sends it as
   ```
 
   <CodeGroupItem language="PHP">
-    OpenAI has no official PHP SDK. To use Claude from PHP, use the [Anthropic SDK for PHP](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/php) instead.
+    OpenAI has no official PHP SDK. To use Claude from PHP, use the Anthropic [PHP SDK](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/php) instead.
   </CodeGroupItem>
 
   ```ruby Ruby

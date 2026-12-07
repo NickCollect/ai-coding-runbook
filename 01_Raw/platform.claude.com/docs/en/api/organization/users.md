@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/organization/users
-fetched_at: 2026-11-23T08:28:23.068660+00:00
+fetched_at: 2026-12-07T09:17:22.133952+00:00
 fetch_method: mintlify_md
 ---
 
@@ -135,7 +135,7 @@ curl https://api.anthropic.com/v1/organizations/users \
     {
       "id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
       "added_at": "2024-10-30T23:58:27.427722Z",
-      "email": "user@emaildomain.com",
+      "email": "user@example.com",
       "name": "Jane Doe",
       "role": "admin",
       "type": "user"
@@ -233,7 +233,7 @@ curl https://api.anthropic.com/v1/organizations/users/$USER_ID \
 {
   "id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
   "added_at": "2024-10-30T23:58:27.427722Z",
-  "email": "user@emaildomain.com",
+  "email": "user@example.com",
   "name": "Jane Doe",
   "role": "admin",
   "type": "user"
@@ -358,7 +358,7 @@ curl https://api.anthropic.com/v1/organizations/users/$USER_ID \
 {
   "id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
   "added_at": "2024-10-30T23:58:27.427722Z",
-  "email": "user@emaildomain.com",
+  "email": "user@example.com",
   "name": "Jane Doe",
   "role": "admin",
   "type": "user"
@@ -408,6 +408,10 @@ Each code below is the value of `error.details.error_code` in the response body.
 - `cannot_remove_last_member` (HTTP status 400)
 
   The user is the organization's only member. Add another member before removing this one.
+
+- `api_key_requester_unconfirmed` (HTTP status 403)
+
+  The API could not confirm that this request came from your organization, so it refused a change to an API key. If you were updating an API key, the key did not change. If you were archiving a service account, it is archived, but some of its API keys are not. If you were removing a user, they are still a member, but they may be signed out and some of their API keys may be turned off. It is safe to send the same request again. If the error continues, contact Anthropic support and give them the `request_id` from this response.
 
 - `sandbox_egress_restricted` (HTTP status 403)
 
@@ -517,7 +521,7 @@ curl https://api.anthropic.com/v1/organizations/users/$USER_ID \
 
 HTTP status 400
 
-- `"cannot_remove_last_member"`
+- `error_code: "cannot_remove_last_member"`
 
   The user is the organization's only member. Add another member before removing this one.
 

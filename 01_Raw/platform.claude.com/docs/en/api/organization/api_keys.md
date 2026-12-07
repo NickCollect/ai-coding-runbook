@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/organization/api_keys
-fetched_at: 2026-11-23T08:28:22.114436+00:00
+fetched_at: 2026-12-07T09:17:21.766720+00:00
 fetch_method: mintlify_md
 ---
 
@@ -207,7 +207,7 @@ curl https://api.anthropic.com/v1/organizations/api_keys \
 {
   "data": [
     {
-      "id": "apikey_01Rj2N8SVvo6BePZj99NhmiT",
+      "id": "apikey_01BcDeFgHjKmNpQrStUvWxYz",
       "created_at": "2024-10-30T23:58:27.427722Z",
       "created_by": {
         "id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
@@ -222,7 +222,7 @@ curl https://api.anthropic.com/v1/organizations/api_keys \
       },
       "scope": {
         "type": "workspace",
-        "workspace_id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ"
+        "workspace_id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx"
       },
       "status": "active",
       "type": "api_key"
@@ -238,7 +238,7 @@ curl https://api.anthropic.com/v1/organizations/api_keys \
 
 **GET** `/v1/organizations/api_keys/{api_key_id}`
 
-Retrieve information about a single API key in your organization, looked up by its ID. This Admin API endpoint requires an Admin API key, is intended for programmatic key management, and never returns the key's secret value. To view or create your own API keys, go to [API keys](https://platform.claude.com/settings/keys) in the Claude Console.
+Retrieve information about a single API key in your organization, looked up by its ID. This Admin API endpoint requires an Admin API key, is intended for programmatic key management, and never returns the key's secret value. To view or create your own API keys, go to [API keys](https://platform.claude.com/keys/api-keys) in the Claude Console.
 
 ### Path parameters
 
@@ -384,7 +384,7 @@ curl https://api.anthropic.com/v1/organizations/api_keys/$API_KEY_ID \
 
 ```json
 {
-  "id": "apikey_01Rj2N8SVvo6BePZj99NhmiT",
+  "id": "apikey_01BcDeFgHjKmNpQrStUvWxYz",
   "created_at": "2024-10-30T23:58:27.427722Z",
   "created_by": {
     "id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
@@ -399,7 +399,7 @@ curl https://api.anthropic.com/v1/organizations/api_keys/$API_KEY_ID \
   },
   "scope": {
     "type": "workspace",
-    "workspace_id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ"
+    "workspace_id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx"
   },
   "status": "active",
   "type": "api_key"
@@ -576,6 +576,10 @@ Each code below is the value of `error.details.error_code` in the response body.
 
   The workspace has reached its limit of active API keys.
 
+- `api_key_requester_unconfirmed` (HTTP status 403)
+
+  The API could not confirm that this request came from your organization, so it refused a change to an API key. If you were updating an API key, the key did not change. If you were archiving a service account, it is archived, but some of its API keys are not. If you were removing a user, they are still a member, but they may be signed out and some of their API keys may be turned off. It is safe to send the same request again. If the error continues, contact Anthropic support and give them the `request_id` from this response.
+
 - `sandbox_egress_restricted` (HTTP status 403)
 
   The request came from a Claude sandbox with restricted network access, which is not allowed to make this request. Send it from outside the sandbox, or from a sandbox with unrestricted network access.
@@ -594,7 +598,7 @@ curl https://api.anthropic.com/v1/organizations/api_keys/$API_KEY_ID \
 
 ```json
 {
-  "id": "apikey_01Rj2N8SVvo6BePZj99NhmiT",
+  "id": "apikey_01BcDeFgHjKmNpQrStUvWxYz",
   "created_at": "2024-10-30T23:58:27.427722Z",
   "created_by": {
     "id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
@@ -609,7 +613,7 @@ curl https://api.anthropic.com/v1/organizations/api_keys/$API_KEY_ID \
   },
   "scope": {
     "type": "workspace",
-    "workspace_id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ"
+    "workspace_id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx"
   },
   "status": "active",
   "type": "api_key"
@@ -822,7 +826,7 @@ curl https://api.anthropic.com/v1/organizations/api_keys/$API_KEY_ID \
 
 HTTP status 400
 
-- `"org_api_key_limit_exceeded"`
+- `error_code: "org_api_key_limit_exceeded"`
 
   The organization has reached its limit of active API keys.
 
@@ -834,7 +838,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"workspace_api_key_limit_exceeded"`
+- `error_code: "workspace_api_key_limit_exceeded"`
 
   The workspace has reached its limit of active API keys.
 

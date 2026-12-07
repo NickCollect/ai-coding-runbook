@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/analytics/usage/list
-fetched_at: 2026-11-30T09:18:34.289856+00:00
+fetched_at: 2026-12-07T09:17:25.997641+00:00
 fetch_method: mintlify_md
 ---
 
@@ -435,6 +435,8 @@ returns a 400 error.
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -788,14 +790,14 @@ curl https://api.anthropic.com/v1/organizations/analytics/usage \
       "group": {
         "actor": {
           "deleted": false,
-          "email_address": "user@emaildomain.com",
+          "email_address": "user@example.com",
           "name": "Jane Doe",
           "type": "user_actor",
           "user_id": "user_01WxYzAbCdEfGhJkMnPqRsTu"
         },
         "actor_type": "user_actor",
         "agent_id": "agent_01VHd3EAGJ6PLkP9LM7DDu3f",
-        "api_key_id": "apikey_01Rj2N8SVvo6BePZj99NhmiT",
+        "api_key_id": "apikey_01BcDeFgHjKmNpQrStUvWxYz",
         "claude_tag_category": "dm",
         "claude_tag_user_id": "U0123ABCDEF",
         "context_window": "0-200k",
@@ -811,7 +813,7 @@ curl https://api.anthropic.com/v1/organizations/analytics/usage \
         "slack_channel_id": "C0123ABCDEF",
         "speed": "fast",
         "user_profile_id": "uprof_01M33NeYUQK2WV9PpYcsPHLi",
-        "workspace_id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ"
+        "workspace_id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx"
       },
       "starting_at": "2026-09-01T00:00:00Z",
       "usage": {

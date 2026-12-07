@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/organization/invites/list
-fetched_at: 2026-10-26T05:40:20.273683+00:00
+fetched_at: 2026-12-07T09:17:22.018987+00:00
 fetch_method: mintlify_md
 ---
 
@@ -167,7 +167,7 @@ curl https://api.anthropic.com/v1/organizations/invites \
     {
       "id": "invite_015gWxCN9Hfg2QhZwTK7Mdeu",
       "accepted_at": "2019-12-27T18:11:19.117Z",
-      "email": "user@emaildomain.com",
+      "email": "user@example.com",
       "expires_at": "2024-11-20T23:58:27.427722Z",
       "invited_at": "2024-10-30T23:58:27.427722Z",
       "rbac_group_ids": [

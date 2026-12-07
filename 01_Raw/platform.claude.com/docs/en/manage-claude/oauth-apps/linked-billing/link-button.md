@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing/link-button
-fetched_at: 2026-11-30T09:18:13.047293+00:00
+fetched_at: 2026-12-07T09:17:18.920772+00:00
 fetch_method: mintlify_md
 ---
 
@@ -30,7 +30,6 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API:
       availability: beta

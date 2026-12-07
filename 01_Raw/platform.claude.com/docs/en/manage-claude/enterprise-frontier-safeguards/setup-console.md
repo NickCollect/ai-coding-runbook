@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-console
-fetched_at: 2026-11-30T09:18:40.418892+00:00
+fetched_at: 2026-12-07T09:17:19.239027+00:00
 fetch_method: mintlify_md
 ---
 
@@ -29,8 +29,6 @@ Setup has five parts:
 Plan your setup first, because you can’t undo some of the choices.
 
 First, decide which [workspaces](https://platform.claude.com/docs/en/manage-claude/workspaces) use Enterprise Frontier Safeguards. On Claude Platform, EFS covers [every request to every model in a workspace](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview#workspace-scope). To use EFS for only some traffic, use separate workspaces. The Default Workspace can’t use EFS.
-
-If your organization has a Legacy Zero Data Retention (ZDR) arrangement, use a new workspace for EFS, and select the **Enterprise Frontier Safeguards** card as you create it. In the Claude Console, you can’t select that card for an existing workspace on **Legacy ZDR**.
 
 Then, check which steps you can undo and what else each step changes. Only a [customer-managed key](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/customer-managed-keys) is optional.
 
@@ -89,8 +87,8 @@ Accepting the terms changes more than the workspaces you plan to use. Read these
   <Accordion title="You can’t turn off Access Transparency once it’s on">
     [Access Transparency](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/human-review-and-access-transparency#check-access-transparency) records Anthropic personnel access to [the data that it covers](https://platform.claude.com/docs/en/manage-claude/access-transparency#what-access-transparency-covers). When it turns on depends on where you use Claude:
 
-    * On Claude Platform, it turns on the first time you start connecting a bucket, attach a customer-managed key, or turn off Anthropic Human Review. If a workspace already has a key, a bucket, or Anthropic Human Review off, Access Transparency turns on when you get access.
-    * On Claude Models on Google Cloud (Anthropic managed) or Claude Platform on AWS, it turns on when you get access.
+    * On Claude Platform or Claude Models on Google Cloud (Anthropic managed), it turns on the first time you start connecting a bucket, attach a customer-managed key, or turn off Anthropic Human Review. If a workspace already has a key, a bucket, or Anthropic Human Review off, Access Transparency turns on when you get access.
+    * On Claude Platform on AWS, it turns on when you get access.
 
     Once it’s on, it’s on for every workspace in the organization. If another Claude Console organization under the same [parent organization](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#which-key-do-you-need) has Access Transparency, now or later, you can’t turn it off in that organization either. An organization linked to your Verification Portal profile, now or later, can also get Access Transparency. To find out which of your organizations have Access Transparency, ask your Anthropic account team.
   </Accordion>
@@ -114,7 +112,7 @@ If your organization has access, the [Programs](https://platform.claude.com/sett
 
 ## 2. Add cloud resources
 
-To use Enterprise Frontier Safeguards, you need your own bucket. Your own encryption key is optional. Without one, a workspace uses an Anthropic-managed key. To add your bucket and key, go to the [Data retention](https://platform.claude.com/settings/privacy) page in the Claude Console and select **Organization** at the top of the page.
+To use Enterprise Frontier Safeguards, you need your own bucket. Your own encryption key is optional. Without one, a workspace uses an Anthropic-managed key. To add your bucket and key, go to the [Data retention](https://platform.claude.com/data-controls/retention) page in the Claude Console and select **Organization** at the top of the page.
 
 To use your own key, create a [customer-managed key](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/customer-managed-keys) in your own key management service, then register it with Anthropic under **Encryption keys**.
 
@@ -127,7 +125,7 @@ Workspaces can use your bucket once **Test setup** passes.
 
 ## 3. Turn on EFS for a workspace
 
-To turn on Enterprise Frontier Safeguards for a workspace, go to the [Data retention](https://platform.claude.com/settings/privacy) page in the Claude Console. Select **Enterprise Frontier Safeguards** for the workspace first, then your storage, then your own key if you want one, and save.
+To turn on Enterprise Frontier Safeguards for a workspace, go to the [Data retention](https://platform.claude.com/data-controls/retention) page in the Claude Console. Select **Enterprise Frontier Safeguards** for the workspace first, then your storage, then your own key if you want one, and save.
 
 With EFS, Anthropic Human Review is always off, so your organization is responsible for reviewing any [Safety Cases](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/flagged-cases) that Anthropic sends you. When you save, the Claude Console turns [Anthropic Human Review](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/human-review-and-access-transparency#turn-off-anthropic-human-review) off for the workspace.
 
@@ -135,21 +133,21 @@ Decide who on your team reviews Safety Cases. To learn how Safety Cases reach yo
 
 <Steps>
   <Step title="Select Enterprise Frontier Safeguards">
-    If your organization has a Legacy Zero Data Retention (ZDR) arrangement, you will need to create a new workspace to use EFS. The Claude Console marks the **Enterprise Frontier Safeguards** card **Ineligible** for an existing workspace on **Legacy ZDR**. To use EFS, select the card as you create a new workspace. Keep your traffic on the old workspace until you finish [Check your setup](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-console#check-your-setup).
-
-    To select the card as you create a workspace, first read the rest of this part. Then, create the workspace on the [Workspaces](https://platform.claude.com/settings/workspaces) page and select **Enterprise Frontier Safeguards**, your storage, and your key if you use one. Then, go to [Check your setup](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-console#check-your-setup).
+    To select the **Enterprise Frontier Safeguards** card as you create a workspace, first read the rest of this part. Then, create the workspace on the [Workspaces](https://platform.claude.com/settings/workspaces) page and select **Enterprise Frontier Safeguards**, your storage, and your key if you use one. Then, go to [Check your setup](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-console#check-your-setup).
 
     If you can’t select your bucket as you create the workspace, check that it passed **Test setup**. If that doesn’t help, or the Claude Console doesn’t finish creating the workspace, contact your Anthropic account team.
 
-    To select the card for a workspace that you already have, switch from **Organization** to the workspace at the top of the [Data retention](https://platform.claude.com/settings/privacy) page. You can’t select **Enterprise Frontier Safeguards** for the Default Workspace, which always follows your organization’s data retention setting.
+    To select the card for a workspace that you already have, switch from **Organization** to the workspace at the top of the [Data retention](https://platform.claude.com/data-controls/retention) page. You can’t select **Enterprise Frontier Safeguards** for the Default Workspace, which always follows your organization’s data retention setting.
 
-    Then, select the **Enterprise Frontier Safeguards** card.
+    Then, select the **Enterprise Frontier Safeguards** card. If the Claude Console marks the card **Ineligible**, the badge’s tooltip says why and what to do.
   </Step>
 
   <Step title="Select your storage">
     <Warning>
-      Until [your bucket selection takes effect](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/external-storage#how-long-changes-take), Sealed Safety Data might go to Anthropic-managed storage, even from a new workspace, and even if your organization has a Legacy ZDR arrangement. Send only test requests with no sensitive data to this workspace until 10 minutes after the first new object arrives under `slab/` or `safeguards-data/slab/` in your bucket.
+      Until [your bucket selection takes effect](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/external-storage#how-long-changes-take), Sealed Safety Data might go to Anthropic-managed storage, even from a new workspace, and even if your organization has a Legacy Zero Data Retention (ZDR) arrangement. Send only test requests with no sensitive data to this workspace until 10 minutes after the first new object arrives under `slab/` or `safeguards-data/slab/` in your bucket.
     </Warning>
+
+    One exception is an existing workspace on **Legacy ZDR** that gets its first bucket in this step. Until your bucket selection takes effect, Anthropic retains no more of that workspace’s data than on Legacy ZDR.
 
     Select your bucket under **Sealed Safety Data storage**. The Claude Console can’t create a workspace with **Enterprise Frontier Safeguards** without one. Optionally, select it under **Safety Case and Transcript storage** too, now or later. A workspace has two storage settings:
 
@@ -180,7 +178,7 @@ Optionally, you can set an organization-wide policy so that new workspaces use E
 
 [Register a key](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-console#add-cloud-resources) or [add a bucket](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/external-storage) before you require them, or no one can create a workspace that keeps Sealed Safety Data.
 
-To set or change the policy, select **Organization** at the top of the [Data retention](https://platform.claude.com/settings/privacy) page in the Claude Console and find **Policy for new workspaces**.
+To set or change the policy, select **Organization** at the top of the [Data retention](https://platform.claude.com/data-controls/retention) page in the Claude Console and find **Policy for new workspaces**.
 
 The policy applies to new workspaces and doesn’t change workspaces that already exist. To change an existing workspace, see [Turn on EFS for a workspace](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-console#turn-on-efs-for-a-workspace). If a request to create or change a workspace breaks the policy, Anthropic refuses it.
 

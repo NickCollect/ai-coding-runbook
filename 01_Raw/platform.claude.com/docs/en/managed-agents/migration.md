@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/migration
-fetched_at: 2026-11-30T09:18:10.318144+00:00
+fetched_at: 2026-12-07T09:17:17.849630+00:00
 fetch_method: mintlify_md
 ---
 
@@ -16,7 +16,7 @@ featureMetadata:
   betaHeader: managed-agents-2026-04-01
   zdr:
     eligibility: not-eligible
-    note: Not eligible for ZDR, except for self-hosted Managed Agents. Sessions are stateful resources; transcripts persist until you delete them.
+    note: Not eligible for ZDR, except for self-hosted Managed Agents under Legacy ZDR. Sessions are stateful resources; transcripts persist until you delete them.
   supportedModels:
     - claude-fable-5-2
     - claude-mythos-5-2
@@ -36,9 +36,9 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: beta
+    Amazon Bedrock: beta
     Claude Platform on AWS: beta
     Claude Models on Google Cloud (Anthropic managed): beta
 ---
@@ -399,7 +399,7 @@ If you built an agent by calling `client.messages.create()` (csharp: `client.Mes
 
   	session, err := client.Beta.Sessions.New(ctx, anthropic.BetaSessionNewParams{
   		Agent: anthropic.BetaSessionNewParamsAgentUnion{
-  			OfBetaManagedAgentsAgents: &anthropic.BetaManagedAgentsAgentParams{
+  			OfBetaManagedAgentsAgent: &anthropic.BetaManagedAgentsAgentParams{
   				ID:      agent.ID,
   				Version: anthropic.Int(agent.Version),
   			},
@@ -929,7 +929,7 @@ If you built with the [Claude Agent SDK](https://code.claude.com/docs/en/agent-s
 
   session, err := client.Beta.Sessions.New(ctx, anthropic.BetaSessionNewParams{
   	Agent: anthropic.BetaSessionNewParamsAgentUnion{
-  		OfBetaManagedAgentsAgents: &anthropic.BetaManagedAgentsAgentParams{
+  		OfBetaManagedAgentsAgent: &anthropic.BetaManagedAgentsAgentParams{
   			ID:      agent.ID,
   			Version: anthropic.Int(agent.Version),
   		},
@@ -1371,6 +1371,17 @@ When a new Claude model is released, migrating a Claude Managed Agents integrati
     version: agent.version,
     model: "claude-opus-5-5"
   )
+  ```
+
+  ```hcl Terraform
+  resource "anthropic_beta_agent" "task_runner" {
+    name  = "Task Runner"
+    model = { id = "claude-opus-5-5" } # change this, then terraform apply
+    tools = [
+      { agent_toolset_20260401 = {} },
+    ]
+    system = "You are a task automation agent. Complete the task you are given end to end."
+  }
   ```
 </CodeGroup>
 

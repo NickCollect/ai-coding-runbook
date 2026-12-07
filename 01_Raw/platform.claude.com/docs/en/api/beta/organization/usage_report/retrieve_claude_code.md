@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/usage_report/retrieve_claude_code
-fetched_at: 2026-10-26T05:40:34.783477+00:00
+fetched_at: 2026-12-07T09:17:25.638045+00:00
 fetch_method: mintlify_md
 ---
 
@@ -213,7 +213,7 @@ curl https://api.anthropic.com/v1/organizations/usage_report/claude_code \
   "data": [
     {
       "actor": {
-        "email_address": "user@emaildomain.com",
+        "email_address": "user@example.com",
         "type": "user_actor"
       },
       "core_metrics": {

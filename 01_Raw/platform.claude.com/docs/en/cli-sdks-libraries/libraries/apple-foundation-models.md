@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/apple-foundation-models
-fetched_at: 2026-11-30T09:18:18.739076+00:00
+fetched_at: 2026-12-07T09:17:21.076772+00:00
 fetch_method: mintlify_md
 ---
 
@@ -29,7 +29,6 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: beta
 ---
@@ -50,7 +49,8 @@ Requests go directly from your app to the Claude API; Apple is not in the reques
 
 * iOS 27, macOS 27, visionOS 27, or watchOS 27 (all in beta): the OS releases whose Foundation Models framework supports server-side language models
 * Xcode 27 (beta)
-* A Claude API key from the [Claude Console](https://platform.claude.com/) for development. See [Authentication](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/apple-foundation-models#authentication) for production options.
+* To ship: [App Attest, or a proxy on your own back end](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/apple-foundation-models#authentication)
+* To develop without App Attest, which doesn’t work in the Simulator: a [Developer API key scoped to one workspace](https://platform.claude.com/docs/en/manage-claude/api-keys#scope) from the [Claude Console](https://platform.claude.com/)
 
 ## Install the package
 
@@ -95,7 +95,7 @@ For a complete working program, the repository includes [`Examples/ClaudeExample
 
 ## Choosing a model
 
-Model identifiers are values of `ClaudeModel`. Use a compiled-in constant, or construct one with explicit capabilities for an ID that isn’t compiled in yet (see [Capabilities](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/apple-foundation-models#capabilities)):
+Model identifiers are values of `ClaudeModel`. Use a compiled-in constant, or construct one with explicit capabilities for an ID that isn’t compiled in (see [Capabilities](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/apple-foundation-models#capabilities)):
 
 ```swift
 ClaudeLanguageModel(name: .opus5_5, auth: auth)
@@ -148,14 +148,12 @@ ClaudeLanguageModel(
 )
 ```
 
-<Note>
-  App Attest requires a physical device. The Simulator, and hardware without a Secure Enclave, cannot perform App Attest. Use `.apiKey` while iterating in the Simulator, and `.appAttest` when running on a device.
-</Note>
+App Attest requires a physical device. The Simulator and hardware without a Secure Enclave can’t perform it. Use `.apiKey` while iterating in the Simulator and `.appAttest` when running on a device.
 
 To set up App Attest, you need your Apple Developer Team ID and the admin role in your Claude Console organization. Configure your Xcode project and register your app in the [Claude Console](https://platform.claude.com/):
 
 1. In Xcode, add the **App Attest** capability to your app target under **Signing & Capabilities**.
-2. In the Claude Console, go to the [App integrations](https://platform.claude.com/settings/app-integrations) page (`platform.claude.com/settings/app-integrations`) and click **Create app integration**.
+2. In the Claude Console, go to the [App integrations](https://platform.claude.com/keys/app-integrations) page (`platform.claude.com/keys/app-integrations`) and click **Create app integration**.
 3. Enter a name. From the **Workspace** dropdown menu, select the workspace to bill for the app’s usage. Each app integration belongs to one workspace, which you can’t change later.
 4. Enter your Apple Developer Team ID and one or more bundle IDs (up to 32), then click **Create app integration**.
 5. Copy the client ID (`clid_...`) from the integration’s **Overview** tab.
@@ -163,11 +161,11 @@ To set up App Attest, you need your Apple Developer Team ID and the admin role i
 
 The first time your app uses Claude on a device, the app requests a challenge from Anthropic, attests the device with Apple’s `DCAppAttestService`, and exchanges the verified attestation for an access token. The Claude for Foundation Models package runs this flow automatically and requests new tokens as they expire; there is no attestation code for you to write.
 
-Tokens are scoped to your workspace, expire after 1 hour, and authorize only [Messages API](https://platform.claude.com/docs/en/api/messages/create) calls. They carry no end-user identity: App Attest identifies your app, not the person using it, so handle any per-user logic in your app.
+Tokens are scoped to your workspace, expire after 1 hour, and can only [send messages](https://platform.claude.com/docs/en/api/messages/create) and [count tokens](https://platform.claude.com/docs/en/api/messages/count_tokens). They carry no end-user identity: App Attest identifies your app, not the person using it, so handle any per-user logic in your app.
 
 To stop a compromised or retired app, revoke its integration. Revocation is permanent and covers every bundle ID in the integration. It revokes the integration’s outstanding tokens, and devices can no longer request new ones.
 
-1. In the Claude Console, go to the [App integrations](https://platform.claude.com/settings/app-integrations) page (`platform.claude.com/settings/app-integrations`).
+1. In the Claude Console, go to the [App integrations](https://platform.claude.com/keys/app-integrations) page (`platform.claude.com/keys/app-integrations`).
 2. Find the integration. The list covers every workspace in your organization, and the **Workspace** column shows which one each integration belongs to. To narrow the list to one workspace, select it in the **Workspace** filter.
 3. At the end of the integration’s row, open the **More actions** menu (three dots) and select **Revoke**, then confirm.
 
@@ -181,23 +179,23 @@ For production, route requests through your own back end with `.proxied`. The re
 ClaudeLanguageModel(
   name: .sonnet5,
   auth: .proxied(headers: ["X-App-Token": "..."]),
-  baseURL: URL(string: "https://api.yourapp.com/claude")!
+  baseURL: URL(string: "https://api.example.com/claude")!
 )
 ```
 
-Your proxy receives standard [Messages API](https://platform.claude.com/docs/en/api/messages/create) requests, attaches your API key as `Authorization: Bearer <key>`, and forwards them to `https://api.anthropic.com`.
+Your proxy receives standard [Messages API](https://platform.claude.com/docs/en/api/messages/create) requests and attaches a [Workload Identity Federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation) access token or a Developer API key as `Authorization: Bearer <credential>`. It forwards them to `https://api.anthropic.com`.
 
-### API key (development)
+### Developer API key (development)
 
-Pass an API key directly while developing:
+<Warning>
+  Anyone can extract the key from a shipped app and make requests billed to your account. Use `.apiKey` only in development, and switch to App Attest or a proxy before release.
+</Warning>
+
+Pass a [Developer API key scoped to one workspace](https://platform.claude.com/docs/en/manage-claude/api-keys#scope):
 
 ```swift
 ClaudeLanguageModel(name: .sonnet5, auth: .apiKey("YOUR_API_KEY"))
 ```
-
-<Warning>
-  A key bundled into an app is extractable from the shipping binary, and anyone who extracts it can make requests billed to your account. Use `.apiKey` for development only, and switch to App Attest or a proxy before release.
-</Warning>
 
 ## Streaming
 
@@ -271,7 +269,7 @@ do {
   let response = try await session.respond(to: prompt)
   print(response.content)
 } catch ClaudeError.missingCredential {
-  // Prompt for an API key.
+  // Prompt for a Developer API key.
 } catch let error as LanguageModelError {
   // Framework-shaped errors (rate limits, guardrails, context-window overflow, decoding).
 } catch {

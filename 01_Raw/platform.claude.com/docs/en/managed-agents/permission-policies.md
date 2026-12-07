@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/permission-policies
-fetched_at: 2026-11-23T08:28:14.477934+00:00
+fetched_at: 2026-12-07T09:17:17.934739+00:00
 fetch_method: mintlify_md
 ---
 
@@ -16,7 +16,7 @@ featureMetadata:
   betaHeader: managed-agents-2026-04-01
   zdr:
     eligibility: not-eligible
-    note: Not eligible for ZDR, except for self-hosted Managed Agents. Sessions are stateful resources; transcripts persist until you delete them.
+    note: Not eligible for ZDR, except for self-hosted Managed Agents under Legacy ZDR. Sessions are stateful resources; transcripts persist until you delete them.
   supportedModels:
     - claude-fable-5-2
     - claude-mythos-5-2
@@ -36,14 +36,18 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: beta
+    Amazon Bedrock:
+      availability: beta
+      note: On Amazon Bedrock, an agent toolset or MCP toolset that a request sends with no permission policy gets `auto`, or `always_ask` where `auto` isn't available. See [Permission policy defaults](https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock#permission-policy-defaults).
     Claude Platform on AWS: beta
     Claude Models on Google Cloud (Anthropic managed): beta
 ---
 
 Permission policies apply to server-executed tools: the prebuilt agent toolset and MCP toolsets. A policy determines whether a tool’s calls run automatically, wait for your approval, or go to the server, which evaluates each call. Custom tools run in your application, under your control, so permission policies don’t apply to custom tools.
+
+On Amazon Bedrock, some of what this page describes works differently: see [Claude Managed Agents for Amazon Bedrock](https://platform.claude.com/docs/en/managed-agents/amazon-bedrock).
 
 ## Permission policy types
 
@@ -229,13 +233,29 @@ When creating an agent, you can apply a policy to every tool in `agent_toolset_2
     ]
   )
   ```
+
+  ```hcl Terraform
+  resource "anthropic_beta_agent" "coding_assistant" {
+    name  = "Coding Assistant"
+    model = { id = "claude-opus-5-5" }
+    tools = [
+      {
+        agent_toolset_20260401 = {
+          default_config = {
+            permission_policy = "always_ask"
+          }
+        }
+      },
+    ]
+  }
+  ```
 </CodeGroup>
 
 `default_config` (java, php: `defaultConfig`; csharp, go: `DefaultConfig`) is optional. If you omit it, the agent toolset is enabled with the default permission policy, `always_allow`.
 
 ### MCP toolset permissions
 
-MCP toolsets default to `always_ask`. This ensures that new tools added to an MCP server do not run in your application without approval. To auto-approve tools from a trusted MCP server, set `default_config.permission_policy` (java, php: `defaultConfig.permissionPolicy`; csharp, go: `DefaultConfig.PermissionPolicy`) on the `mcp_toolset` entry.
+MCP toolsets default to `always_ask`. If a person must approve the calls of tools an MCP server adds later, set the toolset’s `default_config.permission_policy` (java, php: `defaultConfig.permissionPolicy`; csharp, go: `DefaultConfig.PermissionPolicy`) to `always_ask`. To auto-approve tools from a trusted MCP server, set `default_config.permission_policy` (java, php: `defaultConfig.permissionPolicy`; csharp, go: `DefaultConfig.PermissionPolicy`) on the `mcp_toolset` entry.
 
 The `mcp_server_name` (java, php: `mcpServerName`; csharp: `McpServerName`; go: `MCPServerName`) must match the `name` (csharp, go: `Name`) of a server in the `mcp_servers` (java, php: `mcpServers`; csharp: `McpServers`; go: `MCPServers`) array.
 
@@ -467,6 +487,27 @@ This example connects a GitHub MCP server and allows its tools to run without co
     ]
   )
   ```
+
+  ```hcl Terraform
+  resource "anthropic_beta_agent" "dev_assistant" {
+    name  = "Dev Assistant"
+    model = { id = "claude-opus-5-5" }
+    mcp_servers = [
+      { url = { name = "github", url = "https://mcp.example.com/github" } },
+    ]
+    tools = [
+      { agent_toolset_20260401 = {} },
+      {
+        mcp_toolset = {
+          mcp_server_name = "github"
+          default_config = {
+            permission_policy = "always_allow"
+          }
+        }
+      },
+    ]
+  }
+  ```
 </CodeGroup>
 
 ## Override an individual tool policy
@@ -658,6 +699,25 @@ Use the `configs` (csharp, go: `Configs`) array to override the default for indi
       ]
     }
   ]
+  ```
+
+  ```hcl Terraform
+  resource "anthropic_beta_agent" "bash_review_assistant" {
+    name  = "Coding Assistant"
+    model = { id = "claude-opus-5-5" }
+    tools = [
+      {
+        agent_toolset_20260401 = {
+          default_config = {
+            permission_policy = "always_allow"
+          }
+          configs = [
+            { bash = { permission_policy = "always_ask" } },
+          ]
+        }
+      },
+    ]
+  }
   ```
 </CodeGroup>
 
@@ -988,6 +1048,36 @@ The following example sets `auto` as the default for the agent toolset and for t
       }
     ]
   )
+  ```
+
+  ```hcl Terraform
+  resource "anthropic_beta_agent" "ops_agent" {
+    name  = "Ops Agent"
+    model = { id = "claude-opus-5-5" }
+    mcp_servers = [
+      { url = { name = "github", url = "https://mcp.example.com/github" } },
+    ]
+    tools = [
+      {
+        agent_toolset_20260401 = {
+          default_config = {
+            permission_policy = "auto"
+          }
+          configs = [
+            { bash = { permission_policy = "always_ask" } },
+          ]
+        }
+      },
+      {
+        mcp_toolset = {
+          mcp_server_name = "github"
+          default_config = {
+            permission_policy = "auto"
+          }
+        }
+      },
+    ]
+  }
   ```
 </CodeGroup>
 
@@ -1347,7 +1437,10 @@ Permission policies are in beta on every model.
 
 | Status | Cloud platforms |
 | ----- | ----- |
-| Beta | All supported platforms |
+| Beta | Claude API, [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) |
+| Beta<sup>1</sup> | [Amazon Bedrock](https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock) |
+
+1. On Amazon Bedrock, an agent toolset or MCP toolset that a request sends with no permission policy gets `auto`, or `always_ask` where `auto` isn’t available. See [Permission policy defaults](https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock#permission-policy-defaults).
 
 ### Required beta headers
 
@@ -1364,7 +1457,7 @@ Beta headers allow you to access experimental features and new model capabilitie
 | Item | Zero data retention | HIPAA |
 | ----- | ----- | ----- |
 | Status | Not eligible | Not eligible |
-| Details | Not eligible for ZDR, except for self-hosted Managed Agents. Sessions are stateful resources; transcripts persist until you delete them. [Learn more](https://platform.claude.com/docs/en/managed-agents/self-hosted-data-and-access#how-long-data-is-kept) | Not eligible for HIPAA. Applies to all Managed Agents sub-features. |
+| Details | Not eligible for ZDR, except for self-hosted Managed Agents under Legacy ZDR. Sessions are stateful resources; transcripts persist until you delete them. [Learn more](https://platform.claude.com/docs/en/managed-agents/self-hosted-data-and-access#how-long-data-is-kept) | Not eligible for HIPAA. Applies to all Managed Agents sub-features. |
 
 Applicable endpoints:
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock
-fetched_at: 2026-11-30T09:18:09.951264+00:00
+fetched_at: 2026-12-07T09:17:17.656682+00:00
 fetch_method: mintlify_md
 ---
 
@@ -15,6 +15,8 @@ This guide walks you through setting up and making API calls to Claude in Amazon
 <Note>
   This page covers Claude in Amazon Bedrock, which serves Claude through the Messages API at `/anthropic/v1/messages` on the `bedrock-mantle` endpoint. That endpoint runs on AWS-managed infrastructure. The `InvokeModel` and `Converse` APIs, on the `bedrock-runtime` endpoint, are documented at [Claude on Amazon Bedrock (`bedrock-runtime`)](https://platform.claude.com/docs/en/build-with-claude/claude-on-amazon-bedrock-legacy). For an Anthropic-operated alternative on AWS with AWS Marketplace billing, see [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws).
 </Note>
+
+To run agents on Amazon Bedrock, see [Claude Managed Agents for Amazon Bedrock](https://platform.claude.com/docs/en/managed-agents/amazon-bedrock).
 
 ## Access
 
@@ -55,7 +57,7 @@ For identity-federated access with a 12-hour maximum session:
   </Step>
 
   <Step title="Developer: authenticate and assume">
-    Authenticate through your corporate identity provider, then assume the IAM role. AWS STS issues temporary credentials that the SDK or CLI uses to sign requests.
+    Authenticate through your corporate identity provider, then assume the IAM role. AWS STS issues temporary credentials that you use to sign requests.
   </Step>
 </Steps>
 
@@ -139,8 +141,8 @@ The [client SDK](https://platform.claude.com/docs/en/cli-sdks-libraries/overview
     <Tabs>
       <Tab title="Gradle">
         ```kotlin
-        implementation("com.anthropic:anthropic-java:3.14.0")
-        implementation("com.anthropic:anthropic-java-bedrock:3.14.0")
+        implementation("com.anthropic:anthropic-java:3.17.0")
+        implementation("com.anthropic:anthropic-java-bedrock:3.17.0")
         ```
       </Tab>
 
@@ -149,12 +151,12 @@ The [client SDK](https://platform.claude.com/docs/en/cli-sdks-libraries/overview
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>
-            <version>3.14.0</version>
+            <version>3.17.0</version>
         </dependency>
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java-bedrock</artifactId>
-            <version>3.14.0</version>
+            <version>3.17.0</version>
         </dependency>
         ```
       </Tab>
@@ -203,7 +205,7 @@ For credentials, the client uses what you pass when you create it. Otherwise, th
   </Tab>
 
   <Tab title="CLI">
-    The `ant` CLI does not support Amazon Bedrock. Use either cURL or an SDK.
+    The `ant` CLI doesn’t sign requests for the `bedrock-mantle` endpoint. Use cURL or the SDK. To call the `bedrock-runtime` endpoint from the CLI, see [Making requests](https://platform.claude.com/docs/en/build-with-claude/claude-on-amazon-bedrock-legacy#making-requests) on that endpoint’s page.
   </Tab>
 
   <Tab title="Python">
@@ -418,13 +420,18 @@ For the full feature list with Amazon Bedrock availability, see [Features overvi
 * [Citations](https://platform.claude.com/docs/en/build-with-claude/citations)
 * [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
 
+### Claude Managed Agents
+
+Claude Managed Agents is available on Amazon Bedrock, with its own client and setup. For those and for its permission policy defaults, see [Claude Managed Agents for Amazon Bedrock](https://platform.claude.com/docs/en/managed-agents/amazon-bedrock).
+
+The table under [Regions](https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock#regions) covers the Messages API. The same section lists the AWS regions where Claude Managed Agents is available.
+
 ### Features not supported
 
 * Input sources (URL sources for images and documents, Files API)
 * Server-side tools (code execution, web search, web fetch, advisor)
 * Agent infrastructure (Agent Skills, MCP connector, programmatic tool calling)
 * API endpoints (Message Batches, Models, Admin, Compliance, Usage and Cost)
-* Claude Managed Agents
 * Server-side fallback (the [`fallbacks` parameter](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#server-side-fallback); use the [client-side fallback pattern](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#client-side-fallback) instead)
 
 ## Regions
@@ -465,6 +472,23 @@ The global endpoint is available for Claude Fable 5.1, Claude Fable 5, Claude Op
 | `us-east-2` | US East (Ohio) | Global, US, In-region only |
 | `us-west-1` | US West (N. California) | Global, US |
 | `us-west-2` | US West (Oregon) | Global, US, In-region only |
+
+Claude Managed Agents is available in these AWS regions:
+
+* `ap-northeast-1`
+* `ap-northeast-2`
+* `ap-south-1`
+* `ap-southeast-1`
+* `ap-southeast-2`
+* `ca-central-1`
+* `eu-central-1`
+* `eu-north-1`
+* `eu-west-1`
+* `eu-west-2`
+* `sa-east-1`
+* `us-east-1`
+* `us-east-2`
+* `us-west-2`
 
 ## Quotas
 

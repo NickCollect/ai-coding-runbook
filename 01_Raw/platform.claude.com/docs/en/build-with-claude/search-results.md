@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/search-results
-fetched_at: 2026-11-23T08:28:11.781010+00:00
+fetched_at: 2026-12-07T09:17:16.411452+00:00
 fetch_method: mintlify_md
 ---
 
@@ -32,7 +32,6 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: stable
     Amazon Bedrock: stable
@@ -866,7 +865,7 @@ You can also provide search results directly in user messages. This is useful fo
               "content": [
                 {
                   "type": "text",
-                  "text": "To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK using pip install company-sdk, 4) Initialize the client with your API key."
+                  "text": "To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK, 4) Initialize the client with your API key."
                 }
               ],
               "citations": {
@@ -908,8 +907,8 @@ You can also provide search results directly in user messages. This is useful fo
             - type: text
               text: >-
                 To get started: 1) Sign up for an account, 2) Generate an API
-                key from the dashboard, 3) Install our SDK using pip install
-                company-sdk, 4) Initialize the client with your API key.
+                key from the dashboard, 3) Install our SDK, 4) Initialize the
+                client with your API key.
           citations:
             enabled: true
         - type: text
@@ -951,7 +950,7 @@ You can also provide search results directly in user messages. This is useful fo
                       content=[
                           TextBlockParam(
                               type="text",
-                              text="To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK using pip install company-sdk, 4) Initialize the client with your API key.",
+                              text="To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK, 4) Initialize the client with your API key.",
                           )
                       ],
                       citations={"enabled": True},
@@ -998,7 +997,7 @@ You can also provide search results directly in user messages. This is useful fo
             content: [
               {
                 type: "text" as const,
-                text: "To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK using pip install company-sdk, 4) Initialize the client with your API key."
+                text: "To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK, 4) Initialize the client with your API key."
               }
             ],
             citations: { enabled: true }
@@ -1040,7 +1039,7 @@ You can also provide search results directly in user messages. This is useful fo
                   {
                       Source = "https://docs.company.com/quickstart",
                       Title = "Getting Started Guide",
-                      Content = [new() { Text = "To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK using pip install company-sdk, 4) Initialize the client with your API key." }],
+                      Content = [new() { Text = "To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK, 4) Initialize the client with your API key." }],
                       Citations = new() { Enabled = true },
                   }),
                   new ContentBlockParam(new TextBlockParam { Text = "Based on these search results, how do I authenticate API requests and what are the rate limits?" }),
@@ -1070,7 +1069,7 @@ You can also provide search results directly in user messages. This is useful fo
   			}},
   			anthropic.ContentBlockParamUnion{OfSearchResult: &anthropic.SearchResultBlockParam{
   				Content: []anthropic.TextBlockParam{
-  					{Text: "To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK using pip install company-sdk, 4) Initialize the client with your API key."},
+  					{Text: "To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK, 4) Initialize the client with your API key."},
   				},
   				Source:    "https://docs.company.com/quickstart",
   				Title:     "Getting Started Guide",
@@ -1121,7 +1120,7 @@ You can also provide search results directly in user messages. This is useful fo
                       .title("Getting Started Guide")
                       .content(List.of(
                           TextBlockParam.builder()
-                              .text("To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK using pip install company-sdk, 4) Initialize the client with your API key.")
+                              .text("To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK, 4) Initialize the client with your API key.")
                               .build()
                       ))
                       .citations(CitationsConfigParam.builder()
@@ -1170,7 +1169,7 @@ You can also provide search results directly in user messages. This is useful fo
                       'content' => [
                           [
                               'type' => 'text',
-                              'text' => 'To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK using pip install company-sdk, 4) Initialize the client with your API key.'
+                              'text' => 'To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK, 4) Initialize the client with your API key.'
                           ]
                       ],
                       'citations' => ['enabled' => true]
@@ -1217,7 +1216,7 @@ You can also provide search results directly in user messages. This is useful fo
             content: [
               {
                 type: "text",
-                text: "To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK using pip install company-sdk, 4) Initialize the client with your API key."
+                text: "To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK, 4) Initialize the client with your API key."
               }
             ],
             citations: { enabled: true }
@@ -1264,11 +1263,11 @@ Regardless of how search results are provided, Claude automatically includes cit
     },
     {
       "type": "text",
-      "text": "sign up for an account, generate an API key from the dashboard, install the SDK using `pip install company-sdk`, and initialize the client with your API key.",
+      "text": "sign up for an account, generate an API key from the dashboard, install the SDK, and initialize the client with your API key.",
       "citations": [
         {
           "type": "search_result_location",
-          "cited_text": "To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK using pip install company-sdk, 4) Initialize the client with your API key.",
+          "cited_text": "To get started: 1) Sign up for an account, 2) Generate an API key from the dashboard, 3) Install our SDK, 4) Initialize the client with your API key.",
           "source": "https://docs.company.com/quickstart",
           "title": "Getting Started Guide",
           "search_result_index": 1,
@@ -2238,7 +2237,7 @@ Search results are available on every model and eligible for zero data retention
 
 | Status | Cloud platforms |
 | ----- | ----- |
-| Available | All supported platforms |
+| Available | Claude API, [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) |
 
 ### Data handling
 

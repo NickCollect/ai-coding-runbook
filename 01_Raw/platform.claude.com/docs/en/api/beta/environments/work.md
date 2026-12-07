@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/environments/work
-fetched_at: 2026-11-30T09:18:25.925642+00:00
+fetched_at: 2026-12-07T09:17:23.215996+00:00
 fetch_method: mintlify_md
 ---
 
@@ -134,6 +134,8 @@ This endpoint accepts a Claude API key. It rejects the environment key and the w
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -449,6 +451,8 @@ Long poll for work items in the queue.
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -734,6 +738,8 @@ Acknowledge receipt of a work item, transitioning it from 'queued' to 'starting'
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -1028,6 +1034,8 @@ Record a heartbeat for a work item to maintain the lease.
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -1261,6 +1269,8 @@ Stop a work item, initiating graceful or forced shutdown.
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -1584,6 +1594,8 @@ This endpoint accepts the environment key as a bearer token. It rejects a Claude
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -1874,6 +1886,8 @@ This endpoint accepts a Claude API key. It rejects the environment key and the w
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -2188,6 +2202,8 @@ Get statistics about the work queue for an environment.
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -2653,7 +2669,7 @@ curl https://api.anthropic.com/v1/environments/$ENVIRONMENT_ID/work/stats \
 
 HTTP status 412
 
-- `"heartbeat_precondition_failed"`
+- `error_code: "heartbeat_precondition_failed"`
 
   `expected_last_heartbeat` does not match the stored heartbeat, so another worker may hold the lease.
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/spend_limits
-fetched_at: 2026-11-30T09:18:34.655751+00:00
+fetched_at: 2026-12-07T09:17:26.116955+00:00
 fetch_method: mintlify_md
 ---
 
@@ -134,6 +134,8 @@ Anthropic account team.
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -814,6 +816,8 @@ come in a fixed order that is not creation order.
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -1487,7 +1491,7 @@ curl https://api.anthropic.com/v1/organizations/spend_limits \
 
 HTTP status 403
 
-- `"spend_limits_admin_api_writes_not_enabled"`
+- `error_code: "spend_limits_admin_api_writes_not_enabled"`
 
   The organization cannot retrieve, set or delete spend limits with an Admin API credential.
 

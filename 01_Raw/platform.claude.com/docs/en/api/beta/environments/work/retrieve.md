@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/environments/work/retrieve
-fetched_at: 2026-11-30T09:18:25.967883+00:00
+fetched_at: 2026-12-07T09:17:23.214104+00:00
 fetch_method: mintlify_md
 ---
 
@@ -132,6 +132,8 @@ This endpoint accepts a Claude API key. It rejects the environment key and the w
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

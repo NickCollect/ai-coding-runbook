@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/customer-owned-storage
-fetched_at: 2026-11-30T09:18:39.963671+00:00
+fetched_at: 2026-12-07T09:17:19.296283+00:00
 fetch_method: mintlify_md
 ---
 
@@ -93,15 +93,11 @@ Anthropic doesn’t charge for customer-owned storage, but your cloud provider b
 
   </Where>
 
-  <Where bucket="s3" label="Amazon S3">
-
   <Where cloud="claude" label="Claude Platform">
 
   <Card title="Set up customer-owned storage with the Admin API" icon="code" href="https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/external-storage?method=api">
-    Script the Claude Console’s part with the Admin API, where an External Storage is Anthropic’s record of your bucket.
+    Register, activate, and attach your bucket with the Admin API. You still get the setup file from the Claude Console.
   </Card>
-
-  </Where>
 
   </Where>
 </CardGroup>

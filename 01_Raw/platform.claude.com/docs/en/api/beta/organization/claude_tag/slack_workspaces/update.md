@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/claude_tag/slack_workspaces/update
-fetched_at: 2026-11-30T09:18:37.454494+00:00
+fetched_at: 2026-12-07T09:17:26.995096+00:00
 fetch_method: mintlify_md
 ---
 
@@ -130,6 +130,8 @@ Change the settings a Slack workspace stores. The update is partial: a setting l
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -510,7 +512,10 @@ curl https://api.anthropic.com/v1/organizations/claude_tag/slack_workspaces/$ID 
     -H 'anthropic-beta: experimental-claude-tag-2026-10-21' \
     -H "Authorization: Bearer $ANTHROPIC_API_KEY" \
     -d '{
-          "settings": {}
+          "settings": {
+            "enabled": true,
+            "instructions": "Keep replies short."
+          }
         }'
 ```
 

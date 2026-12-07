@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/thinking
-fetched_at: 2026-11-30T09:18:06.901977+00:00
+fetched_at: 2026-12-07T09:17:16.561111+00:00
 fetch_method: mintlify_md
 ---
 
@@ -32,7 +32,6 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: stable
     Amazon Bedrock: stable
@@ -1276,7 +1275,6 @@ Each model accepts `max_tokens` up to the ceiling listed here. On the [Message B
 | Claude Sonnet 5.5 | 128K | 300K |
 | Claude Sonnet 5 | 128K | 300K |
 | Claude Sonnet 4.6 | 128K | 300K |
-| Claude Sonnet 4.5 | 64K | Not available |
 | Claude Haiku 5.5 | 128K | 300K |
 | Claude Haiku 4.5 | 64K | Not available |
 
@@ -1332,7 +1330,7 @@ Thinking is available on every model and eligible for zero data retention and HI
 
 | Status | Cloud platforms |
 | ----- | ----- |
-| Available | All supported platforms |
+| Available | Claude API, [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) |
 
 ### Data handling
 

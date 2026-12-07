@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/tunnels/create
-fetched_at: 2026-11-30T09:18:30.257530+00:00
+fetched_at: 2026-12-07T09:17:24.381642+00:00
 fetch_method: mintlify_md
 ---
 
@@ -127,6 +127,8 @@ Creates a tunnel. Creation allocates a fresh hostname and provisions the tunnel;
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -223,7 +225,9 @@ curl https://api.anthropic.com/v1/tunnels \
     -H 'anthropic-version: 2026-10-21' \
     -H 'anthropic-beta: mcp-tunnels-2026-06-22' \
     -H "Authorization: Bearer $ANTHROPIC_API_KEY" \
-    -d '{}'
+    -d '{
+          "display_name": "Internal MCP servers"
+        }'
 ```
 
 ### Response (200)

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
-fetched_at: 2026-11-30T09:18:09.554754+00:00
+fetched_at: 2026-12-07T09:17:17.587312+00:00
 fetch_method: mintlify_md
 ---
 
@@ -10,7 +10,7 @@ url: https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
 description: Connect to remote MCP servers directly from the Messages API without an MCP client, and allowlist, denylist, or configure individual tools.
 featureMetadata:
   status: beta
-  betaHeader: mcp-client-2026-09-15, mcp-client-2025-11-20
+  betaHeader: mcp-client-2025-11-20
   zdr:
     eligibility: not-eligible
     note: Data retained according to standard policy.
@@ -33,7 +33,6 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: beta
     Claude Platform on AWS: beta
@@ -612,7 +611,7 @@ The following example sends one request with an unpinned toolset, copies the ret
 
 <CodeGroup>
   ```bash cURL
-  # First request: the toolset isn't pinned, so the API asks the server for
+  # First request: the toolset is not pinned, so the API asks the server for
   # its tools and the response starts with an mcp_tool_listing block.
   curl https://api.anthropic.com/v1/messages \
     -H "content-type: application/json" \
@@ -644,9 +643,9 @@ The following example sends one request with an unpinned toolset, copies the ret
       ]
     }'
 
-  # Pin the list: copy the block's tools into the toolset. The API uses
-  # exactly these entries and doesn't ask the server again, so the response
-  # has no mcp_tool_listing block.
+  # Pin the list: replace the tools in this toolset with the tools from that block.
+  # The API uses exactly these entries and does not ask the server for its tools
+  # again, so the response has no mcp_tool_listing block.
   curl https://api.anthropic.com/v1/messages \
     -H "content-type: application/json" \
     -H "x-api-key: $ANTHROPIC_API_KEY" \
@@ -690,7 +689,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   ```
 
   ```bash CLI
-  # First request: the toolset isn't pinned, so the API asks the server for
+  # First request: the toolset is not pinned, so the API asks the server for
   # its tools and the response starts with an mcp_tool_listing block.
   ant beta:messages create --beta mcp-client-2026-09-15 <<'YAML'
   model: claude-opus-5-5
@@ -708,9 +707,9 @@ The following example sends one request with an unpinned toolset, copies the ret
       content: What tools do you have available?
   YAML
 
-  # Pin the list: copy the block's tools into the toolset. The API uses
-  # exactly these entries and doesn't ask the server again, so the response
-  # has no mcp_tool_listing block.
+  # Pin the list: replace the tools in this toolset with the tools from that block.
+  # The API uses exactly these entries and does not ask the server for its tools
+  # again, so the response has no mcp_tool_listing block.
   ant beta:messages create --beta mcp-client-2026-09-15 <<'YAML'
   model: claude-opus-5-5
   max_tokens: 1024
@@ -1312,8 +1311,8 @@ Install both the Anthropic SDK and the MCP SDK:
     <Tabs>
       <Tab title="Gradle">
         ```kotlin
-        implementation("com.anthropic:anthropic-java:3.14.0")
-        implementation("com.anthropic:anthropic-java-mcp:3.14.0")
+        implementation("com.anthropic:anthropic-java:3.17.0")
+        implementation("com.anthropic:anthropic-java-mcp:3.17.0")
         ```
       </Tab>
 
@@ -1322,12 +1321,12 @@ Install both the Anthropic SDK and the MCP SDK:
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>
-            <version>3.14.0</version>
+            <version>3.17.0</version>
         </dependency>
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java-mcp</artifactId>
-            <version>3.14.0</version>
+            <version>3.17.0</version>
         </dependency>
         ```
       </Tab>
@@ -2160,7 +2159,7 @@ MCP connector is in beta on every model.
 
 | Status | Cloud platforms |
 | ----- | ----- |
-| Beta | All supported platforms |
+| Beta | Claude API, [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) |
 
 ### Required beta headers
 

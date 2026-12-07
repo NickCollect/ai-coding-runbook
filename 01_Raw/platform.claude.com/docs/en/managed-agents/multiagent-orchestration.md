@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration
-fetched_at: 2026-11-23T08:28:15.531654+00:00
+fetched_at: 2026-12-07T09:17:18.363540+00:00
 fetch_method: mintlify_md
 ---
 
@@ -16,7 +16,7 @@ featureMetadata:
   betaHeader: managed-agents-2026-04-01
   zdr:
     eligibility: not-eligible
-    note: Not eligible for ZDR, except for self-hosted Managed Agents. Sessions are stateful resources; transcripts persist until you delete them.
+    note: Not eligible for ZDR, except for self-hosted Managed Agents under Legacy ZDR. Sessions are stateful resources; transcripts persist until you delete them.
   supportedModels:
     - claude-fable-5-2
     - claude-mythos-5-2
@@ -36,9 +36,11 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: beta
+    Amazon Bedrock:
+      availability: beta
+      note: On Amazon Bedrock, the agent's `multiagent` block takes only the `coordinator` type. The `multiagent_20261001` type and advisor models are not available.
     Claude Platform on AWS: beta
     Claude Models on Google Cloud (Anthropic managed): beta
 ---
@@ -366,6 +368,41 @@ When [defining your agent](https://platform.claude.com/docs/en/managed-agents/ag
     }
   )
   ```
+
+  ```hcl Terraform
+  resource "anthropic_beta_agent" "reviewer" {
+    name   = "reviewer"
+    model  = { id = "claude-haiku-5-5" }
+    system = "You are a code reviewer."
+  }
+
+  resource "anthropic_beta_agent" "test_writer" {
+    name   = "test-writer"
+    model  = { id = "claude-haiku-5-5" }
+    system = "You write unit tests."
+  }
+
+  resource "anthropic_beta_agent" "engineering_lead" {
+    name  = "Engineering Lead"
+    model = { id = "claude-opus-5-5" }
+    tools = [
+      { agent_toolset_20260401 = {} },
+    ]
+    multiagent = {
+      multiagent_20261001 = {
+        subagents = {
+          enabled = {
+            predefined_agents = [
+              { agent = { id = anthropic_beta_agent.reviewer.id, version = anthropic_beta_agent.reviewer.version } },
+              { agent = { id = anthropic_beta_agent.test_writer.id, version = anthropic_beta_agent.test_writer.version } },
+            ]
+          }
+        }
+      }
+    }
+    system = "You coordinate engineering work. Delegate code review to the reviewer agent and test writing to the test agent."
+  }
+  ```
 </CodeGroup>
 
 The agent can also delegate to inline agents unless you turn them off. For that setting, and for the forms that an entry of the `predefined_agents` (java, php: `predefinedAgents`; csharp, go: `PredefinedAgents`) list of `subagents` (csharp, go: `Subagents`) takes, see [Predefined and inline agents](https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration#predefined-and-inline-agents).
@@ -653,7 +690,7 @@ Create the researcher, which declares the GitHub MCP server, and the agent that 
   			Subagents: anthropic.BetaManagedAgentsMultiagentSubagentsParamsUnion{
   				OfEnabled: &anthropic.BetaManagedAgentsMultiagentSubagentsEnabledParams{
   					PredefinedAgents: []anthropic.BetaManagedAgentsMultiagentPredefinedAgentParamsUnion{{
-  						OfBetaManagedAgentsAgents: &anthropic.BetaManagedAgentsAgentParams{
+  						OfBetaManagedAgentsAgent: &anthropic.BetaManagedAgentsAgentParams{
   							ID: researcher.ID,
   						},
   					}},
@@ -756,6 +793,42 @@ Create the researcher, which declares the GitHub MCP server, and the agent that 
       }
     }
   )
+  ```
+
+  ```hcl Terraform
+  resource "anthropic_beta_agent" "researcher" {
+    name  = "researcher"
+    model = { id = "claude-haiku-5-5" }
+    mcp_servers = [
+      { url = { name = "github", url = "https://api.githubcopilot.com/mcp/" } },
+    ]
+    tools = [
+      {
+        mcp_toolset = {
+          mcp_server_name = "github"
+        }
+      },
+    ]
+  }
+
+  resource "anthropic_beta_agent" "lead" {
+    name  = "lead"
+    model = { id = "claude-opus-5-5" }
+    tools = [
+      { agent_toolset_20260401 = {} },
+    ]
+    multiagent = {
+      multiagent_20261001 = {
+        subagents = {
+          enabled = {
+            predefined_agents = [
+              { agent = { id = anthropic_beta_agent.researcher.id, version = anthropic_beta_agent.researcher.version } },
+            ]
+          }
+        }
+      }
+    }
+  }
   ```
 </CodeGroup>
 
@@ -869,6 +942,11 @@ With dynamic workflows, an agent can take on work with many pieces, such as revi
 * **How a run starts:** You describe the work in a `user.message`. From that, the agent determines whether and when to start a run, so there’s no additional API call. Instead, you influence the agent’s determination by describing when to use a run in `user.message` or in the agent’s system prompt. (Permission policies apply to the tools that a run’s agents call, not to starting the run.)
 * **Which agents it uses:** [Inline agents](https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration#predefined-and-inline-agents) that the workflow defines, predefined agents that you list in the `predefined_agents` (java, php: `predefinedAgents`; csharp, go: `PredefinedAgents`) list of `workflows` (csharp, go: `Workflows`), or both. If you list none, the workflow defines them all. An inline agent uses the model of the agent that the session runs. To let a run use another model for some of its agents, create them as agents and list them in the `predefined_agents` (java, php: `predefinedAgents`; csharp, go: `PredefinedAgents`) list of `workflows` (csharp, go: `Workflows`).
 * **How you follow it:** Run events arrive on the session’s event stream, and each agent in the run works in a [session thread](https://platform.claude.com/docs/en/managed-agents/session-threads) that you can list, read, and stream. See [Workflow runs](https://platform.claude.com/docs/en/managed-agents/workflow-runs) for the events, interrupts, [limits](https://platform.claude.com/docs/en/managed-agents/workflow-runs#limits), and [what a run’s threads show](https://platform.claude.com/docs/en/managed-agents/workflow-runs#a-runs-threads).
+
+These complete examples use dynamic workflows:
+
+* In the [Knowledge wiki with a dynamic workflow](https://github.com/anthropics/claude-quickstarts/tree/main/managed-agents/knowledge-wiki) quickstart on GitHub, a workflow run builds a wiki in a [memory store](https://platform.claude.com/docs/en/managed-agents/memory) from source documents.
+* In the [Dreaming with a dynamic workflow](https://platform.claude.com/cookbook/managed-agents-cma-dreaming-with-a-dynamic-workflow) recipe in the Claude Cookbook, a workflow run distills past session transcripts into a memory store.
 
 ### Turn on dynamic workflows
 
@@ -1080,6 +1158,29 @@ This example also disables web search and web fetch, because reviewing contracts
     ],
     multiagent: {type: "multiagent_20261001", workflows: {type: "enabled"}}
   )
+  ```
+
+  ```hcl Terraform
+  resource "anthropic_beta_agent" "contract_reviewer" {
+    name   = "Contract Reviewer"
+    model  = { id = "claude-opus-5-5" }
+    system = "You review contracts. When you're asked to review more than a few contracts, start a workflow run that reads them in parallel and combines the findings. Review one or two contracts yourself, without a run."
+    tools = [
+      {
+        agent_toolset_20260401 = {
+          configs = [
+            { web_search = { enabled = false } },
+            { web_fetch = { enabled = false } },
+          ]
+        }
+      },
+    ]
+    multiagent = {
+      multiagent_20261001 = {
+        workflows = { enabled = {} }
+      }
+    }
+  }
   ```
 </CodeGroup>
 
@@ -1303,6 +1404,23 @@ An enabled `advisor` (csharp, go: `Advisor`) setting in the agent’s `multiagen
   )
   puts agent.id
   ```
+
+  ```hcl Terraform
+  resource "anthropic_beta_agent" "backend_engineer" {
+    name   = "Backend engineer"
+    model  = { id = "claude-sonnet-5" }
+    system = "You implement backend features end to end. Consult the advisor before major backend design decisions."
+    multiagent = {
+      multiagent_20261001 = {
+        advisor = {
+          enabled = {
+            model = "claude-opus-5-5"
+          }
+        }
+      }
+    }
+  }
+  ```
 </CodeGroup>
 
 This example sets only `advisor` (csharp, go: `Advisor`). The other two settings, `subagents` (csharp, go: `Subagents`) and `workflows` (csharp, go: `Workflows`), keep their defaults, so both are enabled, and the agent can also delegate to inline agents and start workflow runs. For an agent that consults an advisor and does all the work itself, set both to `{"type": "disabled"}`.
@@ -1395,7 +1513,10 @@ Multiagent orchestration is in beta on every model.
 
 | Status | Cloud platforms |
 | ----- | ----- |
-| Beta | All supported platforms |
+| Beta | Claude API, [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) |
+| Beta<sup>1</sup> | [Amazon Bedrock](https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock) |
+
+1. On Amazon Bedrock, the agent’s `multiagent` block takes only the `coordinator` type. The `multiagent_20261001` type and advisor models are not available.
 
 ### Required beta headers
 
@@ -1412,7 +1533,7 @@ Beta headers allow you to access experimental features and new model capabilitie
 | Item | Zero data retention | HIPAA |
 | ----- | ----- | ----- |
 | Status | Not eligible | Not eligible |
-| Details | Not eligible for ZDR, except for self-hosted Managed Agents. Sessions are stateful resources; transcripts persist until you delete them. [Learn more](https://platform.claude.com/docs/en/managed-agents/self-hosted-data-and-access#how-long-data-is-kept) | Not eligible for HIPAA. Applies to all Managed Agents sub-features. |
+| Details | Not eligible for ZDR, except for self-hosted Managed Agents under Legacy ZDR. Sessions are stateful resources; transcripts persist until you delete them. [Learn more](https://platform.claude.com/docs/en/managed-agents/self-hosted-data-and-access#how-long-data-is-kept) | Not eligible for HIPAA. Applies to all Managed Agents sub-features. |
 
 Applicable endpoints:
 

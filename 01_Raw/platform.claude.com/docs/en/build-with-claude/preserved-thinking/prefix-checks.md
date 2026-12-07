@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks
-fetched_at: 2026-11-23T08:28:12.046973+00:00
+fetched_at: 2026-12-07T09:17:16.625878+00:00
 fetch_method: mintlify_md
 ---
 
@@ -30,7 +30,7 @@ featureMetadata:
 
 Each request that sends thinking blocks back to a [model with preserved thinking](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#outcomes) gets a prefix check. A prefix check fails if `system`, `tools`, or an earlier message changed after Claude produced a block. It also fails if a thinking block between others was left out or moved.
 
-Failing the prefix check might or might not result in a 400 error, [depending on the model](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#outcomes), so [handle both cases](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#handle-either-outcome).
+Failing the prefix check might or might not result in a 400 error, [depending on the model](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#outcomes). The defensive approach is to [handle both cases](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#handle-either-outcome).
 
 ## Who the prefix check affects
 
@@ -91,6 +91,13 @@ Where the table says “Possible 400 error,” there are two cases: a request th
 
 On those models, you can [check which case a request gets](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#check-which-case), but [handle both cases](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#handle-either-outcome).
 
+On two platforms, the 400 error on those models depends on when the account or project first used any Claude model on that platform:
+
+* **Amazon Bedrock:** applies to AWS accounts that first used Claude on Bedrock on or after August 31, 2026
+* **Claude Models on Google Cloud (Google managed):** applies to Google Cloud projects that first used Claude there on or after August 31, 2026
+
+On those models, accounts and projects that first used Claude on those platforms before that date can get either case.
+
 <Tip>
   Code that follows [the three habits of an append-only integration](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#prefix-check) doesn’t cause prefix check failures.
 </Tip>
@@ -142,7 +149,7 @@ The [beta header](https://platform.claude.com/docs/en/api/beta-headers#beta-feat
 | ----- | ----- |
 | `"error"` | The API rejects the request with a 400 error that names the first invalid block |
 | `"drop_block"` | The API drops the invalid blocks, and the request succeeds. You aren’t billed for those blocks, but [dropping them can cost more](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/fix-bound-to-a-different-conversation#drop-block-cost) |
-| Not set, or `null` | [Depends on the model](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#outcomes) |
+| Not set or `null` | [Depends on the model](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#outcomes) |
 
 Blocks that fail the prefix check stay invalid on every later request that sends them, while the change is in place. The setting acts on the one request that carries it. With thinking off (`"disabled"` or `"between_tools"`), sending it is a 400 error on every model.
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/claude_code/managed_settings
-fetched_at: 2026-11-30T09:18:36.769165+00:00
+fetched_at: 2026-12-07T09:17:26.761442+00:00
 fetch_method: mintlify_md
 ---
 
@@ -49,7 +49,7 @@ url: https://platform.claude.com/docs/en/api/beta/organization/claude_code/manag
 
 HTTP status 400
 
-- `"cmek_feature_unsupported"`
+- `error_code: "cmek_feature_unsupported"`
 
   This stored settings document currently cannot be read or replaced. Contact support, or, if you no longer need these settings, delete the group's settings or clear the default.
 
@@ -61,7 +61,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"rbac_group_order_limit_exceeded"`
+- `error_code: "rbac_group_order_limit_exceeded"`
 
   The RBAC Group order already has the most groups allowed. Delete another group's settings first.
 
@@ -73,7 +73,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"settings_document_limit_exceeded"`
+- `error_code: "settings_document_limit_exceeded"`
 
   The organization has reached its limit of settings documents, counting unused ones. An owner can remove unused documents in claude.ai. Deleting a group's settings or clearing the default settings also frees a document, if nothing else uses it. None of these works once the organization has also reached its settings history limit.
 
@@ -85,7 +85,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"settings_history_limit_exceeded"`
+- `error_code: "settings_history_limit_exceeded"`
 
   The organization has reached its settings history limit, a cap on stored versions of its settings documents. Nothing in the API or claude.ai lowers the count, so contact support. Creating or deleting group settings, creating or clearing the default settings, and reordering are refused. Changing the mode still works, unless it would copy the organization settings into a new default.
 
@@ -97,7 +97,7 @@ HTTP status 400
 
 HTTP status 404
 
-- `"rbac_group_managed_settings_not_found"`
+- `error_code: "rbac_group_managed_settings_not_found"`
 
   This RBAC Group has no Claude Code managed settings.
 
@@ -226,6 +226,8 @@ Every request must include the beta header `anthropic-beta: ce-claude-code-manag
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -465,6 +467,8 @@ A write that returns `503` may have applied. Retrying it is safe.
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -765,6 +769,8 @@ Every request must include the beta header `anthropic-beta: ce-claude-code-manag
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -1021,6 +1027,8 @@ Every request must include the beta header `anthropic-beta: ce-claude-code-manag
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -1113,7 +1121,7 @@ Every request must include the beta header `anthropic-beta: ce-claude-code-manag
 
   - `settings: map[unknown] or null`
 
-    The group's settings document, or `null` if the stored document is damaged and can no longer be read. Replacing it fixes this.
+    The group's settings document, or `null` if it can no longer be read. Replacing it fixes this.
 
   - `updated_at: string`
 
@@ -1297,6 +1305,8 @@ A write that returns `503` may have applied. Retrying it is safe.
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -1343,7 +1353,7 @@ A write that returns `503` may have applied. Retrying it is safe.
 
 - `settings: map[unknown]`
 
-  The whole settings document, a JSON object of Claude Code managed settings. It replaces any stored document. At most 1 MiB as the server stores it, which can be larger than the request body.
+  The whole settings document, a JSON object of Claude Code managed settings. It replaces any stored document. At most 1 MiB, measured as compact JSON with non-ASCII characters written as Unicode escapes.
 
 #### Returns
 
@@ -1395,7 +1405,7 @@ A write that returns `503` may have applied. Retrying it is safe.
 
   - `settings: map[unknown] or null`
 
-    The group's settings document, or `null` if the stored document is damaged and can no longer be read. Replacing it fixes this.
+    The group's settings document, or `null` if it can no longer be read. Replacing it fixes this.
 
   - `updated_at: string`
 
@@ -1602,6 +1612,8 @@ A write that returns `503` may have applied. Retrying it is safe.
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -1822,6 +1834,8 @@ Every request must include the beta header `anthropic-beta: ce-claude-code-manag
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -1876,7 +1890,7 @@ Every request must include the beta header `anthropic-beta: ce-claude-code-manag
 
   - `settings: map[unknown] or null`
 
-    The default settings document, or `null` if none are set or the stored document is damaged and can no longer be read. To tell these apart, `updated_at` is `null` only when none are set. Replacing a damaged document fixes this.
+    The default settings document, or `null` if none are set or the document can no longer be read. To tell these apart, `updated_at` is `null` only when none are set. An unreadable document stays `null` until it is replaced.
 
   - `updated_at: string or null`
 
@@ -2041,6 +2055,8 @@ A write that returns `503` may have applied. Retrying it is safe.
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -2087,7 +2103,7 @@ A write that returns `503` may have applied. Retrying it is safe.
 
 - `settings: map[unknown] or null`
 
-  The whole settings document, a JSON object of Claude Code managed settings. It replaces any stored document, or `null` clears the default settings. At most 1 MiB as the server stores it, which can be larger than the request body.
+  The whole settings document, a JSON object of Claude Code managed settings. It replaces any stored document, or `null` clears the default settings. At most 1 MiB, measured as compact JSON with non-ASCII characters written as Unicode escapes.
 
 #### Returns
 
@@ -2101,7 +2117,7 @@ A write that returns `503` may have applied. Retrying it is safe.
 
   - `settings: map[unknown] or null`
 
-    The default settings document, or `null` if none are set or the stored document is damaged and can no longer be read. To tell these apart, `updated_at` is `null` only when none are set. Replacing a damaged document fixes this.
+    The default settings document, or `null` if none are set or the document can no longer be read. To tell these apart, `updated_at` is `null` only when none are set. An unreadable document stays `null` until it is replaced.
 
   - `updated_at: string or null`
 

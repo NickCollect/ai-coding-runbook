@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/usage_report
-fetched_at: 2026-11-30T09:18:33.220252+00:00
+fetched_at: 2026-12-07T09:17:25.636831+00:00
 fetch_method: mintlify_md
 ---
 
@@ -253,6 +253,8 @@ This endpoint is part of the legacy Usage and Cost API. For new integrations, us
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -446,7 +448,7 @@ curl https://api.anthropic.com/v1/organizations/usage_report/messages \
       "results": [
         {
           "account_id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
-          "api_key_id": "apikey_01Rj2N8SVvo6BePZj99NhmiT",
+          "api_key_id": "apikey_01BcDeFgHjKmNpQrStUvWxYz",
           "cache_creation": {
             "ephemeral_1h_input_tokens": 0,
             "ephemeral_5m_input_tokens": 0
@@ -463,7 +465,7 @@ curl https://api.anthropic.com/v1/organizations/usage_report/messages \
           "service_tier": "standard",
           "speed": "standard",
           "uncached_input_tokens": 1500,
-          "workspace_id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ"
+          "workspace_id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx"
         }
       ],
       "starting_at": "2025-08-01T00:00:00Z"
@@ -678,7 +680,7 @@ curl https://api.anthropic.com/v1/organizations/usage_report/claude_code \
   "data": [
     {
       "actor": {
-        "email_address": "user@emaildomain.com",
+        "email_address": "user@example.com",
         "type": "user_actor"
       },
       "core_metrics": {

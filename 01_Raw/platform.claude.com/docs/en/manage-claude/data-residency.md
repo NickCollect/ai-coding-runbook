@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/data-residency
-fetched_at: 2026-11-30T09:18:14.133426+00:00
+fetched_at: 2026-12-07T09:17:19.318288+00:00
 fetch_method: mintlify_md
 ---
 
@@ -272,7 +272,7 @@ Workspace settings also support restricting which inference geos are available:
 
 To change these settings in the Claude Console:
 
-1. Go to the [Data residency](https://platform.claude.com/settings/data-residency) page (`platform.claude.com/settings/data-residency`). If the **Data controls** page opens instead, find its **Data residency** section.
+1. Go to the [Data residency](https://platform.claude.com/data-controls/residency) page (`platform.claude.com/data-controls/residency`). If the **Data controls** page opens instead, find its **Data residency** section.
 2. Select the workspace from the dropdown menu beside the **Data residency** heading.
 3. Under **Inference geo**, select the allowed geos from the **Allowed** dropdown menu and the fallback geo from the **Default** dropdown menu.
 4. Click **Save**, then click **Confirm**.

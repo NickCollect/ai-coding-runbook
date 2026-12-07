@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/mcp_tunnels/archive
-fetched_at: 2026-11-30T09:18:33.457899+00:00
+fetched_at: 2026-12-07T09:17:25.710243+00:00
 fetch_method: mintlify_md
 ---
 
@@ -140,6 +140,8 @@ tunnel returns the existing record unchanged.
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -254,6 +256,6 @@ curl https://api.anthropic.com/v1/organizations/tunnels/$TUNNEL_ID/archive \
   "display_name": "Production",
   "domain": "a1b2c3d4.tunnel.anthropic.com",
   "type": "tunnel",
-  "workspace_id": "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ"
+  "workspace_id": "wrkspc_01AbCdEfGhJkLmNpQrStUvWx"
 }
 ```

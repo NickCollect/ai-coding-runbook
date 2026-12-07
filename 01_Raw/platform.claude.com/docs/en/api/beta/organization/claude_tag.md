@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/claude_tag
-fetched_at: 2026-11-30T09:18:37.129120+00:00
+fetched_at: 2026-12-07T09:17:26.886922+00:00
 fetch_method: mintlify_md
 ---
 
@@ -715,7 +715,7 @@ url: https://platform.claude.com/docs/en/api/beta/organization/claude_tag
 
 HTTP status 400
 
-- `"bundle_attachment_not_supported"`
+- `error_code: "bundle_attachment_not_supported"`
 
   The Bundle has an attachment this API does not support editing, so its instructions can be changed only in claude.ai.
 
@@ -727,7 +727,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"bundle_on_call"`
+- `error_code: "bundle_on_call"`
 
   This Bundle's instructions are managed in claude.ai and can't be changed through the API.
 
@@ -739,7 +739,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"slack_channel_set_up_settings_refused"`
+- `error_code: "slack_channel_set_up_settings_refused"`
 
   The request set the channel up, and `settings` was then refused. The channel stays set up with every setting unset.
 
@@ -757,7 +757,7 @@ HTTP status 400
 
 HTTP status 403
 
-- `"api_key_scope_missing"`
+- `error_code: "api_key_scope_missing"`
 
   The API key lacks the scope the request needs: `read:claude_tag` for a read, `write:claude_tag` for a change.
 
@@ -769,7 +769,7 @@ HTTP status 403
 
 HTTP status 403
 
-- `"claude_tag_writes_not_enabled"`
+- `error_code: "claude_tag_writes_not_enabled"`
 
   Changes through the Claude Tag API are not enabled for the organization.
 
@@ -781,7 +781,7 @@ HTTP status 403
 
 HTTP status 403
 
-- `"compliance_configuration_restricted"`
+- `error_code: "compliance_configuration_restricted"`
 
   The organization's compliance configuration does not let Claude Tag store anything new.
 
@@ -793,7 +793,7 @@ HTTP status 403
 
 HTTP status 403
 
-- `"organization_level_scoped_api_key_required"`
+- `error_code: "organization_level_scoped_api_key_required"`
 
   The credential is not a scoped API key that is bound at the organization level.
 
@@ -805,7 +805,7 @@ HTTP status 403
 
 HTTP status 404
 
-- `"slack_channel_set_up_environment_not_found"`
+- `error_code: "slack_channel_set_up_environment_not_found"`
 
   `settings.environment_id` names no Environment within the organization's reach, and the request had set the channel up by then. The channel stays set up with every setting unset.
 
@@ -821,7 +821,7 @@ HTTP status 404
 
 HTTP status 409
 
-- `"slack_channel_set_up_settings_conflict"`
+- `error_code: "slack_channel_set_up_settings_conflict"`
 
   The request set the channel up, and something else then changed the channel or removed it. Nothing of `settings` was stored.
 
@@ -952,6 +952,8 @@ Set a Slack channel up for Claude Tag and return it with its identifier. If the 
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -1351,6 +1353,10 @@ curl https://api.anthropic.com/v1/organizations/claude_tag/slack_channels \
           "slack": {
             "channel_id": "C0456EFGH",
             "workspace_id": "T0123ABCD"
+          },
+          "settings": {
+            "enabled": true,
+            "instructions": "Keep replies short."
           }
         }'
 ```
@@ -1549,6 +1555,8 @@ List the set-up Slack channels of one Slack workspace, newest first by `created_
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -2029,6 +2037,8 @@ Get one Slack channel and its settings. By default `settings` holds what the cha
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -2492,6 +2502,8 @@ Change the settings a Slack channel stores. The update is partial: a setting lef
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -3049,6 +3061,8 @@ Remove a Slack channel from Claude Tag. This deletes the channel's stored settin
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -3285,6 +3299,8 @@ List the set-up Slack workspaces the organization owns, newest first by `created
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -3768,6 +3784,8 @@ Get one Slack workspace and its settings. By default `settings` holds what the w
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -4235,6 +4253,8 @@ Change the settings a Slack workspace stores. The update is partial: a setting l
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -4614,7 +4634,10 @@ curl https://api.anthropic.com/v1/organizations/claude_tag/slack_workspaces/$ID 
     -H 'anthropic-beta: experimental-claude-tag-2026-10-21' \
     -H "Authorization: Bearer $ANTHROPIC_API_KEY" \
     -d '{
-          "settings": {}
+          "settings": {
+            "enabled": true,
+            "instructions": "Keep replies short."
+          }
         }'
 ```
 
@@ -4801,6 +4824,8 @@ List the organization's Bundles, newest first by `created_at`. A Bundle that Cla
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -5056,6 +5081,8 @@ Get one Bundle. What the Bundle grants (connectors, repositories and credentials
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -5300,6 +5327,8 @@ Change a Bundle's instructions. The update is partial: a field left out is uncha
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -5580,6 +5609,8 @@ List the Slack channels and Slack workspaces a Bundle is attached to, newest fir
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -5840,6 +5871,8 @@ Attach a Bundle to a Slack channel or a Slack workspace. A Bundle attached to a 
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -6130,6 +6163,8 @@ Get one Bundle Target. Returns 404 when `target_id` is the identifier of another
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -6385,6 +6420,8 @@ Detach a Bundle from a Slack channel or a Slack workspace. A repeated detach ret
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

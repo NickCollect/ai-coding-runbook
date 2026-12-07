@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/apply
-fetched_at: 2026-11-23T08:28:20.395811+00:00
+fetched_at: 2026-12-07T09:17:20.923230+00:00
 fetch_method: mintlify_md
 ---
 
@@ -313,7 +313,11 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main # the tip of main, so a queued run has the previous run's lockfile commit
-      - uses: anthropics/setup-ant@v1 # installs the ant CLI
+      - name: Install the ant CLI
+        run: |
+          VERSION=2.16.0
+          curl -fsSL "https://github.com/anthropics/anthropic-cli/releases/download/v${VERSION}/ant_${VERSION}_linux_amd64.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin ant
       - name: Fetch GitHub OIDC token
         run: |
           curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \

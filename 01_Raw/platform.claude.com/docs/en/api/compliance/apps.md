@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/compliance/apps
-fetched_at: 2026-11-23T08:28:33.934733+00:00
+fetched_at: 2026-12-07T09:17:27.468714+00:00
 fetch_method: mintlify_md
 ---
 
@@ -93,7 +93,7 @@ no time filter) with the default `order_by`. `user_ids[]` with
 
 - `project_ids: optional array of string`
 
-  Filter by project IDs (accepts `claude_proj_...`). Enumerate IDs via `GET /v1/compliance/apps/projects`. Requires user_ids[]; not supported for org-wide queries.
+  Filter by project IDs. Enumerate IDs via `GET /v1/compliance/apps/projects`. A project whose `is_coordinated` is true holds no chats, so its ID adds none. Requires user_ids[]; not supported for org-wide queries.
 
 - `updated_at: optional object`
 
@@ -853,7 +853,7 @@ download the bytes.
 
 - `claude_file_id: string`
 
-  The file ID (tagged ID, e.g., claude_file_abc123). Also use this endpoint for any id in `chat_messages[].generated_files[].id` that starts with `claude_file_`.
+  The file ID (tagged ID, e.g., claude_file_abc123). Also use this endpoint for any id in `chat_messages[].generated_files[].id` that starts with `claude_file_`, and for the id of any `project_file` that a project's attachments endpoint returns.
 
 #### Headers
 
@@ -991,7 +991,7 @@ Downloads the binary content of a file referenced in chat messages.
 
 - `claude_file_id: string`
 
-  The file ID (tagged ID, e.g., claude_file_abc123). Also use this endpoint for any id in `chat_messages[].generated_files[].id` that starts with `claude_file_`.
+  The file ID (tagged ID, e.g., claude_file_abc123). Also use this endpoint for any id in `chat_messages[].generated_files[].id` that starts with `claude_file_`, and for the id of any `project_file` that a project's attachments endpoint returns.
 
 #### Headers
 
@@ -1216,11 +1216,11 @@ are sorted chronologically (time ascending) by created_at.
 
 - `data: array of object`
 
-  List of projects sorted by creation date ascending
+  List of projects sorted by creation date ascending. A page can hold fewer than `limit` projects, even none, while `has_more` is true.
 
   - `id: string`
 
-    Project identifier (tagged ID)
+    Project identifier. Opaque: more than one prefix is in use (`claude_proj_`, `chan_`), so compare identifiers as whole strings and read a project's kind from `is_coordinated`.
 
   - `created_at: string`
 
@@ -1230,7 +1230,7 @@ are sorted chronologically (time ascending) by created_at.
 
   - `deleted_at: string or null`
 
-    Timestamp when the project was deleted by an end user, or null otherwise
+    Timestamp when the project was deleted by an end user, or null otherwise. Always null when `is_coordinated` is true.
 
     format: date-time
 
@@ -1238,9 +1238,13 @@ are sorted chronologically (time ascending) by created_at.
 
     URL to view this project in claude.ai
 
+  - `is_coordinated: boolean`
+
+    If true, the project's conversations are remote sessions; if false, they are chats
+
   - `is_private: boolean`
 
-    If false, the project is visible to all organization members; if true the project is accessible only to the creator and specified collaborators
+    If false, the project is visible to all organization members; if true the project is accessible only to the creator and specified collaborators. Always true when `is_coordinated` is true.
 
   - `name: string`
 
@@ -1252,7 +1256,7 @@ are sorted chronologically (time ascending) by created_at.
 
   - `updated_at: string`
 
-    Project last update timestamp
+    Project last update timestamp. When `is_coordinated` is true, it moves only when the project's own record changes: a message in one of its sessions does not move it.
 
     format: date-time
 
@@ -1325,7 +1329,7 @@ Get detailed information for a specific project.
 
 - `project_id: string`
 
-  The project ID (tagged ID, e.g., claude_proj_abc123)
+  The project ID, as the list endpoint returns it (e.g., claude_proj_abc123)
 
 #### Headers
 
@@ -1341,7 +1345,7 @@ Get detailed information for a specific project.
 
 - `id: string`
 
-  Project identifier (tagged ID)
+  Project identifier. Opaque: more than one prefix is in use (`claude_proj_`, `chan_`), so compare identifiers as whole strings and read a project's kind from `is_coordinated`.
 
 - `attachments_count: number`
 
@@ -1349,7 +1353,7 @@ Get detailed information for a specific project.
 
 - `chats_count: number`
 
-  Number of chats contained within this project
+  Number of conversations contained within this project: its chats or, when `is_coordinated` is true, its remote sessions, counted up to 5,000
 
 - `created_at: string`
 
@@ -1359,7 +1363,7 @@ Get detailed information for a specific project.
 
 - `deleted_at: string or null`
 
-  Timestamp when the project was deleted by an end user, or null otherwise
+  Timestamp when the project was deleted by an end user, or null otherwise. Always null when `is_coordinated` is true.
 
   format: date-time
 
@@ -1375,9 +1379,13 @@ Get detailed information for a specific project.
 
   Project's custom instructions / prompt
 
+- `is_coordinated: boolean`
+
+  If true, the project's conversations are remote sessions; if false, they are chats
+
 - `is_private: boolean`
 
-  If false, the project is visible to all organization members; if true the project is accessible only to the creator and specified collaborators
+  If false, the project is visible to all organization members; if true the project is accessible only to the creator and specified collaborators. Always true when `is_coordinated` is true.
 
 - `name: string`
 
@@ -1389,7 +1397,7 @@ Get detailed information for a specific project.
 
 - `updated_at: string`
 
-  Project last update timestamp
+  Project last update timestamp. When `is_coordinated` is true, it moves only when the project's own record changes: a message in one of its sessions does not move it.
 
   format: date-time
 
@@ -1431,6 +1439,7 @@ curl https://api.anthropic.com/v1/compliance/apps/projects/$PROJECT_ID \
   "description": "Planning and research for the Q3 launch",
   "href": "https://claude.ai/project/3c9d2e1f-7a6b-4c58-9d3e-2f1a7b6c5d48",
   "instructions": "Focus on concise, actionable answers.",
+  "is_coordinated": true,
   "is_private": true,
   "name": "Q3 Product Launch",
   "organization_id": "org_015eofRkKpogX7uDKUyvBTph",
@@ -1462,7 +1471,7 @@ Project must have no attached chats - returns 409 if chats exist.
 
 - `project_id: string`
 
-  The project ID (tagged ID, e.g., claude_proj_abc123)
+  The project ID, as the list endpoint returns it (e.g., claude_proj_abc123)
 
 #### Headers
 
@@ -1525,7 +1534,7 @@ GET /v1/compliance/apps/projects/documents/{claude_proj_doc_id} endpoint.
 
 - `project_id: string`
 
-  The project ID (tagged ID, e.g., claude_proj_abc123)
+  The project ID, as the list endpoint returns it (e.g., claude_proj_abc123)
 
 #### Query parameters
 
@@ -1567,7 +1576,7 @@ GET /v1/compliance/apps/projects/documents/{claude_proj_doc_id} endpoint.
 
     - `id: string`
 
-      File identifier (e.g., 'claude_file_abcd')
+      File identifier (e.g., 'claude_file_abcd'). Opaque: in a project whose `is_coordinated` is true it starts with `claude_proj_file_`, and each save of the file gives it a new `id` and `created_at`, after which the old `id` is not found.
 
     - `created_at: string`
 
@@ -1577,7 +1586,7 @@ GET /v1/compliance/apps/projects/documents/{claude_proj_doc_id} endpoint.
 
     - `filename: string`
 
-      Display name of the file (e.g., 'document.pdf')
+      Display name of the file (e.g., 'document.pdf'). In a project whose `is_coordinated` is true, its path from the project's root.
 
     - `md5: string or null`
 
@@ -1680,7 +1689,7 @@ role.
 
 - `project_id: string`
 
-  The project ID (tagged ID, e.g., claude_proj_abc123)
+  The project ID, as the list endpoint returns it (e.g., claude_proj_abc123)
 
 #### Query parameters
 
@@ -2839,10 +2848,12 @@ narrow it. Pass 1 to 10 `user_ids[]` values to scope the
 list to specific users: that filter matches the session's owning user,
 so agent-owned sessions are excluded whenever it is set. Bound results
 in time with the `created_at` range parameters (`created_at.gte`,
-`created_at.gt`, `created_at.lt`, `created_at.lte`; RFC 3339). There
-is no `updated_at` filter.
+`created_at.gt`, `created_at.lt`, `created_at.lte`; RFC 3339). To list
+the sessions with transcript activity since a time, use
+`order_by=updated_at` with `updated_at.gte` or `updated_at.gt`.
 
-Results are sorted newest first by `created_at`, with at most `limit`
+Results are sorted newest first by `created_at`, or, with
+`order_by=updated_at`, least recently active first, with at most `limit`
 sessions per page (default 100, maximum 500). Pagination is
 forward-only: pass the response's `next_page` value back as `page` to
 retrieve the next page, and stop when `next_page` is null.
@@ -2887,6 +2898,16 @@ returned, and the error does not say which organization it is.
 
   default: 100, minimum: 1, maximum: 500
 
+- `order_by: optional "created_at" or "updated_at"`
+
+  Sort key. `created_at` (default) lists the newest sessions first. `updated_at` lists the least recently active first. It requires `updated_at.gte` or `updated_at.gt` on every page, within the last 30 days on the first, and allows no other filter except `organization_ids[]`.
+
+  default: created_at
+
+  - `"created_at"`
+
+  - `"updated_at"`
+
 - `organization_ids: optional array of string`
 
   Filter to specific child organization identifiers. Omit to enumerate every child organization the key may read.
@@ -2896,6 +2917,26 @@ returned, and the error does not say which organization it is.
 - `page: optional string`
 
   Opaque pagination token from a previous response's `next_page` field. Pass this to retrieve the next page of results. Clients should treat this value as an opaque string and not attempt to parse or interpret its contents, as the format may change without notice.
+
+- `project_ids: optional array of string`
+
+  Filter to the sessions of up to 10 projects. Takes only the ID of a project whose `is_coordinated` is true; any other project's ID is a 400. Also a 400 when the projects hold more than 5,000 sessions between them. Requires exactly one organization; cannot be combined with `user_ids[]`.
+
+  maxItems: 10
+
+- `updated_at: optional object`
+
+  - `gt: optional string`
+
+    Filter to sessions with transcript activity after this time, or shortly before it (RFC 3339 format). Requires `order_by=updated_at`.
+
+    format: date-time
+
+  - `gte: optional string`
+
+    Filter to sessions with transcript activity at or after this time, or shortly before it (RFC 3339 format). Requires `order_by=updated_at`.
+
+    format: date-time
 
 - `user_ids: optional array of string`
 
@@ -2927,7 +2968,7 @@ returned, and the error does not say which organization it is.
 
   - `claude_project_id: string or null`
 
-    ID of the project the session is bound to. Null when the session has no project binding.
+    ID of the project the session is bound to, as the projects endpoints return it. Null when the session has no project binding.
 
   - `created_at: string`
 
@@ -2941,7 +2982,11 @@ returned, and the error does not say which organization it is.
 
   - `product_surface: string or null`
 
-    The Claude product the session was created from. Currently `cowork_remote`, for Cowork sessions started on claude.ai web or mobile, and `claude_tag`, for Claude Tag sessions started in Slack. More values will appear as other surfaces launch, so treat any unrecognized value as an unclassified surface rather than an error. Null for sessions created before this field was recorded, for surfaces that do not stamp it, and for unrecognized tag values.
+    The Claude product the session was created from. Currently `cowork_remote`, for Cowork sessions started on claude.ai web or mobile, `claude_tag`, for Claude Tag sessions started in Slack, and `claude_projects`, for the sessions of a project whose `is_coordinated` is true. More values will appear as other surfaces launch, so treat any unrecognized value as an unclassified surface rather than an error. Null for sessions created before this field was recorded, for surfaces that do not stamp it, and for unrecognized tag values.
+
+  - `scheduled_task_id: string or null`
+
+    ID of the scheduled task whose run started the session, prefixed `trig_`. The task may no longer exist. Null when no task is recorded, even if a task started or ran in the session.
 
   - `started_by_user: object or null`
 
@@ -3005,7 +3050,8 @@ curl https://api.anthropic.com/v1/compliance/apps/sessions/remote \
       "created_at": "2026-01-02T03:04:05.000000Z",
       "updated_at": "2026-01-02T03:04:05.000000Z",
       "product_surface": "cowork_remote",
-      "claude_project_id": "claude_proj_01Nm7PqRsTuVwXyZaBcDeFgH"
+      "claude_project_id": "claude_proj_01Nm7PqRsTuVwXyZaBcDeFgH",
+      "scheduled_task_id": "trig_01A0000000000000000000000"
     }
   ],
   "next_page": "page_AAE..."
@@ -3132,7 +3178,7 @@ until those settings change.
 
       - `truncated: boolean`
 
-        True when `text` exceeded the server-defined maximum (approximately 1 MiB) and was shortened.
+        True when `text` exceeded the server-defined maximum (approximately 1 MiB) and was shortened, or is Claude Code's placeholder for content too large to store.
 
         default: false
 
@@ -3196,13 +3242,13 @@ until those settings change.
 
       - `truncated: boolean`
 
-        True when one or more text items in `content` were shortened. Pass `tool_result_max_bytes=-1` to request full content, subject to the server-side maximum.
+        True when one or more text items in `content` were shortened, or `content` is Claude Code's placeholder for content too large to store. Pass `tool_result_max_bytes=-1` to request the full content of shortened items, subject to the server-side maximum.
 
         default: false
 
   - `content_unavailable: boolean`
 
-    True when the stored content could not be returned — it could not be decrypted, or it exceeded the server's per-event size bound. `content` is empty in that case; this distinguishes 'no content' from 'content withheld'.
+    True when the stored content could not be returned — it could not be decrypted, or it exceeded the server's per-event size bound. `content` is empty in that case; this distinguishes 'no content' from 'content withheld'. Also true on an entry that is not a message and stands in for stored records this endpoint does not return.
 
     default: false
 
@@ -3212,9 +3258,141 @@ until those settings change.
 
     format: date-time
 
+  - `delivery: PollEvent or SessionNotice or QueuedNotification or Unknown or null`
+
+    Set on a message the session received outside its own turns, except as noted below; null on every other entry. This is the attribution for a delivered message: key on these fields, not on the message's first text line, which is written for people reading the transcript. An entry that holds several events has one text block per event; `delivery` describes the first event that names a sender. A delivered message whose content is withheld for size keeps its `delivery`. If its content could not be read, a `poll_event` has `delivery` null; other types carry only `type`, with every other field null, or, if stored before 2026-08-17 UTC, may have `delivery` null. Every value was recorded by the server when it delivered the message, never taken from the message text. More types may be added; treat a `type` you do not recognize as `unknown`.
+
+    - `PollEvent object`
+
+      An event delivered to the session, with or without a Poll tool call: another
+      person's Slack message, another bot's post, a wake-up, or an event from a
+      source the session subscribed to.
+
+      - `type: "poll_event"`
+
+        default: poll_event
+
+      - `authority: "human_other" or "human_principal" or "peer_agent" or "world_event" or null`
+
+        How the session treats the event, as the server classed it. It does not say who sent the event: a Claude session's Slack post is `world_event`. The values are `human_principal` (a person the server trusts to direct the session on its user's behalf), `human_other` (a person not treated as directing the session for this event), `peer_agent` (treated as another agent) and `world_event` (treated as something the session observed rather than was sent). Null when the server recorded none, or a class this version of the API does not list.
+
+        - `"human_other"`
+
+        - `"human_principal"`
+
+        - `"peer_agent"`
+
+        - `"world_event"`
+
+      - `event_kind: string or null`
+
+        What kind of event was delivered, for example `slack_message`.
+
+      - `sender: SlackUser or SlackBot or SubscribedSource or 2 more or null`
+
+        Who sent the event. Null when the server recorded no single sender: for example a wake-up, reactions from several people, or some bot posts.
+
+        - `SlackUser object`
+
+          A Slack user account: usually a person, though an app's bot user has one too.
+          On an edit or deletion, it is the message's author.
+
+          - `type: "slack_user"`
+
+            default: slack_user
+
+          - `user_id: string`
+
+            The account's Slack user ID.
+
+        - `SlackBot object`
+
+          A bot on Slack.
+
+          - `type: "slack_bot"`
+
+            default: slack_bot
+
+          - `bot_id: string`
+
+            Its Slack ID.
+
+        - `SubscribedSource object`
+
+          A source the session subscribed to.
+
+          - `type: "subscribed_source"`
+
+            default: subscribed_source
+
+          - `name: string`
+
+            The source's name.
+
+        - `Server object`
+
+          The server itself sent the event.
+
+          - `type: "server"`
+
+            default: server
+
+        - `Unknown object`
+
+          A sender this version of the API does not describe yet.
+
+          - `type: "unknown"`
+
+            default: unknown
+
+      - `sent_at: string or null`
+
+        When the event was sent (RFC 3339, as the server recorded it): when the Slack message was posted, or when an event from a subscribed source was delivered. Null when the server recorded no time.
+
+    - `SessionNotice object`
+
+      A notice from another remote session or from the server.
+
+      - `type: "session_notice"`
+
+        default: session_notice
+
+      - `notice_class: string or null`
+
+        What kind of notice it is, for example `session_message`.
+
+      - `sender_session_id: string or null`
+
+        The sending remote session's identifier, prefixed `cse_`. Null when the server recorded no sender or the recorded sender is not a session identifier.
+
+    - `QueuedNotification object`
+
+      A notification placed in the session's notification queue, such as a
+      pull-request comment, whether or not the session has read it.
+
+      - `type: "queued_notification"`
+
+        default: queued_notification
+
+      - `origin: string or null`
+
+        Where the notification came from, for example `github_webhook`.
+
+      - `queued_at: string or null`
+
+        When the notification was queued (RFC 3339, as the server recorded it). Null when the server recorded no time.
+
+    - `Unknown object`
+
+      A message delivered in a way this version of the API does not describe yet.
+
+      - `type: "unknown"`
+
+        default: unknown
+
   - `role: "assistant" or "user"`
 
-    Message sender (`user` or `assistant`)
+    Message role (`user` or `assistant`)
 
     - `"assistant"`
 
@@ -3222,7 +3400,7 @@ until those settings change.
 
   - `sent_by_user_id: string or null`
 
-    Identifier of the human account that sent this turn on an agent-owned session. Null on user-owned sessions, where every user-role turn was sent by the session's `user`. Can also be null on an agent-owned session, where several people may take part, when the turn cannot be attributed to one human account (for example, no sender was recorded).
+    Identifier of the human account that sent this turn on an agent-owned session. Often null on user-owned sessions, and null there does not mean that the session's `user` sent the turn. Can also be null on an agent-owned session, where several people may take part, when the turn cannot be attributed to one human account (for example, no sender was recorded).
 
 - `next_page: string or null`
 
@@ -3242,7 +3420,7 @@ until those settings change.
 
   - `claude_project_id: string or null`
 
-    ID of the project the session is bound to. Null when the session has no project binding.
+    ID of the project the session is bound to, as the projects endpoints return it. Null when the session has no project binding.
 
   - `created_at: string`
 
@@ -3256,7 +3434,11 @@ until those settings change.
 
   - `product_surface: string or null`
 
-    The Claude product the session was created from. Currently `cowork_remote`, for Cowork sessions started on claude.ai web or mobile, and `claude_tag`, for Claude Tag sessions started in Slack. More values will appear as other surfaces launch, so treat any unrecognized value as an unclassified surface rather than an error. Null for sessions created before this field was recorded, for surfaces that do not stamp it, and for unrecognized tag values.
+    The Claude product the session was created from. Currently `cowork_remote`, for Cowork sessions started on claude.ai web or mobile, `claude_tag`, for Claude Tag sessions started in Slack, and `claude_projects`, for the sessions of a project whose `is_coordinated` is true. More values will appear as other surfaces launch, so treat any unrecognized value as an unclassified surface rather than an error. Null for sessions created before this field was recorded, for surfaces that do not stamp it, and for unrecognized tag values.
+
+  - `scheduled_task_id: string or null`
+
+    ID of the scheduled task whose run started the session, prefixed `trig_`. The task may no longer exist. Null when no task is recorded, even if a task started or ran in the session.
 
   - `started_by_user: object or null`
 
@@ -3317,6 +3499,16 @@ curl https://api.anthropic.com/v1/compliance/apps/sessions/remote/$CLAUDE_REMOTE
       ],
       "content_unavailable": true,
       "created_at": "2019-12-27T18:11:19.117Z",
+      "delivery": {
+        "authority": "human_other",
+        "event_kind": "event_kind",
+        "sender": {
+          "type": "slack_user",
+          "user_id": "user_id"
+        },
+        "sent_at": "sent_at",
+        "type": "poll_event"
+      },
       "role": "assistant",
       "sent_by_user_id": "sent_by_user_id"
     }
@@ -3329,6 +3521,7 @@ curl https://api.anthropic.com/v1/compliance/apps/sessions/remote/$CLAUDE_REMOTE
     "created_at": "2019-12-27T18:11:19.117Z",
     "organization_uuid": "organization_uuid",
     "product_surface": "product_surface",
+    "scheduled_task_id": "scheduled_task_id",
     "started_by_user": {
       "id": "id",
       "email_address": "email_address"

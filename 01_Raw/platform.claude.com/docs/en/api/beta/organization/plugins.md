@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/plugins
-fetched_at: 2026-11-30T09:18:35.496773+00:00
+fetched_at: 2026-12-07T09:17:26.385004+00:00
 fetch_method: mintlify_md
 ---
 
@@ -149,6 +149,8 @@ Every request must include the beta header `anthropic-beta: ce-plugins-2026-09-0
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -623,6 +625,8 @@ Every request must include the beta header `anthropic-beta: ce-plugins-2026-09-0
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -1062,6 +1066,8 @@ Every request must include the beta header `anthropic-beta: ce-plugins-2026-09-0
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -1579,6 +1585,8 @@ Every request must include the beta header `anthropic-beta: ce-plugins-2026-09-0
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -2015,6 +2023,8 @@ Every request must include the beta header `anthropic-beta: ce-plugins-2026-09-0
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -2523,7 +2533,7 @@ curl https://api.anthropic.com/v1/organizations/plugins/$PLUGIN_ID \
 
 HTTP status 400
 
-- `"scan_failed"`
+- `error_code: "scan_failed"`
 
   The version in `plugin_version_id` did not pass its content scan, so it cannot be served.
 
@@ -2537,7 +2547,7 @@ HTTP status 400
 
 HTTP status 409
 
-- `"plugin_name_taken"`
+- `error_code: "plugin_name_taken"`
 
   The marketplace already holds this name. `plugin_id` is the Plugin that holds it, and can be absent.
 
@@ -2551,7 +2561,7 @@ HTTP status 409
 
 HTTP status 409
 
-- `"scan_pending"`
+- `error_code: "scan_pending"`
 
   The content scan of the version in `plugin_version_id` is still running. Retry once the scan finishes.
 
@@ -2565,7 +2575,7 @@ HTTP status 409
 
 HTTP status 409
 
-- `"skill_name_taken"`
+- `error_code: "skill_name_taken"`
 
   One of the Plugin's skills has the name of an organization skill. `skill_name` is that name.
 
@@ -2579,7 +2589,7 @@ HTTP status 409
 
 HTTP status 503
 
-- `"registration_pending"`
+- `error_code: "registration_pending"`
 
   The Plugin version was stored but is not yet usable in claude.ai. `plugin_id` and `plugin_version_id` identify what was stored.
 
@@ -2730,6 +2740,8 @@ Every request must include the beta header `anthropic-beta: ce-plugins-2026-09-0
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -3142,6 +3154,8 @@ Every request must include the beta header `anthropic-beta: ce-plugins-2026-09-0
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -3504,6 +3518,8 @@ Every request must include the beta header `anthropic-beta: ce-plugins-2026-09-0
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -3877,6 +3893,8 @@ Every request must include the beta header `anthropic-beta: ce-plugins-2026-09-0
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -4100,6 +4118,8 @@ Every request must include the beta header `anthropic-beta: ce-plugins-2026-09-0
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -4385,6 +4405,8 @@ Every request must include the beta header `anthropic-beta: ce-plugins-2026-09-0
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -4698,6 +4720,8 @@ Every request must include the beta header `anthropic-beta: ce-plugins-2026-09-0
 
   - `"efs-2026-10-01"`
 
+  - `"google-managed-data-controls-2026-09-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
   - `"message-batches-2024-09-24"`
@@ -4982,6 +5006,8 @@ Every request must include the beta header `anthropic-beta: ce-plugins-2026-09-0
   - `"ce-claude-code-managed-settings-2026-10-06"`
 
   - `"efs-2026-10-01"`
+
+  - `"google-managed-data-controls-2026-09-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

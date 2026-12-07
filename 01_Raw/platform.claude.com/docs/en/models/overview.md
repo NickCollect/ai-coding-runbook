@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/models/overview
-fetched_at: 2026-11-23T08:28:18.713006+00:00
+fetched_at: 2026-12-07T09:17:20.159296+00:00
 fetch_method: mintlify_md
 ---
 
@@ -94,8 +94,8 @@ Older models might still be available, but where possible, you should default to
 | Claude Opus 4 ([retired, except on Claude Models on Google Cloud (Google managed)](https://platform.claude.com/docs/en/about-claude/model-deprecations)) | 200K tokens | 32K tokens | $15 / MTok | $75 / MTok |
 | [Claude Sonnet 5](https://platform.claude.com/docs/en/models/sonnet-5/overview) | 1M tokens | 128K tokens | $2 / MTok | $10 / MTok |
 | [Claude Sonnet 4.6](https://platform.claude.com/docs/en/models/sonnet-4-6/overview) | 1M tokens | 128K tokens | $3 / MTok | $15 / MTok |
-| [Claude Sonnet 4.5](https://platform.claude.com/docs/en/models/sonnet-4-5/overview) | 200K tokens | 64K tokens | $3 / MTok | $15 / MTok |
-| Claude Sonnet 4 ([retired, except on Claude Models on Google Cloud (Google managed) and Bedrock](https://platform.claude.com/docs/en/about-claude/model-deprecations)) | 200K tokens | 64K tokens | $3 / MTok | $15 / MTok |
+| Claude Sonnet 4.5 ([retired, except on Amazon Bedrock (bedrock-runtime)](https://platform.claude.com/docs/en/about-claude/model-deprecations)) | 200K tokens | 64K tokens | $3 / MTok | $15 / MTok |
+| Claude Sonnet 4 ([retired, except on Claude Models on Google Cloud (Google managed)](https://platform.claude.com/docs/en/about-claude/model-deprecations)) | 200K tokens | 64K tokens | $3 / MTok | $15 / MTok |
 | [Claude Haiku 4.5](https://platform.claude.com/docs/en/models/haiku-4-5/overview) | 200K tokens | 64K tokens | $1 / MTok | $5 / MTok |
 
 * **MTok:** Million tokens. $5 / MTok is $5 for every million tokens.
@@ -133,8 +133,8 @@ Current Claude models excel in:
 Whether you’re a developer looking to integrate Claude into your applications or a user wanting to experience the power of AI firsthand, the following resources can help.
 
 <CardGroup cols={3}>
-  <Card title="Intro to Claude" icon="check" href="https://platform.claude.com/docs/en/intro">
-    Explore Claude’s capabilities and development flow.
+  <Card title="Start building with Claude" icon="check" href="https://platform.claude.com/docs/en/home">
+    Choose a model, pick how you build, and install an SDK.
   </Card>
 
   <Card title="Quickstart" icon="lightning" href="https://platform.claude.com/docs/en/get-started">

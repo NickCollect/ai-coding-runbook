@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/user_profiles
-fetched_at: 2026-11-30T09:18:20.472781+00:00
+fetched_at: 2026-12-07T09:17:21.682195+00:00
 fetch_method: mintlify_md
 ---
 
@@ -2552,7 +2552,7 @@ curl https://api.anthropic.com/v1/user_profiles/$USER_PROFILE_ID \
 
 HTTP status 400
 
-- `"user_profile_not_found"`
+- `error_code: "user_profile_not_found"`
 
   The request depends on a user profile that does not exist in the organization or is no longer active. The request either names this user profile by ID, or names a resource, such as an External Key, that is bound to it.
 
@@ -2564,7 +2564,7 @@ HTTP status 400
 
 HTTP status 400
 
-- `"user_profile_required"`
+- `error_code: "user_profile_required"`
 
   The request sets `billing_policy.bill_to` to `"user_profile"` but names no user profile. Name the profile to bill in the `anthropic-user-profile-id` header.
 
@@ -2576,7 +2576,7 @@ HTTP status 400
 
 HTTP status 403
 
-- `"user_profile_billing_not_authorized"`
+- `error_code: "user_profile_billing_not_authorized"`
 
   The customer that the request's user profile represents has not authorized the caller to bill them, or the authorization that the request's credential uses has ended. The response does not say which applies.
 
@@ -2588,7 +2588,7 @@ HTTP status 403
 
 HTTP status 403
 
-- `"user_profile_not_billable"`
+- `error_code: "user_profile_not_billable"`
 
   The request's user profile cannot be billed. The response gives no more specific error code and does not say what the reason is.
 

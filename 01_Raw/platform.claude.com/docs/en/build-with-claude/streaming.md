@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/streaming
-fetched_at: 2026-11-30T09:18:06.464471+00:00
+fetched_at: 2026-12-07T09:17:16.404931+00:00
 fetch_method: mintlify_md
 ---
 
@@ -29,7 +29,6 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API: stable
     Amazon Bedrock: stable
@@ -179,7 +178,7 @@ If you don’t need to process text as it arrives, the SDK provides a way to use
 
 <CodeGroup exclude="shell:cURL">
   ```bash CLI
-  # The ant CLI's --stream flag emits one event on each line and does not
+  # This command emits one event on each line and does not
   # accumulate into a final Message. For long generations, stream the
   # raw events:
   ant messages create --stream --format jsonl <<'YAML'

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing/link-and-bill-a-customer
-fetched_at: 2026-11-30T09:18:13.060713+00:00
+fetched_at: 2026-12-07T09:17:18.947130+00:00
 fetch_method: mintlify_md
 ---
 
@@ -30,7 +30,6 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API:
       availability: beta
@@ -1549,13 +1548,13 @@ First, check in the Claude Console that the customer is linked:
 * Your User profiles page displays the customer’s profile as **Linked**. Only members with the Admin role see this status.
 * Your app’s **Overview** tab lists the customer under **Linked customers**, with the connection ID that you stored.
 
-Then, check the bill in the Console, because a billed request that succeeds returns a normal response that doesn’t say who paid. The test customer’s [Linked platforms](https://platform.claude.com/linked-platforms) page is open to members of that organization with the Admin or Billing role.
+Then, check the bill in the Console, because a billed request that succeeds returns a normal response that doesn’t say who paid. The test customer’s [Linked platforms](https://platform.claude.com/keys/linked-platforms) page is open to members of that organization with the Admin or Billing role.
 
 | Where | What it displays | How soon |
 | ----- | ----- | ----- |
-| The test customer’s [Linked platforms](https://platform.claude.com/linked-platforms) page | Your app’s spend this month, against the cap | Within about a minute |
+| The test customer’s [Linked platforms](https://platform.claude.com/keys/linked-platforms) page | Your app’s spend this month, against the cap | Within about a minute |
 | The test customer’s Linked platforms page | Your app’s cost and usage this month | Every few hours |
-| Your [User profiles](https://platform.claude.com/user-profiles) page | **Requests** and **Tokens** count the request. **Your spend** doesn’t. | About once an hour, though a request can take a few hours to appear |
+| Your [User profiles](https://platform.claude.com/customers/user-profiles) page | **Requests** and **Tokens** count the request. **Your spend** doesn’t. | About once an hour, though a request can take a few hours to appear |
 
 When the test works, [publish your app](https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing/test-and-publish#publish-the-app) so that your customers can link it.
 

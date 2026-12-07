@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing/set-up-your-app
-fetched_at: 2026-11-30T09:18:13.040422+00:00
+fetched_at: 2026-12-07T09:17:18.934903+00:00
 fetch_method: mintlify_md
 ---
 
@@ -30,7 +30,6 @@ featureMetadata:
     - claude-opus-4-6
     - claude-sonnet-4-6
     - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929
   supportedPlatforms:
     Claude API:
       availability: beta
@@ -57,7 +56,7 @@ If your identity provider isn’t among the [identity providers](https://platfor
 
 The app is your product’s registration with Anthropic. It ties your redirect URI, the address in your product that receives the browser after a customer approves, to a client ID.
 
-1. On the [OAuth apps](https://platform.claude.com/settings/oauth-apps) page in the Console, click **Create**.
+1. On the [OAuth apps](https://platform.claude.com/customers/oauth-apps) page in the Console, click **Create**.
 
 2. Enter your app’s name and redirect URI.
 

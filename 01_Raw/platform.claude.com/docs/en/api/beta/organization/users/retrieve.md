@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/users/retrieve
-fetched_at: 2026-11-02T07:00:47.635632+00:00
+fetched_at: 2026-12-07T09:17:25.342700+00:00
 fetch_method: mintlify_md
 ---
 
@@ -95,7 +95,7 @@ curl https://api.anthropic.com/v1/organizations/users/$USER_ID \
 {
   "id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
   "added_at": "2024-10-30T23:58:27.427722Z",
-  "email": "user@emaildomain.com",
+  "email": "user@example.com",
   "name": "Jane Doe",
   "role": "admin",
   "type": "user"
