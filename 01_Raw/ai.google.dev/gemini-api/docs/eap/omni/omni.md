@@ -1,27 +1,27 @@
 ---
-source_url: https://ai.google.dev/gemini-api/docs/eap/omni/omni?hl=it
-fetched_at: 2026-11-30T09:18:11.528739+00:00
-title: "Genera e modifica video con Gemini Omni Flash 1.1 (programma di accesso in anteprima) \u00a0|\u00a0 Google AI for Developers"
+source_url: https://ai.google.dev/gemini-api/docs/eap/omni/omni?hl=pl
+fetched_at: 2026-12-07T09:17:25.664495+00:00
+title: "Generowanie i edytowanie film\u00f3w za pomoc\u0105 Gemini Omni Flash\u00a01.1 (program wcze\u015bniejszego dost\u0119pu) \u00a0|\u00a0 Google AI for Developers"
 ---
 
-![](https://ai.google.dev/_static/images/translated.svg?hl=it)
+![](https://ai.google.dev/_static/images/translated.svg?hl=pl)
 
-Google utilizza la tecnologia AI per tradurre i contenuti nella tua lingua preferita. Le traduzioni generate dall'AI potrebbero contenere errori.
+Google używa technologii AI do tłumaczenia treści na Twój preferowany język. Tłumaczenia wygenerowane przez AI mogą zawierać błędy.
 
-# Genera e modifica video con Gemini Omni Flash 1.1 (programma di accesso in anteprima)
+# Generowanie i edytowanie filmów za pomocą Gemini Omni Flash 1.1 (program wcześniejszego dostępu)
 
-Gemini Omni Flash 1.1 (`gemini-omni-1.1-eap`) è un modello multimodale ad alte prestazioni progettato per la generazione, la modifica e il controllo cinematografico di video ad alta velocità.
-Gemini Omni Flash 1.1 sostituisce completamente le versioni precedenti di Gemini Omni Flash, offrendo una qualità di generazione migliorata, multimodalità nativa e funzionalità di editing video con stato:
+Gemini Omni Flash 1.1 (`gemini-omni-1.1-eap`) to wysokowydajny model multimodalny zaprojektowany do szybkiego generowania i edytowania filmów oraz sterowania kinowego.
+Gemini Omni Flash 1.1 całkowicie zastępuje poprzednie wersje Gemini Omni Flash, oferując lepszą jakość generowania, natywną multimodalność i możliwości edycji filmów z zachowaniem stanu:
 
-- **Multimodalità nativa:** elabora testo, immagini, audio e video contemporaneamente, offrendoti un output più coeso, coerente e controllabile.
-- **Editing conversazionale:** abilitato dall'[API
-  Interactions](https://ai.google.dev/gemini-api/docs/interactions-overview?hl=it), ti consente di perfezionare
-  e modificare i video in modo iterativo tramite una conversazione in linguaggio naturale. Descrivi ciò che vuoi modificare e il modello applicherà la modifica mantenendo le parti del video che vuoi conservare.
-- **Conoscenza del mondo:** Gemini Omni combina una comprensione della fisica con la conoscenza di storia, scienza e contesto culturale di Gemini, colmando il divario tra fotorealismo e narrazione significativa.
+- **Natywna multimodalność:** model przetwarza jednocześnie tekst, obrazy, dźwięk i filmy, co zapewnia bardziej spójne, jednolite i kontrolowane dane wyjściowe.
+- **Edycja konwersacyjna:** dzięki interfejsowi [Interactions
+  API](https://ai.google.dev/gemini-api/docs/interactions-overview?hl=pl) możesz iteracyjnie udoskonalać
+  i edytować filmy za pomocą języka naturalnego. Opisz, co chcesz zmienić, a model zastosuje zmiany, zachowując te części filmu, które chcesz pozostawić.
+- **Wiedza o świecie:** Gemini Omni łączy wiedzę o fizyce z wiedzą Gemini o historii, nauce i kontekście kulturowym, wypełniając lukę między fotorealizmem a znaczącym opowiadaniem historii.
 
-## Generazione di video da testo
+## Generowanie filmu na podstawie tekstu
 
-Genera un video da un prompt di testo. Il modello genera un video con audio basato sulla descrizione del testo. Per ottenere risultati ottimali, scrivi prompt con dettagli come la descrizione della scena, il movimento della videocamera, l'illuminazione e l'atmosfera.
+Wygeneruj film na podstawie prompta tekstowego. Model generuje film z dźwiękiem na podstawie opisu tekstowego. Aby uzyskać najlepsze wyniki, pisz prompty zawierające szczegóły, takie jak opis sceny, ruch kamery, oświetlenie i nastrój.
 
 ### Python
 
@@ -67,12 +67,12 @@ curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions?key=
 }'
 ```
 
-### Schema di risposta REST
+### Schemat odpowiedzi REST
 
-Il campo di convenienza `interaction.output_video` è **solo SDK**.
-Ottieni l'output video dall'array `steps` quando utilizzi direttamente l'API REST.
+Pole wygody `interaction.output_video` jest dostępne **tylko w pakiecie SDK**.
+Gdy używasz bezpośrednio interfejsu REST API, dane wyjściowe filmu uzyskasz z tablicy `steps`.
 
-**Struttura JSON REST non elaborata:**
+**Nieprzetworzona struktura JSON REST:**
 
 ```
 {
@@ -97,9 +97,9 @@ Ottieni l'output video dall'array `steps` quando utilizzi direttamente l'API RES
 }
 ```
 
-### Controllare le proporzioni
+### Sterowanie formatem obrazu
 
-Imposta `aspect_ratio` su `"9:16"` per creare video verticali. Il valore predefinito è orizzontale (`16:9`).
+Aby utworzyć filmy w orientacji pionowej, ustaw `aspect_ratio` na `"9:16"`. Domyślnie używana jest orientacja pozioma (`16:9`).
 
 ### Python
 
@@ -157,11 +157,11 @@ curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions?key=
 }'
 ```
 
-### Controlli di risoluzione
+### Ustawienia rozdzielczości
 
-#### Modalità bozza 360p
+#### Tryb wersji roboczej 360p
 
-Utilizza `resolution: "360p"` in `response_format` per generare clip di anteprima leggere circa 2 volte più velocemente con un consumo di token ridotto.
+Aby generować lekkie klipy podglądu około 2 razy szybciej przy mniejszym zużyciu tokenów, użyj `resolution: "360p"` w `response_format`.
 
 ### Python
 
@@ -210,9 +210,9 @@ curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions?key=
   }'
 ```
 
-#### Alta risoluzione (1080p e 4K)
+#### Wysoka rozdzielczość (1080p i 4K)
 
-Imposta `resolution` su `"1080p"` o `"4k"` in `response_format` per generare video nitidi ad alta risoluzione.
+Aby generować wyraźne filmy w wysokiej rozdzielczości, ustaw `resolution` na `"1080p"` lub `"4k"` w `response_format`.
 
 ### Python
 
@@ -261,15 +261,15 @@ curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions?key=
   }'
 ```
 
-## Generazione di video da immagini
+## Generowanie filmu na podstawie obrazu
 
-Puoi fornire immagini di riferimento con il prompt testuale. A seconda del prompt, il modello deciderà come utilizzare l'immagine, dando vita a scatti di prodotti, illustrazioni o fotografie.
+Do prompta tekstowego możesz dodać obrazy referencyjne. W zależności od prompta model zdecyduje, jak użyć obrazu – ożywić zdjęcia produktów, ilustracje lub fotografie.
 
-L'esempio seguente mostra come utilizzare un'immagine di riferimento di un disegno di un pesce che salta fuori dall'acqua:
+Poniższy przykład pokazuje, jak użyć obrazu referencyjnego przedstawiającego rysunek ryby wyskakującej z wody:
 
-![Disegno di un pesce che salta fuori dall'acqua](https://ai.google.dev/static/gemini-api/docs/images/fish-jumping-inputimage.png?hl=it)
+![Rysunek ryby wyskakującej z wody](https://ai.google.dev/static/gemini-api/docs/images/fish-jumping-inputimage.png?hl=pl)
 
-Con il seguente prompt:
+Z tym promptem:
 
 ```
 turn this into realistic footage, using the drawing only as a guide for movement, do not show the drawing in the final video
@@ -328,10 +328,10 @@ curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions?key=
 }'
 ```
 
-### Riferimento argomento
+### Odniesienie do obiektu
 
-Puoi generare un video che incorpori soggetti specifici forniti come immagini di riferimento.
-Ad esempio, il seguente codice mostra come fornire due immagini di un gatto e di un gomitolo di lana per generare un video del gatto che gioca con il gomitolo di lana.
+Możesz wygenerować film z określonymi obiektami podanymi jako obrazy referencyjne.
+Na przykład poniższy kod pokazuje, jak podać 2 obrazy kota i włóczki, aby wygenerować film, na którym kot bawi się włóczką.
 
 ### Python
 
@@ -389,17 +389,17 @@ curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions?key=
 }'
 ```
 
-### Parametro attività
+### Parametr zadań
 
-Se vuoi, puoi impostare il parametro `task` in `video_config` in `generation_config` per definire esplicitamente l'attività di generazione. Se non è impostato, il modello determina automaticamente la modalità appropriata in base al prompt e ai media di input.
+Opcjonalnie możesz ustawić parametr `task` w `video_config` w sekcji `generation_config`, aby wyraźnie określić zadanie generowania. Jeśli nie jest ustawiony, model automatycznie określa odpowiedni tryb na podstawie prompta i multimediów wejściowych.
 
-I valori `task` supportati includono:
+Obsługiwane wartości `task`:
 
-- `text_to_video`: genera video esclusivamente da un prompt testuale.
-- `image_to_video`: genera video da una o due immagini di origine (frame iniziale e frame finale facoltativo).
-- `reference_to_video`: genera video utilizzando i media forniti come riferimenti.
-- `edit`: modifica un video esistente.
-- `extend`: estende un video clip esistente.
+- `text_to_video`: generuje film wyłącznie na podstawie prompta tekstowego.
+- `image_to_video`: generuje film na podstawie 1 lub 2 obrazów źródłowych (klatki początkowej i opcjonalnej klatki końcowej).
+- `reference_to_video`: generuje film na podstawie podanych multimediów jako materiałów referencyjnych.
+- `edit`: modyfikuje istniejący film.
+- `extend`: wydłuża istniejący klip wideo.
 
 ### Python
 
@@ -476,11 +476,11 @@ curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions?key=
   }'
 ```
 
-### Interpolazione dei fotogrammi chiave
+### Interpolacja klatek kluczowych
 
-Genera video continui che passano senza problemi da un frame iniziale a un frame finale. Questa soluzione è ideale per orbite della videocamera, effetti di zoom, progressioni di timelapse e clip in loop senza interruzioni.
+Generuj ciągły film, który płynnie przechodzi między klatką początkową a klatką końcową. Jest to idealne rozwiązanie w przypadku orbit kamery, efektów powiększenia, sekwencji poklatkowych i płynnych klipów w pętli.
 
-Fornisci entrambe le immagini nell'array di input insieme a una descrizione del movimento desiderato:
+Podaj oba obrazy w tablicy wejściowej wraz z opisem pożądanego ruchu:
 
 ### Python
 
@@ -567,11 +567,11 @@ curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions?key=
   }'
 ```
 
-## Editing video con stato
+## Edycja filmów z zachowaniem stanu
 
-Genera un video e modificalo in modo iterativo utilizzando prompt di follow-up. Ogni turno si basa sul risultato precedente. Il modello ricorda il contesto del video, applicando le modifiche e mantenendo gli elementi che non hai menzionato. Utilizza `previous_interaction_id` per monitorare la cronologia delle conversazioni e lo stato del video generato senza ricaricare il video precedente.
+Generuj film i edytuj go iteracyjnie za pomocą promptów uzupełniających. Każda tura opiera się na poprzednim wyniku. Model zapamiętuje kontekst filmu, stosując zmiany i zachowując elementy, o których nie wspominasz. Użyj `previous_interaction_id`, aby śledzić historię rozmowy i stan wygenerowanego filmu bez ponownego przesyłania poprzedniego filmu.
 
-L'esempio seguente mostra come generare un primo video e poi modificarlo:
+Poniższy przykład pokazuje, jak wygenerować pierwszy film, a następnie go edytować:
 
 ### Python
 
@@ -631,18 +631,18 @@ curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions?key=
 }'
 ```
 
-Esempio di un video iniziale:
+Przykład początkowego filmu:
 
-Esempio di un video modificato:
+Przykład edytowanego filmu:
 
-Ogni turno della conversazione produce un nuovo video. Il modello comprende il contesto dei turni precedenti, consentendoti di apportare modifiche incrementali come la regolazione dell'illuminazione e la sostituzione degli sfondi, senza dover descrivere nuovamente l'intera scena.
+Każda tura rozmowy tworzy nowy film. Model rozumie kontekst z poprzednich tur, co pozwala wprowadzać stopniowe zmiany, takie jak dostosowywanie oświetlenia i zamiana tła, bez ponownego opisywania całej sceny.
 
-### Modificare i propri video
+### Edytowanie własnych filmów
 
-Carica i tuoi video utilizzando l'[API Files](https://ai.google.dev/gemini-api/docs/files?hl=it) per modificarli
-con Gemini Omni Flash 1.1.
+Prześlij filmy za pomocą interfejsu [Files API](https://ai.google.dev/gemini-api/docs/files?hl=pl), aby edytować je
+za pomocą Gemini Omni Flash 1.1.
 
-L'esempio seguente mostra come modificare il seguente video originale:
+Poniższy przykład pokazuje, jak edytować ten oryginalny film:
 
 ### Python
 
@@ -735,11 +735,11 @@ curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions?key=
   }'
 ```
 
-Esempio di un video modificato:
+Przykład edytowanego filmu:
 
-## Estensione della scena
+## Wydłużanie sceny
 
-Estendi i video clip esistenti utilizzando il contesto precedente. Gemini Omni Flash 1.1 analizza il movimento precedente e la composizione della scena per mantenere la continuità, l'identità dei personaggi e l'illuminazione ambientale nello scatto esteso.
+Wydłużaj istniejące klipy wideo, korzystając z wcześniejszego kontekstu. Gemini Omni Flash 1.1 analizuje wcześniejszy ruch i kompozycję sceny, aby zachować ciągłość, tożsamość postaci i oświetlenie otoczenia w wydłużonym ujęciu.
 
 ### Python
 
@@ -811,11 +811,11 @@ curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions?key=
   }'
 ```
 
-## Recuperare i video con un URI
+## Pobieranie filmów za pomocą identyfikatora URI
 
-Utilizza il parametro `delivery="uri"` in
-`response_format` per recuperare i video generati di dimensioni superiori a 4 MB.
-Viene restituito un URI ospitato da Google che puoi eseguire il polling finché il video non è `ACTIVE` prima di scaricarlo.
+Aby pobierać wygenerowane filmy o rozmiarze większym niż 4 MB, użyj parametru `delivery="uri"` w
+`response_format`.
+Spowoduje to zwrócenie identyfikatora URI hostowanego przez Google, który możesz sondować, aż film będzie `ACTIVE`, a następnie go pobrać.
 
 ### Python
 
@@ -930,7 +930,7 @@ curl -L -X GET "https://generativelanguage.googleapis.com/v1beta/files/$FILE_ID:
 echo "Done! Video saved to output.mp4"
 ```
 
-**Struttura JSON REST non elaborata (URI):**
+**Nieprzetworzona struktura JSON REST (URI):**
 
 ```
 {
@@ -955,108 +955,110 @@ echo "Done! Video saved to output.mp4"
 }
 ```
 
-## Best practice
+## Sprawdzone metody
 
-- **Utilizza la distribuzione URI per i video di grandi dimensioni:** per i video di dimensioni superiori a 4 MB (>720p
-  , se disponibili), utilizza `delivery="uri"` in `response_format` per evitare i limiti di dimensioni del payload.
-- **Prestazioni ottimizzate:** imposta `background=false`, `store=false` e `stream=false` per una generazione unaria sincrona più rapida. Tieni presente che l'impostazione di `store=false` significa che il video generato non sarà modificabile nei turni successivi utilizzando `previous_interaction_id`.
-- **Precisione del prompt:** per maggiori dettagli, consulta la sezione relativa alle [indicazioni per i prompt](#prompt-guide).
+- **Używaj dostarczania za pomocą identyfikatora URI w przypadku dużych filmów:** w przypadku filmów o rozmiarze większym niż 4 MB (>720p
+  jeśli jest dostępne) używaj `delivery="uri"` w `response_format`, aby uniknąć limitów
+  rozmiaru ładunku.
+- **Zoptymalizowana wydajność:** ustaw `background=false`, `store=false` i `stream=false`, aby przyspieszyć synchroniczne generowanie unarne. Pamiętaj, że ustawienie `store=false` oznacza, że wygenerowany film nie będzie można edytować w kolejnych turach za pomocą `previous_interaction_id`.
+- **Precyzja prompta:** więcej informacji znajdziesz w sekcji [Wskazówki dotyczące promptów](#prompt-guide)
+  szczegółów.
 
-## Limitazioni
+## Ograniczenia
 
-- Il caricamento e la modifica di immagini che contengono minori non sono supportati nello Spazio economico europeo, in Svizzera e nel Regno Unito.
-- Il caricamento e la modifica di immagini che contengono determinate persone riconoscibili non sono supportati.
-- La modifica dei video caricati non è attualmente disponibile per gli utenti dello Spazio economico europeo (SEE), della Svizzera e del Regno Unito (è supportata la modifica dei video generati dal modello).
-- Il caricamento di riferimenti audio non è supportato nella versione attuale dell'API.
-- I riferimenti video di durata massima di 3 secondi sono accettati dallo schema dell'API, ma al momento non vengono elaborati correttamente dal modello.
-- Non è supportato il riferimento o il ragionamento su più video. Il tentativo di utilizzare prompt per più video potrebbe comportare un peggioramento delle prestazioni del modello o output imprevisti.
-- L'estensione e l'interpolazione dei video (generazione di video tra un primo e un ultimo frame) non sono supportate.
-- L'editing vocale non è supportato.
-- La capacità di trasmissione di cui è stato eseguito il provisioning non è supportata.
-- Le istruzioni di sistema, la temperatura, `top_p`, le sequenze di arresto e i prompt negativi non sono supportati (puoi inserire i negativi nel prompt normale, ad es. "Non fare X").
-- L'utilizzo di video di YouTube come origine media non è supportato.
+- Przesyłanie i edytowanie obrazów przedstawiających osoby niepełnoletnie nie jest obsługiwane w Europejskim Obszarze Gospodarczym, Szwajcarii i Wielkiej Brytanii.
+- Przesyłanie i edytowanie obrazów przedstawiających określone rozpoznawalne osoby nie jest obsługiwane.
+- Edytowanie przesłanych filmów nie jest obecnie dostępne dla użytkowników z Europejskiego Obszaru Gospodarczego (EOG), Szwajcarii i Wielkiej Brytanii (edytowanie filmów wygenerowanych przez model jest obsługiwane).
+- Przesyłanie odniesień audio nie jest obsługiwane w bieżącej wersji interfejsu API.
+- Schemat interfejsu API akceptuje odniesienia do filmów o długości do 3 sekund, ale model nie przetwarza ich obecnie prawidłowo.
+- Odniesienia do wielu filmów i wnioskowanie na ich podstawie nie są obsługiwane. Próba użycia promptów dotyczących wielu filmów może spowodować pogorszenie wydajności modelu lub nieoczekiwane dane wyjściowe.
+- Wydłużanie filmów i interpolacja filmów (generowanie filmu między pierwszą a ostatnią klatką) nie są obsługiwane.
+- Edytowanie głosu nie jest obsługiwane.
+- Udostępniona przepustowość nieobsługiwana.
+- Instrukcje systemowe, temperatura, `top_p`, sekwencje zatrzymania i prompty negatywne nie są obsługiwane (negatywne prompty możesz umieścić w zwykłym prompcie, np. „Nie rób X”).
+- Używanie filmów z YouTube jako źródła multimediów nie jest obsługiwane.
 
-## Dettagli tecnici
+## Szczegóły techniczne
 
-- Tutti i video generati includono la filigrana SynthID, invisibile per gli spettatori ma rilevabile a livello di programmazione per la verifica della provenienza.
-- I tempi di generazione dei video variano in base alla durata, alla risoluzione e al carico attuale dell'API. I video più lunghi e ad alta risoluzione richiedono più tempo per la generazione.
-- I filtri di sicurezza dei contenuti vengono applicati sia ai prompt di input sia ai video generati (e dipendono dalla tua regione). I prompt che violano le norme di utilizzo verranno bloccati.
-- L'inglese (EN) è completamente supportato, ma le altre lingue non sono state valutate, quindi potrebbero funzionare, ma i risultati possono variare.
+- Wszystkie wygenerowane filmy zawierają znak wodny SynthID, który jest niewidoczny dla widzów, ale można go wykryć programowo w celu weryfikacji pochodzenia.
+- Czas generowania filmów zależy od czasu trwania, rozdzielczości i bieżącego obciążenia interfejsu API. Generowanie dłuższych filmów w wyższej rozdzielczości zajmuje więcej czasu.
+- Filtry bezpieczeństwa treści są stosowane zarówno do promptów wejściowych, jak i do wygenerowanych filmów (i zależą od regionu). Prompty, które naruszają zasady użytkowania, zostaną zablokowane.
+- Język angielski (EN) jest w pełni obsługiwany, ale inne języki nie zostały ocenione, więc mogą działać, ale wyniki mogą się różnić.
 
-## Guida ai prompt di Gemini Omni Flash
+## Przewodnik po tworzeniu promptów Gemini Omni Flash
 
-Questa sezione contiene suggerimenti ed esempi su come utilizzare i prompt di Gemini Omni Flash in modo efficace.
+W tej sekcji znajdziesz wskazówki i przykłady dotyczące efektywnego tworzenia promptów w Gemini Omni Flash.
 
-### Singola scena
+### Pojedyncza scena
 
-Per impostazione predefinita, Omni Flash tenterà di creare un video con alcuni scatti diversi.
-Tenterà di creare una narrazione interessante basata sul prompt.
+Domyślnie Omni Flash spróbuje utworzyć film z kilkoma różnymi ujęciami.
+Na podstawie prompta spróbuje stworzyć ciekawą narrację.
 
-Se vuoi che il video di output contenga una singola scena, devi utilizzare il prompt per questo scopo:
+Jeśli chcesz, aby film wyjściowy zawierał tylko 1 scenę, musisz to określić w prompcie:
 
-- In una singola scena ininterrotta
-- In una singola sequenza continua
-- Nessun taglio di scena
+- W jednej nieprzerwanej scenie
+- W jednym ciągłym ujęciu
+- Bez cięć scen
 
-Ad esempio:
+Na przykład:
 
 ```
 Continuous, unbroken handheld shot of a fluffy tabby cat sitting on a sunny windowsill, looking out into a leafy garden. The cat's tail twitches slowly, and its ears rotate slightly toward ambient noises. Sunbeams illuminate dust motes in the air. Sound design: Gentle breeze, distant bird chirps. No dialogue.
 ```
 
-### Rimuovere gli elementi indesiderati
+### Usuwanie niechcianych elementów
 
-Se il video generato contiene elementi che non ti interessano, includi semplici prompt negativi per evitarli:
+Jeśli wygenerowany film zawiera elementy, których nie chcesz, użyj prostych promptów negatywnych, aby ich uniknąć:
 
-- Nessun dialogo
-- Nessuna decorazione
-- Nessun effetto sonoro aggiuntivo
+- Bez dialogów
+- Bez ozdób
+- Bez dodatkowych efektów dźwiękowych
 
-### Prompt per la modifica
+### Prompty do edycji
 
-I prompt semplici sono i più adatti per l'editing video. I prompt eccessivamente descrittivi possono comportare modifiche indesiderate.
+Do edycji filmów najlepiej sprawdzają się proste prompty. Zbyt szczegółowe prompty mogą prowadzić do niezamierzonych zmian.
 
-Di seguito sono riportati altri esempi di prompt di editing semplici:
+Oto więcej przykładów prostych promptów do edycji:
 
-- Trasforma questo video in un anime
-- Metti un cappello alla moda a questa persona
-- Modifica l'illuminazione per renderla più drammatica
-- Modifica il testo sul cartello in modo che dica "Omni Flash"
+- Zmień ten film w anime
+- Załóż tej osobie modny kapelusz
+- Zmień oświetlenie na bardziej dramatyczne
+- Zmień tekst na znaku na „Omni Flash”
 
-Quando modifichi un aspetto specifico del video, includi `"Keep everything else the same"` per mantenere la coerenza visiva.
+Podczas edytowania konkretnego aspektu filmu dodaj `"Keep everything else the same"`, aby zachować spójność wizualną.
 
-Di seguito sono riportati alcuni esempi che mostrano come applicare questa tecnica:
+Oto kilka przykładów pokazujących, jak zastosować tę technikę:
 
-- **Pratica non consigliata:** `In the video of the man sitting on the sofa, please add a small
+- **Unikaj:** `In the video of the man sitting on the sofa, please add a small
   black cat that runs from the right side of the screen, jumps onto his lap,
   and then he starts to stroke its head while looking down.`
-  - **Semplifica:** `Add a cat that jumps onto his lap, he begins to pet it.
+  - **Uprość:** `Add a cat that jumps onto his lap, he begins to pet it.
     Keep everything else the same.`
-- **Pratica non consigliata:** `Please remove the cell phone that the person is holding in
+- **Unikaj:** `Please remove the cell phone that the person is holding in
   their hand and fill in the background so it looks like they are just holding
   their hand empty.`
-  - **Semplifica:** `Make the phone invisible. Keep everything else the
+  - **Uprość:** `Make the phone invisible. Keep everything else the
     same.`
 
-### Prompt per l'audio
+### Promptowanie dźwięku
 
-Per impostazione predefinita, il modello tenterà di generare una traccia audio appropriata per un video. Potrebbe non essere sempre quello che ti interessa. Puoi utilizzare il prompt per descrivere il tipo di audio che ti interessa. Questo è particolarmente importante se vuoi includere musica nel video:
+Domyślnie model spróbuje wygenerować odpowiednią ścieżkę dźwiękową do filmu. Nie zawsze będzie to zgodne z Twoimi oczekiwaniami. W prompcie możesz opisać typ dźwięku, który chcesz uzyskać. Jest to szczególnie ważne, jeśli chcesz dodać muzykę do filmu:
 
-- Include musica di sottofondo rilassante
-- Il video ha un ritmo techno ad alta energia
-- L'audio è una trasmissione radiofonica a bassa frequenza in sottofondo che riproduce una canzone
+- Dodaj spokojną muzykę w tle
+- Film ma dynamiczny rytm techno
+- W tle słychać cichą, metaliczną audycję radiową z piosenką
 
-### Eventi di temporizzazione
+### Kody czasowe zdarzeń
 
-Puoi utilizzare i prompt per far sì che gli eventi si verifichino in momenti specifici del video. Non è necessaria una sintassi precisa e puoi utilizzare il linguaggio naturale. Questa funzionalità è particolarmente utile per creare tagli di scena, sequenze ritmiche o rapide.
-Di seguito sono riportati alcuni esempi:
+Możesz tworzyć prompty, aby określone elementy pojawiały się w filmie w określonych momentach. Nie jest wymagana precyzyjna składnia – możesz używać języka naturalnego. Jest to szczególnie przydatne podczas tworzenia własnych cięć scen, rytmu lub szybkich sekwencji.
+Oto kilka przykładów:
 
-- Dopo 3 secondi, una donna entra nella scena.
-- A 5 secondi inizia il ritornello nell'audio di sottofondo.
-- Ogni 2 secondi passa a un nuovo frame.
-- In una sequenza rapida, ogni mezzo secondo (12 frame a 24 fps) cambia la scena in una nuova posizione.
+- Po 3 sekundach na scenę wchodzi kobieta.
+- W 5 sekundzie w ścieżce audio w tle zaczyna się refren.
+- Co 2 sekundy przełączaj się na nową klatkę.
+- W szybkiej sekwencji co pół sekundy (12 klatek przy 24 kl./s) zmieniaj scenę na nową lokalizację.
 
-Puoi anche utilizzare una sintassi di timecode:
+Możesz też użyć składni kodu czasowego:
 
 ```
 [0-3s] A person is walking
@@ -1064,36 +1066,35 @@ Puoi anche utilizzare una sintassi di timecode:
 [6-10s] They start running
 ```
 
-### Meta prompt
+### Meta promptowanie
 
-Puoi chiedere a Gemini Omni Flash di prestare attenzione alle qualità o ai principi generali della generazione di video:
+Możesz poprosić Gemini Omni Flash, aby zwracał uwagę na ogólne cechy lub zasady generowania filmów:
 
-- Considera i microdettagli, l'espressione e la tempistica per creare una scena molto ricca, dettagliata ma completamente naturale.
-- Sii estremamente dettagliato nelle descrizioni dei personaggi e degli ambienti.
-  Applica i principi di progettazione dei costumi ai personaggi. Sii molto specifico riguardo alle persone, agli articoli e agli oggetti nella scena.
-- Includi molti dettagli appropriati negli elementi di sfondo per rendere la scena realistica e naturale.
-- Crea un video rapido che mostri una diversa `[thing]` rara ogni secondo, musica allegra
-  e testo per etichettare la cosa.
+- Zwróć uwagę na mikroszczegóły, ekspresję i synchronizację, aby stworzyć bardzo bogatą, szczegółową, ale całkowicie naturalną scenę.
+- Opisuj postacie i otoczenie bardzo szczegółowo.
+  Stosuj zasady projektowania kostiumów do postaci. Opisuj osoby, przedmioty i obiekty na scenie bardzo szczegółowo.
+- Dodaj do elementów tła wiele odpowiednich szczegółów, aby scena wyglądała realistycznie i naturalnie.
+- Utwórz szybki film, który co 1 sekundę pokazuje inny rzadki `[thing]`, z optymistyczną
+  muzyką i tekstem opisującym ten przedmiot.
 
-### Testo nei video
+### Tekst w filmach
 
-Puoi utilizzare i prompt per includere testo nel video e Gemini Omni eseguirà il rendering in modo corretto e leggibile. Se nel video è presente testo naturale, anche negli elementi di sfondo, può essere utile definire cosa deve dire.
+Możesz tworzyć prompty, aby dodać tekst do filmu, a Gemini Omni wyrenderuje go w prawidłowy i czytelny sposób. Jeśli w filmie będzie występował naturalny tekst, nawet w elementach tła, warto określić, co ma on zawierać.
 
-- Una parola alla volta sullo schermo: "did, you, know, that, Omni, can, do, awesome, text?" Ogni parola viene visualizzata per 1 secondo con uno stile animato diverso. Nessun dialogo.
-- C'è un cartello stradale con la scritta: "This is an AI generation by Omni", c'è una vetrina con la scritta: "All you need AI", c'è un'auto con la targa: "OMN111"
+- Na ekranie wyświetla się po jednym słowie: „czy, wiesz, że, Omni, potrafi, tworzyć, świetny, tekst?” Każde słowo pojawia się na 1 sekundę w innym stylu animacji. Brak dialogów.
+- Na znaku ulicznym widnieje napis: „To jest generacja AI przez Omni”, na witrynie sklepu: „Wszystko, czego potrzebujesz, to AI”, a na tablicy rejestracyjnej samochodu: „OMN111”.
 
-### Utilizzare i tag nei prompt per impostare i ruoli delle immagini
+### Używanie tagów w promptach do ustawiania ról obrazów
 
-Puoi utilizzare i tag per associare i media caricati a ruoli di generazione specifici. In questo modo puoi specificare se ogni immagine è un frame iniziale o un riferimento.
+Za pomocą tagów możesz powiązać przesłane multimedia z określonymi rolami generowania. Dzięki temu możesz określić, czy każdy obraz jest klatką początkową czy odniesieniem.
 
-- **`<FIRST_FRAME>`**: utilizza l'immagine come frame iniziale del video, per
-  esempio: `<FIRST_FRAME> a woman is walking`
-- **`<IMAGE_REF_N>`**: utilizza l'immagine come riferimento, ad esempio: `in the
-  style of <IMAGE_REF_0> a woman <IMAGE_REF_1> is walking` (combina il riferimento di stile
-  della prima immagine e il riferimento del soggetto della seconda immagine).
-  I riferimenti alle immagini iniziano da 0.
+- **`<FIRST_FRAME>`**: użyj obrazu jako klatki początkowej filmu, np. `<FIRST_FRAME> a woman is walking`
+- **`<IMAGE_REF_N>`**: użyj obrazu jako odniesienia, np. `in the
+  style of <IMAGE_REF_0> a woman <IMAGE_REF_1> is walking` (łączy odniesienie do stylu
+  z pierwszego obrazu i odniesienie do obiektu z drugiego obrazu).
+  Odniesienia do obrazów zaczynają się od 0.
 
-Di seguito è riportato un esempio con immagini di riferimento:
+Oto przykład z obrazami referencyjnymi:
 
 ```
 [0-3s] A studio fashion sequence. Starting with woman <IMAGE_REF_0>, she is holding <IMAGE_REF_1>
@@ -1101,13 +1102,13 @@ Di seguito è riportato un esempio con immagini di riferimento:
 [6-10s] And finally another woman <IMAGE_REF_4> who is holding <IMAGE_REF_5> while walking.
 ```
 
-## Passaggi successivi
+## Co dalej?
 
-- Inizia a utilizzare Gemini Omni Flash sperimentando in the [Omni Quickstart Colab](https://colab.sandbox.google.com/github/google-gemini/cookbook/blob/main/quickstarts/Get_started_Omni.ipynb?hl=it).
-- Scopri come scrivere prompt ancora migliori con la nostra [Introduzione alla progettazione dei prompt](https://ai.google.dev/gemini-api/docs/prompting-intro?hl=it).
+- Zacznij korzystać z Gemini Omni Flash, eksperymentując w [Omni Quickstart Colab](https://colab.sandbox.google.com/github/google-gemini/cookbook/blob/main/quickstarts/Get_started_Omni.ipynb?hl=pl).
+- Dowiedz się, jak pisać jeszcze lepsze prompty, korzystając z naszego [wprowadzenia do projektowania promptów](https://ai.google.dev/gemini-api/docs/prompting-intro?hl=pl).
 
-Salvo quando diversamente specificato, i contenuti di questa pagina sono concessi in base alla [licenza Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/), mentre gli esempi di codice sono concessi in base alla [licenza Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). Per ulteriori dettagli, consulta le [norme del sito di Google Developers](https://developers.google.com/site-policies?hl=it). Java è un marchio registrato di Oracle e/o delle sue consociate.
+O ile nie stwierdzono inaczej, treść tej strony jest objęta [licencją Creative Commons – uznanie autorstwa 4.0](https://creativecommons.org/licenses/by/4.0/), a fragmenty kodu są dostępne na [licencji Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). Szczegółowe informacje na ten temat zawierają [zasady dotyczące witryny Google Developers](https://developers.google.com/site-policies?hl=pl). Java jest zastrzeżonym znakiem towarowym firmy Oracle i jej podmiotów stowarzyszonych.
 
-Ultimo aggiornamento 2026-09-10 UTC.
+Ostatnia aktualizacja: 2026-09-10 UTC.
 
-[[["Facile da capire","easyToUnderstand","thumb-up"],["Il problema è stato risolto","solvedMyProblem","thumb-up"],["Altra","otherUp","thumb-up"]],[["Mancano le informazioni di cui ho bisogno","missingTheInformationINeed","thumb-down"],["Troppo complicato/troppi passaggi","tooComplicatedTooManySteps","thumb-down"],["Obsoleti","outOfDate","thumb-down"],["Problema di traduzione","translationIssue","thumb-down"],["Problema relativo a esempi/codice","samplesCodeIssue","thumb-down"],["Altra","otherDown","thumb-down"]],["Ultimo aggiornamento 2026-09-10 UTC."],[],[]]
+[[["Łatwo zrozumieć","easyToUnderstand","thumb-up"],["Rozwiązało to mój problem","solvedMyProblem","thumb-up"],["Inne","otherUp","thumb-up"]],[["Brak potrzebnych mi informacji","missingTheInformationINeed","thumb-down"],["Zbyt skomplikowane / zbyt wiele czynności do wykonania","tooComplicatedTooManySteps","thumb-down"],["Nieaktualne treści","outOfDate","thumb-down"],["Problem z tłumaczeniem","translationIssue","thumb-down"],["Problem z przykładami/kodem","samplesCodeIssue","thumb-down"],["Inne","otherDown","thumb-down"]],["Ostatnia aktualizacja: 2026-09-10 UTC."],[],[]]
