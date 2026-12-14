@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/tools-reference
-fetched_at: 2026-12-07T09:17:17.624029+00:00
+fetched_at: 2026-12-14T15:05:49.611781+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -140,7 +148,7 @@ To [limit what a subagent can reach](https://code.claude.com/docs/en/sub-agents.
 
 ## AskUserQuestion tool behavior
 
-Claude uses `AskUserQuestion` to ask you multiple-choice questions when it needs a decision or a clarification. Answer by picking an option, or type your own text through the `Other` row or the notes field.
+Claude uses `AskUserQuestion` to ask you multiple-choice questions when it needs a decision or a clarification. Answer by picking an option, or type your own text through the `Other` row.
 
 ### Question auto-continue timeout
 
@@ -212,7 +220,7 @@ The time limit requires Claude Code v2.1.285 or later. Before v2.1.288, it appli
 The time limit counts from the moment the command enters the background:
 
 * A command that Claude starts in the background gets 30 minutes, or the `timeout` Claude passes with `run_in_background`, up to a maximum of 2 hours
-* A command that starts in the foreground and then moves to the background at its timeout gets 30 minutes from the move
+* A command that starts in the foreground and then moves to the background at its timeout gets 30 minutes from the move. If Claude asked for a `timeout` past the [foreground ceiling](#timeout-and-output-limits), the command gets the unused part when that's longer, up to 2 hours
 
 In a run with the `-p` flag whose prompt you pass as text rather than with `--input-format stream-json`, both defaults are 10 minutes instead of 30.
 
@@ -345,7 +353,7 @@ Glob supports standard glob syntax including `**` for recursive directory matchi
 * `src/**/*.ts` matches all `.ts` files under `src/`
 * `*.{json,yaml}` matches `.json` and `.yaml` files in the current directory
 
-Results are sorted by modification time and capped at 100 files. If the cap is hit, Claude sees a truncation flag in the result and can narrow the pattern.
+Results are sorted by modification time and capped. If the cap is hit, Claude sees a truncation flag in the result and can narrow the pattern.
 
 Glob doesn't respect `.gitignore` by default, so it finds gitignored files alongside tracked ones. This differs from [Grep](#grep-tool-behavior), which skips gitignored files. To make Glob respect `.gitignore`, set `CLAUDE_CODE_GLOB_NO_IGNORE=false` before launching Claude Code.
 
@@ -471,7 +479,7 @@ Permission rules use the `Edit(...)` path format. A rule like `Edit(notebooks/**
 
 ### Replacing a cell clears its saved outputs in the file
 
-When NotebookEdit replaces a code cell, its execution count and saved outputs are cleared. To get the output back, re-run the cell and any cells that use the functions or variables it defines. See [Work with Jupyter notebooks](https://code.claude.com/docs/en/vs-code.md#work-with-jupyter-notebooks) for the VS Code workflow.
+When NotebookEdit replaces a code cell, its execution count and saved outputs are cleared. To get the output back, re-run the cell and any cells that use the functions or variables it defines. See [Edit Jupyter notebooks](https://code.claude.com/docs/en/vs-code-guide.md#work-with-jupyter-notebooks) for the VS Code workflow.
 
 ## PowerShell tool
 
@@ -497,7 +505,7 @@ Set `CLAUDE_CODE_USE_POWERSHELL_TOOL=1` in your environment or in `settings.json
 }
 ```
 
-On Windows, set the variable to `0` to turn the tool off. On Linux, macOS, and WSL, the tool requires PowerShell 7 or later: install `pwsh` and ensure it is on your `PATH`.
+On Linux, macOS, and WSL, the tool requires PowerShell 7 or later: install `pwsh` and ensure it is on your `PATH`.
 
 On Windows, Claude Code auto-detects `pwsh.exe` for PowerShell 7+ with a fallback to `powershell.exe` for PowerShell 5.1. When the tool is enabled, Claude treats PowerShell as the primary shell. The Bash tool remains available for POSIX scripts when Git Bash is installed.
 
@@ -564,7 +572,7 @@ Read handles several file types beyond plain text:
 
   Read refuses an image file larger than 128 MB with an error that tells Claude to resize the image or export a smaller copy, then read that copy. If Claude stops at the error instead of doing so, see [File is too large to read as an image](https://code.claude.com/docs/en/errors.md#file-is-too-large-to-read-as-an-image).
 * **PDFs**: Claude reads short `.pdf` files whole. For PDFs longer than 10 pages, it reads in ranges with a `pages` parameter, such as `"1-5"`, up to 20 pages at a time. Page-range reads render pages with `pdftoppm` from poppler-utils, so install it with `brew install poppler` on macOS or `apt-get install poppler-utils` on Debian and Ubuntu. On Windows and other platforms, install a poppler build that puts `pdftoppm` on your `PATH`. Without it, a page-range read fails with `pdftoppm is not installed`.
-* **Jupyter notebooks**: `.ipynb` files return all cells with their outputs, including code, markdown, and visualizations. A notebook whose cells come to more than 256 KB, or more than the [token limit](#large-files), returns an error instead. Claude Code refuses to read a notebook file over 100 MB; the error tells Claude how to read a portion of the notebook instead, such as a slice of cells, with a shell command.
+* **Jupyter notebooks**: `.ipynb` files return all cells with their outputs, including code, markdown, and visualizations. A notebook whose cells come to more than 256 KB, or more than the [token limit](#large-files), returns an error instead. On v2.1.346 or later, Claude can then read a range of its cells with `offset` and `limit`. Read refuses a notebook file over 100 MB.
 
 Read only reads files, not directories. Claude lists directory contents with a shell command such as `ls`.
 
@@ -599,8 +607,8 @@ By default, you see at most three cards in a session; Anthropic can adjust that 
 Run `/feedback` with no argument to open your queue. It lists every queued draft from all your sessions, including drafts whose cards you dismissed or never saw. Select a draft to open it for review, where you can:
 
 * Edit the title, area, and details
-* Set **Send transcript** to `yes` or `no`. When the transcript from the session where Claude queued the draft is still available, it starts at `yes`, which sends that conversation to Anthropic; `no` sends the report only
-* Send the draft, discard it, or leave it in the queue for later
+* Choose **Send feedback, report only** to omit the conversation in which Claude queued the draft. If you see the **Send feedback with transcript** option, you can choose it to send Anthropic as much of that conversation as Claude Code can attach. On versions before v2.1.332, change **Send transcript** from `yes` to `no` to omit the conversation
+* Discard the draft or leave it in the queue for later
 
 To write a report yourself instead, press `w` for the standard feedback dialog. `/feedback` with text after it, and `/bug`, open that dialog directly.
 
@@ -608,12 +616,12 @@ To write a report yourself instead, press `w` for the standard feedback dialog. 
 
 When you send a draft, Claude Code submits it the same way as a `/feedback` report, with the same [retention](https://code.claude.com/docs/en/data-usage.md#feedback-using-the-%2Ffeedback-command), and deletes the draft from your machine. When you send from the card, it shows `✓ Sent`; when you send from the queue, it closes with a receipt ID.
 
-The report carries:
+The report includes the following:
 
 * Your title, area, and details
 * Environment info, such as your Claude Code version, operating system, and model
-* The IDs of recent API requests
-* The conversation transcript, when you left **Send transcript** at `yes` in the review screen. Sending from the card never includes the transcript
+* Metadata, such as the draft's session ID and the IDs of recent API requests
+* The conversation transcript, if you include it in the review screen and Claude Code can attach it. Sending from the card doesn't include the transcript
 
 Claude Code keeps your working directory in the local draft so it can find the transcript, and doesn't send the directory.
 
@@ -693,7 +701,7 @@ To confirm, run `/permissions` in a session. The dialog lists the rule. Select i
 | Its subdomains | `WebFetch(domain:*.example.com)` |
 | Every site | `WebFetch` or `WebFetch(domain:*)`. See [how the two differ](https://code.claude.com/docs/en/permissions.md#allow-or-deny-every-fetch). |
 
-With a `domain:` allow rule, [sandboxed Bash commands](https://code.claude.com/docs/en/sandboxing.md#network-isolation) can also reach the domain, unless a [sandbox lock](https://code.claude.com/docs/en/sandboxing.md#keep-developers-from-widening-the-policy) makes the sandbox ignore the rule.
+With a `domain:` allow rule, [sandboxed Bash commands](https://code.claude.com/docs/en/sandbox-setup.md#network-isolation) can also reach the domain, unless a setting such as the managed [`allowManagedDomainsOnly`](https://code.claude.com/docs/en/sandbox-admin-config#keep-developers-from-widening-the-policy) key makes sandboxing ignore the rule.
 
 ### Block a site or turn WebFetch off
 
@@ -744,7 +752,7 @@ Claude's reply can leave out anything on the page that Claude didn't ask about. 
 
 ### Find out why WebFetch is unavailable
 
-If Claude can't fetch any page, run `/status` in the session and check the `Organization configuration` and `Organization policy` lines:
+If Claude can't fetch any page, run `/status` in a terminal or VS Code session and check the `Organization configuration` and `Organization policy` lines:
 
 * **`Organization configuration` lists `HIPAA`**: WebFetch is off. See [What developers see in Claude Code](https://code.claude.com/docs/en/hipaa-setup.md#what-developers-see-in-claude-code).
 * **`Organization policy` reports that the policy didn't load and names web fetch**: follow any fix the line names. WebFetch becomes available again without a restart once a policy that allows it loads.

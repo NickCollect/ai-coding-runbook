@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/plugins/relevance
-fetched_at: 2026-11-30T09:18:14.241255+00:00
+fetched_at: 2026-12-14T15:05:49.213558+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -42,7 +50,7 @@ When a signal matches and the plugin isn't already installed, Claude Code sugges
 
 [Preview what the user sees](#preview-what-the-user-sees) shows the exact text of each and how often they repeat.
 
-Claude Code never installs the plugin automatically. The user always confirms.
+Claude Code doesn't install the plugin automatically.
 
 The spinner tip and the session-start notification both stop appearing when the user or project sets [`spinnerTipsEnabled`](https://code.claude.com/docs/en/settings-reference#spinnertipsenabled) to `false`, or when a [`spinnerTipsOverride`](https://code.claude.com/docs/en/settings-reference#spinnertipsoverride) with `excludeDefault` replaces the built-in tips. The Discover-tab pin isn't affected by either setting.
 

@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/managed-mcp
-fetched_at: 2026-12-07T09:17:17.000870+00:00
+fetched_at: 2026-12-14T15:05:48.817385+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -14,7 +22,7 @@ fetch_method: mintlify_md
 
 By default, anyone running Claude Code can connect any [MCP server](https://code.claude.com/docs/en/mcp.md) they choose. Anthropic reviews connectors against its [listing criteria](https://claude.com/docs/connectors/building/review-criteria) before adding them to the [Anthropic Directory](https://claude.ai/directory), but doesn't security-audit or manage any MCP server. As an administrator, you can restrict which servers run in your organization, from deploying a fixed approved set to disabling MCP entirely, and you can provide servers to every user.
 
-These restrictions cover the servers Claude Code loads itself, including the connectors it fetches from claude.ai. Connectors the desktop app delivers to its local and SSH sessions arrive in-process and are governed from your claude.ai organization settings instead; [How connectors reach Claude Code](https://code.claude.com/docs/en/mcp.md#how-connectors-reach-claude-code) shows which controls apply to connectors in each kind of session, including cloud sessions.
+These restrictions cover the servers Claude Code loads itself, including the claude.ai connectors it fetches. For the controls on connectors in cloud and desktop app sessions, see [How connectors reach Claude Code](https://code.claude.com/docs/en/mcp.md#how-connectors-reach-claude-code).
 
 This page covers how to:
 
@@ -35,8 +43,8 @@ Claude Code supports a range of restriction levels. Each pattern uses one or mor
 
 | Pattern | What it does | Configure |
 | :- | :- | :- |
-| **Disable MCP** | No servers load except the few that [load under exclusive control](#exclusive-control-with-managed-mcp-json) | `managed-mcp.json` with an empty server map |
-| **Fixed deployment** | Every user gets the servers you list, and servers they configure don't load | `managed-mcp.json` with the servers you want |
+| **Disable MCP** | No servers load except those that [load under exclusive control](#exclusive-control-with-managed-mcp-json) | `managed-mcp.json` with an empty server map |
+| **Fixed deployment** | Every user gets the servers you list, and servers they configure in Claude Code don't load | `managed-mcp.json` with the servers you want |
 | **Provided servers** | Every user gets the remote servers you list and keeps their own | `managedMcpServers` in managed settings |
 | **Approved catalog** | Publish a list of approved servers; users add the ones they want, anything else is blocked | `allowedMcpServers` + `allowManagedMcpServersOnly: true` |
 | **Plugin servers only** | Users can't add servers through `~/.claude.json` or `.mcp.json`; [skills-directory plugins](https://code.claude.com/docs/en/plugins/loading.md#skills-directory-plugins-blocked-by-managed-settings) stop loading as plugins, and servers from other plugins still load | [`strictPluginOnlyCustomization`](https://code.claude.com/docs/en/settings-reference#strictpluginonlycustomization) with `mcp` in the list |
@@ -54,7 +62,7 @@ When you deploy a `managed-mcp.json` file, the MCP servers that can still load i
 
 * The servers the file defines
 * Servers you [provide through `managedMcpServers`](#provide-servers-through-managed-settings)
-* In-process servers that the app that started the session registers, such as the VS Code extension's own server or the [connectors the desktop app delivers](https://code.claude.com/docs/en/mcp.md#how-connectors-reach-claude-code)
+* In-process servers that the app that started the session registers, such as the VS Code extension's own server, or the desktop app's [connectors](https://code.claude.com/docs/en/mcp.md#how-connectors-reach-claude-code) and the [servers users add to it](#local-servers-in-claude-desktop)
 * The server that Claude Code creates when a [mod](https://code.claude.com/docs/en/plugins/mods/overview.md) [adds tools](https://code.claude.com/docs/en/plugins/mods/api.md#add-a-tool). To block the tools that your users' mods add, [stop user-installed mods from loading](https://code.claude.com/docs/en/plugins/mods/admin.md#stop-user-installed-mods-from-loading).
 * The built-in [Claude in Chrome](https://code.claude.com/docs/en/chrome.md) server, if you [allow it alongside the managed set](#allow-claude-in-chrome-alongside-the-managed-set)
 * On a self-hosted runner with Claude Code v2.1.301 or later, the `claude-code-remote` server, with [only its repository tools](https://code.claude.com/docs/en/self-hosted-environments-configuration.md#turn-off-built-in-session-tools)
@@ -117,14 +125,12 @@ The `--strict-mcp-config` flag asks to replace the managed set. If a user passes
 
 ### How allowlists and denylists apply to the managed set
 
-The denylist can further filter the servers in `managed-mcp.json`:
+To keep a `managed-mcp.json` server from loading, add a matching `deniedMcpServers` entry in managed or user settings. Servers in the file need an `allowedMcpServers` entry only if they use [`${VAR}` expansion](https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcp-json) outside `env`.
 
-* `deniedMcpServers` applies to managed servers too, so a managed server that matches an entry won't load.
-* A user's own `deniedMcpServers` merges in from their settings, so users can block a managed server for themselves.
+Before users upgrade from v2.1.304 or earlier, find the `managed-mcp.json` servers that your `allowedMcpServers` list blocks. Add those servers to the `deniedMcpServers` list in managed settings, or deploy a separate `managed-mcp.json` file per user group. Otherwise these servers load without notice:
 
-The servers in `managed-mcp.json` need no `allowedMcpServers` entry, with one exception: Claude Code checks a server against the allowlist when it uses [`${VAR}` expansion](https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcp-json) outside `env`. Before v2.1.305, it also checked a server that used `${VAR}` expansion only in `env`, and before v2.1.259, every managed server whenever an allowlist was set. See [How a server is evaluated](#how-a-server-is-evaluated) for which fields trigger the `${VAR}` check and the full order of checks.
-
-If you used `allowedMcpServers` to keep some of your `managed-mcp.json` servers from loading, add `deniedMcpServers` entries for them, or deploy a separate `managed-mcp.json` per group, before your users upgrade. Unless they use `${VAR}` expansion outside `env`, these servers start loading on each user's first launch of a version that doesn't check them, with no prompt or notice.
+* **From v2.1.259**: servers with no `${VAR}` expansion
+* **From v2.1.305**: servers with expansion only in `env`
 
 ### Validate the configuration
 
@@ -145,7 +151,9 @@ Deploy a `managed-mcp.json` containing an empty server map to block every MCP se
 }
 ```
 
-`claude mcp add` fails with the enterprise-policy error above. Servers users had previously configured stop loading by each user's next session. Servers you provide through `managedMcpServers`, and anything else you allow alongside the managed set, [still load](#exclusive-control-with-managed-mcp-json) under an empty map, so leave those keys unset.
+`claude mcp add` fails with the enterprise-policy error above. Servers users had previously configured in Claude Code stop loading by each user's next session. Servers you provide through `managedMcpServers`, and anything else you allow alongside the managed set, [still load](#exclusive-control-with-managed-mcp-json) under an empty map, so leave those keys unset.
+
+In local Code tab sessions, the servers that users add to Claude Desktop also still load. To block them there, set `allowedMcpServers` to `[]` and `allowManagedMcpServersOnly` to `true` [where Claude Desktop reads your lists](#local-servers-in-claude-desktop), and don't set `desktopMcpServersListScope` to `"off"`.
 
 ### Allow claude.ai connectors alongside the managed set
 
@@ -210,7 +218,7 @@ These rules decide what loads when a provided server overlaps with another serve
 * A provided server takes precedence over a server with the same name in local, project, or user scope, and over a plugin server or claude.ai connector that points at the same URL.
 * If you also deploy `managed-mcp.json`, Claude Code loads its servers and the provided servers together, and the file's entry takes precedence when both define a name.
 * Provided servers keep loading when [`strictPluginOnlyCustomization`](https://code.claude.com/docs/en/settings-reference#strictpluginonlycustomization) locks the `mcp` surface.
-* `deniedMcpServers` applies to provided servers, including entries from a user's own settings, so a user can block one for themselves. Provided servers need no `allowedMcpServers` entry.
+* To block a provided server, add a matching `deniedMcpServers` entry in managed or user settings. Provided servers skip the `allowedMcpServers` check.
 
 When you haven't also deployed `managed-mcp.json`, the per-run flags keep their meaning:
 
@@ -252,19 +260,9 @@ Interactive sessions that are already running apply your edits to the key:
 
 ## Policy-based control with allowlists and denylists
 
-Allowlists and denylists filter which configured servers are allowed to load. They aren't a registry: a server still has to be added by a user, a plugin, or your organization before either list applies to it.
+The `allowedMcpServers` and `deniedMcpServers` lists filter which configured servers can load. [Some servers skip the allowlist](#servers-that-skip-the-allowlist-check). Both lists also filter servers a user passes with the [`--mcp-config`](https://code.claude.com/docs/en/cli-reference#cli-flags) flag, other than in-process `type: "sdk"` entries. The `--strict-mcp-config` flag doesn't bypass either list.
 
-Servers your organization delivers through `managedMcpServers` load without an allowlist entry, and [Servers that skip the allowlist check](#servers-that-skip-the-allowlist-check) covers `managed-mcp.json` servers. The denylist applies to every server regardless of where it came from, other than in-process `type: "sdk"` entries.
-
-To deploy servers to users, use [`managed-mcp.json`](#exclusive-control-with-managed-mcp-json) or [`managedMcpServers`](#provide-servers-through-managed-settings). Both lists also filter servers a user passes with the [`--mcp-config` CLI flag](https://code.claude.com/docs/en/cli-reference#cli-flags), other than in-process `type: "sdk"` entries; `--strict-mcp-config` limits which configuration files load and doesn't bypass either list.
-
-To make the allowlist authoritative, set `allowedMcpServers` and `allowManagedMcpServersOnly: true` together in a [managed settings source](https://code.claude.com/docs/en/admin-setup.md#decide-how-settings-reach-devices), such as server-managed settings or a deployed `managed-settings.json` file.
-
-The lock applies from every admin-controlled managed source, so a lockdown in a deployed file still applies when server-managed settings that don't mention MCP are also in use. While the lock is on, the managed allowlist comes from the highest-ranked admin source that sets one. Reading the lock and the allowlist across sources requires Claude Code v2.1.273 or later.
-
-[Restrict the allowlist to managed settings only](#restrict-the-allowlist-to-managed-settings-only) shows the configuration.
-
-Without `allowManagedMcpServersOnly`, allowlists from every settings scope merge, including a user's own `~/.claude/settings.json`, so a user can broaden what your allowlist permits. Denylists merge from every scope regardless.
+To make the allowlist authoritative, set `allowedMcpServers` and `allowManagedMcpServersOnly: true` together in a [managed settings source](https://code.claude.com/docs/en/admin-setup.md#decide-how-settings-reach-devices). If you leave the `allowManagedMcpServersOnly` setting off, users can broaden your allowlist from any settings file, including `~/.claude/settings.json`. See [Restrict the allowlist to managed settings only](#restrict-the-allowlist-to-managed-settings-only).
 
 > [!NOTE]
 >
@@ -299,7 +297,7 @@ A `serverName` entry matches the user-assigned label exactly, with no wildcards.
 
 The `serverName` validation differs between the two lists:
 
-* In `deniedMcpServers`, `serverName` accepts any non-empty string without leading or trailing whitespace, so you can block [claude.ai connectors](https://code.claude.com/docs/en/mcp.md#use-mcp-servers-from-claude-ai) by their display name. For example, `{ "serverName": "claude.ai Slack" }` blocks the Slack connector. Prefer a `serverUrl` entry when you need the deny to be robust to renames, or when a connector name collides and gains a ` (N)` suffix.
+* In `deniedMcpServers`, `serverName` accepts any non-empty string without leading or trailing whitespace, so you can block [claude.ai connectors](https://code.claude.com/docs/en/mcp.md#use-mcp-servers-from-claude-ai) by their display name. For example, `{ "serverName": "claude.ai Slack" }` blocks the Slack connector listed under that exact name.
 * In `allowedMcpServers`, `serverName` is limited to letters, numbers, hyphens, and underscores. Use `serverUrl` to allowlist a claude.ai connector Claude Code fetches itself; for connectors a cloud host delivers to self-hosted sessions, use the entries listed under [Connector traffic leaves your network](https://code.claude.com/docs/en/self-hosted-environments-deploy.md#connector-traffic-leaves-your-network) instead.
 
 To turn off all the claude.ai connectors Claude Code fetches itself, see [`disableClaudeAiConnectors`](https://code.claude.com/docs/en/mcp#disable-claude-ai-connectors).
@@ -340,7 +338,7 @@ Entries in `deniedMcpServers` match ports the same way, so choose an entry for `
 
 #### Environment variables in `serverCommand` and `serverUrl` entries
 
-`serverCommand` and `serverUrl` values expand before matching. Both the policy entry and the server's configured value go through [`${VAR}` and `${VAR:-default}` expansion](https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcp-json), so an entry written as `["${HOME}/bin/server"]` matches a server config that uses either the same reference or the expanded path. `serverName` values match literally and never expand.
+`serverCommand` and `serverUrl` values expand before matching. Both the policy entry and the server's configured value go through [`${VAR}` and `${VAR:-default}` expansion](https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcp-json). An entry written as `["${HOME}/bin/server"]` matches a `.mcp.json` server that uses either the same reference or the expanded path.
 
 The two sides read different environments:
 
@@ -362,10 +360,10 @@ The pinned environment and the rules in this table require Claude Code v2.1.219 
 
 ### How a server is evaluated
 
-Before loading a server, including one from `managed-mcp.json`, Claude Code runs the three checks below in order. It runs them again when a user reconnects a server or turns a disabled one back on in `/mcp`. In-process `type: "sdk"` servers, which the [app that started the session registers](https://code.claude.com/docs/en/mcp.md#how-connectors-reach-claude-code), skip all three.
+Before loading a server, including one from `managed-mcp.json`, Claude Code runs the three checks below in order. It runs them again when a user reconnects a server or turns a disabled one back on in `/mcp`. For the desktop app's connectors, see [How connectors reach Claude Code](https://code.claude.com/docs/en/mcp.md#how-connectors-reach-claude-code). Other in-process `type: "sdk"` servers, which the app that started the session registers, skip all three checks.
 
-1. **Merge the lists.** Allowlist and denylist entries from every settings scope combine into one allowlist and one denylist. When `allowManagedMcpServersOnly` is `true`, only the managed allowlist is kept; the denylist always merges from every scope. When more than one managed source is present, [Keys read from every admin source](https://code.claude.com/docs/en/managed-settings.md#keys-read-from-every-admin-source) says which of them supply the managed scope's lists.
-2. **Check the denylist.** A server that matches any denylist entry, by URL, command, or name, is blocked. Nothing overrides a denylist match.
+1. **Merge the lists.** Allowlist entries from every settings scope combine. If you set `allowManagedMcpServersOnly` to `true` in managed settings, allowlists outside managed settings don't count. If you use more than one managed source, see [Keys read from every admin source](https://code.claude.com/docs/en/managed-settings.md#keys-read-from-every-admin-source) for which sources supply the managed allowlist and denylist.
+2. **Check the denylist.** A server that matches a `deniedMcpServers` entry in managed settings, user settings, or the `--settings` flag is blocked. It stays blocked even if it's on the allowlist.
 3. **Check the allowlist.** [Some servers skip this check](#servers-that-skip-the-allowlist-check). If an `allowedMcpServers` list is set, what the server must match depends on its type, shown in the table below.
 
 | Server type | Allowed when it matches |
@@ -375,14 +373,14 @@ Before loading a server, including one from `managed-mcp.json`, Claude Code runs
 
 #### Servers that skip the allowlist check
 
-Servers that skip the allowlist check include these groups, in addition to the in-process `type: "sdk"` servers that skip [all three checks](#how-a-server-is-evaluated):
+Servers that skip the allowlist check include these groups, in addition to in-process `type: "sdk"` servers:
 
 * The organization's own servers: every `managedMcpServers` entry, and any `managed-mcp.json` entry whose values use no `${VAR}` expansion outside `env`.
 * Some built-in servers, such as the `ide` server Claude Code connects to in a running VS Code or JetBrains IDE, and Claude in Chrome in terminal sessions.
 * A [Claude Tag](https://code.claude.com/docs/en/claude-tag.md) session's Slack tools: the servers it uses to read the thread and post its replies load without an allowlist entry.
 * On a self-hosted runner, the `claude-code-remote` server, which loads with [only its repository tools](https://code.claude.com/docs/en/self-hosted-environments-configuration.md#turn-off-built-in-session-tools) when no entry matches it.
 
-A `managed-mcp.json` server that uses `${VAR}` expansion in its command, arguments, URL, or headers is still checked. Claude Code also checks every server a user, a plugin, or claude.ai adds, and every server a user passes with `--mcp-config`. For the versions that changed which `managed-mcp.json` servers are checked, and how to keep one from loading, see [How allowlists and denylists apply to the managed set](#how-allowlists-and-denylists-apply-to-the-managed-set).
+For the versions that changed which `managed-mcp.json` servers are checked, and how to keep one from loading, see [How allowlists and denylists apply to the managed set](#how-allowlists-and-denylists-apply-to-the-managed-set).
 
 ### Example configuration
 
@@ -408,7 +406,7 @@ The configuration below sets up an allowlist with a denylist. The highlighted li
 
 * **Line 3**: the first `serverUrl` entry. Once one exists, every remote server must match a URL pattern, so a user can't get an unlisted remote server through by giving it an allowed name.
 * **Line 5**: the first `serverCommand` entry. Same effect for stdio servers, so every local server must match a listed command exactly.
-* **Line 11**: a `serverName` entry in the denylist. Denylist entries always apply, so any server named `dangerous-server` is blocked regardless of its URL or command.
+* **Line 11**: a `serverName` entry in the denylist. With the entry in managed settings, a server named `dangerous-server` is blocked on its name alone.
 
 A `serverName` entry in this allowlist would never match anything, since both transport types already have stricter entries.
 
@@ -519,7 +517,20 @@ To make the managed allowlist the only one that applies, set `allowManagedMcpSer
 }
 ```
 
-When `allowManagedMcpServersOnly` is `true`, allowlists from user, project, and local settings are ignored. The denylist still merges from every settings scope, so users can always block servers for themselves.
+Users can still block servers with `deniedMcpServers` entries in their user settings.
+
+### How managed lists apply to servers users add to Claude Desktop
+
+By default, Claude Desktop checks your users' `claude_desktop_config.json` servers and desktop extensions against your managed `allowedMcpServers` and `deniedMcpServers` lists in local [Code tab](https://code.claude.com/docs/en/desktop.md) sessions, but not in Chat or Cowork. Requires Claude Desktop v5.1231.0 or later.
+
+To also check `claude_desktop_config.json` servers in Chat and Cowork, or to apply only the denylist in local Code tab sessions, set the [`desktopMcpServersListScope` setting](https://code.claude.com/docs/en/settings-reference#desktopmcpserverslistscope).
+
+To make your lists cover these servers, do both of these:
+
+* To allow a server, [match it](#how-a-server-is-evaluated) with a `serverCommand` entry, or with a `serverName` entry if your allowlist has no `serverCommand` entries. To deny one, use either type of entry
+* Set your lists and [`allowManagedMcpServersOnly`](#restrict-the-allowlist-to-managed-settings-only) in the managed settings source that [ranks highest](https://code.claude.com/docs/en/managed-settings.md#how-claude-code-combines-managed-sources). Claude Desktop doesn't read them from a [`policyHelper`](https://code.claude.com/docs/en/settings-reference#policyhelper) or a gateway policy
+
+A session that starts before Claude Desktop fetches [server-managed](https://code.claude.com/docs/en/server-managed-settings.md) lists can get servers that those lists block.
 
 ## How restrictions appear to users
 
@@ -557,6 +568,7 @@ Every file and setting this page covers, what it controls, and how to deliver it
 | `allowedMcpServers` | Allowlist of permitted servers | Any [settings scope](https://code.claude.com/docs/en/settings.md#where-settings-live); [How a server is evaluated](#how-a-server-is-evaluated) says how lists from several scopes and managed sources combine | For enforcement, a [managed settings source](https://code.claude.com/docs/en/admin-setup.md#decide-how-settings-reach-devices): server-managed settings, `managed-settings.json`, MDM profile, or registry |
 | `deniedMcpServers` | Denylist of blocked servers | Any settings scope; [How a server is evaluated](#how-a-server-is-evaluated) says how lists from several scopes and managed sources combine | Same as `allowedMcpServers` |
 | `allowManagedMcpServersOnly` | Locks the allowlist to managed sources only | Managed settings sources only; [Keys read from every admin source](https://code.claude.com/docs/en/managed-settings.md#keys-read-from-every-admin-source) says which managed sources can turn it on. The setting has no effect in other scopes | Same as `allowedMcpServers` |
+| `desktopMcpServersListScope` | [Where the two lists apply](#local-servers-in-claude-desktop) to servers users add to Claude Desktop | Managed settings sources only; its [reference entry](https://code.claude.com/docs/en/settings-reference.md#desktopmcpserverslistscope) says which | Same as `allowedMcpServers` |
 | `allowClaudeInChromeWithManagedMcp` | Lets the built-in Claude in Chrome server run alongside `managed-mcp.json` | Managed settings on the device only: an MDM profile, the HKLM registry, or `managed-settings.json`. Server-managed settings and user-writable sources have no effect | MDM, GPO, fleet management, or any process with administrator privileges |
 | `allowAllClaudeAiMcps` | Loads the claude.ai connectors Claude Code fetches itself alongside `managed-mcp.json`. [A `managed-mcp.json` on the host that runs a cloud session still suppresses that session's connectors](#allow-claude-ai-connectors-alongside-the-managed-set) | Managed settings sources only; the setting has no effect elsewhere | Same as `allowedMcpServers` |
 

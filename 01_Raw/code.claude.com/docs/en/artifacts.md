@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/artifacts
-fetched_at: 2026-12-07T09:17:16.372829+00:00
+fetched_at: 2026-12-14T15:05:48.079937+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -18,7 +26,7 @@ fetch_method: mintlify_md
 
 An [artifact](https://claude.com/features/artifacts) is a live, interactive web page that Claude Code publishes from your session to a private URL on claude.ai. You open it in a browser, and it updates in place as the session continues. Share it from the page header when you want someone else to see it too.
 
-![An artifact open in a browser at claude.ai/code/artifact. The viewer header shows the artifact title acme-funnel-fix, a Share button, and the author avatar. The Share menu is open with the Always share latest version toggle, a version picker reading Sharing version 2, an Everyone at Acme audience selector, and a Copy link button. Below the header, the artifact page shows two mobile mockups side by side, a funnel chart, and a row of metric cards.](https://mintcdn.com/claude-code/kaHIYYMIYMYPxQg9/images/artifacts-viewer.png?fit=max\&auto=format\&n=kaHIYYMIYMYPxQg9\&q=85\&s=dbfd671cdb0d15f49f808b9e89778fe1)
+![An artifact titled Deploy failures by service, with a Share button at the right of the page header. The page is a dashboard of sample data with metric cards, failures by service and cause, a chart of deploys per day, and recent failures.](https://mintcdn.com/claude-code/dPifexZooABIGKLL/images/artifacts-viewer-light.png?fit=max\&auto=format\&n=dPifexZooABIGKLL\&q=85\&s=b73618902d26390f576fd7a40cff691e)
 
 ## When to use an artifact
 
@@ -58,7 +66,7 @@ After the first publish, Claude prints the URL, and your browser opens to the ne
 * **Keep the browser from opening**: set `CLAUDE_CODE_ARTIFACT_AUTO_OPEN=0` in your environment
 * **Remote Control**: if you sent the prompt through [Remote Control](https://code.claude.com/docs/en/remote-control.md) from claude.ai, Claude Desktop, or the Claude mobile app, no tab opens on the machine running the session. The browser opens there the next time Claude publishes the artifact from a prompt you type at the terminal
 
-Claude picks the artifact's title and a browser-tab icon that matches what the page is, such as a chart or a calendar. The title appears in your [gallery of artifacts](#share-an-artifact) on claude.ai and in shared links. Ask Claude for a specific title or tab icon if you want one.
+Claude picks the artifact's title and a browser-tab icon that matches what the page is, such as a chart or a calendar. The title appears in your [gallery of artifacts](#find-an-artifact-again) on claude.ai and in shared links. Ask Claude for a specific title or tab icon if you want one.
 
 If Claude responds that it can't publish, or writes a local HTML file without a link, artifacts aren't enabled for your session. Check the [Availability](#availability) requirements. If the terminal shows `Artifacts need a claude.ai login`, see [that error's entry](https://code.claude.com/docs/en/errors.md#artifacts-need-a-claude-ai-login) for how to sign in.
 
@@ -89,7 +97,7 @@ Ask Claude to revise the page, or let a long-running task republish as it makes 
 Add a per-region breakdown below the summary chart and republish.
 ```
 
-To update an artifact from a different session, give Claude its URL, or attach it with [`/artifacts`](#find-an-artifact-again). Without either, a new session creates a new artifact instead of updating one.
+To update an artifact from a different session, give Claude its URL, or attach it with [`/artifacts`](#find-an-artifact-again).
 
 ```text wrap theme={null}
 Update https://claude.ai/code/artifact/5fbea6f3-... with today's numbers.
@@ -122,11 +130,11 @@ Select an artifact, then press one of these keys:
 * **`c`**: copies its link
 * **`d`**: outside a [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web.md), permanently deletes an artifact you own after you confirm. Its link stops working for everyone, including you
 
-Claude Code reads the list from your claude.ai account, so `/artifacts` works in a new session and after `/clear`, when an artifact's link has scrolled out of the terminal.
+Claude Code reads the list from your claude.ai account, so `/artifacts` works in a new session and after `/clear`, when an artifact's link has scrolled out of the terminal. In a browser, your gallery at [claude.ai/code/artifacts](https://claude.ai/code/artifacts) lists the artifacts you've created.
 
 ## Share an artifact
 
-A new artifact is visible only to you. To share it, open the artifact in your browser and use the **Share** control in the page header. The header also links to your gallery at [claude.ai/code/artifacts](https://claude.ai/code/artifacts), which lists every artifact you have created.
+A new artifact is visible only to you. To share it, open the artifact in your browser and use the **Share** control in the page header.
 
 Viewers in your organization can see who published the page: on an artifact shared within your organization, your name is in the title menu, and on a public artifact it's in the page header for signed-in viewers in your organization. A viewer who opens a public link without signing in, or from outside your organization, sees the label `Content is user-generated and unverified.` instead of your name.
 
@@ -148,7 +156,7 @@ Each link is the artifact's link with an anchor on the end, such as `#overview`.
 
 ### Let someone edit with you
 
-By default, people you give access in an artifact's [share dialog](#share-an-artifact) see each version you publish but can't change the page. On Team and Enterprise plans, you can also make someone an editor. In the share dialog, add a person and select **Editor** as their role.
+On Team and Enterprise plans, you can make someone an editor of an artifact. In its [share dialog](#share-an-artifact), add a person and select **Editor** as their role.
 
 An editor publishes new versions the same way you [update the artifact from another session](#update-an-artifact): they give Claude the artifact's URL, or attach it from [`/artifacts`](#find-an-artifact-again), and Claude pulls the current content and republishes with their changes. Everyone with the page open sees each update live.
 
@@ -255,9 +263,9 @@ When a connector-backed page renders but its live sections stay empty for a view
 
 ## Offer a file download
 
-An artifact can offer viewers a file the page generates, such as a CSV export of a table or a PNG of a chart. The viewer saves it through a download control on the page, such as a button. File downloads are a runtime capability that claude.ai enables per account, so Claude checks whether your account has it before it builds the control.
+An artifact can offer people a file the page generates, such as a CSV export of a table or a PNG of a chart. They save it through a button or other control that uses the downloads capability claude.ai gives artifacts.
 
-Viewers can't save a file from an ordinary download link or a script on the page, because the artifact viewer on claude.ai blocks any download the page starts itself, including links to `data:` or `blob:` URLs. If a page has download buttons built that way, ask Claude to rebuild them with the downloads capability.
+The artifact viewer on claude.ai blocks any download the page starts itself, including links to `data:` or `blob:` URLs. If a page has download buttons built that way, ask Claude to rebuild them with the downloads capability.
 
 To offer a file, ask for the control and the file format in your prompt:
 
@@ -266,6 +274,8 @@ Add a button that downloads this table as a CSV file.
 ```
 
 Claude declares the downloads capability as part of publishing.
+
+To let someone in your Team or Enterprise organization save the file, give them a role above **Viewer**, such as **Commenter**, in the [share dialog](#share-an-artifact). People outside your organization whose only access is a public link can't save it.
 
 ## What you can build
 
@@ -327,7 +337,7 @@ To keep artifacts consistent with your product's branding, record your design to
 
 Claude treats your design system as higher precedence than its own choices, and your prompt as higher precedence than both. The heading and format above are an example; any clear list of colors, fonts, and spacing works.
 
-For typography, Claude can load a typeface from Google Fonts, the one external font source an artifact page can load from. Claude inlines any other typeface as a `@font-face` data URI and gives every typeface a fallback stack, so the page still renders if a font doesn't load. To use a specific typeface, name it in your prompt or your design system.
+For typography, Claude can load a typeface from Google Fonts. Claude inlines any other typeface as a `@font-face` data URI and gives every typeface a fallback stack, so the page still renders if a font doesn't load. To use a specific typeface, name it in your prompt or your design system.
 
 ## Start an artifact from a template
 
@@ -419,9 +429,10 @@ Each artifact is served under a strict Content Security Policy (CSP) that limits
 
 | Constraint | Effect |
 | :- | :- |
-| External requests | The page can load typefaces from Google Fonts, and scripts from [five public CDN hosts](#allowlist-the-viewer-domain): cdnjs, unpkg, the Tailwind and jQuery CDNs, and selected paths on jsDelivr such as `/npm/`. The CSP blocks every external image and all other external scripts, stylesheets, and fonts, and lets `fetch`, XHR, and WebSocket calls reach only the page's own origin and the Google Fonts hosts. Claude therefore loads any library the page needs from one of those CDNs, inlines all other CSS and JavaScript, and embeds images as data URIs. [Connector calls](#pull-live-data-with-mcp-connectors) go through claude.ai, which makes the network call itself. |
+| External fonts and scripts | The page can load typefaces from Google Fonts. It can load scripts from [six public CDN hosts](https://code.claude.com/docs/en/network-config.md#third-party-hosts-for-artifact-fonts-and-libraries): cdnjs, Tailwind, jQuery, unpkg, Plotly, and selected paths on jsDelivr such as `/npm/`. |
+| Other external requests | The CSP blocks all other third-party scripts. An image from your server or a `fetch`, XHR, or WebSocket call to your API fails. Claude therefore loads any library the page needs from one of the allowed CDNs, inlines all other CSS and JavaScript, and embeds images as data URIs. [Connector calls](#pull-live-data-with-mcp-connectors) go through claude.ai, which makes the network call itself. |
 | No backend | An artifact is a static page. It can't authenticate viewers itself. |
-| Downloads | The page can't start a download itself. To let viewers save a file the page generates, Claude declares the downloads capability. See [Offer a file download](#offer-a-file-download). |
+| Downloads | To let people save a file the page generates, Claude declares the downloads capability. See [Offer a file download](#offer-a-file-download). |
 | Source file types | The published file must be `.html`, `.htm`, or `.md`, and must decode as UTF-8, or as little-endian UTF-16 by its byte-order mark. Markdown files render as styled document pages with syntax-highlighted code. A file that doesn't decode, or that contains the replacement character `U+FFFD`, is [refused with the line and column to fix](https://code.claude.com/docs/en/errors.md#the-source-file-is-not-valid-utf-8-text). |
 | Source location | A file at a path that names a network host is refused without being read. See [Not published: that file is on a network share](https://code.claude.com/docs/en/errors.md#not-published-that-file-is-on-a-network-share) for which paths are refused and the mapped-drive exception on Windows. |
 | Rendered size | The rendered page must be 16 MiB or smaller. Large embedded images are the usual cause when a publish fails for size. |
@@ -493,9 +504,7 @@ On Enterprise plans, query the Compliance API's [Activity Feed](https://platform
 
 The viewer on claude.ai loads each artifact from a sandboxed `*.claudeusercontent.com` origin. If your organization restricts outbound network access, add that domain to your allowlist alongside `claude.ai`. See [Network access requirements](https://code.claude.com/docs/en/network-config.md#network-access-requirements) for the full list.
 
-An artifact that loads a typeface from [Google Fonts](#improve-the-visual-design) also requests `fonts.googleapis.com` and `fonts.gstatic.com`. Both hosts are optional. If you block them, artifacts render in fallback typefaces. Block with a fast rejection rather than a silent drop so the font request fails immediately instead of delaying the page's first render.
-
-Artifacts can also load JavaScript libraries, such as React or a charting package, from `cdnjs.cloudflare.com`, `cdn.jsdelivr.net`, `cdn.tailwindcss.com`, `code.jquery.com`, and `unpkg.com`, and from no other external host. If you block those hosts, the parts of an artifact that depend on a library don't work, and unlike a blocked font, a blocked library has no fallback. Block with a fast rejection here too, so a blocked library request fails at once rather than hanging until it times out.
+Artifacts can also load fonts and JavaScript libraries from [third-party hosts](https://code.claude.com/docs/en/network-config.md#third-party-hosts-for-artifact-fonts-and-libraries).
 
 ### List and delete artifacts with the Compliance API
 

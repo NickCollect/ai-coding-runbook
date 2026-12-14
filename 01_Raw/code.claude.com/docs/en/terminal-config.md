@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/terminal-config
-fetched_at: 2026-12-07T09:17:17.603643+00:00
+fetched_at: 2026-12-14T15:05:49.564789+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -371,7 +379,7 @@ Pressing Enter still submits your prompt in INSERT mode, unlike standard Vim. Us
 ## Related resources
 
 * [Interactive mode](https://code.claude.com/docs/en/interactive-mode.md): full keyboard shortcut reference and the Vim key table
-* [Keybindings](https://code.claude.com/docs/en/keybindings.md): remap any Claude Code shortcut, including Enter and Shift+Enter
+* [Keybindings](https://code.claude.com/docs/en/keybindings.md): remap Claude Code shortcuts, including Enter and Shift+Enter
 * [Fullscreen rendering](https://code.claude.com/docs/en/fullscreen.md): details on scrolling, search, and copy in fullscreen mode
 * [Hooks guide](https://code.claude.com/docs/en/hooks-guide.md): more Notification hook examples for Linux and Windows
 * [Troubleshooting](https://code.claude.com/docs/en/troubleshooting.md): fixes for issues outside terminal configuration

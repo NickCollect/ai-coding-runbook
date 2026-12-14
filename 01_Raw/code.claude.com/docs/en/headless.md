@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/headless
-fetched_at: 2026-12-07T09:17:16.893816+00:00
+fetched_at: 2026-12-14T15:05:48.723411+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -54,7 +62,7 @@ This example runs a one-off summarize task in bare mode and pre-approves the Rea
 claude --bare -p "Summarize README.md" --allowedTools "Read"
 ```
 
-In bare mode, Claude Code never reads OAuth credentials or the system keychain. For the Anthropic API, set `ANTHROPIC_API_KEY` in the environment, with a key created in the [Claude Console](https://platform.claude.com), or supply an `apiKeyHelper` in the `--settings` JSON. Amazon Bedrock, Google Cloud's Agent Platform, and Microsoft Foundry continue to read their own provider credentials as usual.
+To use the Anthropic API in bare mode, set `ANTHROPIC_API_KEY` in the environment, with a key created in the [Claude Console](https://platform.claude.com), or supply an `apiKeyHelper` in the `--settings` JSON. In this mode, Claude Code doesn't use your claude.ai login, your Console login, or the [`CLAUDE_CODE_OAUTH_TOKEN`](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token) variable. Amazon Bedrock, Google Cloud's Agent Platform, and Microsoft Foundry continue to read their own provider credentials as usual.
 
 In bare mode Claude has access to the Bash, file read, and file edit tools. Pass the context you need with a flag:
 
@@ -129,6 +137,12 @@ When you [resume the session](#continue-conversations), Claude Code leaves the i
 ### If the working directory is deleted
 
 If the working directory of a `claude -p` or Agent SDK session is deleted mid-session, the session keeps running. When a turn starts while the directory is missing, Claude Code emits a [warning message](https://code.claude.com/docs/en/agent-sdk/typescript.md#sdkinformationalmessage) in `stream-json` output, and shell commands fail until the directory exists again.
+
+### If a sandboxed command can't find your credentials
+
+With the [Bash sandbox](https://code.claude.com/docs/en/sandboxing.md) on, commands such as `aws` or an SSH-signed `git commit` can fail in a `claude -p` run. In Claude Code v2.1.341 or later, the sandbox [hides common credential locations by default](https://code.claude.com/docs/en/sandbox-reference.md#credentials-hidden-by-default). If [retrying the command outside the sandbox](https://code.claude.com/docs/en/sandbox-setup.md#the-unsandboxed-retry-escape-hatch) needs approval and nobody is there to give it, the retry is denied.
+
+To give the command access to your credentials, follow [A command says you aren't logged in](https://code.claude.com/docs/en/sandbox-troubleshooting.md#a-command-says-you-arent-logged-in) on the machine that runs the script.
 
 ## Examples
 
@@ -376,14 +390,14 @@ With `--output-format stream-json`, denials appear as `permission_denied` system
 
 ### Create a commit
 
-This example reviews staged changes and creates a commit with an appropriate message:
+This example commits your staged changes with only a `git commit` rule in the `--allowedTools` flag, because Claude can run the [read-only command](https://code.claude.com/docs/en/permissions.md#read-only-commands) `git diff --staged` without one:
 
 ```bash theme={null}
 claude -p "Look at my staged changes and create an appropriate commit" \
-  --allowedTools "Bash(git diff *),Bash(git log *),Bash(git status *),Bash(git commit *)"
+  --allowedTools "Bash(git commit *)"
 ```
 
-The `--allowedTools` flag uses [permission rule syntax](https://code.claude.com/docs/en/settings-reference.md#permission-rule-syntax). With the trailing ` *`, `Bash(git diff *)` matches `git diff` with or without arguments. The space before `*` is important: without it, `Bash(git diff*)` would also match `git diff-index`.
+The `--allowedTools` flag uses [permission rule syntax](https://code.claude.com/docs/en/settings-reference.md#permission-rule-syntax). With the trailing ` *`, `Bash(git commit *)` matches `git commit` with or without arguments. The space before `*` is important: without it, `Bash(git commit*)` would also match `git commit-tree`.
 
 > [!NOTE]
 >

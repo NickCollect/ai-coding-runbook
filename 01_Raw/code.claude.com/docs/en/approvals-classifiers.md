@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/approvals-classifiers
-fetched_at: 2026-12-07T09:17:16.334714+00:00
+fetched_at: 2026-12-14T15:05:48.007222+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -98,7 +106,9 @@ Read it in a condition under [`reuse`](https://code.claude.com/docs/en/approvals
 
 ## Add a custom classifier
 
-With a custom classifier, you write a question about a pull request, and a Claude model answers it. You define the classifier in a file in your repository, then name it in a rule:
+With a custom classifier, you write a question about a pull request, and a Claude model answers it. To check its answers before you merge it, [test it on past pull requests](https://code.claude.com/docs/en/eval-builder.md#test-a-claude-approvals-classifier).
+
+You define the classifier in a file in your repository, then name it in a rule:
 
 1. **Define the classifier**: create a folder under `.claude/classifiers/`, named in lower-case letters, digits, and `_`. In it, save a [`def.yml`](#classifier-definition-file-keys) that holds the question and the answers to pick from. In a rule, you write the folder `change_risk` as `repo/change_risk`.
 2. **Name it under `advisory`**: in the root `.claude/approvals.yml`, pick a rule that has a `verdict` and whose `paths` match the files that you want judged, and list the classifier under that rule's [`advisory`](https://code.claude.com/docs/en/approvals-policy#advisory). Under `advisory`, the classifier runs and [is billed](#what-a-classifier-run-costs), and decides nothing.

@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/plugins/create
-fetched_at: 2026-11-30T09:18:14.075018+00:00
+fetched_at: 2026-12-14T15:05:49.020941+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -284,7 +292,7 @@ The `skills/` directory is inside `.claude-plugin/`, or a `skills` entry in the 
 
 ### The `userConfig` dialog never appears
 
-The dialog for your plugin's [`userConfig`](https://code.claude.com/docs/en/plugins/components#user-configuration) options is part of installing through `/plugin` in a session. Loading with `--plugin-dir` doesn't show it, and neither does `claude plugin install` in the shell. With the plugin loaded, run `/plugin configure <plugin-name>` in the session to open it. See [The `userConfig` dialog never appears](https://code.claude.com/docs/en/plugins/troubleshooting#the-userconfig-dialog-never-appears).
+When you load your plugin with `--plugin-dir` or run `claude plugin install` in the shell, the dialog for its [`userConfig`](https://code.claude.com/docs/en/plugins/components#user-configuration) options doesn't open. With the plugin loaded, run `/plugin configure <plugin-name>` in the session to open the dialog. See [troubleshooting for the `userConfig` dialog](https://code.claude.com/docs/en/plugins/troubleshooting#the-userconfig-dialog-never-appears).
 
 ### Check that the plugin changes Claude's behavior
 

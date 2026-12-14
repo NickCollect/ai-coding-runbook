@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/code-review-local
-fetched_at: 2026-12-07T09:17:16.633361+00:00
+fetched_at: 2026-12-14T15:05:48.378651+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -12,7 +20,7 @@ fetch_method: mintlify_md
 
 > Run `/code-review` in a Claude Code session to find bugs in your branch's changes, point the review at a pull request or path, and have Claude apply the fixes.
 
-`/code-review` is a command you type at the Claude Code prompt, in the session where you're working. Claude reviews the changes on your branch, looks for correctness bugs, and reports what it found in your conversation. Depending on your model and effort level, the review also covers reuse, simplification, and efficiency cleanups.
+`/code-review` is a command you type at the Claude Code prompt, in the session where you're working. Claude reviews the changes on your branch, looks for correctness bugs, and reports what it found in your conversation.
 
 The command works on any plan. The review runs in your own session, so it counts toward your plan's usage or API billing the same way the rest of the session does.
 
@@ -70,7 +78,9 @@ Check these before you run a review, especially with `--fix`:
 
 * **Edits**: without `--fix`, the review's instructions ask Claude for a report only. With `--fix`, they also ask it to apply the findings to your working tree. Either way, any edit goes through your permission mode.
 * **Rewinding**: a background review applies its `--fix` edits outside your session's [checkpoints](https://code.claude.com/docs/en/checkpointing.md#subagent-edits-not-restored). After one, `/rewind` restores only the files Claude had already edited in your conversation. The review's edits to other files stay, so use git to revert them. When the review [runs in the foreground](#run-in-the-foreground), it edits your working tree during your own turn, so `/rewind` restores its edits as usual.
-* **Instructions**: the review follows your `CLAUDE.md`, including in a non-interactive `-p` run. It doesn't read `REVIEW.md`. That file configures the managed [Code Review service](https://code.claude.com/docs/en/code-review-customize.md#use-review-md-for-review-only-rules) on GitHub pull requests.
+* **`CLAUDE.md`**: the review follows your `CLAUDE.md`, including in a non-interactive `-p` run.
+* **Root `REVIEW.md`**: the review follows the root [`REVIEW.md`](https://code.claude.com/docs/en/code-review-customize#use-review-md-for-review-only-rules) from your `origin` remote's default branch, as of your last fetch. Requires Claude Code v2.1.333 or later.
+* **Subdirectory `REVIEW.md` files**: when you pass a commit range or omit the [target](#choose-what-to-review), the review also follows the default branch's `REVIEW.md` files in [most subdirectories](https://code.claude.com/docs/en/code-review-customize.md#when-a-subdirectory-review-md-doesnt-apply) with committed changes. Requires Claude Code v2.1.334 or later.
 
 ## How findings are reported
 
@@ -88,7 +98,7 @@ When Claude fixes reported findings later in the session, it reports them again.
 Beyond `--fix` and `--comment`, the command takes these flags:
 
 * `--post`: on an `ultra` cloud review of a `github.com` pull request, preselects posting the finished findings to the PR in the launch dialog. See [Post findings to the pull request](https://code.claude.com/docs/en/ultrareview.md#post-findings-to-the-pull-request). Requires Claude Code v2.1.227 or later.
-* `--max-findings <n>`, `--max-findings all`, or `--max-findings default`: reports up to `n` findings, or every finding with `all`, in place of the review's usual limit. Where the review reports through the findings tool, the limit is 32. Later reviews reuse the value you typed until you pass `--max-findings default`, but a value passed in a non-interactive `-p` run isn't remembered. Requires Claude Code v2.1.288 or later.
+* `--max-findings <n>`, `--max-findings all`, or `--max-findings default`: reports up to `n` findings in place of the review's usual limit, or lifts the limit with `all`. If the review reports through the `ReportFindings` tool, it reports at most 32. Later reviews reuse the value you typed until you pass `--max-findings default`, but a value passed in a non-interactive `-p` run isn't remembered. Requires Claude Code v2.1.288 or later.
 
 Pass an [effort level](https://code.claude.com/docs/en/model-config.md#adjust-effort-level) to trade coverage for confidence. At `low`, the review reports the findings it's most confident in, so you see fewer false positives. From `medium` through `max`, the review broadens coverage.
 
@@ -158,6 +168,10 @@ When the target is a `github.com` pull request, you can have Claude [post the fi
 > Ultrareview requires authentication with a claude.ai account. It isn't available on Amazon Bedrock, Google Cloud's Agent Platform, or Microsoft Foundry, or to organizations with Zero Data Retention enabled or with the [HIPAA configuration](https://code.claude.com/docs/en/hipaa-setup.md) applied. In these cases, `/code-review ultra` runs a local review in your session instead. Organizations that use [customer-managed encryption keys](https://platform.claude.com/docs/en/manage-claude/cmek) (CMEK) can't run ultrareview. To review your changes locally, run `/code-review`.
 
 To run a cloud review from a script or CI job, use the [`claude ultrareview` subcommand](https://code.claude.com/docs/en/ultrareview#run-ultrareview-non-interactively), which waits for the findings and prints them to stdout.
+
+## Measure reviews with `/eval-builder`
+
+To find out which of your repository's past bugs `/code-review` catches, or to test a `REVIEW.md` change before you merge it, run [`/eval-builder`](https://code.claude.com/docs/en/eval-builder).
 
 ## Change or build on the review
 

@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/chrome
-fetched_at: 2026-12-07T09:17:16.461845+00:00
+fetched_at: 2026-12-14T15:05:48.158556+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -12,7 +20,7 @@ fetch_method: mintlify_md
 
 > Connect Claude Code to your Chrome browser to test web apps, debug with console logs, automate form filling, and extract data from web pages.
 
-Claude Code integrates with the [Claude in Chrome browser extension](https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn) to give you browser automation capabilities from the CLI or the [VS Code extension](https://code.claude.com/docs/en/vs-code.md#automate-browser-tasks-with-chrome). Build your code, then test and debug in the browser without switching contexts.
+Claude Code integrates with the [Claude in Chrome browser extension](https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn) to give you browser automation capabilities from the CLI or the [VS Code extension](https://code.claude.com/docs/en/vs-code-guide.md#automate-browser-tasks-with-chrome). Build your code, then test and debug in the browser without switching contexts.
 
 Claude opens new tabs for browser tasks and shares your browser's login state, so it can access any site you're already signed into. Browser actions run in a visible Chrome window in real time. When Claude encounters a login page or CAPTCHA, it pauses and asks you to handle it manually.
 
@@ -84,11 +92,9 @@ type "hooks", and tell me what results appear
 
 If Claude Code asks for permission before a browser action, approve it. The dialog starts with `Claude in Chrome wants to` and offers an option to allow all actions on that site for the session. Claude opens a new tab and starts the task.
 
-Run `/chrome` at any time to check the connection status, manage permissions, reconnect the extension, or choose which connected browser to use.
+Run `/chrome` at any time to check the connection status, manage permissions, reconnect the extension, or choose which connected browser to use. For VS Code, see [browser automation in VS Code](https://code.claude.com/docs/en/vs-code-guide.md#automate-browser-tasks-with-chrome).
 
 If more than one browser is connected, you choose which one Claude uses. When a browser action starts before you've chosen, Claude prompts you to pick one. To switch browsers later, run `/chrome` and choose another browser. Claude keeps using your choice even when another browser connects.
-
-For VS Code, see [browser automation in VS Code](https://code.claude.com/docs/en/vs-code.md#automate-browser-tasks-with-chrome).
 
 ### Install the extension when Claude asks
 
@@ -107,7 +113,7 @@ Two managed MCP policies turn the prompt off:
 
 ### Enable Chrome by default
 
-To connect Chrome without passing `--chrome` each time, run `/chrome` in a CLI session and select the option that turns Chrome on by default. In the [VS Code extension](https://code.claude.com/docs/en/vs-code.md#automate-browser-tasks-with-chrome), type `/chrome` in the prompt box and turn on the **Enabled by default** switch. The CLI and VS Code share one setting.
+To connect Chrome without passing `--chrome` each time, run `/chrome` in a CLI session and select the option that turns Chrome on by default. In the [VS Code extension](https://code.claude.com/docs/en/vs-code-guide.md#automate-browser-tasks-with-chrome), type `/chrome` in the prompt box and turn on the **Enabled by default** switch. The CLI and VS Code share one setting.
 
 With the setting on and Claude Code v2.1.287 or later, each VS Code session connects to your browser as it starts, so Claude can use it before you type `@browser`. On earlier versions, or with the setting off, a VS Code session connects when you type `@browser`.
 
@@ -115,7 +121,7 @@ Claude Code starts normally when Chrome isn't running.
 
 > [!NOTE]
 >
-> Enabling Chrome by default increases context usage since the browser tools and their instructions are always loaded. If you notice increased context consumption, turn the setting off and connect only when needed, with `--chrome` in the CLI or by typing [`@browser`](https://code.claude.com/docs/en/vs-code#automate-browser-tasks-with-chrome) in the VS Code prompt box.
+> Enabling Chrome by default increases context usage since the browser tools and their instructions stay loaded. If you notice increased context consumption, turn the setting off and connect only when needed, with `--chrome` in the CLI or by typing [`@browser`](https://code.claude.com/docs/en/vs-code-guide#automate-browser-tasks-with-chrome) in the VS Code prompt box.
 
 To start one CLI session without Chrome and leave the setting on, run [`claude --no-chrome`](https://code.claude.com/docs/en/cli-reference#cli-flags) in your terminal.
 
@@ -355,7 +361,7 @@ These are the most frequently encountered errors and how to resolve them:
 ## See also
 
 * [Computer use](https://code.claude.com/docs/en/computer-use.md): control native macOS apps when a task can't be done in a browser
-* [Use Claude Code in VS Code](https://code.claude.com/docs/en/vs-code.md#automate-browser-tasks-with-chrome): browser automation in the VS Code extension
+* [Use Claude Code in VS Code](https://code.claude.com/docs/en/vs-code-guide.md#automate-browser-tasks-with-chrome): browser automation in the VS Code extension
 * [CLI reference](https://code.claude.com/docs/en/cli-reference.md): command-line flags including `--chrome`
 * [Common workflows](https://code.claude.com/docs/en/common-workflows.md): more ways to use Claude Code
 * [Data and privacy](https://code.claude.com/docs/en/data-usage.md): how Claude Code handles your data

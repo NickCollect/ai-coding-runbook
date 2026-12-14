@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/plugins/troubleshooting
-fetched_at: 2026-12-07T09:17:17.358415+00:00
+fetched_at: 2026-12-14T15:05:49.235347+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -45,8 +53,6 @@ Install the plugin from the surface you're on instead:
 * **VS Code extension**: use the **VS Code** tab under [Install a plugin](https://code.claude.com/docs/en/plugins/install.md#install-a-plugin)
 * **A terminal you have access to**: run `claude` and type `/plugin` there, or run `claude plugin install <plugin>@<marketplace>` in your shell without starting a session
 
-When a terminal install works, `/plugin` prints an install summary that starts with `✓ Installed <plugin>.` and `claude plugin install` prints `Installed plugin: <plugin>@<marketplace>`.
-
 ### `zsh: no such file or directory: /plugin`
 
 You typed `/plugin ...` at a shell prompt, and the shell reported that no file named `/plugin` exists. Bash reports `bash: /plugin: No such file or directory`.
@@ -63,7 +69,7 @@ Then, at the Claude Code prompt:
 /plugin install <plugin>@<marketplace>
 ```
 
-A successful install prints a summary that starts with `✓ Installed <plugin>.` If the install itself then fails, its message is under [Add a marketplace](#add-a-marketplace) or [Install a plugin](#install-a-plugin).
+If the install fails, find the message under [Add a marketplace](#add-a-marketplace) or [Install a plugin](#install-a-plugin).
 
 To install from the shell without starting a session, run `claude plugin install <plugin>@<marketplace>` instead.
 
@@ -116,8 +122,6 @@ The official marketplace isn't registered on this machine yet. Claude Code norma
 * When `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL` is set
 * After a failed attempt that's waiting to retry
 
-The `claude plugin` shell commands never register it for you.
-
 Add it, then retry the install:
 
 ```text theme={null}
@@ -132,10 +136,11 @@ The same string also appears in the `/plugin` **Errors** tab, the panel's list o
 
 ### `Marketplace "<name>" not found`
 
-You ran `/plugin install` in a session and Claude Code reported that it has no marketplace by that name. Two forms of the command reach this message:
+You ran `/plugin install` in a session and Claude Code reported that it has no marketplace by that name. You can see this message with forms of the command such as these:
 
 * **`/plugin install <plugin>@<name>`**: the install line, often one someone sent you, names a marketplace you haven't added. The rest of this entry covers finding and adding it.
-* **`/plugin install <source>` with a path, URL, or `owner/repo`**: this form reports the message instead of installing, even for a source you've already added. To install from a source in one command, see [Add a marketplace and install in one command](https://code.claude.com/docs/en/plugins/install.md#add-a-marketplace-and-install-in-one-command).
+* **`/plugin install <git address>`, such as `owner/repo`**: [type the command](https://code.claude.com/docs/en/plugins/install.md#install-from-a-git-address) while Claude is idle, and omit any username from an `https://` address. Before v2.1.337, you saw this message even when you typed the command. For those versions, see [Add a marketplace and install in one command](https://code.claude.com/docs/en/plugins/install.md#add-a-marketplace-and-install-in-one-command).
+* **`/plugin install <path>`**: name the plugin and [pass the path with `--marketplace`](https://code.claude.com/docs/en/plugins/install#add-a-marketplace-and-install-in-one-command).
 
 If the name starts with `claudeai-`, the marketplace is hosted on claude.ai, and you add it by name from your shell with `claude plugin marketplace add --claudeai <name>`. See [Add a marketplace from claude.ai](https://code.claude.com/docs/en/plugins/install.md#add-from-claude-ai).
 
@@ -393,8 +398,6 @@ Without a marketplace name, `claude plugin install` searches the catalogs it alr
 /plugin install <name>@<marketplace>
 ```
 
-When the install works, you see `✓ Installed <plugin>.` in a session.
-
 If you don't know which marketplace lists the plugin, run `/plugin marketplace list` for the marketplaces you have, and browse **Discover** in `/plugin` for the plugin name.
 
 ### `Plugin '<name>@<marketplace>' is already installed globally`
@@ -442,7 +445,7 @@ Plugin archive integrity check failed for https://artifacts.example.com/claude-p
 
 The fix differs for the publisher and the installer:
 
-* **You publish the plugin**: recompute the digest of the exact file the URL serves and update the `sha256` in the marketplace entry. Use `shasum -a 256 my-plugin.zip`, or `Get-FileHash -Algorithm SHA256 my-plugin.zip` in PowerShell
+* **You publish the plugin**: confirm the URL serves the file you intended, then recompute its digest and update the `sha256` value in the marketplace entry. Use `shasum -a 256 my-plugin.zip`, or `Get-FileHash -Algorithm SHA256 my-plugin.zip` in PowerShell
 * **You install the plugin**: run `/plugin marketplace update <name>` in a session to refresh the catalog in case the entry was corrected, then retry the install. If the digests still disagree after the refresh, ask the marketplace owner which file they pinned before installing
 
 ### `An npm plugin source must name a registry package`
@@ -673,8 +676,6 @@ If the plugin loads with no error and its skills still don't appear, the next st
 ### `Run /reload-plugins to apply.`
 
 The install summary in `/plugin` ended with `Run /reload-plugins to apply.` instead of `Plugin is now active.` A `Plugins changed. Run /reload-plugins to activate.` notice can appear above the prompt at the same time.
-
-Claude Code didn't activate the plugin during the install, either because activating it would [invalidate the prompt cache](https://code.claude.com/docs/en/prompt-caching.md#enabling-or-disabling-a-plugin) or because the activation attempt failed.
 
 You don't need to type the command. The panel closes and Claude Code runs `/reload-plugins` for you, or queues it until the response that's streaming finishes.
 
@@ -1058,9 +1059,11 @@ Your plugin declares `userConfig` options, but no configuration dialog appears w
 
 Whether the install asks for the values depends on where you run it:
 
-* **`/plugin install` in a session, or the Discover tab in `/plugin`**: the dialog is part of this interactive install
-* **The VS Code extension's Manage plugins dialog**: asks for unset options as a form after the install. Before v2.1.285, installing there showed no options form, so set the values from a terminal session with `/plugin configure <plugin>@<marketplace>`
+* **`/plugin install <plugin>` in a session, or the Discover tab in `/plugin`**: the dialog opens when an option marked `required` has no `default` value and isn't set yet
+* **The VS Code extension's Manage plugins dialog**: after you install the plugin, a form asks for unset options that are marked `required` and have no `default` value. To set the other options, [open the plugin's options form](https://code.claude.com/docs/en/plugins/install.md#configure-a-plugin-in-vs-code). Before v2.1.285, installing there showed no options form, so set the values from a terminal session with `/plugin configure <plugin>@<marketplace>`
 * **`claude plugin install` in your shell**: never prompts for `userConfig` values. It saves any `--config KEY=VALUE` values you pass, and when options remain unset it prints `N userConfig options not yet set — run /plugin configure <plugin>@<marketplace> in Claude Code, or pass --config KEY=VALUE.` When any of the unset options is required, `(M required)` follows `not yet set`.
+
+#### Set the `userConfig` values
 
 If you installed from the shell, pass the values with `--config`, one flag per option:
 
@@ -1082,7 +1085,7 @@ You ran `claude plugin validate <path>`, or `/plugin validate <path>` in a sessi
 
 The validator reads the manifest at the path you give it: `.claude-plugin/plugin.json` for a plugin directory, `.claude-plugin/marketplace.json` for a marketplace directory, or both for a directory that holds both. For a marketplace, it prefixes problems in an entry's own manifest with the entry index, as `plugins[1] plugin.json → json: ...`. Before v2.1.289, Claude Code validated a directory that holds both as a marketplace alone.
 
-The table covers the messages that stop validation and two warnings, `No frontmatter block found` and `Unknown field '<key>'`, which stop it only when you pass `--strict`. Other warnings, such as a missing description, aren't listed.
+This table lists some of the messages `claude plugin validate` prints, including `No frontmatter block found` and `Unknown field '<key>'`, two warnings that fail validation only with `--strict`:
 
 | Message | Cause | Fix |
 | :- | :- | :- |
@@ -1191,7 +1194,7 @@ The same managed settings that block a [marketplace source](#marketplace-source-
 
 An install was refused with this line, an enable with the same line ending `cannot be enabled`, or an install or update with one naming the reason: `Plugin "<name>" is from marketplace "<marketplace>", which is blocked by your organization's policy`, or `Plugin "<name>" depends on "<dep>", which is blocked by your organization's policy`.
 
-Managed settings block this plugin, its marketplace, or a dependency it needs. Ask your administrator which entry applies. A blocked dependency means the plugin can't install until the dependency's marketplace is allowed.
+Managed settings block this plugin, its marketplace, or a dependency it needs. Ask your administrator which entry applies.
 
 When you install from `/plugin`, ask your administrator about other forms of the message too, such as:
 

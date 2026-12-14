@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/code-review-costs
-fetched_at: 2026-11-30T09:18:13.535543+00:00
+fetched_at: 2026-12-14T15:05:48.361737+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -51,7 +59,7 @@ A repository's average moves with the size of its pull requests and with the rev
 
 ## Limit your spend
 
-To set a monthly spend limit for Code Review, go to [claude.ai/admin-settings/usage](https://claude.ai/admin-settings/usage) and configure the limit for the Claude Code Review service. The limit applies to the whole organization.
+Code Review has no monthly spend limit of its own, including on a trial of your plan, until one is set. To set a monthly spend limit for Code Review, go to [claude.ai/admin-settings/usage](https://claude.ai/admin-settings/usage) and configure the limit for the Claude Code Review service. The limit applies to the whole organization.
 
 Code Review skips reviews when any of these runs out:
 

@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/plugins/create-marketplace
-fetched_at: 2026-12-07T09:17:17.182192+00:00
+fetched_at: 2026-12-14T15:05:49.044837+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -100,7 +108,7 @@ claude plugin install my-first-plugin@my-marketplace
 
 In a terminal, the command prints `✔ Installed plugin: my-first-plugin@my-marketplace (scope: user)`.
 
-Inside a session, `/plugin marketplace add ./my-marketplace` registers the marketplace the same way. `/plugin install my-first-plugin@my-marketplace` opens the plugin's details in the `/plugin` panel, where you install it. For that flow, see [Install and manage plugins](https://code.claude.com/docs/en/plugins/install.md).
+To add the marketplace and install the plugin from a session, see [Install and manage plugins](https://code.claude.com/docs/en/plugins/install.md).
 
 **5. Confirm the plugin loaded**
 

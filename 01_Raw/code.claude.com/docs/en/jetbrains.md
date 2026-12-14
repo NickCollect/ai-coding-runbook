@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/jetbrains
-fetched_at: 2026-12-07T09:17:17.140228+00:00
+fetched_at: 2026-12-14T15:05:48.766261+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -231,4 +239,6 @@ The JetBrains plugin does not expose a code-execution tool to the model.
 
 > [!WARNING]
 >
-> Enabling **Accept connections from all network interfaces** makes the IDE MCP port reachable from your local network. Connections still require the auth token from the lock file, but because the transport is unencrypted `ws://`, both the session traffic and that token cross the network in cleartext when the setting is on. Only turn it on when loopback can't work. For WSL2, prefer [mirrored networking](#switch-wsl2-to-mirrored-networking) so the Windows loopback interface is shared with the Linux VM and the socket can stay on loopback.
+> The **Accept connections from all network interfaces** setting is on by default on Windows, so the port is reachable from your local network. Session traffic and the auth token travel in cleartext when Claude Code connects over the network.
+>
+> Turn the setting off and restart the IDE unless Claude Code can't reach it over loopback, as with WSL2's default NAT networking. To turn the setting off on WSL2, switch to [mirrored networking](#switch-wsl2-to-mirrored-networking) first.

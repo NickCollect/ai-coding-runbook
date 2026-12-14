@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/claude-security
-fetched_at: 2026-11-30T09:18:13.464964+00:00
+fetched_at: 2026-12-14T15:05:48.293732+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -60,7 +68,7 @@ In a terminal, start Claude Code by running `claude`, then enter this at its pro
 /plugin install claude-security@claude-plugins-official
 ```
 
-The command opens the plugin's details, where you choose an [installation scope](https://code.claude.com/docs/en/plugins/install.md#install-a-plugin) to start the install. Choose user scope to have the plugin in every project.
+If you're asked for an [install scope](https://code.claude.com/docs/en/plugins/install.md#choose-an-install-scope), choose user scope to have the plugin in every project.
 
 If the install fails, match the message Claude Code reports:
 

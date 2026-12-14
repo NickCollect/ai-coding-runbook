@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/agent-sdk/hosting
-fetched_at: 2026-12-07T09:17:16.118407+00:00
+fetched_at: 2026-12-14T15:05:47.743680+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -119,7 +127,7 @@ Example workloads include an email agent that triages and responds to incoming m
 
 The container exposes an HTTP or WebSocket endpoint and maps each active session to a long-lived query and the subprocess behind it. The calls that keep sessions open and warm differ between the SDKs:
 
-* **TypeScript**: use [`streamInput()`](https://code.claude.com/docs/en/agent-sdk/typescript#query-object) to add turns to an active session. Call [`startup()`](https://code.claude.com/docs/en/agent-sdk/typescript#startup) to pre-warm subprocesses ahead of incoming traffic. If you don't know a session's working directory until its first request arrives, pre-warm with [`prewarm()`](https://code.claude.com/docs/en/agent-sdk/typescript#prewarm) instead.
+* **TypeScript**: use [streaming input](https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode.md#send-more-than-one-message-to-a-session) to add turns to an active session. Call [`startup()`](https://code.claude.com/docs/en/agent-sdk/typescript#startup) to pre-warm subprocesses ahead of incoming traffic. If you don't know a session's working directory until its first request arrives, pre-warm with [`prewarm()`](https://code.claude.com/docs/en/agent-sdk/typescript#prewarm) instead.
 * **Python**: use [`ClaudeSDKClient`](https://code.claude.com/docs/en/agent-sdk/python#claudesdkclient) to hold a session open across turns.
 
 Size the container so it can hold the maximum number of concurrent sessions in memory.

@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/code-review-customize
-fetched_at: 2026-12-07T09:17:16.619025+00:00
+fetched_at: 2026-12-14T15:05:48.375505+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -50,7 +58,7 @@ Before you rely on a subdirectory file, protect your default branch and check [w
 
 > [!NOTE]
 >
-> The Code Review service and the local [`/code-review` command](https://code.claude.com/docs/en/code-review-local) are two separate tools, and they read different files. The service reads both `CLAUDE.md` and `REVIEW.md`. The `/code-review` command, which you run inside a Claude Code session on your own machine, reads your `CLAUDE.md` files and not `REVIEW.md`. Put guidance you want applied in both places in `CLAUDE.md`, and keep `REVIEW.md` for rules specific to pull request review.
+> The local [`/code-review` command](https://code.claude.com/docs/en/code-review-local) also follows your root `REVIEW.md`, in Claude Code v2.1.333 or later. For subdirectory files, see [What the review reads and edits](https://code.claude.com/docs/en/code-review-local.md#what-the-review-reads-and-edits).
 
 ### When a subdirectory REVIEW\.md doesn't apply
 
@@ -249,4 +257,5 @@ If the check run mentions `REVIEW.md`, see [The check run mentions REVIEW.md](ht
 * [Read and request reviews on a pull request](https://code.claude.com/docs/en/code-review-pull-requests.md#severity-levels): what each severity level means and how findings appear
 * [Set up Code Review](https://code.claude.com/docs/en/code-review-setup.md): the review level and when reviews run, which an Owner sets
 * [Review locally with `/code-review`](https://code.claude.com/docs/en/code-review-local): the `/code-review` command, its arguments, and effort levels
+* [Measure reviews with `/eval-builder`](https://code.claude.com/docs/en/eval-builder): score the local `/code-review` command on your past bugs, and compare scores after a root `REVIEW.md` change
 * [Memory](https://code.claude.com/docs/en/memory.md): how `CLAUDE.md` files work across Claude Code

@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/agent-sdk/typescript-v2-preview
-fetched_at: 2026-10-26T05:39:59.490479+00:00
+fetched_at: 2026-12-14T15:05:47.953136+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index

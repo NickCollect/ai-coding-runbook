@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/how-claude-code-works
-fetched_at: 2026-12-07T09:17:16.928805+00:00
+fetched_at: 2026-12-14T15:05:48.736672+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -30,11 +38,9 @@ The agentic loop is powered by two components: [models](#models) that reason and
 
 ### Models
 
-Claude Code uses Claude models to understand your code and reason about tasks. Claude can read code in any language, understand how components connect, and figure out what needs to change to accomplish your goal. For complex tasks, it breaks work into steps, executes them, and adjusts based on what it learns.
+Claude Code uses [Claude models](https://platform.claude.com/docs/en/models/overview) to understand your code and reason about tasks. Claude can read code in any language, understand how components connect, and figure out what needs to change to accomplish your goal. For complex tasks, it breaks work into steps, executes them, and adjusts based on what it learns.
 
-[Multiple models](https://code.claude.com/docs/en/model-config.md) are available with different tradeoffs. Sonnet handles most coding tasks well. Opus provides stronger reasoning for complex architectural decisions. Switch with `/model` during a session or start with `claude --model <name>`.
-
-When this guide says "Claude chooses" or "Claude decides," it's the model doing the reasoning.
+When this guide says "Claude chooses" or "Claude decides," it's referring to the Claude model. To change or configure models, see [Model configuration](https://code.claude.com/docs/en/model-config.md).
 
 ### Tools
 
@@ -69,7 +75,7 @@ Each tool use gives Claude new information that informs the next step. This is t
 
 When you run `claude` in a directory, Claude Code gains access to:
 
-* **Your project.** Files in your directory and subdirectories, plus files elsewhere with your permission.
+* **Your project.** Files in your directory and subdirectories, plus files elsewhere, depending on your [permission mode](https://code.claude.com/docs/en/permission-modes.md).
 * **Your terminal.** Any command you could run: build tools, git, package managers, system utilities, scripts. If you can do it from the command line, Claude can too.
 * **Your git state.** Current branch, uncommitted changes, and recent commit history.
 * **Your [CLAUDE.md](https://code.claude.com/docs/en/memory.md).** A markdown file where you store project-specific instructions, conventions, and context that Claude should know every session. If your repository has an AGENTS.md for other coding agents, Claude [can read that](https://code.claude.com/docs/en/memory.md#agents-md) in place of a CLAUDE.md.
@@ -80,7 +86,7 @@ Because Claude sees your whole project, it can work across it. When you ask Clau
 
 ## Environments and interfaces
 
-The [agentic loop](#the-agentic-loop), [tools](#tools), and capabilities are the same everywhere you use Claude Code. What changes is where the code executes and how you interact with it.
+An execution environment is the machine where Claude edits files and runs commands. An interface is where you send Claude prompts and see its work, such as the terminal or the desktop app.
 
 ### Execution environments
 
@@ -94,7 +100,7 @@ Claude Code runs in three environments, each with different tradeoffs for where 
 
 ### Interfaces
 
-You can access Claude Code through the terminal, the [desktop app](https://code.claude.com/docs/en/desktop.md), [IDE extensions](https://code.claude.com/docs/en/vs-code.md), [claude.ai/code](https://claude.ai/code), [Remote Control](https://code.claude.com/docs/en/remote-control.md), and [CI/CD pipelines](https://code.claude.com/docs/en/github-actions.md). The interface determines how you see and interact with Claude, but the underlying agentic loop is identical. See [Use Claude Code everywhere](https://code.claude.com/docs/en/overview.md#use-claude-code-everywhere) for the list.
+You can access Claude Code through the terminal, the [desktop app](https://code.claude.com/docs/en/desktop.md), [IDE extensions](https://code.claude.com/docs/en/vs-code.md), [claude.ai/code](https://claude.ai/code), [Remote Control](https://code.claude.com/docs/en/remote-control.md), and [CI/CD pipelines](https://code.claude.com/docs/en/github-actions.md). See [Use Claude Code everywhere](https://code.claude.com/docs/en/overview.md#use-claude-code-everywhere) for the list.
 
 ## Work with sessions
 
@@ -171,8 +177,8 @@ Choose a permission mode to set what Claude can do without asking you. Press `Sh
 
 * **Auto**: a classifier reviews most actions in the background and blocks the risky ones instead of asking you. With Claude Code v2.1.283 or later, it's the [built-in starting permission mode](https://code.claude.com/docs/en/permission-modes.md#which-mode-a-session-starts-in) for interactive terminal and VS Code sessions. On earlier versions, it's the built-in starting permission mode only on Pro, Max, Ultra, and Team plans.
 * **Manual**: Claude asks before file edits and shell commands
-* **Accept edits**: Claude edits files and runs common filesystem commands like `mkdir` and `mv` without asking, and outside a cloud session still asks for other commands that aren't read-only
-* **Plan**: Claude explores and proposes a plan without editing your source files
+* **Accept edits**: Claude edits files and runs common filesystem commands like `mkdir` without asking, and outside a cloud session still asks for other commands that aren't read-only
+* **Plan**: Claude explores and proposes a plan before starting the work
 
 You can also allow specific commands in `.claude/settings.json` so Claude doesn't ask each time. This is useful for trusted commands like `npm test` or `git status`. Settings can be scoped from organization-wide policies down to personal preferences. See [Permissions](https://code.claude.com/docs/en/permissions.md) for details.
 

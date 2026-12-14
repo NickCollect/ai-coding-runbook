@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/pr-steward-troubleshooting
-fetched_at: 2026-12-07T09:17:17.381280+00:00
+fetched_at: 2026-12-14T15:05:49.278174+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -33,10 +41,10 @@ Check whether your pull request is one that PR Steward skips:
 
 | Cause | What to do |
 | :- | :- |
-| The pull request is a draft | Mark it ready for review. For work on drafts, see [**Include my draft PRs**](https://code.claude.com/docs/en/pr-steward-pull-requests.md#choose-what-pr-steward-works-on) |
+| The pull request is a draft | Mark it ready for review. For work on drafts, see [**Include your draft PRs**](https://code.claude.com/docs/en/pr-steward-pull-requests.md#choose-what-pr-steward-works-on) |
 | The pull request comes from a fork, a bot opened it, or its author lacks write access to the repository | Fix failing checks and answer review comments yourself |
 | The description contains `<!-- claude-pr-steward-disable -->` | Remove the marker from the description, then comment `@claude steward` |
-| Another Claude session is already watching the pull request, for example a cloud session with [auto-fix](https://code.claude.com/docs/en/claude-code-on-the-web.md#auto-fix-pull-requests) on | Turn off auto-fix in that session, then comment `@claude steward` again |
+| Another Claude session in your Claude organization is already watching the pull request, for example a cloud session with [auto-fix](https://code.claude.com/docs/en/claude-code-on-the-web.md#auto-fix-pull-requests) on | Turn off auto-fix in that session, then comment `@claude steward` again |
 
 ### A setting keeps PR Steward off
 
@@ -82,6 +90,7 @@ Comments PR Steward posts when it stops or pauses are listed here by their openi
 | :- | :- | :- |
 | `PR Steward is paused on this pull request` | Usage credits ran out while PR Steward was working, or billing setup is unfinished, as the comment says | Ask an Owner to add usage credits or raise the spend limit, or to finish billing setup as the comment describes. PR Steward picks up again at the next push or comment |
 | `Claude PR Steward stopped watching this pull request: this session's spend reached the repository's PR Steward budget` | This session reached the [spend cap](https://code.claude.com/docs/en/pr-steward-setup.md#set-pr-steward’s-spend-limits) that's set for the repository | Finish the remaining work yourself, or add the `claude-pr-steward-watching` label again to start a new session |
+| `Claude PR Steward stopped watching this pull request because several of its requests to the model were declined` | PR Steward stopped so that it wouldn't keep sending requests that were being declined | Finish the remaining work yourself, or start PR Steward again if the comment says how. A new session is [billed as usual](https://code.claude.com/docs/en/pr-steward.md#what-pr-steward-costs), and it can also stop if its requests keep being declined |
 | `Claude PR Steward stopped watching this pull request because your organization's PR Steward settings no longer cover it` | An Owner turned off PR Steward, or removed the repository or the author | Ask an Owner to change the settings back. After they do, add the label or comment `@claude steward` |
 | `Claude PR Steward stopped watching this pull request because for <N> days no person has commented or reviewed here` | No person has commented or reviewed, and nobody but PR Steward has pushed, for the number of days that the comment gives | Add the label or comment `@claude steward` |
 

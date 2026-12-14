@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/plugins/code-intelligence
-fetched_at: 2026-12-07T09:17:17.169872+00:00
+fetched_at: 2026-12-14T15:05:48.996780+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -62,7 +70,7 @@ In the VS Code extension or the desktop app, follow [Install a plugin](https://c
 /plugin install typescript-lsp@claude-plugins-official
 ```
 
-A confirmation message says whether the plugin is active now or needs `/reload-plugins`. If the install fails with `Marketplace "claude-plugins-official" not found`, see the [troubleshooting entry for that error](https://code.claude.com/docs/en/plugins/troubleshooting.md#marketplace-claude-plugins-official-not-found). To control where the plugin is installed, or to run the install from your shell instead of inside Claude Code, see [Install plugins](https://code.claude.com/docs/en/plugins/install.md).
+If the install fails with `Marketplace "claude-plugins-official" not found`, see the [troubleshooting entry for that error](https://code.claude.com/docs/en/plugins/troubleshooting.md#marketplace-claude-plugins-official-not-found). To control where the plugin is installed, or to run the install from your shell instead of inside Claude Code, see [Install plugins](https://code.claude.com/docs/en/plugins/install.md).
 
 **3. Confirm the server starts**
 
@@ -100,7 +108,7 @@ The **LSP plugin recommendation** dialog can appear after Claude edits a file. T
 
 The **LSP plugin recommendation** dialog names the plugin and offers these choices:
 
-* **Yes, install**: Claude Code installs the plugin for your user account and prints `<plugin> installed · restart to apply`. Start a new session to load the server.
+* **Yes, install**: Claude Code installs the plugin for your user account. If you see `restart to apply`, start a new session to load the language server.
 * **Not now**: the dialog closes, and a later session can offer the plugin again. Pressing **Esc** does the same.
 * **Never for this plugin**: the dialog stops appearing for that plugin.
 * **Disable all LSP recommendations**: the dialog stops appearing for every language.

@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/checkpointing
-fetched_at: 2026-11-30T09:18:13.349566+00:00
+fetched_at: 2026-12-14T15:05:48.154600+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -65,6 +73,15 @@ Summarizing doesn't change files on disk, and the original messages stay in the 
 > [!NOTE]
 >
 > Summarize keeps you in the same session and compresses context, like a targeted `/compact`. To branch off and try a different approach while preserving the original session intact, use [`/branch`](https://code.claude.com/docs/en/sessions#branch-a-session) or `claude --continue --fork-session` instead.
+
+### Rewind in VS Code
+
+In the [VS Code extension](https://code.claude.com/docs/en/vs-code.md), you can rewind from the chat panel. Hover over a message, click its rewind button, then choose an option:
+
+* **Rewind code to here**: revert file changes to before this message, within the [limitations](#limitations), and keep the whole conversation.
+* **Fork session from here**: start a new branch of the conversation at this message and keep the file changes.
+* **Fork session and rewind code**: start a new branch of the conversation and revert file changes to before this message.
+* **Rewind session to here**: replace this session with a copy that ends before this message while keeping code changes intact. To read the later messages, open the original under [**Archived sessions**](https://code.claude.com/docs/en/vs-code-guide.md#archive-or-restore-a-session). Requires Claude Code v2.1.339 or later with the [**New Look** setting](https://code.claude.com/docs/en/vs-code-settings.md#turn-the-new-look-on-or-off) on.
 
 ## Common use cases
 

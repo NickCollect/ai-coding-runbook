@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/security-guidance
-fetched_at: 2026-12-07T09:17:17.441774+00:00
+fetched_at: 2026-12-14T15:05:49.390863+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -37,10 +45,10 @@ In a terminal Claude Code session, install from the [official Anthropic marketpl
 
 * **Claude desktop app, local session**: use the **Desktop app** tab under [Install a plugin](https://code.claude.com/docs/en/plugins/install.md#install-a-plugin)
 * **Claude desktop app, SSH session**: [install the plugin on the remote machine](https://code.claude.com/docs/en/desktop.md#install-a-plugin-on-the-remote-machine), where the [prerequisites](#prerequisites) apply. Don't rely on a copy on your computer: the plugin's reviews are hooks, and Desktop [doesn't always send a plugin's hooks](https://code.claude.com/docs/en/desktop.md#plugin-hooks-that-dont-run-in-an-ssh-session) to the remote machine. After the install, start a new session. To check that the plugin's reviews run there, see [Troubleshooting](#troubleshooting): the log that it names is on the remote machine.
-* **VS Code extension**: install from the [**Manage plugins** dialog](https://code.claude.com/docs/en/vs-code.md#manage-plugins)
+* **VS Code extension**: install from the [**Manage plugins** dialog](https://code.claude.com/docs/en/vs-code-guide.md#manage-plugins)
 * **Cloud sessions**: a cloud session doesn't load plugins from your user settings, as [What carries over from your setup](https://code.claude.com/docs/en/cloud-environments.md#what-carries-over-from-your-setup) explains. For plugins your organization distributes through managed settings, see [Manage plugins for your organization](https://code.claude.com/docs/en/plugins/org.md)
 
-The terminal install prompts for a scope. Choose user scope to write the plugin to your user settings, so it loads in every new local session you start on this machine.
+If you're asked for a [scope](https://code.claude.com/docs/en/plugins/install.md#choose-an-install-scope), choose user scope so the plugin loads in every new local session you start on this machine.
 
 If the install fails, match the message Claude Code reports:
 

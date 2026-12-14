@@ -1,7 +1,15 @@
 ---
 source_url: https://code.claude.com/docs/en/plugins/mods/overview
-fetched_at: 2026-12-07T09:17:17.278386+00:00
+fetched_at: 2026-12-14T15:05:49.143667+00:00
 fetch_method: mintlify_md
+---
+
+---
+agent:
+  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
+  endpoint: https://code.claude.com/docs/.well-known/search?q={query}
+  method: GET
+  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
 ---
 
 > ## Documentation Index
@@ -51,7 +59,7 @@ A mod installs as a plugin, from a marketplace. Give the plugin's name, an `@`, 
 
 [Install plugins](https://code.claude.com/docs/en/plugins/install.md) covers marketplaces, scopes, the VS Code extension and the Desktop app, and [keeping plugins updated](https://code.claude.com/docs/en/plugins/install.md#keep-plugins-updated).
 
-If you install or update a mod from your shell while a session is open, run `/reload-plugins` in that session to load it. Otherwise it loads the next time you start Claude Code.
+If you install or update a mod from your shell while a session is open, run `/reload-plugins` in that session to load it.
 
 ### Try a sample mod
 
@@ -84,7 +92,12 @@ A mod runs with your permissions, so before you install one, know what it has ac
 
 Mods aren't sandboxed. If you turn on [sandboxing](https://code.claude.com/docs/en/sandboxing.md), the sandbox isolates the Bash commands Claude runs, and a process that a mod starts runs outside it.
 
-A mod can approve [many tool calls](https://code.claude.com/docs/en/permissions.md#precedence-among-rules-hooks-and-mods) that your `deny` or `ask` rules or your `PreToolUse` hooks would stop, unless the [built-in guard](https://code.claude.com/docs/en/plugins/mods/admin.md#know-what-happens-by-default) prevents it. With the guard loaded, by default a user's mod can't do this. In a local terminal session, `cc-plugin-sec-default` on the **Installed** tab of `/plugin` means the guard is loaded.
+A mod can approve [many tool calls](https://code.claude.com/docs/en/permissions.md#precedence-among-rules-hooks-and-mods) that your `deny` or `ask` rules or your `PreToolUse` hooks would stop, unless the [built-in guard](https://code.claude.com/docs/en/plugins/mods/admin.md#know-what-happens-by-default) prevents it. With the guard loaded, by default a user's mod can't do this.
+
+To check for the guard on Claude Code v2.1.333 or later, start a local terminal session and search the [**Built-in** tab](#mods-built-into-claude-code) in `/plugin` for the `cc-plugin-sec-default` mod:
+
+* If the **Security default** row has a check mark, the guard is loaded in that session.
+* If you don't see that row, or it reads `off by your organization`, the guard isn't loaded in that session.
 
 ### List what a mod does before you install one
 
@@ -176,7 +189,7 @@ This recording shows the mod at work. Watch the spinner line above the prompt bo
 
 ### What a hook can do with an event
 
-Claude Code runs your hook before it acts on the event, so the hook decides what happens next. It can:
+When an event fires, your hook can observe, rewrite, or answer the event:
 
 * **Observe**: note what's happening and let it continue unchanged, as the `tool.call` hook in the example does
 * **Rewrite**: change the event before it continues, as the `ui.render` hook does when it adds the count to the spinner
@@ -223,11 +236,11 @@ Each of the others has its own page: [Hooks](https://code.claude.com/docs/en/hoo
 
 ## Mods built into Claude Code
 
-Some of Claude Code's own features are mods. To see the ones your session has, run `/plugin` at the Claude Code prompt and go to the **Installed** tab, which lists them under **Built-in**. You can't update or uninstall a built-in mod. The [`mods active` line](#see-which-mods-a-session-loaded) omits built-in mods.
+Some of Claude Code's own features are mods. To see the ones your session has, run `/plugin` at the Claude Code prompt and go to the **Built-in** tab. Before v2.1.333, use the **Installed** tab. The [`mods active` line](#see-which-mods-a-session-loaded) omits built-in mods.
 
-This table lists some of the **Built-in** entries by the name `/plugin` shows:
+This table lists some built-in mods by a name you can search for on the **Built-in** tab:
 
-| Name in `/plugin` | What it does | Where it's on | How to turn it off |
+| Name | What it does | Where it's on | How to turn it off |
 | :- | :- | :- | :- |
 | `cc-plugin-agents-md` | Loads `AGENTS.md` as project instructions | Every session, apart from [the ones that can't read `AGENTS.md`](https://code.claude.com/docs/en/memory#when-agents-md-support-is-unavailable) | Disable it in `/plugin`, or [choose which instruction files load](https://code.claude.com/docs/en/memory.md#choose-which-instruction-files-load) |
 | `cc-plugin-diff` | Takes over [`/diff`](https://code.claude.com/docs/en/interactive-mode#review-changes-with-%2Fdiff) and draws its pane | Interactive terminal sessions | Disable it in `/plugin`. `/diff` stays, and Claude Code's built-in version of the command answers it. |
@@ -243,7 +256,7 @@ The settings and flags that stop installed mods, such as `disableAllHooks`, `--b
 
 ### Check the charts mod requirements
 
-If `cc-plugin-easel` isn't in `/plugin`, check its requirements, which include these:
+To check for the charts mod, search the **Built-in** tab in `/plugin` for `cc-plugin-easel`. Before v2.1.333, search the **Installed** tab. If you see no match, check requirements such as these:
 
 * **Sign-in**: a claude.ai subscription
 * **Version**: Claude Code v2.1.321 or later. Team and Enterprise require v2.1.326 or later.
