@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/constitutional-classifiers
-fetched_at: 2026-12-07T09:17:14.995098+00:00
+fetched_at: 2026-12-14T15:05:47.037669+00:00
 title: "Constitutional Classifiers \\ Anthropic"
 ---
 
@@ -8,7 +8,7 @@ title: "Constitutional Classifiers \\ Anthropic"
 
 *A [new paper](https://arxiv.org/abs/2501.18837) from the Anthropic Safeguards Research Team describes a method that defends AI models against universal jailbreaks. A prototype version of the method was robust to thousands of hours of human red teaming for universal jailbreaks, albeit with high overrefusal rates and compute overhead. An updated version achieved similar robustness on synthetic evaluations, and did so with a 0.38% increase in refusal rates and moderate additional compute costs.*
 
-![Video thumbnail](https://img.youtube.com/vi/BaNXYqcfDyo/maxresdefault.jpg)
+![Video thumbnail](https://i.ytimg.com/vi/BaNXYqcfDyo/maxresdefault.jpg)
 
 Large language models have extensive safety training to prevent harmful outputs. For example, we train Claude to refuse to respond to user queries involving the production of biological or chemical weapons.
 

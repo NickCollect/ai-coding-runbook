@@ -1,12 +1,12 @@
 ---
 source_url: https://www.anthropic.com/research/project-fetch-robot-dog
-fetched_at: 2026-12-07T09:17:18.866512+00:00
+fetched_at: 2026-12-14T15:05:51.194227+00:00
 title: "Project Fetch: Can Claude train a robot dog? \\ Anthropic"
 ---
 
 ### 01Introduction
 
-![Video thumbnail](https://img.youtube.com/vi/NGOAUJtdk-4/maxresdefault.jpg)
+![Video thumbnail](https://i.ytimg.com/vi/NGOAUJtdk-4/maxresdefault.jpg)
 
 *How could frontier AI models like Claude reach beyond computers and affect the physical world? One path is through robots. We ran an experiment to see how much Claude helped Anthropic staff perform complex tasks with a robot dog.*
 

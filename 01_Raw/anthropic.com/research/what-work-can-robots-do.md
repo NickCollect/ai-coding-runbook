@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/what-work-can-robots-do
-fetched_at: 2026-12-07T09:17:20.876918+00:00
+fetched_at: 2026-12-14T15:05:53.349979+00:00
 title: "Can we predict the jobs robots will do? \\ Anthropic"
 ---
 
@@ -670,8 +670,6 @@ Webb, Michael. 2020. "The Impact of Artificial Intelligence on the Labor Market.
 
 - [Russell Legate-Yang\*→](https://www.anthropic.com/search?author=russell-legate-yang)
 - [Maxim Massenkoff\*→](https://www.anthropic.com/search?author=maxim-massenkoff)
-
-  Co-author of this article.
 
 \*Lead authors. Contributed equally to this report
 

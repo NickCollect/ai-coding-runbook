@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/team/societal-impacts
-fetched_at: 2026-12-07T09:17:20.089019+00:00
+fetched_at: 2026-12-14T15:05:52.628909+00:00
 title: "Societal Impacts \\ Anthropic"
 ---
 
@@ -17,10 +17,15 @@ How does AI affect people’s wellbeing, reasoning, and relationships? Our resea
 
 Our research identifies ways Claude can serve people better. We act on what we learn by integrating these findings into changes to Claude’s behavior, new evaluations, and product improvements.
 
+- [![Wellbeing and AI use: A study of 2,000 Claude users](https://assets.claude.com/287b0ed00af4bf7cd0a7317bb438b787c409c1af.jpg?w=2560&q=70&fm=webp&fit=max)](https://www.anthropic.com/research/wellbeing-ai-use)
 - [![What 81,000 people want from AI](https://assets.claude.com/a06f990032e3315c580e85cf03bf5403caa26934.png?w=2560&q=70&fm=webp&fit=max)](https://www.anthropic.com/features/81k-interviews)
 - [![Enabling independent research on how people use Claude](https://assets.claude.com/f1c29d3f02c0d84dc798d901bf8ec0da4b70a5e2.jpg?w=2560&q=70&fm=webp&fit=max)](https://www.anthropic.com/research/enabling-independent-research)
 - [![Claude’s values across models and languages](https://assets.claude.com/97d81e9fd586e1a1ec90fd8bbc92594805119447.jpg?w=2560&q=70&fm=webp&fit=max)](https://www.anthropic.com/research/claude-values-models-languages)
 - [![Measuring AI agent autonomy in practice](https://assets.claude.com/593bab26196f2767d726c87ba5c3a5b5b7f0fb66.jpg?w=2560&q=70&fm=webp&fit=max)](https://www.anthropic.com/research/measuring-agent-autonomy)
+
+[## Wellbeing and AI use: A study of 2,000 Claude users](https://www.anthropic.com/research/wellbeing-ai-use)
+
+We studied how about 2,000 Claude users’ wellbeing relates to their AI use. How they approached AI tended to be more closely linked to wellbeing than how much they used Claude.
 
 [## What 81,000 people want from AI](https://www.anthropic.com/features/81k-interviews)
 
@@ -48,13 +53,21 @@ We analyzed millions of human-agent interactions across both Claude Code and our
 
 /
 
-04
+05
 
-24
+26
 
 ARTICLES
 
 Most recentGrid view
+
+![Rows of people drawn in small dots](https://assets.claude.com/1211d662149b46031ea20952ceb4e9c818e7206d.jpg?w=2560&q=70&fm=webp&fit=max)
+
+### [Your thoughts on AI, 2026](https://institute.anthropic.com/your-thoughts-on-ai)
+
+![](https://assets.claude.com/16194f7cb602e45abc0c59bb09a5d2183e7629eb.png?w=2560&q=70&fm=webp&fit=max)
+
+### [The political economy of multi-agent governance](https://www.anthropic.com/research/multi-agent-governance)
 
 ![](https://assets.claude.com/287b0ed00af4bf7cd0a7317bb438b787c409c1af.jpg?w=2560&q=70&fm=webp&fit=max)
 
@@ -132,7 +145,7 @@ Most recentGrid view
 
 ### [Collective Constitutional AI: Aligning a language model with public input](https://www.anthropic.com/research/collective-constitutional-ai-aligning-a-language-model-with-public-input)
 
-![](https://assets.claude.com/45edbf55189e62f68351df3f6dcd1c0829448dbd.png?w=2560&q=70&fm=webp&fit=max)
+![](https://assets.claude.com/487c971eb7245643e58d7b8f92b550d2f6b534e1.png?w=2560&q=70&fm=webp&fit=max)
 
 ### [Challenges in evaluating AI systems](https://www.anthropic.com/research/evaluating-ai-systems)
 
@@ -144,13 +157,7 @@ Most recentGrid view
 
 ### [The capacity for moral self-correction in large language models](https://www.anthropic.com/research/the-capacity-for-moral-self-correction-in-large-language-models)
 
-![](https://assets.claude.com/c135e22871054c19266e41d78ccead3168eebfc0.jpg?w=2560&q=70&fm=webp&fit=max)
-
-### [Red teaming language models to reduce harms: methods, scaling behaviors, and lessons learned](https://www.anthropic.com/research/red-teaming-language-models-to-reduce-harms-methods-scaling-behaviors-and-lessons-learned)
-
-![](https://assets.claude.com/d16c251a11dfe3baabf211dccbe2cf0f96b01420.jpg?w=2560&q=70&fm=webp&fit=max)
-
-### [Predictability and Surprise in Large Generative Models](https://www.anthropic.com/research/predictability-and-surprise-in-large-generative-models)
+See more
 
 ## Explore work from other teams
 
@@ -162,7 +169,7 @@ Works to understand the risks of AI models and develops ways to ensure future on
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-28 posts
+30 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
@@ -186,13 +193,13 @@ Studies how large language models work internally as a foundation for AI safety.
 
 [### Science](https://www.anthropic.com/science)
 
-21 posts
+22 posts
 
 Explores how AI can increase the pace of scientific progress through both research and collaborations.
 
 [### Societal Impacts](https://www.anthropic.com/research/team/societal-impacts)
 
-24 posts
+26 posts
 
 Studies how AI affects people, both individually and collectively.
 
@@ -204,7 +211,7 @@ Works to understand the risks of AI models and develops ways to ensure future on
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-28 posts
+30 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
@@ -228,12 +235,12 @@ Studies how large language models work internally as a foundation for AI safety.
 
 [### Science](https://www.anthropic.com/science)
 
-21 posts
+22 posts
 
 Explores how AI can increase the pace of scientific progress through both research and collaborations.
 
 [### Societal Impacts](https://www.anthropic.com/research/team/societal-impacts)
 
-24 posts
+26 posts
 
 Studies how AI affects people, both individually and collectively.

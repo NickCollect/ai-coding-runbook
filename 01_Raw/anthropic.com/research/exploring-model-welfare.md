@@ -1,10 +1,10 @@
 ---
 source_url: https://www.anthropic.com/research/exploring-model-welfare
-fetched_at: 2026-10-26T05:39:58.046232+00:00
+fetched_at: 2026-12-14T15:05:49.004123+00:00
 title: "Exploring model welfare \\ Anthropic"
 ---
 
-![Video thumbnail](https://img.youtube.com/vi/pyXouxa0WnY/maxresdefault.jpg)
+![Video thumbnail](https://i.ytimg.com/vi/pyXouxa0WnY/maxresdefault.jpg)
 
 Human welfare is at the heart of our work at Anthropic: our mission is to make sure that increasingly capable and sophisticated AI systems remain beneficial to humanity.
 

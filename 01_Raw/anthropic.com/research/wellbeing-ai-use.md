@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/wellbeing-ai-use
-fetched_at: 2026-12-07T09:17:20.701935+00:00
+fetched_at: 2026-12-14T15:05:53.274327+00:00
 title: "Wellbeing and AI use: a study of 2,000 Claude users \\ Anthropic"
 ---
 
@@ -158,54 +158,6 @@ Here’s what we’re doing next:
 01We considered measuring automaticity, a well-studied way of capturing habitual behavior. In a pilot after our March survey (n = 229), we adapted the Self-Report Behavioural Automaticity Index (Gardner et al. 2012) to AI, and scores were low: 14–27% of people agreed with each of its four statements. People may reject the more “mindless” wording, or it may be harder to use AI without realizing, since prompting takes some thought. We think “without a clear need” fits better, but our intentionality scale is also broader: it covers deliberate choice, control over use, and ability to go without AI.
 
 ## Acknowledgments
-
-- [Saffron Huang\*→](https://www.anthropic.com/search?author=saffron-huang)
-
-  Co-author of this article.
-- [Jerry Hong\*→](https://www.anthropic.com/search?author=jerry-hong)
-
-  Co-author of this article.
-- [Jane Leibrock\*→](https://www.anthropic.com/search?author=jane-leibrock)
-
-  Co-author of this article.
-- [Mo Julapalli\*→](https://www.anthropic.com/search?author=mo-julapalli)
-
-  Co-author of this article.
-- [Thomas Millar\*→](https://www.anthropic.com/search?author=thomas-millar)
-
-  Co-author of this article.
-- [Jake Eaton\*→](https://www.anthropic.com/search?author=jake-eaton)
-
-  Co-author of this article.
-- [Chelsea Larsson\*→](https://www.anthropic.com/search?author=chelsea-larsson)
-
-  Co-author of this article.
-- [Kunal Handa\*→](https://www.anthropic.com/search?author=kunal-handa)
-
-  Co-author of this article.
-- [Chloe Lubinski\*→](https://www.anthropic.com/search?author=chloe-lubinski)
-
-  Co-author of this article.
-- [Ryn Linthicum\*→](https://www.anthropic.com/search?author=ryn-linthicum)
-
-  Co-author of this article.
-- [Adam Farina\*→](https://www.anthropic.com/search?author=adam-farina)
-
-  Co-author of this article.
-- [Miranda Zhang\*→](https://www.anthropic.com/search?author=miranda-zhang)
-
-  Co-author of this article.
-- [Monika Tuchowska\*→](https://www.anthropic.com/search?author=monika-tuchowska)
-
-  Co-author of this article.
-- [Deep Ganguli\*→](https://www.anthropic.com/search?author=deep-ganguli)
-
-  Co-author of this article.
-- [Michael Stern\*→](https://www.anthropic.com/search?author=michael-stern)
-
-  Co-author of this article.
-
-\*Lead authors. Contributed equally to this report
 
 ### Contributors
 

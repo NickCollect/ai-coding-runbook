@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/clio
-fetched_at: 2026-12-07T09:17:14.277265+00:00
+fetched_at: 2026-12-14T15:05:46.883590+00:00
 title: "Clio: Privacy-preserving insights into AI use \\ Anthropic"
 ---
 
@@ -122,7 +122,7 @@ We're continuing to develop and improve Clio, and we hope that others will build
 
 **Edit 14 January 2025:** Links to the Clio paper in this post have been updated to point to the *arXiv* version.
 
-![Video thumbnail](https://img.youtube.com/vi/VSmobknYl0E/maxresdefault.jpg)
+![Video thumbnail](https://i.ytimg.com/vi/VSmobknYl0E/maxresdefault.jpg)
 
 ## Footnotes
 

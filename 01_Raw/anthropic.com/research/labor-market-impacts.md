@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/labor-market-impacts
-fetched_at: 2026-12-07T09:17:17.453319+00:00
+fetched_at: 2026-12-14T15:05:49.896841+00:00
 title: "Labor market impacts of AI: A new measure \\ Anthropic"
 ---
 
@@ -219,8 +219,6 @@ Tomlinson, K., Jaffe, S., Wang, W., Counts, S., & Suri, S. (2025). Working with 
 ## Acknowledgments
 
 - [Maxim Massenkoff\*→](https://www.anthropic.com/search?author=maxim-massenkoff)
-
-  Co-author of this article.
 - [Peter McCrory\*→](https://www.anthropic.com/search?author=peter-mccrory)
 
   Co-author of this article.

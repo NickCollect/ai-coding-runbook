@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/coding-agents-social-sciences
-fetched_at: 2026-12-07T09:17:14.425317+00:00
+fetched_at: 2026-12-14T15:05:47.079971+00:00
 title: "Coding agents in the social sciences \\ Anthropic"
 ---
 
@@ -130,8 +130,6 @@ Wilmers, N., & Engzell, P. (2026). The Paper Factory. SocArXiv Preprints.
 
 - [Thomas Lyttelton\*→](https://www.anthropic.com/search?author=thomas-lyttelton)
 - [Maxim Massenkoff\*→](https://www.anthropic.com/search?author=maxim-massenkoff)
-
-  Co-author of this article.
 - [Nathan Wilmers\*→](https://www.anthropic.com/search?author=nathan-wilmers)
 
 \*Lead authors. Contributed equally to this report

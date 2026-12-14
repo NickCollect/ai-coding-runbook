@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/claude-electronics-design
-fetched_at: 2026-12-07T09:17:13.968761+00:00
+fetched_at: 2026-12-14T15:05:46.536129+00:00
 title: "Claude can design electronic prototypes from start to finish \\ Anthropic"
 ---
 
@@ -10,7 +10,7 @@ A little over a year ago, we began testing how well Claude could design basic el
 
 Engineering an electronic device requires working through many complex steps and practical constraints. You have to not only design and simulate a circuit board, but also reason about the board’s physical layout and how it will behave, model the mechanical components, and write firmware—all while keeping track of which parts are readily available and what a factory is set up to build.
 
-![Video thumbnail](https://img.youtube.com/vi/vdYynH177h0/maxresdefault.jpg)
+![Video thumbnail](https://i.ytimg.com/vi/vdYynH177h0/maxresdefault.jpg)
 
 To see how newer Claude models have improved in this area, we collaborated with Diode again, this time asking Claude Fable 5.2 to design three electronic devices: a speakerphone, a voice-assistant hub, and a handheld virtual pet. With minimal prompting, Claude was able to use geometric reasoning to lay out each circuit board, anticipate manufacturing constraints, and make sure its designs would work within them. It revised its own work, modeled its designs in computer-aided design (CAD) software, and, finally, directed human engineers to build prototypes that worked without any fixes to their circuitry.
 

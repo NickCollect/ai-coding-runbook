@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/building-c-compiler
-fetched_at: 2026-12-07T09:17:13.331034+00:00
+fetched_at: 2026-12-14T15:05:46.065302+00:00
 title: "Building a C compiler with parallel Claudes \\ Anthropic"
 ---
 
@@ -14,7 +14,7 @@ With agent teams, multiple Claude instances work in parallel on a shared codebas
 
 To stress test it, I tasked 16 agents with writing a Rust-based C compiler, from scratch, capable of compiling the Linux kernel. Over nearly 2,000 Claude Code sessions and $20,000 in API costs, the agent team produced a 100,000-line compiler that can build Linux 6.9 on x86, ARM, and RISC-V.
 
-![Video thumbnail](https://img.youtube.com/vi/vNeIQS9GsZ8/maxresdefault.jpg)
+![Video thumbnail](https://i.ytimg.com/vi/vNeIQS9GsZ8/maxresdefault.jpg)
 
 [The compiler is an interesting artifact](https://github.com/anthropics/claudes-c-compiler) on its own, but I focus here on what I learned about designing harnesses for long-running autonomous agent teams: how to write tests that keep agents on track without human oversight, how to structure work so multiple agents can make progress in parallel, and where this approach hits its ceiling.
 

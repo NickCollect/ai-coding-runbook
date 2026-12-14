@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/team/alignment
-fetched_at: 2026-12-07T09:17:20.015966+00:00
+fetched_at: 2026-12-14T15:05:52.594551+00:00
 title: "Alignment \\ Anthropic"
 ---
 
@@ -158,7 +158,7 @@ See more
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-28 posts
+30 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
@@ -182,13 +182,13 @@ Studies how large language models work internally as a foundation for AI safety.
 
 [### Societal Impacts](https://www.anthropic.com/research/team/societal-impacts)
 
-24 posts
+26 posts
 
 Studies how AI affects people, both individually and collectively.
 
 [### Science](https://www.anthropic.com/science)
 
-21 posts
+22 posts
 
 Explores how AI can increase the pace of scientific progress through both research and collaborations.
 
@@ -200,7 +200,7 @@ Works to understand the risks of AI models and develops ways to ensure future on
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-28 posts
+30 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
@@ -224,13 +224,13 @@ Studies how large language models work internally as a foundation for AI safety.
 
 [### Societal Impacts](https://www.anthropic.com/research/team/societal-impacts)
 
-24 posts
+26 posts
 
 Studies how AI affects people, both individually and collectively.
 
 [### Science](https://www.anthropic.com/science)
 
-21 posts
+22 posts
 
 Explores how AI can increase the pace of scientific progress through both research and collaborations.
 

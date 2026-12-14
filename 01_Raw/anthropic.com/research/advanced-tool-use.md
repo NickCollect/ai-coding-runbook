@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/advanced-tool-use
-fetched_at: 2026-12-07T09:17:12.090330+00:00
+fetched_at: 2026-12-14T15:05:44.823873+00:00
 title: "Introducing advanced tool use for Claude \\ Anthropic"
 ---
 
@@ -24,7 +24,7 @@ In internal testing, we’ve found these features have helped us build things th
 
 Based on our experience, we believe these features open up new possibilities for what you can build with Claude.
 
-![Video thumbnail](https://img.youtube.com/vi/2MJDdzSXL74/maxresdefault.jpg)
+![Video thumbnail](https://i.ytimg.com/vi/2MJDdzSXL74/maxresdefault.jpg)
 
 ## Tool Search Tool
 

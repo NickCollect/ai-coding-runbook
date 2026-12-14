@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/team/economics
-fetched_at: 2026-12-07T09:17:19.979998+00:00
+fetched_at: 2026-12-14T15:05:52.445510+00:00
 title: "Economics \\ Anthropic"
 ---
 
@@ -54,11 +54,19 @@ Anthropic’s Economics team is sharing a new model of how AI may affect economi
 
 04
 
-28
+30
 
-ARTICLES
+REPORTS
 
 Most recentGrid view
+
+![Collage of a black line looping across green and blue graph paper into the sky above snowcapped mountains.](https://assets.claude.com/41383b943ff7720f7ffbb7b030c313d4613de764.jpg?w=2560&q=70&fm=webp&fit=max)
+
+### [Understanding the acceleration in AI capabilities](https://www.anthropic.com/research/acceleration-in-ai-capabilities)
+
+![](https://assets.claude.com/0f8ee5a000a068894b6fb3310821888f7681eca7.jpg?w=2560&q=70&fm=webp&fit=max)
+
+### [Can coding agents accelerate social science?](https://www.anthropic.com/research/social-science-rct)
 
 ![](https://assets.claude.com/e5ae04d4082be467dedfa891c3d38fd352904771.jpg?w=2560&q=70&fm=webp&fit=max)
 
@@ -148,14 +156,6 @@ Most recentGrid view
 
 ### [Estimating AI productivity gains from Claude conversations](https://www.anthropic.com/research/estimating-productivity-gains)
 
-![](https://assets.claude.com/32d9b89344fc4245f04e9394a8d3bb5945635358.jpg?w=2560&q=70&fm=webp&fit=max)
-
-### [Preparing for AI’s economic impact: exploring policy responses](https://www.anthropic.com/research/economic-policy-responses)
-
-![](https://assets.claude.com/244d1d62265eb0392bbe2cb587f828651fa8ad4c.jpg?w=2560&q=70&fm=webp&fit=max)
-
-### [Anthropic Economic Index: Tracking AI’s role in the US and global economy](https://www.anthropic.com/research/economic-index-geography)
-
 See more
 
 ## Explore work from other teams
@@ -186,19 +186,19 @@ Studies how large language models work internally as a foundation for AI safety.
 
 [### Societal Impacts](https://www.anthropic.com/research/team/societal-impacts)
 
-24 posts
+26 posts
 
 Studies how AI affects people, both individually and collectively.
 
 [### Science](https://www.anthropic.com/science)
 
-21 posts
+22 posts
 
 Explores how AI can increase the pace of scientific progress through both research and collaborations.
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-28 posts
+30 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
@@ -228,18 +228,18 @@ Studies how large language models work internally as a foundation for AI safety.
 
 [### Societal Impacts](https://www.anthropic.com/research/team/societal-impacts)
 
-24 posts
+26 posts
 
 Studies how AI affects people, both individually and collectively.
 
 [### Science](https://www.anthropic.com/science)
 
-21 posts
+22 posts
 
 Explores how AI can increase the pace of scientific progress through both research and collaborations.
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-28 posts
+30 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
