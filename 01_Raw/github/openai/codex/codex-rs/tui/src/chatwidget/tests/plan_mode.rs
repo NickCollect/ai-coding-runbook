@@ -244,10 +244,14 @@ async fn reasoning_selection_in_plan_mode_opens_scope_prompt_event() {
     let _ = drain_insert_history(&mut rx);
     set_chatgpt_auth(&mut chat);
     chat.set_reasoning_effort(Some(ReasoningEffortConfig::High));
+    handle_turn_started(&mut chat, "turn-1");
+    while rx.try_recv().is_ok() {}
 
     let preset = get_available_model(&chat, "gpt-5.5");
     chat.open_reasoning_popup(preset);
     chat.handle_key_event(KeyEvent::from(KeyCode::Down));
+    let popup = render_bottom_popup(&chat, /*width*/ 80);
+    insta::assert_snapshot!(popup.trim_end().lines().last().unwrap().trim(), @"enter scope · s session · esc back");
     chat.handle_key_event(KeyEvent::from(KeyCode::Enter));
 
     let event = rx.try_recv().expect("expected AppEvent");
@@ -562,10 +566,9 @@ async fn request_user_input_notification_overrides_pending_agent_turn_complete_n
     chat.notify(Notification::AgentTurnComplete {
         response: "done".to_string(),
     });
-    chat.handle_request_user_input_now(ToolRequestUserInputParams {
-        thread_id: "thread-1".to_string(),
-        item_id: "call-1".to_string(),
-        turn_id: "turn-1".to_string(),
+    chat.handle_request_user_input_now(crate::bottom_pane::UserInputRequest {
+        request_id: codex_app_server_protocol::RequestId::String("call-1".to_string()),
+        thread_id: codex_protocol::ThreadId::new(),
         questions: vec![ToolRequestUserInputQuestion {
             id: "reasoning_scope".to_string(),
             header: "Reasoning scope".to_string(),
@@ -578,7 +581,6 @@ async fn request_user_input_notification_overrides_pending_agent_turn_complete_n
             }]),
         }],
         is_blocking: true,
-        auto_resolution_ms: None,
     });
 
     assert_matches!(
@@ -595,10 +597,9 @@ async fn delayed_user_input_notifies_and_is_discarded_on_disconnect() {
 
     chat.handle_paste("draft".to_string());
     chat.open_terminal_title_setup();
-    chat.handle_request_user_input_now(ToolRequestUserInputParams {
-        thread_id: "thread-1".to_string(),
-        item_id: "call-1".to_string(),
-        turn_id: "turn-1".to_string(),
+    chat.handle_request_user_input_now(crate::bottom_pane::UserInputRequest {
+        request_id: codex_app_server_protocol::RequestId::String("call-1".to_string()),
+        thread_id: codex_protocol::ThreadId::new(),
         questions: vec![ToolRequestUserInputQuestion {
             id: "reasoning_scope".to_string(),
             header: "Reasoning scope".to_string(),
@@ -611,7 +612,6 @@ async fn delayed_user_input_notifies_and_is_discarded_on_disconnect() {
             }]),
         }],
         is_blocking: true,
-        auto_resolution_ms: None,
     });
 
     assert_matches!(
@@ -672,6 +672,10 @@ async fn plan_reasoning_scope_popup_plan_only_does_not_update_all_modes_reasonin
     chat.handle_key_event(KeyEvent::from(KeyCode::Enter));
 
     let events = std::iter::from_fn(|| rx.try_recv().ok()).collect::<Vec<_>>();
+    assert!(events.iter().any(|event| matches!(
+        event,
+        AppEvent::PersistPlanModeReasoningEffort(Some(ReasoningEffortConfig::High))
+    )));
     assert!(
         events.iter().any(|event| matches!(
             event,
@@ -806,6 +810,7 @@ async fn plan_implementation_popup_skips_replayed_turn_complete() {
     chat.replay_thread_turns(
         vec![AppServerTurn {
             id: "turn-1".to_string(),
+            client_turn_id: None,
             root_turn_id: None,
             items_view: codex_app_server_protocol::TurnItemsView::Full,
             items: vec![ThreadItem::untimed(
@@ -850,6 +855,7 @@ async fn plan_implementation_popup_shows_once_when_replay_precedes_live_turn_com
     chat.replay_thread_turns(
         vec![AppServerTurn {
             id: "turn-1".to_string(),
+            client_turn_id: None,
             root_turn_id: None,
             items_view: codex_app_server_protocol::TurnItemsView::Full,
             items: vec![ThreadItem::untimed(
@@ -1163,6 +1169,7 @@ async fn submit_user_message_queues_while_compaction_turn_is_running() {
             thread_id: thread_id.to_string(),
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
+                client_turn_id: None,
                 root_turn_id: None,
                 items_view: codex_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
@@ -1209,6 +1216,7 @@ async fn submit_user_message_queues_while_compaction_turn_is_running() {
             thread_id: thread_id.to_string(),
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
+                client_turn_id: None,
                 root_turn_id: None,
                 items_view: codex_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),

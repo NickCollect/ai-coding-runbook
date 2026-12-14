@@ -27,6 +27,7 @@ const ROLLOUT_SIZE_BYTES_METRIC: &str = "codex.rollout.size_bytes";
 pub(super) async fn create_thread(
     store: &LocalThreadStore,
     params: CreateThreadParams,
+    git_info: codex_rollout::RolloutGitInfo,
 ) -> ThreadStoreResult<()> {
     if params.inherited_history_visibility == InheritedHistoryVisibility::ModelContextOnly {
         return Err(ThreadStoreError::Unsupported {
@@ -72,7 +73,8 @@ pub(super) async fn create_thread(
     let history_mode = params.history_mode;
     store.ensure_live_recorder_absent(thread_id).await?;
     let writer_lock = store.acquire_writer_lock(thread_id)?;
-    let recorder = create_thread::create_thread(store, params, writer_lock.clone()).await?;
+    let recorder =
+        create_thread::create_thread(store, params, git_info, writer_lock.clone()).await?;
     if let Some((state, _source_ownership)) = attachment {
         recorder.persist().await.map_err(thread_store_io_error)?;
         if let Err(error) = index_attached_thread(store, state, recorder.rollout_path()).await {
@@ -524,13 +526,6 @@ pub(super) async fn unpersisted_session_meta(
     thread_id: ThreadId,
 ) -> Option<(PathBuf, SessionMeta)> {
     let (recorder, _, _) = live_writer_parts(store, thread_id).await.ok()?;
-    // Materialized reads should not queue behind unrelated transcript writes.
-    if codex_rollout::existing_rollout_path(recorder.rollout_path())
-        .await
-        .is_some()
-    {
-        return None;
-    }
     // A writer may finish shutdown after lookup; durable reads remain the fallback.
     let meta = recorder.unpersisted_session_meta().await.ok()??;
     Some((recorder.rollout_path().to_path_buf(), meta))

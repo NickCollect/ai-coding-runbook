@@ -205,11 +205,10 @@ pub struct StoredThreadHistory {
     pub revision: Option<String>,
 }
 
-/// Persisted rollout items needed to reconstruct the latest model-visible context.
+/// Rollout items for reconstructing the latest model context, in replay order.
 ///
-/// Local stores may return only a resumable suffix while stores without targeted reads may return
-/// the full persisted history. In either case, `items` remain in replay order and are suitable for
-/// the existing rollout reconstruction path.
+/// Stores may omit earlier records and fields that reconstruction doesn't need.
+/// Read the original history when you need complete persisted records.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct StoredModelContext {
     /// Thread id represented by the model context.
@@ -565,8 +564,16 @@ pub struct ListTurnsParams {
 /// Store-owned turn representation used by turn pagination APIs.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct StoredTurn {
+    /// Verified projection position captured alongside the returned summary.
+    #[serde(skip)]
+    pub metadata_position: Option<i64>,
+    /// Inclusive turn cursor for listing metadata across turns.
+    #[serde(skip)]
+    pub cursor: Option<String>,
     /// Turn id.
     pub turn_id: String,
+    /// Opaque identifier supplied by the caller when starting this turn, if any.
+    pub client_turn_id: Option<String>,
     /// Causal root recorded for this turn. Older projected turns may not have one.
     pub root_turn_id: Option<String>,
     /// Projected app-server item snapshots associated with this turn, according to `items_view`.
@@ -585,11 +592,24 @@ pub struct StoredTurn {
     pub duration_ms: Option<i64>,
 }
 
+/// Inclusive cursors for paging backwards from the newest persisted turn and item.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ThreadHistoryHead {
+    /// Newest visible turn, if any.
+    pub turns_backwards_cursor: Option<String>,
+    /// Newest visible item in creation order, even if it belongs to an older turn.
+    pub items_backwards_cursor: Option<String>,
+    /// Opaque revision covering the persisted items, when known.
+    pub items_revision: Option<String>,
+}
+
 /// A page of stored turns.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TurnPage {
     /// Turns returned for this page.
     pub turns: Vec<StoredTurn>,
+    /// Opaque revision of the persisted items across this thread, when known for this page.
+    pub items_revision: Option<String>,
     /// Opaque cursor to continue listing.
     pub next_cursor: Option<String>,
     /// Opaque cursor for fetching in the opposite direction.
@@ -657,20 +677,6 @@ pub struct StoredThreadItem {
     pub completed_at_ms: Option<i64>,
     /// Serialized app-server item payload. Its lifecycle times are stored in the columns above.
     pub item_json: Vec<u8>,
-}
-
-pub struct TurnItem {
-    /// Original display order, stable across replacements.
-    pub ordinal: i64,
-    pub json: String,
-    pub in_summary: bool,
-}
-
-pub struct TurnItemBatch {
-    pub items: Vec<TurnItem>,
-    pub final_agent_ordinal: Option<i64>,
-    /// Resume after this position, or stop at the requested revision.
-    pub position: i64,
 }
 
 /// A page of persisted items within a thread, optionally filtered to a turn.

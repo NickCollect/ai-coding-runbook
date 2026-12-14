@@ -192,7 +192,7 @@ pub(crate) struct MessageProcessor {
 
 #[derive(Debug)]
 pub(crate) struct ConnectionSessionState {
-    disconnect: CancellationToken,
+    pub(crate) disconnect: CancellationToken,
     pub(crate) rpc_gate: Arc<ConnectionRpcGate>,
     pub(crate) origin: crate::transport::ConnectionOrigin,
     pub(crate) mcp_event_streams: McpEventStreams,
@@ -497,7 +497,6 @@ impl MessageProcessor {
         let app_list_shutdown_token = CancellationToken::new();
         let request_serialization_queues = RequestSerializationQueues::default();
         let config_processor = ConfigRequestProcessor::new(
-            outgoing.clone(),
             config_manager.clone(),
             thread_manager.clone(),
             Arc::clone(&model_catalog),
@@ -1076,6 +1075,7 @@ impl MessageProcessor {
             | ClientRequest::ThreadResume { .. }
             | ClientRequest::ThreadRevert { .. }
             | ClientRequest::ThreadSettingsUpdate { .. }
+            | ClientRequest::ThreadEnvironmentAttach { .. }
             | ClientRequest::TurnSettingsUpdate { .. }
             | ClientRequest::ThreadDelete { .. }
             | ClientRequest::ThreadArchive { .. } => (Some(self.turn_admission.admit()?), false),
@@ -1310,11 +1310,11 @@ impl MessageProcessor {
             ClientRequest::ConfigBatchWrite { params, .. } => {
                 self.config_processor.batch_write(params).await.map(Some)
             }
-            ClientRequest::ExperimentalFeatureEnablementSet { params, .. } => {
-                self.config_processor
-                    .experimental_feature_enablement_set(request_id.clone(), params)
-                    .await
-            }
+            ClientRequest::ExperimentalFeatureEnablementSet { params, .. } => self
+                .config_processor
+                .set_experimental_feature_enablement(params)
+                .await
+                .map(|response| Some(response.into())),
             ClientRequest::RemoteControlEnable { params, .. } => self
                 .remote_control_processor
                 .enable(
@@ -1389,6 +1389,11 @@ impl MessageProcessor {
             ClientRequest::FsCreateDirectory { params, .. } => self
                 .fs_processor
                 .create_directory(params)
+                .await
+                .map(|response| Some(response.into())),
+            ClientRequest::FsCreateUniqueDirectory { params, .. } => self
+                .fs_processor
+                .create_unique_directory(params)
                 .await
                 .map(|response| Some(response.into())),
             ClientRequest::FsGetMetadata { params, .. } => self
@@ -1611,6 +1616,16 @@ impl MessageProcessor {
             ClientRequest::ThreadSectionDelete { params, .. } => {
                 self.thread_processor.thread_section_delete(params).await
             }
+            ClientRequest::ThreadEnvironmentAttach { params, .. } => {
+                if session.origin != crate::transport::ConnectionOrigin::Stdio {
+                    return Err(invalid_request(
+                        "environment attach requires the stdio host",
+                    ));
+                }
+                self.turn_processor
+                    .thread_environment_attach(&request_id, params)
+                    .await
+            }
             ClientRequest::ThreadSettingsUpdate { params, .. } => {
                 self.turn_processor
                     .thread_settings_update(&request_id, params)
@@ -1738,7 +1753,12 @@ impl MessageProcessor {
                 self.thread_processor.thread_read_state_update(params).await
             }
             ClientRequest::ThreadTurnsList { params, .. } => {
-                self.thread_processor.thread_turns_list(params).await
+                self.thread_processor
+                    .thread_turns_list(params, session.experimental_api_enabled())
+                    .await
+            }
+            ClientRequest::ThreadMetadataList { params, .. } => {
+                self.thread_processor.thread_metadata_list(params).await
             }
             ClientRequest::ThreadItemsList { params, .. } => {
                 self.thread_processor
@@ -1747,6 +1767,9 @@ impl MessageProcessor {
             }
             ClientRequest::ThreadItemsRead { params, .. } => {
                 self.thread_processor.thread_items_read(params).await
+            }
+            ClientRequest::ThreadImageRead { params, .. } => {
+                self.thread_processor.thread_image_read(params).await
             }
             ClientRequest::ThreadShellCommand { params, .. } => {
                 self.thread_processor
@@ -1893,7 +1916,9 @@ impl MessageProcessor {
                     .await
             }
             ClientRequest::TurnSteer { params, .. } => {
-                self.turn_processor.turn_steer(&request_id, params).await
+                self.turn_processor
+                    .turn_steer(&request_id, params, &self.thread_processor.background_tasks)
+                    .await
             }
             ClientRequest::TurnSettingsUpdate { params, .. } => {
                 self.turn_processor
@@ -2037,6 +2062,11 @@ impl MessageProcessor {
                     .await
                     .map(|response| Some(response.into()))
             }
+            ClientRequest::AccountSessionsAdd { params, .. } => self
+                .account_processor
+                .add_account_session(params)
+                .await
+                .map(|response| Some(response.into())),
             ClientRequest::AccountSessionsList { params, .. } => self
                 .account_processor
                 .list_account_sessions(params)
@@ -2078,8 +2108,8 @@ impl MessageProcessor {
             ClientRequest::GetAccountTokenUsage { params, .. } => {
                 self.account_processor.get_account_token_usage(params).await
             }
-            ClientRequest::AccountVoiceSettingsRead { .. } => {
-                self.account_processor.read_voice_settings().await
+            ClientRequest::AccountVoiceSettingsRead { params, .. } => {
+                self.account_processor.read_voice_settings(params).await
             }
             ClientRequest::AccountVoiceSettingsWrite { params, .. } => {
                 self.account_processor.write_voice_settings(params).await
@@ -2097,7 +2127,7 @@ impl MessageProcessor {
             }
             ClientRequest::FuzzyFileSearch { params, .. } => self
                 .search_processor
-                .fuzzy_file_search(params)
+                .fuzzy_file_search(params, &session.disconnect)
                 .await
                 .map(|response| Some(response.into())),
             ClientRequest::FuzzyFileSearchSessionStart { params, .. } => self

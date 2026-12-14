@@ -10,9 +10,8 @@ use crate::tools::context::ToolInvocation;
 use crate::tools::context::ToolPayload;
 #[cfg(test)]
 use crate::tools::handlers::ToolSearchHandlerCache;
+use crate::tools::handlers::list_agent_models::LIST_AGENT_MODELS_TOOL_NAME;
 use crate::tools::handlers::request_tool_namespace;
-use crate::tools::handlers::request_user_input_spec::MESSAGE_USER_NAMESPACE;
-use crate::tools::handlers::request_user_input_spec::SEND_MESSAGE_TO_USER_ASYNC_TOOL_NAME;
 use crate::tools::registry::AnyToolResult;
 use crate::tools::registry::NativeReview;
 use crate::tools::registry::RegisteredTool;
@@ -208,6 +207,13 @@ impl ToolRouter {
         self.can_manage_children
     }
 
+    pub(crate) fn exposes_agent_model_lookup(&self) -> bool {
+        let name = ToolName::plain(LIST_AGENT_MODELS_TOOL_NAME);
+        self.registered_tool(&name)
+            .is_some_and(|tool| tool.is_trusted)
+            && self.exposes_tool(&name)
+    }
+
     // Answers if the tool plan lets the model invoke the tool directly, through code mode, or deferred tool search.
     pub(crate) fn exposes_tool(&self, name: &ToolName) -> bool {
         let name = name.clone().with_default_namespace();
@@ -234,12 +240,17 @@ impl ToolRouter {
         self.model_visible_specs
             .iter()
             .any(|spec| matches!(spec, ToolSpec::ToolSearch { .. }))
-            && self.registry.entries().any(|tool| {
-                tool.exposure.is_deferred()
-                    && tool.runtime.tool_name().with_default_namespace() == name
+            && self.deferred_tools().any(|tool| {
+                tool.runtime.tool_name().with_default_namespace() == name
                     && (tool.runtime.immutable_spec().is_some()
                         || tool.runtime.search_info().is_some())
             })
+    }
+
+    pub(crate) fn deferred_tools(&self) -> impl Iterator<Item = &RegisteredTool> {
+        self.registry
+            .entries()
+            .filter(|tool| tool.exposure.is_deferred())
     }
 
     pub(crate) fn deferred_tool_namespaces(&self) -> BTreeMap<String, String> {
@@ -316,10 +327,15 @@ impl ToolRouter {
                         tool_name = current;
                     }
                 }
-                let retain_native_call = self
-                    .registry
-                    .registered_tool(&tool_name)
-                    .is_some_and(|tool| tool.native_review == NativeReview::Required);
+                let retain_native_call =
+                    self.registry
+                        .registered_tool(&tool_name)
+                        .is_some_and(|tool| {
+                            tool.native_review == NativeReview::Required
+                                || tool.runtime.mcp_tool_info().is_some_and(|info| {
+                                    codex_tools::has_encrypted_arguments(&info.tool.input_schema)
+                                })
+                        });
                 let (arguments, encrypted_function_args, call_id) = if retain_native_call {
                     (
                         arguments.clone(),
@@ -447,17 +463,11 @@ impl ToolRouter {
 
         // Only async messages require this dispatch restriction; other tools'
         // exposure remains advertisement policy.
-        if tool_name.name == SEND_MESSAGE_TO_USER_ASYNC_TOOL_NAME
-            && (tool_name.is_default_namespace()
-                || tool_name.namespace.as_deref() == Some(MESSAGE_USER_NAMESPACE))
+        if self.tool_mode == ToolMode::CodeModeOnly
             && !matches!(source, ToolCallSource::CodeMode { .. })
-            && self
-                .registry
-                .registered_tool(&tool_name)
-                .is_some_and(|tool| {
-                    tool.is_trusted
-                        && is_hidden_by_code_mode_only(self.tool_mode, &tool_name, tool.exposure)
-                })
+            && let Some(tool) = self.registered_tool(&tool_name)
+            && tool.is_builtin_async_send(&tool_name)
+            && is_hidden_by_code_mode_only(self.tool_mode, &tool_name, tool.exposure)
         {
             let tool_name = codex_tools::code_mode_name_for_tool_name(&tool_name);
             return Err(FunctionCallError::RespondToModel(format!(

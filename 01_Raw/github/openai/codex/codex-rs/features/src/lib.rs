@@ -129,6 +129,8 @@ pub enum Feature {
     CodexHooks,
     /// Store CLI auth in the encrypted local secrets backend when keyring storage is selected.
     SecretAuthStorage,
+    /// Allow managing multiple saved ChatGPT logins.
+    ChatgptAccountSwitching,
 
     /// Automatically start the shared local daemon for eligible interactive launches.
     DaemonAutoStart,
@@ -136,7 +138,7 @@ pub enum Feature {
     TuiMultiBackend,
     /// Enable workspace behavior for side conversations in the owned TUI.
     TuiWorkspace,
-    /// Enable experimental MCP status line providers.
+    /// Enable custom MCP status line providers.
     TuiExtensionsStatusLine,
     /// Enable negotiated zstd compression for app-server WebSocket and UDS connections.
     AppServerWebSocketCompression,
@@ -171,7 +173,7 @@ pub enum Feature {
     CodeModeHostOutputTruncation,
     /// Establish the code-mode host connection during session startup.
     CodeModePrewarm,
-    /// Warm persisted thread history before the first generation on cold resume.
+    /// Use a base warm-up on cold resume after history restoration.
     RestoredHistoryPrewarm,
     /// Terminate active code mode cells when their turn is interrupted.
     CodeModeInterrupt,
@@ -219,6 +221,8 @@ pub enum Feature {
     WebSearchIndexedDefault,
     /// Expose the extension-backed standalone web search tool.
     StandaloneWebSearch,
+    /// Prefer Search MCP for eligible local CLI thread launches.
+    PreferSearchMcp,
     /// Request the legacy Landlock mode of the Linux sandbox.
     UseLegacyLandlock,
     /// Experimental shell snapshotting.
@@ -241,6 +245,8 @@ pub enum Feature {
     CwdRelativeTurnDiffs,
     /// Enable runtime metrics snapshots via a manual reader.
     RuntimeMetrics,
+    /// Reuse completed executor config reads during MCP discovery.
+    ReuseExecutorConfigForMcp,
     /// Record the causes consumed by successful MCP runtime refreshes.
     McpRefreshReasonTelemetry,
     /// Capture internal direct-tool dependency paths for turn attribution.
@@ -278,6 +284,8 @@ pub enum Feature {
     Collab,
     /// Enable task-path-based multi-agent routing.
     MultiAgentV2,
+    /// Omit the spawn model listing when model_catalog_in_context is enabled.
+    HideModelCatalogInContext,
     /// Keep spawn model choices in append-only context instead of tool descriptions.
     ModelCatalogInContext,
     /// Expose the current spawn model choices through list_agent_models.
@@ -467,6 +475,10 @@ pub enum Feature {
     OmitSkillDescriptions,
     /// Show only the root alias for host skills with a predictable relative path.
     CompressSkillPaths,
+    /// Resolve skill names and bundled resources across host, Cloud, and executor.
+    HostSkillsRead,
+    /// Advertise host skill names without filesystem paths in the model prompt.
+    PathlessHostSkills,
     /// Removed compatibility flag for shadow skill ranking.
     SkillSearch,
     /// Append skill additions and edits within a cumulative context budget.
@@ -485,6 +497,8 @@ pub enum Feature {
     DeferAsyncUserMessaging,
     /// Enable automatic review for approval prompts.
     GuardianApproval,
+    /// Capture speech from local recordings for automatic approval reviews.
+    GuardianAudioTranscription,
     /// Include standalone additional-context tool outputs in Guardian review history.
     GuardianIncludeAdditionalContext,
     /// Forward private reviewer items and interruptions to raw-event observers.
@@ -534,8 +548,12 @@ pub enum Feature {
     RolloutBudget,
     /// Append trusted response configuration items when the selected reasoning effort changes.
     ReasoningEffortOverride,
+    /// Enable Dot conversations in the terminal interface.
+    TuiDots,
     /// Add current-time reminders to model-visible context.
     CurrentTimeReminder,
+    /// Make the current-time tool discoverable on demand in Code Mode.
+    DeferCurrentTimeTool,
     /// Use UTC for the date in model-visible environment context.
     UtcEnvironmentDate,
     /// Report failed clock reads to the model without failing the turn.
@@ -1272,7 +1290,7 @@ pub const FEATURES: &[FeatureSpec] = &[
         key: "tui_multi_backend",
         stage: Stage::Experimental {
             name: "Local and Cloud tasks",
-            menu_description: "Restart a local macOS or Linux TUI for /agents.",
+            menu_description: "Restart locally. /agents shows Cloud if available.",
             announcement: "",
         },
         default_enabled: false,
@@ -1280,12 +1298,8 @@ pub const FEATURES: &[FeatureSpec] = &[
     FeatureSpec {
         id: Feature::TuiExtensionsStatusLine,
         key: "tui_extensions_statusline",
-        stage: Stage::Experimental {
-            name: "Custom status line",
-            menu_description: "Restart the TUI, then use /statusline.",
-            announcement: "",
-        },
-        default_enabled: false,
+        stage: Stage::Stable,
+        default_enabled: true,
     },
     FeatureSpec {
         id: Feature::AppServerWebSocketCompression,
@@ -1329,6 +1343,12 @@ pub const FEATURES: &[FeatureSpec] = &[
         key: "sleep_tool",
         stage: Stage::Stable,
         default_enabled: true,
+    },
+    FeatureSpec {
+        id: Feature::ChatgptAccountSwitching,
+        key: "chatgpt_account_switching",
+        stage: Stage::UnderDevelopment,
+        default_enabled: false,
     },
     FeatureSpec {
         id: Feature::SecretAuthStorage,
@@ -1587,6 +1607,12 @@ pub const FEATURES: &[FeatureSpec] = &[
         default_enabled: false,
     },
     FeatureSpec {
+        id: Feature::PreferSearchMcp,
+        key: "prefer_search_mcp",
+        stage: Stage::UnderDevelopment,
+        default_enabled: false,
+    },
+    FeatureSpec {
         id: Feature::StandaloneWebSearch,
         key: "standalone_web_search",
         stage: Stage::UnderDevelopment,
@@ -1607,6 +1633,12 @@ pub const FEATURES: &[FeatureSpec] = &[
     FeatureSpec {
         id: Feature::RuntimeMetrics,
         key: "runtime_metrics",
+        stage: Stage::UnderDevelopment,
+        default_enabled: false,
+    },
+    FeatureSpec {
+        id: Feature::ReuseExecutorConfigForMcp,
+        key: "reuse_executor_config_for_mcp",
         stage: Stage::UnderDevelopment,
         default_enabled: false,
     },
@@ -1853,16 +1885,22 @@ pub const FEATURES: &[FeatureSpec] = &[
         default_enabled: false,
     },
     FeatureSpec {
+        id: Feature::HideModelCatalogInContext,
+        key: "hide_model_catalog_in_context",
+        stage: Stage::Stable,
+        default_enabled: true,
+    },
+    FeatureSpec {
         id: Feature::ModelCatalogInContext,
         key: "model_catalog_in_context",
-        stage: Stage::UnderDevelopment,
-        default_enabled: false,
+        stage: Stage::Stable,
+        default_enabled: true,
     },
     FeatureSpec {
         id: Feature::ModelCatalogLookup,
         key: "model_catalog_lookup",
-        stage: Stage::UnderDevelopment,
-        default_enabled: false,
+        stage: Stage::Stable,
+        default_enabled: true,
     },
     FeatureSpec {
         id: Feature::MultiAgentV2DynamicTools,
@@ -2333,6 +2371,18 @@ pub const FEATURES: &[FeatureSpec] = &[
         default_enabled: false,
     },
     FeatureSpec {
+        id: Feature::HostSkillsRead,
+        key: "host_skills_read",
+        stage: Stage::UnderDevelopment,
+        default_enabled: false,
+    },
+    FeatureSpec {
+        id: Feature::PathlessHostSkills,
+        key: "pathless_host_skills",
+        stage: Stage::UnderDevelopment,
+        default_enabled: false,
+    },
+    FeatureSpec {
         id: Feature::SkillSearch,
         key: "skill_search",
         stage: Stage::Removed,
@@ -2397,6 +2447,12 @@ pub const FEATURES: &[FeatureSpec] = &[
         key: "guardian_approval",
         stage: Stage::Stable,
         default_enabled: true,
+    },
+    FeatureSpec {
+        id: Feature::GuardianAudioTranscription,
+        key: "guardian_audio_transcription",
+        stage: Stage::UnderDevelopment,
+        default_enabled: false,
     },
     FeatureSpec {
         id: Feature::GuardianIncludeAdditionalContext,
@@ -2543,8 +2599,20 @@ pub const FEATURES: &[FeatureSpec] = &[
         default_enabled: true,
     },
     FeatureSpec {
+        id: Feature::TuiDots,
+        key: "tui_dots",
+        stage: Stage::UnderDevelopment,
+        default_enabled: false,
+    },
+    FeatureSpec {
         id: Feature::CurrentTimeReminder,
         key: "current_time_reminder",
+        stage: Stage::UnderDevelopment,
+        default_enabled: false,
+    },
+    FeatureSpec {
+        id: Feature::DeferCurrentTimeTool,
+        key: "defer_current_time_tool",
         stage: Stage::UnderDevelopment,
         default_enabled: false,
     },

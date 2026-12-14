@@ -75,6 +75,19 @@ pub enum SandboxErr {
     LandlockRestrict,
 }
 
+/// Which audio input, if any, the provider's validation error identifies.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AudioInputErrorKind {
+    /// An invalid individual recording, including its encoded size.
+    Recording,
+    /// An individual recording exceeds the duration limit.
+    RecordingTooLong,
+    /// Only the combined decoded size is known to exceed the limit.
+    CombinedTooLarge,
+    /// The provider reported a size limit without identifying its scope.
+    UnknownSizeLimit,
+}
+
 /// Which customer-configured spend limit prevented inference.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SpendLimitScope {
@@ -192,8 +205,7 @@ pub enum CodexErrorDetails {
     #[error("{message}")]
     InvalidAudioInput {
         message: String,
-        /// True when the provider rejected an individual clip, independent of request size.
-        per_recording: bool,
+        kind: AudioInputErrorKind,
     },
     #[error("{message}")]
     ModelNotFound {
@@ -247,6 +259,11 @@ pub enum CodexErrorDetails {
         SpendLimitScope::Organization => "organization",
     })]
     APISpendLimitExceeded(SpendLimitScope),
+    #[error("{message}")]
+    GatewaySpendLimitExceeded {
+        message: String,
+        rate_limits: Option<Box<RateLimitSnapshot>>,
+    },
     #[error(
         "To use Codex with your ChatGPT plan, upgrade to Plus: https://chatgpt.com/explore/plus."
     )]
@@ -531,6 +548,7 @@ impl CodexErr {
             | CodexErrorDetails::UsageNotIncluded
             | CodexErrorDetails::QuotaExceeded
             | CodexErrorDetails::APISpendLimitExceeded(_)
+            | CodexErrorDetails::GatewaySpendLimitExceeded { .. }
             | CodexErrorDetails::InvalidImageRequest()
             | CodexErrorDetails::InvalidRequest(_)
             | CodexErrorDetails::InvalidAudioInput { .. }
@@ -620,6 +638,9 @@ impl CodexErr {
                 CodexErrorInfo::OrganizationSpendLimitExceeded
             }
             CodexErrorDetails::RateLimitExceeded(_) => CodexErrorInfo::RateLimitExceeded,
+            CodexErrorDetails::GatewaySpendLimitExceeded { .. } => {
+                CodexErrorInfo::GatewaySpendLimitExceeded
+            }
             CodexErrorDetails::UsageLimitReached(_)
             | CodexErrorDetails::QuotaExceeded
             | CodexErrorDetails::UsageNotIncluded => CodexErrorInfo::UsageLimitExceeded,
@@ -969,6 +990,9 @@ impl std::fmt::Display for UsageLimitReachedError {
                 | KnownPlan::SelfServeBusinessUsageBased
                 | KnownPlan::Business
                 | KnownPlan::Ent26
+                | KnownPlan::HcConsumption
+                | KnownPlan::Law
+                | KnownPlan::FinServ
                 | KnownPlan::EnterpriseCbpAutomation
                 | KnownPlan::EnterpriseCbpUsageBased
                 | KnownPlan::Sci

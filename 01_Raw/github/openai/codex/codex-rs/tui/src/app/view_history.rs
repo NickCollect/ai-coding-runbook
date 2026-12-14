@@ -1,7 +1,6 @@
 //! Apply queued history edits to their owning conversation. Only the focused view
 //! has an overlay or native scrollback to update after the retained cells change.
 
-use super::resize_reflow::trailing_run_start;
 use super::*;
 use crate::app_event::ConsolidationScrollbackReflow;
 use crate::history_cell::AgentMarkdownCell;
@@ -10,11 +9,23 @@ use crate::terminal_hyperlinks::HyperlinkLine;
 #[derive(Default)]
 pub(super) struct HistoryOutput<'a> {
     pub(super) overlay: Option<&'a mut Overlay>,
-    /// Width for native scrollback writes. Absent in fullscreen and parked views.
+    /// Width for native history, including entries queued in a parked view.
     pub(super) native_width: Option<u16>,
     pub(super) print: Option<HistoryPrint>,
     pub(super) refresh_backtrack: bool,
     pub(super) redraw: bool,
+}
+
+impl HistoryOutput<'_> {
+    pub(super) fn for_view(tui: &tui::Tui, view: &ThreadView) -> Self {
+        Self {
+            native_width: (!tui.is_owned_screen()).then(|| {
+                view.chat_widget
+                    .history_wrap_width(tui.terminal.last_known_screen_size.width)
+            }),
+            ..Default::default()
+        }
+    }
 }
 
 pub(super) enum HistoryPrint {
@@ -36,13 +47,9 @@ impl App {
         update: impl FnOnce(&mut ThreadView, &mut HistoryOutput<'_>) -> T,
     ) -> T {
         let view = self.thread_views.current_mut();
-        let width = view
-            .chat_widget
-            .history_wrap_width(tui.terminal.last_known_screen_size.width);
         let mut output = HistoryOutput {
             overlay: self.overlay.as_mut(),
-            native_width: (!tui.is_owned_screen()).then_some(width),
-            ..Default::default()
+            ..HistoryOutput::for_view(tui, view)
         };
         let result = update(view, &mut output);
         let HistoryOutput {
@@ -75,6 +82,7 @@ impl App {
         });
         self.finish_stream_reflow(tui, outcome.reflow)?;
         if outcome.finalizes {
+            tui.mark_pending_history_finalized();
             self.chat_widget.note_stream_consolidation_completed();
             self.insert_pending_usage_output_after_stream_shutdown(tui);
         }
@@ -95,15 +103,46 @@ impl App {
             Some(ConsolidationScrollbackReflow::IfResizeReflowRan) => {
                 self.maybe_finish_stream_reflow(tui)
             }
-            Some(ConsolidationScrollbackReflow::Required) => {
-                self.finish_required_stream_reflow(tui)
-            }
+            Some(
+                ConsolidationScrollbackReflow::Required
+                | ConsolidationScrollbackReflow::VerifyTableRows,
+            ) => self.finish_required_stream_reflow(tui),
             None => Ok(()),
         }
     }
 }
 
+fn belongs_to_reply(cell: &dyn HistoryCell, item: &(String, String)) -> bool {
+    cell.as_any()
+        .downcast_ref::<AgentMarkdownCell>()
+        .is_some_and(|cell| cell.interrupted_item.as_ref() == Some(item))
+        || cell
+            .as_any()
+            .downcast_ref::<history_cell::PendingAgentMessageCell>()
+            .is_some_and(|cell| &cell.0 == item)
+}
+
 impl ThreadView {
+    fn refresh_after_fragment_removal(&mut self, output: &mut HistoryOutput<'_>) {
+        self.native_history.retain(&self.transcript_cells);
+        self.transcript_view.restart_search();
+        self.transcript_view
+            .history_loaded(&self.transcript_cells, 0..0);
+        if let Some(Overlay::Transcript(overlay)) = &mut output.overlay {
+            overlay.replace_cells(self.transcript_cells.clone());
+        }
+        output.redraw = true;
+    }
+
+    fn reconcile_reply_copy(&mut self, item: &(String, String)) {
+        let previous = self.transcript_cells.iter().rev().find(|cell| {
+            (cell.as_any().is::<AgentMarkdownCell>() && !cell.raw_lines().is_empty())
+                || cell.as_any().is::<history_cell::ProposedPlanCell>()
+        });
+        self.chat_widget
+            .reconcile_corrected_cloud_copy(item, previous.map(AsRef::as_ref));
+    }
+
     pub(super) fn consolidate_history_range(
         &mut self,
         output: &mut HistoryOutput<'_>,
@@ -159,40 +198,92 @@ impl ThreadView {
                     deferred_history_cell,
                 )
             }
-            AppEvent::ConsolidateProposedPlan(source) => {
-                let start = trailing_run_start::<history_cell::ProposedPlanStreamCell>(
-                    &self.transcript_cells,
-                );
-                let end = self.transcript_cells.len();
+            AppEvent::ConsolidateProposedPlan(plan) => {
+                let (range, fragments) = self
+                    .group_stream_fragments::<history_cell::ProposedPlanStreamCell>(
+                        output,
+                        plan.emitted_cells,
+                        |cell| cell.as_any().is::<history_cell::ProposedPlanCell>(),
+                    );
+                let start = range.start;
+                let end = start + fragments;
                 let consolidated: Arc<dyn HistoryCell> =
-                    Arc::new(history_cell::new_proposed_plan(source, cwd));
+                    Arc::new(history_cell::new_proposed_plan(plan.source, cwd));
                 if start < end {
                     self.consolidate_history_range(output, start..end, &consolidated);
-                    self.transcript_cells
-                        .splice(start..end, [consolidated.clone()]);
                     if let Some(Overlay::Transcript(overlay)) = &mut output.overlay {
-                        overlay.regroup_cells(start..end, consolidated);
+                        overlay.regroup_stream(
+                            start,
+                            &self.transcript_cells[range],
+                            fragments,
+                            consolidated.clone(),
+                        );
                     }
+                    self.transcript_cells.splice(start..end, [consolidated]);
                     Some(ConsolidationScrollbackReflow::Required)
                 } else {
                     self.append_history_cell(output, consolidated);
                     Some(ConsolidationScrollbackReflow::IfResizeReflowRan)
                 }
             }
+            AppEvent::DiscardCloudFragment {
+                item,
+                before_item,
+                emitted_cells,
+            } => {
+                // A steer or newer answer may be visible before the first line
+                // was committed. Reserve the earliest position across all pieces.
+                let pending: Arc<dyn HistoryCell> =
+                    Arc::new(history_cell::PendingAgentMessageCell(item.clone()));
+                let mut slot = self.transcript_cells.len();
+                let mut remaining = emitted_cells.unwrap_or_default();
+                for (index, cell) in self.transcript_cells.iter_mut().enumerate().rev() {
+                    if remaining > 0 && cell.as_any().is::<history_cell::AgentMessageCell>() {
+                        remaining = if cell.is_stream_continuation() {
+                            remaining - 1
+                        } else {
+                            0
+                        };
+                    } else if !belongs_to_reply(cell.as_ref(), &item) {
+                        if let Some(next) = before_item.as_deref() {
+                            let row = cell.as_any();
+                            let id = row
+                                .downcast_ref::<history_cell::UserHistoryCell>()
+                                .and_then(history_cell::UserHistoryCell::cloud_prompt_id)
+                                .or_else(|| {
+                                    row.downcast_ref::<AgentMarkdownCell>()?
+                                        .completed_item_id
+                                        .as_deref()
+                                });
+                            if id == Some(next) {
+                                slot = index;
+                            }
+                        }
+                        continue;
+                    }
+                    *cell = Arc::clone(&pending);
+                    slot = index;
+                }
+                self.transcript_cells
+                    .retain(|cell| !Arc::ptr_eq(cell, &pending));
+                self.transcript_cells.insert(slot, pending);
+                self.refresh_after_fragment_removal(output);
+                self.reconcile_reply_copy(&item);
+                if emitted_cells.is_some() {
+                    self.native_history.streamed_width = None;
+                }
+                return StreamOutcome {
+                    reflow: emitted_cells.map(|_| ConsolidationScrollbackReflow::Preserve),
+                    finalizes: emitted_cells.is_some(),
+                };
+            }
             AppEvent::CorrectFlushedAgentMessage {
                 item,
                 cell,
                 preserve_scrollback,
             } => {
-                let belongs_to_item = |cell: &Arc<dyn HistoryCell>| {
-                    cell.as_any()
-                        .downcast_ref::<AgentMarkdownCell>()
-                        .is_some_and(|cell| cell.interrupted_item.as_ref() == Some(&item))
-                        || cell
-                            .as_any()
-                            .downcast_ref::<history_cell::PendingAgentMessageCell>()
-                            .is_some_and(|cell| cell.0 == item)
-                };
+                let belongs_to_item =
+                    |cell: &Arc<dyn HistoryCell>| belongs_to_reply(cell.as_ref(), &item);
                 let hidden = cell.copy_source() == Some("");
                 let Some(index) = self.transcript_cells.iter().position(belongs_to_item) else {
                     if !hidden {
@@ -260,13 +351,7 @@ impl ThreadView {
                     .count()
                     > 0
                 {
-                    self.native_history.retain(&self.transcript_cells);
-                    self.transcript_view.restart_search();
-                    self.transcript_view
-                        .history_loaded(&self.transcript_cells, 0..0);
-                    if let Some(Overlay::Transcript(overlay)) = &mut output.overlay {
-                        overlay.replace_cells(self.transcript_cells.clone());
-                    }
+                    self.refresh_after_fragment_removal(output);
                 }
                 let reflow = if hidden {
                     (!passive).then_some(ConsolidationScrollbackReflow::Required)
@@ -285,12 +370,7 @@ impl ThreadView {
                     )
                 };
                 if !preserve_scrollback || hidden {
-                    let previous = self.transcript_cells.iter().rev().find(|cell| {
-                        (cell.as_any().is::<AgentMarkdownCell>() && !cell.raw_lines().is_empty())
-                            || cell.as_any().is::<history_cell::ProposedPlanCell>()
-                    });
-                    self.chat_widget
-                        .reconcile_corrected_cloud_copy(&item, previous.map(AsRef::as_ref));
+                    self.reconcile_reply_copy(&item);
                 }
                 return StreamOutcome {
                     reflow,

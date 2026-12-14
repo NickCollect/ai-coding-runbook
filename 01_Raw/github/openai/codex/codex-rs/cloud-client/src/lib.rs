@@ -73,6 +73,7 @@ pub use transcript::TranscriptUpdate;
 pub use transcript::TurnFailure;
 pub use transcript::TurnStatus;
 pub use transcript::TurnSummary;
+pub use transcript::VoiceEvent;
 pub use turns::AddUserMessageRequest;
 pub use turns::Admission;
 pub use turns::AdmissionOutcome;
@@ -315,16 +316,25 @@ impl Client {
         Ok(())
     }
 
+    async fn read_thread_payload(&self, thread_id: &str) -> Result<Bytes, Error> {
+        self.raw_unary(
+            wire::ThreadIdRequest {
+                thread_id: thread_id.to_owned(),
+            },
+            "/oaiproto.codex_app_server_backend.ThreadService/ReadThread",
+        )
+        .await
+    }
+
+    /// Reads saved metadata, including for archived conversations, without attaching.
+    pub async fn read_thread(&self, thread_id: &str) -> Result<ThreadSnapshot, Error> {
+        let payload = self.read_thread_payload(thread_id).await?;
+        Self::decode_thread_response(payload, thread_id)
+    }
+
     /// Reads the saved name without opening or replacing an attachment.
     pub async fn read_thread_name(&self, thread_id: &str) -> Result<Option<String>, Error> {
-        let payload = self
-            .raw_unary(
-                wire::ThreadIdRequest {
-                    thread_id: thread_id.to_owned(),
-                },
-                "/oaiproto.codex_app_server_backend.ThreadService/ReadThread",
-            )
-            .await?;
+        let payload = self.read_thread_payload(thread_id).await?;
         let thread = wire::ReadThreadResponse::decode(payload)
             .map_err(|_| Error::InvalidResponse)?
             .thread
@@ -350,6 +360,38 @@ impl Client {
         wire::EmptyResponse::decode(payload)
             .map_err(|_| MutationError::OutcomeUnknown(Error::InvalidResponse))?;
         Ok(())
+    }
+
+    /// Export saved Cloud history once. The caller must obtain explicit sharing consent.
+    /// The returned Sentry event ID is distinct from the reported thread ID.
+    pub async fn upload_feedback_with_history(
+        &self,
+        thread_id: &str,
+        classification: &str,
+        reason: Option<&str>,
+    ) -> Result<String, MutationError> {
+        if thread_id.trim().is_empty() {
+            return Err(MutationError::InvalidRequest);
+        }
+        let payload = self
+            .mutate(
+                wire::UploadFeedbackRequest {
+                    thread_id: thread_id.to_owned(),
+                    classification: classification.to_owned(),
+                    reason: reason.map(str::to_owned),
+                    include_logs: true,
+                    internal_safety_share_consent: "v1".to_owned(),
+                },
+                "/oaiproto.codex_app_server_backend.ThreadService/UploadFeedback",
+            )
+            .await?;
+        let id = wire::UploadFeedbackResponse::decode(payload)
+            .map_err(|_| MutationError::OutcomeUnknown(Error::InvalidResponse))?
+            .sentry_event_id;
+        if id.len() != 32 || !id.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err(MutationError::OutcomeUnknown(Error::InvalidResponse));
+        }
+        Ok(id)
     }
 
     /// Archives a conversation using the current account, without opening an attachment.
@@ -383,14 +425,15 @@ impl Client {
                 "/oaiproto.codex_app_server_backend.ThreadService/UnarchiveThread",
             )
             .await?;
-        let response = wire::UnarchiveResponse::decode(payload)
-            .map_err(|_| MutationError::OutcomeUnknown(Error::InvalidResponse))?;
-        let raw_thread = response
-            .thread
-            .ok_or(MutationError::OutcomeUnknown(Error::InvalidResponse))?;
-        let thread = ThreadSnapshot::decode(raw_thread).map_err(MutationError::OutcomeUnknown)?;
+        Self::decode_thread_response(payload, thread_id).map_err(MutationError::OutcomeUnknown)
+    }
+
+    fn decode_thread_response(payload: Bytes, thread_id: &str) -> Result<ThreadSnapshot, Error> {
+        let response =
+            wire::ThreadSnapshotResponse::decode(payload).map_err(|_| Error::InvalidResponse)?;
+        let thread = ThreadSnapshot::decode(response.thread.ok_or(Error::InvalidResponse)?)?;
         if thread.id != thread_id {
-            return Err(MutationError::OutcomeUnknown(Error::InvalidResponse));
+            return Err(Error::InvalidResponse);
         }
         Ok(thread)
     }

@@ -222,7 +222,10 @@ impl std::fmt::Debug for MitmState {
 }
 
 impl MitmState {
-    pub(crate) fn new(config: MitmUpstreamConfig) -> Result<Self> {
+    pub(crate) fn new(
+        config: MitmUpstreamConfig,
+        platform_roots: &crate::certs::PlatformRoots,
+    ) -> Result<Self> {
         ensure_rustls_crypto_provider();
 
         // MITM exists when HTTPS policy depends on the inner request: limited-mode method clamps
@@ -236,6 +239,7 @@ impl MitmState {
         let upstream_tls_root_store = crate::certs::upstream_tls_root_store_for_cert_path(
             ca.certificate_path(),
             &crate::certs::ca_env_from_process(),
+            platform_roots,
         )?;
 
         Ok(Self {
@@ -690,7 +694,7 @@ fn apply_request_credentials(
     app_state: &NetworkProxyState,
     credential_destination: &str,
 ) {
-    app_state.inject_request_credentials(credential_destination, headers);
+    app_state.inject_mitm_request_credentials(credential_destination, headers);
     let Some(actions) = actions else {
         return;
     };

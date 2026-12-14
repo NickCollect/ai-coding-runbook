@@ -21,6 +21,7 @@ use futures::future::BoxFuture;
 use serde_json::Value;
 use tokio::sync::Mutex;
 use tokio::sync::OnceCell;
+use tokio::sync::OwnedSemaphorePermit;
 use tokio::sync::Semaphore;
 use tokio::sync::mpsc;
 use tokio::sync::watch;
@@ -43,6 +44,7 @@ use crate::client_api::StdioExecServerConnectArgs;
 use crate::client_transport::ExecServerReconnectStrategy;
 use crate::connection::JsonRpcConnection;
 use crate::environment::EnvironmentConnectionState;
+use crate::file_handle::MAX_OPEN_FILES;
 use crate::process::ExecProcessEvent;
 use crate::process::ExecProcessEventLog;
 use crate::process::ExecProcessEventReceiver;
@@ -145,6 +147,7 @@ use crate::protocol::WireFsWriteFileParams;
 use crate::protocol::WriteParams;
 use crate::protocol::WriteResponse;
 use crate::rpc::RpcCallError;
+use crate::rpc::RpcCallTimeout;
 use crate::rpc::RpcClient;
 use crate::rpc::SESSION_ALREADY_ATTACHED_ERROR_CODE;
 use crate::rpc_server_requests::MAX_IN_FLIGHT_SERVER_CALLS;
@@ -176,6 +179,8 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const INITIALIZE_TIMEOUT: Duration = Duration::from_secs(10);
 const ENVIRONMENT_INFO_TIMEOUT: Duration = Duration::from_secs(30);
 const ENVIRONMENT_STATUS_TIMEOUT: Duration = Duration::from_secs(10);
+// The executor may be handling other stops on the same connection.
+const STOP_REPLY_TIMEOUT: Duration = Duration::from_secs(10);
 const PROCESS_EVENT_CHANNEL_CAPACITY: usize = 256;
 const PROCESS_EVENT_RETAINED_BYTES: usize = 1024 * 1024;
 const MAX_PENDING_PROCESS_EVENTS: usize = 256;
@@ -297,6 +302,8 @@ struct Inner {
     http_body_streams_write_lock: Mutex<()>,
     http_body_stream_byte_budget: Arc<Semaphore>,
     http_body_stream_next_id: AtomicU64,
+    // Stalled opens can outlive their callers. Leave RPC slots for other work.
+    file_open_slots: Arc<Semaphore>,
     // Keep admission shared while recovered transports finish older requests.
     rpc_inbound_request_slots: Arc<Semaphore>,
     session_id: OnceLock<String>,
@@ -1033,7 +1040,9 @@ impl ExecServerClient {
             EXEC_TERMINATE_METHOD,
             &TerminateParams {
                 process_id: process_id.clone(),
+                graceful: false,
             },
+            RpcCallTimeout::None,
         )
         .await
     }
@@ -1052,6 +1061,15 @@ impl ExecServerClient {
             .await?
             .capabilities
             .file_write_streaming)
+    }
+
+    pub(crate) async fn acquire_file_open_slot(
+        &self,
+    ) -> Result<OwnedSemaphorePermit, ExecServerError> {
+        Arc::clone(&self.inner.file_open_slots)
+            .acquire_owned()
+            .await
+            .map_err(|_| ExecServerError::Closed)
     }
 
     /// Returns an owned future so callers can finish an open after they stop waiting for it.
@@ -1097,7 +1115,8 @@ impl ExecServerClient {
         &self,
         params: FsCloseParams,
     ) -> Result<FsCloseResponse, ExecServerError> {
-        self.call_for_cleanup(FS_CLOSE_METHOD, &params).await
+        self.call_for_cleanup(FS_CLOSE_METHOD, &params, RpcCallTimeout::None)
+            .await
     }
 
     pub async fn fs_write_file(
@@ -1442,6 +1461,7 @@ impl ExecServerClient {
             http_body_streams_write_lock: Mutex::new(()),
             http_body_stream_byte_budget: Arc::new(Semaphore::new(MAX_QUEUED_HTTP_BODY_BYTES)),
             http_body_stream_next_id: AtomicU64::new(1),
+            file_open_slots: Arc::new(Semaphore::new(MAX_OPEN_FILES)),
             rpc_inbound_request_slots: Arc::new(Semaphore::new(MAX_IN_FLIGHT_SERVER_CALLS)),
             session_id,
             retired: CancellationToken::new(),
@@ -1524,13 +1544,18 @@ impl ExecServerClient {
         self.map_rpc_call_result(rpc_client.call(method, params).await)
     }
 
-    async fn call_for_cleanup<P, T>(&self, method: &str, params: &P) -> Result<T, ExecServerError>
+    async fn call_for_cleanup<P, T>(
+        &self,
+        method: &str,
+        params: &P,
+        timeout: RpcCallTimeout,
+    ) -> Result<T, ExecServerError>
     where
         P: serde::Serialize,
         T: serde::de::DeserializeOwned,
     {
         let rpc_client = self.inner.rpc_client().await?;
-        self.map_rpc_call_result(rpc_client.call_for_cleanup(method, params).await)
+        self.map_rpc_call_result(rpc_client.call_for_cleanup(method, params, timeout).await)
     }
 
     fn map_rpc_call_result<T>(
@@ -1888,6 +1913,32 @@ impl Session {
         Ok(())
     }
 
+    pub(crate) async fn terminate_gracefully(&self) -> Result<(), ExecServerError> {
+        self.state
+            .network_policy
+            .cancellation
+            .record(NetworkRequestCancellationReason::ProcessCancelled);
+
+        let params = TerminateParams {
+            process_id: self.process_id.clone(),
+            graceful: true,
+        };
+        // Only time out the reply. A full outbound queue must not discard both stops.
+        let stop = || {
+            self.client.call_for_cleanup::<_, TerminateResponse>(
+                EXEC_TERMINATE_METHOD,
+                &params,
+                RpcCallTimeout::After(STOP_REPLY_TIMEOUT),
+            )
+        };
+        // The first request may still be queued. A hard kill could cut its grace period short.
+        if stop().await.is_err() {
+            stop().await?;
+        }
+        self.cancel_network_policy_decisions();
+        Ok(())
+    }
+
     pub(crate) async fn abandon_start(&self) {
         self.cancel_network_policy_decisions();
         self.state.recoverable.store(false, Ordering::Release);
@@ -2111,6 +2162,7 @@ mod tests {
     use codex_http_client::OutboundProxyPolicy;
     use codex_protocol::models::PermissionProfile;
     use codex_utils_path_uri::PathUri;
+    use futures::FutureExt;
     use futures::SinkExt;
     use futures::StreamExt;
     use http::HeaderMap;
@@ -2148,7 +2200,6 @@ mod tests {
     use super::ExecServerClientConnectOptions;
     use super::ExecServerError;
     use super::LazyRemoteExecServerClient;
-    use crate::Environment;
     use crate::EnvironmentObservedStatus;
     use crate::ExecutorFileSystem;
     use crate::FileSystemSandboxContext;
@@ -3116,14 +3167,32 @@ mod tests {
     }
 
     /// An open that completes after cancellation must close that exact handle.
+    #[test_case::test_case(FsOpenMode::Read; "read")]
+    #[test_case::test_case(FsOpenMode::Replace; "replace")]
     #[tokio::test]
-    async fn cancelled_streaming_replacement_closes_pending_open() -> anyhow::Result<()> {
+    async fn cancelled_file_stream_closes_pending_open(mode: FsOpenMode) -> anyhow::Result<()> {
         let listener = TcpListener::bind("127.0.0.1:0").await?;
         let websocket_url = format!("ws://{}", listener.local_addr()?);
-        let fs = Environment::create_for_tests(Some(websocket_url))?.get_filesystem();
+        let remote = LazyRemoteExecServerClient::new(
+            ExecServerTransportParams::websocket_url(
+                websocket_url,
+                DEFAULT_REMOTE_EXEC_SERVER_CONNECT_TIMEOUT,
+            ),
+            HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
+        );
+        let fs = RemoteFileSystem::new(remote.clone());
         let path = PathUri::parse("file:///tmp/cancelled.bin")?;
         let contents = futures::stream::poll_fn(|_| panic!("cancelled write polled its source"));
-        let mut write = fs.write_file_stream(&path, contents.boxed(), /*sandbox*/ None);
+        let mut operation = match mode {
+            FsOpenMode::Read => fs
+                .read_file_stream(&path, /*sandbox*/ None)
+                .map(|result| result.map(|_| ()))
+                .boxed(),
+            FsOpenMode::Replace => fs
+                .write_file_stream(&path, contents.boxed(), /*sandbox*/ None)
+                .map(|result| result.map(|_| ()))
+                .boxed(),
+        };
 
         let receive_open = async {
             let mut ws = accept_websocket(&listener).await;
@@ -3142,9 +3211,12 @@ mod tests {
         };
         let (mut ws, open) = tokio::select! {
             open = receive_open => open,
-            result = &mut write => panic!("write must wait for open: {result:?}"),
+            result = &mut operation => panic!("stream must wait for open: {result:?}"),
         };
-        drop(write);
+        let rpc = remote.get().await?.rpc_client().await?;
+        drop(operation);
+        // Cancellation must leave the open alive until its response can register cleanup.
+        assert_eq!(rpc.pending_request_count().await, 1);
 
         let params = open.params.expect("fs/open params");
         let handle = params["handleId"].as_str().expect("handleId");
@@ -3951,5 +4023,6 @@ mod tests {
     }
 
     mod config_timeout_tests;
+    mod file_open_tests;
     mod network_policy_tests;
 }

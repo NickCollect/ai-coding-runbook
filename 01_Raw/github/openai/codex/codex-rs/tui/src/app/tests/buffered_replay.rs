@@ -38,6 +38,11 @@ fn completed(thread: &str) -> ServerNotification {
 
 #[tokio::test]
 async fn refreshed_active_reasoning_accepts_later_deltas_and_complete_summary() {
+    check_reasoning_replay(/*attached*/ false, "First heading").await;
+    check_reasoning_replay(/*attached*/ true, "First heading").await;
+}
+
+async fn check_reasoning_replay(attached: bool, heading: &str) {
     for (refresh, refreshed_item_is_partial, capacity, voice_handoff) in [
         (true, false, 1, false),
         (true, true, 1, false),
@@ -88,6 +93,9 @@ async fn refreshed_active_reasoning_accepts_later_deltas_and_complete_summary() 
         }
         let mut snapshot = channel.store.lock().await.snapshot();
         app.threads.thread_event_channels.insert(thread_id, channel);
+        if attached {
+            app.bind_thread_view(Some(thread_id));
+        }
         if refreshed_item_is_partial {
             turn.items
                 .push(ThreadItem::untimed(ThreadItemPayload::Reasoning {
@@ -113,7 +121,7 @@ async fn refreshed_active_reasoning_accepts_later_deltas_and_complete_summary() 
         assert!(snapshot.active_reasoning_item.is_some());
         app.replay_thread_snapshot(snapshot, /*resume_restored_queue*/ false);
         if refresh && !refreshed_item_is_partial && !voice_handoff {
-            assert!(render_bottom_popup(&app.chat_widget, /*width*/ 80).contains("First heading"));
+            assert!(render_bottom_popup(&app.chat_widget, /*width*/ 80).contains(heading));
         }
         app.chat_widget.handle_server_notification(
             ServerNotification::ReasoningSummaryTextDelta(ReasoningSummaryTextDeltaNotification {
@@ -306,6 +314,7 @@ fn evicted_voice_delegation_marker_still_suppresses_private_replay() {
     let mut resumed = ThreadEventStore::new(/*capacity*/ 1);
     resumed.set_turns(vec![Turn {
         id: "voice-turn".into(),
+        client_turn_id: None,
         root_turn_id: None,
         items: vec![ThreadItem::untimed(voice_request)],
         items_view: codex_app_server_protocol::TurnItemsView::Summary,
@@ -348,6 +357,7 @@ fn saved_voice_turn_suppresses_reasoning_without_hiding_typed_reasoning() {
     };
     let turn = |id: &str, items| Turn {
         id: id.into(),
+        client_turn_id: None,
         root_turn_id: None,
         items,
         items_view: codex_app_server_protocol::TurnItemsView::Full,
@@ -401,6 +411,7 @@ fn snapshot_keeps_typed_output_before_voice_handoff_in_the_same_turn() {
     let mut store = ThreadEventStore::new(/*capacity*/ 8);
     store.set_turns(vec![Turn {
         id: "shared".into(),
+        client_turn_id: None,
         root_turn_id: None,
         items: vec![
             ThreadItem::untimed(typed.clone()),

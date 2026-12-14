@@ -196,6 +196,7 @@ async fn exec_server_params_use_path_uri_and_env_policy_overlay_contract() {
     let launch = SandboxExecRequest {
         command: vec!["bash".to_string(), "-lc".to_string(), "true".to_string()],
         native_program: None,
+        attached_fds: Vec::new(),
         cwd: command_cwd.clone(),
         sandbox_policy_cwd: policy_cwd.clone(),
         env: HashMap::from([
@@ -539,7 +540,6 @@ async fn late_network_denial_grace_observes_cancellation_after_exit() -> anyhow:
                 network_policy: remote.config().network_policy.clone(),
             }),
         )
-        .await
         .expect("build network proxy")
         .expect("network approval");
         let callback = approval

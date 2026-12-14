@@ -3,6 +3,12 @@
 
 use core_test_support::responses;
 use core_test_support::test_codex_exec::test_codex_exec;
+#[cfg(unix)]
+use pretty_assertions::assert_eq;
+#[cfg(unix)]
+use std::process::Stdio;
+#[cfg(unix)]
+use tokio::io::AsyncReadExt;
 
 #[cfg(unix)]
 #[tokio::test]
@@ -23,10 +29,78 @@ enum BlockedPipe {
 }
 
 #[cfg(unix)]
+impl BlockedPipe {
+    fn command(
+        &self,
+        test: &core_test_support::test_codex_exec::TestCodexExecBuilder,
+        server: &wiremock::MockServer,
+        writer: Stdio,
+    ) -> tokio::process::Command {
+        let cmd = test.cmd_with_server(server);
+        let mut cli = tokio::process::Command::new(cmd.get_program());
+        cli.args(cmd.get_args())
+            .envs(cmd.get_envs().filter_map(|(k, v)| v.map(|v| (k, v))))
+            // Only the event processor should fill the pipe.
+            .env("RUST_LOG", "off")
+            .current_dir(test.cwd_path())
+            .arg("--skip-git-repo-check")
+            .stdin(Stdio::null())
+            .kill_on_drop(true);
+        match self {
+            Self::JsonStdout => cli.arg("--json").stdout(writer),
+            Self::HumanStderr => cli.stderr(writer).stdout(Stdio::null()),
+        };
+        cli
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn nonblocking_output_delivers_the_whole_message_once() -> anyhow::Result<()> {
+    core_test_support::skip_if_no_network!(Ok(()));
+
+    // One line exceeds the pipe capacity, so the writer must resume partway through it.
+    let message = "0123456789abcdef".repeat(32 * 1024);
+    for pipe in [BlockedPipe::JsonStdout, BlockedPipe::HumanStderr] {
+        let test = test_codex_exec();
+        let server = responses::start_mock_server().await;
+        responses::mount_sse_once(
+            &server,
+            responses::sse(vec![
+                responses::ev_response_created("r"),
+                responses::ev_assistant_message("m", &message),
+                responses::ev_completed("r"),
+            ]),
+        )
+        .await;
+        let (sender, mut reader) = tokio::net::unix::pipe::pipe()?;
+        let writer = Stdio::from(sender.into_nonblocking_fd()?);
+        let mut child = pipe.command(&test, &server, writer).arg("reply").spawn()?;
+        let mut output = String::new();
+        reader.read_to_string(&mut output).await?;
+        assert!(child.wait().await?.success());
+        match pipe {
+            BlockedPipe::JsonStdout => {
+                let events = output
+                    .lines()
+                    .map(serde_json::from_str::<serde_json::Value>)
+                    .collect::<Result<Vec<_>, _>>()?;
+                let messages = events
+                    .iter()
+                    .filter_map(|event| event["item"]["text"].as_str());
+                assert_eq!(messages.collect::<Vec<_>>(), [message.as_str()]);
+            }
+            BlockedPipe::HumanStderr => {
+                assert_eq!(output.lines().filter(|line| *line == message).count(), 1);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
 async fn check_sigterm_cleanup(pipe: BlockedPipe) -> anyhow::Result<()> {
-    use pretty_assertions::assert_eq;
     use std::process::Command;
-    use tokio::io::AsyncReadExt;
     use tokio::time::timeout_at;
 
     core_test_support::skip_if_no_network!(Ok(()));
@@ -55,24 +129,11 @@ async fn check_sigterm_cleanup(pipe: BlockedPipe) -> anyhow::Result<()> {
     )
     .await;
 
-    let mut cmd = test.cmd_with_server(&server);
+    let mut cli = pipe.command(&test, &server, Stdio::piped());
     #[cfg(target_os = "macos")]
-    cmd.args(["--sandbox", "workspace-write"]);
+    cli.args(["--sandbox", "workspace-write"]);
     #[cfg(not(target_os = "macos"))]
-    cmd.arg("--dangerously-bypass-approvals-and-sandbox");
-    let mut cli = tokio::process::Command::new(cmd.get_program());
-    cli.args(cmd.get_args())
-        .envs(cmd.get_envs().filter_map(|(k, v)| v.map(|v| (k, v))))
-        // Only the event processor should fill the pipe in this test.
-        .env("RUST_LOG", "off")
-        .current_dir(test.cwd_path())
-        .arg("--skip-git-repo-check")
-        .stdin(std::process::Stdio::null())
-        .kill_on_drop(true);
-    match pipe {
-        BlockedPipe::JsonStdout => cli.arg("--json").stdout(std::process::Stdio::piped()),
-        BlockedPipe::HumanStderr => cli.stderr(std::process::Stdio::piped()),
-    };
+    cli.arg("--dangerously-bypass-approvals-and-sandbox");
     let mut cli = cli.arg("wait").spawn()?;
     tokio::select! {
         byte = ready.read_u8() => byte?,
@@ -122,5 +183,50 @@ async fn exits_non_zero_when_server_reports_error() -> anyhow::Result<()> {
         .assert()
         .code(1);
 
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn gateway_spend_limit_sanitizes_only_human_output() -> anyhow::Result<()> {
+    use pretty_assertions::assert_eq;
+    use serde_json::json;
+
+    let server = responses::start_mock_server().await;
+    let message = concat!(
+        "\x1b[31mAsk\x1b[0m \x1b]8;id=help;https://example.com/hidden\x1b\\admin\x1b]8;;\x1b\\",
+        "\r\nVisit https://example.com/access?team=a&limit=50#request\x07",
+    );
+    let response = wiremock::ResponseTemplate::new(429).set_body_json(json!({"error": {
+        "type": "usage_limit_reached",
+        "code": "spend_limit_reached",
+        "message": message,
+    }}));
+    responses::mount_response_sequence(&server, vec![response; 2]).await;
+
+    let test = test_codex_exec();
+    let run = |args: &[&str]| {
+        test.cmd_with_server(&server)
+            .arg("--skip-git-repo-check")
+            .args(args)
+            .arg("hello")
+            .assert()
+            .code(1)
+    };
+    let human = run(&["--color", "never"]);
+    let stderr = std::str::from_utf8(&human.get_output().stderr)?;
+    assert!(
+        stderr
+            .contains("ERROR: Ask admin\nVisit https://example.com/access?team=a&limit=50#request"),
+        "{stderr:?}"
+    );
+    assert!(!stderr.contains(['\x1b', '\r', '\x07']), "{stderr:?}");
+
+    let json_output = run(&["--json"]);
+    let stdout = std::str::from_utf8(&json_output.get_output().stdout)?;
+    let terminal: serde_json::Value = serde_json::from_str(stdout.lines().last().unwrap())?;
+    assert_eq!(
+        terminal,
+        json!({"type": "turn.failed", "error": {"message": message}})
+    );
     Ok(())
 }

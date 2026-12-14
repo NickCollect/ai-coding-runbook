@@ -48,8 +48,6 @@ use codex_protocol::protocol::ReviewRequest;
 use codex_protocol::protocol::ThreadMemoryMode;
 use codex_protocol::protocol::TurnAbortReason;
 use codex_protocol::protocol::WarningEvent;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_protocol::request_user_input::RequestUserInputResponse;
 use codex_thread_store::PersistContext;
 
 use crate::context_manager::is_instruction_turn_boundary;
@@ -357,23 +355,6 @@ async fn cancel_patch_approval(sess: &Arc<Session>, id: &str, expected_turn_id: 
     pending.reply(ReviewDecision::Abort);
 }
 
-pub async fn request_user_input_response(
-    sess: &Arc<Session>,
-    id: String,
-    response: RequestUserInputResponse,
-) {
-    sess.notify_user_input_response(&id, response).await;
-}
-
-pub async fn request_permissions_response(
-    sess: &Arc<Session>,
-    id: String,
-    response: RequestPermissionsResponse,
-) {
-    sess.notify_request_permissions_response(&id, response)
-        .await;
-}
-
 pub async fn dynamic_tool_response(
     sess: &Arc<Session>,
     id: String,
@@ -390,6 +371,9 @@ pub fn refresh_mcp_servers(sess: &Session) {
 pub async fn reload_user_config(sess: &Arc<Session>) {
     Box::pin(sess.reload_user_config_layer()).await;
 }
+
+/// Marks the turn created by `Op::Compact`. Inline compaction stays on the original turn.
+pub(super) struct StandaloneCompaction;
 
 pub async fn compact(sess: &Arc<Session>, sub_id: String) {
     let local_reset = sess.enabled(Feature::TokenBudget);
@@ -442,6 +426,7 @@ pub async fn compact(sess: &Arc<Session>, sub_id: String) {
         turn_context
     };
 
+    turn_context.extension_data.insert(StandaloneCompaction);
     sess.spawn_task(turn_context, Vec::new(), CompactTask).await;
 }
 
@@ -575,9 +560,12 @@ pub(super) async fn shutdown_session_runtime(sess: &Arc<Session>) {
     sess.hooks().shutdown().await;
     sess.async_hook_results.close();
     while sess.async_hook_results.try_recv().is_ok() {}
+    // Prevent interrupted starts from registering after the last terminal drain.
+    let writes = &sess.services.unified_exec_manager.startup_publications;
+    writes.close();
     sess.services
         .unified_exec_manager
-        .terminate_all_processes()
+        .terminate_all_processes(/*graceful*/ false)
         .await;
     if let Err(err) = sess.services.code_mode_service.shutdown().await {
         sess.services.local_agent_runtime.record_shutdown_failure(
@@ -602,8 +590,6 @@ pub(super) async fn shutdown_session_runtime(sess: &Arc<Session>) {
     // Interrupted turns can still be recording approval results or saving approved settings.
     sess.approval_publications.wait().await;
 
-    let writes = &sess.services.unified_exec_manager.startup_publications;
-    writes.close();
     writes.wait().await;
 
     crate::hook_runtime::run_session_end_hooks(sess).await;
@@ -829,6 +815,7 @@ pub(super) async fn submission_loop(
         let dispatch_span = submission_dispatch_span(&sub);
         let should_exit = async {
             let op = match sub.op {
+                SubmissionOp::Answer(reply) => {reply.dispatch(&sess).await;return false;}
                 SubmissionOp::TurnInput {
                     request,
                     mode,
@@ -849,6 +836,10 @@ pub(super) async fn submission_loop(
                     )
                     .await;
                     let _ = reply.send(result);
+                    return false;
+                }
+                SubmissionOp::AttachEnvironment(request) => {
+                    request.apply(&sess, sub.id).await;
                     return false;
                 }
                 SubmissionOp::StopWorker(reply) => {
@@ -1078,14 +1069,6 @@ pub(super) async fn submission_loop(
                 }
                 Op::PatchApproval { id, decision } => {
                     sess.notify_approval(&id, decision).await;
-                    false
-                }
-                Op::UserInputAnswer { id, response } => {
-                    request_user_input_response(&sess, id, response).await;
-                    false
-                }
-                Op::RequestPermissionsResponse { id, response } => {
-                    request_permissions_response(&sess, id, response).await;
                     false
                 }
                 Op::DynamicToolResponse { id, response } => {

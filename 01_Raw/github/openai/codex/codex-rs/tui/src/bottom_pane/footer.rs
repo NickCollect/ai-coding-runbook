@@ -79,6 +79,8 @@ pub(crate) enum CollaborationModeIndicator {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum GoalStatusIndicator {
+    Persistent { elapsed_secs: Option<u64> },
+    Sleeping,
     Active { usage: Option<String> },
     Paused,
     Blocked,
@@ -556,6 +558,14 @@ pub(crate) fn goal_status_indicator_line(
 ) -> Option<Line<'static>> {
     let indicator = indicator?;
     let label = match indicator {
+        GoalStatusIndicator::Persistent { elapsed_secs } => match elapsed_secs {
+            Some(seconds) => format!(
+                "∞ Persistent ({})",
+                crate::status_indicator_widget::fmt_elapsed_compact(*seconds)
+            ),
+            None => "∞ Persistent".to_string(),
+        },
+        GoalStatusIndicator::Sleeping => "∞ Sleeping".to_string(),
         GoalStatusIndicator::Active { usage } => {
             if let Some(usage) = usage {
                 format!("Pursuing goal ({usage})")
@@ -633,6 +643,7 @@ pub(crate) fn side_conversation_context_line(label: &str) -> Line<'static> {
             " for side",
         ]
         .into_iter()
+        .chain([" for Dot", " react to latest"])
         .find_map(|action| part.strip_suffix(action).map(|keys| (keys, action)))
         {
             line.extend(key_hint::key_label_spans(keys));

@@ -74,6 +74,19 @@ impl PastedImages {
         path
     }
 
+    /// Only publish the original basename. The staged path stays private and identifies the bytes.
+    pub(crate) fn filename(&self, path: &Path) -> Option<String> {
+        let images = self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let name = match images.get(path) {
+            Some((_, name)) => name.as_os_str(),
+            None => path.file_name()?,
+        };
+        name.to_str().map(str::to_owned)
+    }
+
     pub(crate) fn clear(&self) {
         self.0
             .lock()
@@ -271,6 +284,11 @@ pub(crate) fn read_clipboard_images(
     ))
 }
 
+// WinForms can read bitmaps in both Windows PowerShell 5.1 and PowerShell 7.
+// Return bytes so no Windows temp files are needed, even for a rejected paste.
+#[cfg(any(target_os = "linux", all(test, windows)))]
+const WSL_IMAGE_SCRIPT: &str = include_str!("../assets/wsl_clipboard_image.ps1");
+
 /// WSL can read the Windows clipboard even when arboard cannot.
 #[cfg(target_os = "linux")]
 fn try_wsl_clipboard_fallback(
@@ -291,20 +309,6 @@ fn try_wsl_clipboard_fallback(
     }
 
     tracing::debug!("attempting Windows PowerShell clipboard fallback");
-    // WinForms can read bitmaps in both Windows PowerShell 5.1 and PowerShell 7.
-    // Return bytes so no Windows temp files are needed, even for a rejected paste.
-    let script = r#"
-$ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
-$img = [System.Windows.Forms.Clipboard]::GetImage()
-if ($null -eq $img) { exit 1 }
-$png = New-Object System.IO.MemoryStream
-$img.Save($png, [System.Drawing.Imaging.ImageFormat]::Png)
-if ($png.Length -gt 1GB) { exit 1 }
-$png.WriteTo([Console]::OpenStandardOutput())
-"#;
-
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
@@ -344,7 +348,7 @@ exec "$exe" "$@"
         // Avoid workspace-relative assembly loads and excessively long WSL working directories.
         command
             .current_dir("/")
-            .args(["-NoProfile", "-Command", script]);
+            .args(["-NoProfile", "-Command", WSL_IMAGE_SCRIPT]);
         let Some(output) = runtime.block_on(wsl_image::read_command(
             command,
             deadline,
@@ -375,6 +379,7 @@ pub(crate) fn normalize_pasted_search_query(pasted: &str) -> Option<String> {
 /// - `file://` URLs (converted to local paths)
 /// - Windows/UNC paths
 /// - shell-escaped single paths (via `shlex`)
+/// - literal paths when shell quoting is invalid (for example, `O'Brien.png`)
 pub fn normalize_pasted_path(pasted: &str) -> Option<PathBuf> {
     let pasted = pasted.trim();
     let unquoted = pasted
@@ -398,11 +403,18 @@ pub fn normalize_pasted_path(pasted: &str) -> Option<PathBuf> {
         unquoted.to_owned()
     } else {
         let mut parts = shlex::Shlex::new(pasted);
-        let part = parts.next()?;
-        if parts.next().is_some() {
+        let part = parts.next();
+        // Exhaust the iterator: an unmatched quote may follow multiple complete words.
+        let has_more_parts = parts.by_ref().count() > 0;
+        // A filename can contain an unmatched quote. Keep the exact pasted spelling on a
+        // parse error: a partial shell result could identify a different file.
+        if parts.had_error {
+            pasted.to_owned()
+        } else if has_more_parts {
             return None;
+        } else {
+            part?
         }
-        part
     };
 
     #[cfg(target_os = "linux")]

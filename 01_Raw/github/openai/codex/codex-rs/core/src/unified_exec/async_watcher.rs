@@ -155,6 +155,7 @@ pub(crate) fn exit_watcher(
         let _publication = publication;
         exit_token.cancelled().await;
         output_drained.notified().await;
+        process.wait_for_graceful_termination().await;
         // Deferred network denial deliberately remains observable for a short
         // window after process exit. Do not classify the terminal event until
         // that monitor has settled, even when output closes immediately.
@@ -208,7 +209,7 @@ pub(crate) fn exit_watcher(
                 Some(process_id.to_string()),
                 plugin_attribution,
                 output_buffer,
-                String::new(),
+                "",
                 exit_code,
                 duration,
                 timed_out,
@@ -315,7 +316,7 @@ pub(crate) async fn emit_exec_end_for_unified_exec(
     process_id: Option<String>,
     plugin_attribution: Option<PluginCommandAttribution>,
     output_buffer: Arc<Mutex<OutputBuffers>>,
-    fallback_output: String,
+    fallback_output: &str,
     exit_code: i32,
     duration: Duration,
     timed_out: bool,
@@ -323,11 +324,10 @@ pub(crate) async fn emit_exec_end_for_unified_exec(
     let aggregated_output = resolve_aggregated_output(&output_buffer, fallback_output).await;
     let output = ExecToolCallOutput {
         exit_code,
-        stdout: StreamOutput::new(aggregated_output.clone()),
-        stderr: StreamOutput::new(String::new()),
         aggregated_output: StreamOutput::new(aggregated_output),
         duration,
         timed_out,
+        ..Default::default()
     };
     let mut event_ctx = ToolEventCtx::new(
         session_ref.as_ref(),
@@ -372,7 +372,7 @@ pub(crate) async fn emit_failed_exec_end_for_unified_exec(
     duration: Duration,
 ) {
     let stdout = if fallback_output.is_empty() {
-        resolve_aggregated_output(&output_buffer, fallback_output).await
+        resolve_aggregated_output(&output_buffer, &fallback_output).await
     } else {
         fallback_output
     };
@@ -434,11 +434,11 @@ fn utf8_boundary(bytes: &[u8]) -> usize {
 
 async fn resolve_aggregated_output(
     output_buffer: &Arc<Mutex<OutputBuffers>>,
-    fallback: String,
+    fallback: &str,
 ) -> String {
     let guard = output_buffer.lock().await;
     if guard.transcript.retained_bytes() == 0 {
-        return fallback;
+        return fallback.to_owned();
     }
 
     String::from_utf8_lossy(&guard.transcript.to_bytes_with_omission_marker()).to_string()

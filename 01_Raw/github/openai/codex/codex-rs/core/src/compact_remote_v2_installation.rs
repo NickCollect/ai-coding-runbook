@@ -181,9 +181,10 @@ async fn build_and_install_compaction(
                 match fallback_result {
                     Ok(attempt) => (attempt, fallback_turn_context),
                     Err(fallback_error)
-                        if crate::responses_retry::is_terminal_sampling_outcome(
-                            &fallback_error,
-                        ) =>
+                        if crate::tasks::ends_turn_as_interrupted(&fallback_error)
+                            || crate::responses_retry::is_terminal_sampling_outcome(
+                                &fallback_error,
+                            ) =>
                     {
                         return Err(fallback_error);
                     }
@@ -241,6 +242,10 @@ async fn build_and_install_compaction(
                 prefix,
                 prefix_context,
                 initial_context,
+                window_prefix_ids: cutoff_world_state
+                    .window_prefix_ids()
+                    .chain(world_state.window_prefix_ids())
+                    .collect(),
                 reset_world_state_sections: world_state
                     .full_context_excluded_section_ids()
                     .chain(cutoff_world_state.full_context_excluded_section_ids())

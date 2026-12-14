@@ -11,6 +11,7 @@ use std::sync::atomic::AtomicBool;
 
 use super::*;
 use crate::guardian::input_budget::CheckpointRecovery;
+use crate::session::SkipExecutorCapabilityDiscovery;
 use codex_features::Feature;
 use codex_guardian_reviewer::ReviewerPool;
 use codex_guardian_reviewer::ReviewerRequest;
@@ -35,6 +36,7 @@ impl PreparedGuardianContext {
         parent: Arc<Session>,
         mut context: GuardianReviewContext,
         config: Config,
+        reviewer_header_model: Option<String>,
         history: &ContextManager,
         node_repl_policy: &GuardianNodeReplPolicy,
         uses_root_evidence: bool,
@@ -65,9 +67,15 @@ impl PreparedGuardianContext {
         .with_environments(context.environments())
         .with_node_repl_policy_eligibility(context.model_info.computer_use_review_required())
         .with_node_repl_policy(node_repl_policy);
+        // A header change requires a new client even when the rendered prompt is identical.
+        key.reviewer_header_model = reviewer_header_model;
         key.root_evidence = context.root_evidence.clone();
         key.root_review_version = root_review_version;
         key.parent_reset_version = history.reset_version;
+        key.encrypted_namespace = context
+            .encrypted_mcp_call
+            .as_ref()
+            .map(|call| (call.connector_id.clone(), Arc::clone(&call.declaration)));
         let inference = crate::guardian::GuardianInferenceContext::for_config(
             &context.turn().config,
             &parent.services.thread_extension_data,
@@ -126,14 +134,6 @@ impl PreparedGuardianContext {
             self.reviewer_selection,
             self.parent_compaction.as_ref(),
         );
-        let mut config = self.config.clone();
-        if self.inference.is_none() {
-            config.model_provider.supports_websockets &= self
-                .parent
-                .services
-                .model_client
-                .responses_websocket_enabled();
-        }
         let mut options = crate::StartThreadOptions {
             request_country: self.context.request_country.clone(),
             prompt_cache_key: self.parent.services.model_client.prompt_cache_key_policy(),
@@ -166,8 +166,12 @@ impl PreparedGuardianContext {
             ),
             inherited_environments: Some(self.context.environments().clone()),
             client_mcp_extensions: self.parent.services.client_mcp_extensions.clone(),
-            ..crate::StartThreadOptions::new(config)
+            ..crate::StartThreadOptions::new(self.config.clone())
         };
+        // Guardian reviewer tools are registered explicitly and use no executor inventory.
+        options
+            .thread_extension_init
+            .insert(SkipExecutorCapabilityDiscovery);
         if self
             .context
             .turn()
@@ -184,7 +188,21 @@ impl PreparedGuardianContext {
                 .insert(crate::guardian::GuardianReviewerInference(Arc::clone(
                     inference,
                 )));
+        } else {
+            self.parent
+                .services
+                .model_client
+                .inherit_websocket_settings(
+                    &mut options.config.model_provider,
+                    &mut options.thread_extension_init,
+                );
         }
+        // Core checks the selected model and auth on each request attempt.
+        let mut headers = crate::guardian_review::reviewer_headers(&options.config);
+        if let Some(model) = &self.key.reviewer_header_model {
+            headers.model.clone_from(model);
+        }
+        options.thread_extension_init.insert(headers);
         (options, state)
     }
 
@@ -198,6 +216,10 @@ impl PreparedGuardianContext {
     ) -> GuardianReviewSession {
         let session = Arc::clone(&thread.session);
         let extensions = &session.services.thread_extension_data;
+        // Compaction can replay encrypted history between verdicts on this reviewer.
+        if let Some((_, declaration)) = &context.encrypted_namespace {
+            extensions.insert_arc(Arc::clone(declaration));
+        }
         if extensions
             .get::<crate::guardian_review::ShadowReviewSession>()
             .is_none()
@@ -441,6 +463,7 @@ pub(in crate::guardian) async fn prepare_review(
         Arc::clone(&params.parent_session),
         params.parent_context.clone(),
         params.spawn_config.clone(),
+        params.reviewer_header_model.clone(),
         &params.parent_history,
         &params.node_repl_policy,
         /*uses_root_evidence*/ true,
@@ -480,6 +503,7 @@ pub(super) fn prepare_prewarm(
             Arc::clone(&parent),
             context,
             config.spawn_config,
+            config.reviewer_header_model,
             &history,
             &config.node_repl_policy,
             uses_root_evidence,

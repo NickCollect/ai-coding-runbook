@@ -107,6 +107,7 @@ use codex_skills_extension::SkillsExtensionConfig;
 use codex_skills_extension::install;
 use codex_skills_extension::install_with_providers;
 use codex_utils_path_uri::PathUri;
+use core_test_support::AnswerPrompt;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::context_snapshot::SnapshotEntry;
@@ -154,6 +155,9 @@ mod dynamic_tools;
 
 #[path = "scenarios_audio_file_tests.rs"]
 mod audio_file;
+
+#[path = "scenarios_audio_recovery_tests.rs"]
+mod audio_recovery;
 
 #[path = "scenarios_restored_history_prewarm.rs"]
 mod restored_history_prewarm;
@@ -216,7 +220,7 @@ mod agent_eviction;
 mod reserved_spawn;
 
 #[path = "host_turn_admission.rs"]
-mod host_turn_admission;
+pub(super) mod host_turn_admission;
 
 #[path = "scenarios_partial_answers.rs"]
 mod partial_answers;
@@ -318,6 +322,7 @@ fn skills_extensions() -> Arc<ExtensionRegistry<Config>> {
     let mut extensions = ExtensionRegistryBuilder::<Config>::new();
     install(&mut extensions, |config: &Config| SkillsExtensionConfig {
         include_instructions: config.include_skill_instructions,
+        catalog_layout: config.skill_catalog_layout,
         catalog_deltas_enabled: config.features.enabled(Feature::SkillCatalogDeltas),
         omit_descriptions: config
             .features
@@ -917,6 +922,147 @@ async fn hook_failure_blocks_completion_until_recovery() -> Result<()> {
             &ContextSnapshotOptions::default().rewrite_known_segments(),
         )
     );
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn persistent_deadline_refreshes_only_on_new_turns() -> Result<()> {
+    use codex_protocol::openai_models::PersistentTurnBudget;
+
+    skip_if_no_network!(Ok(()));
+    let server = start_mock_server().await;
+    let responses = mount_sse_sequence(
+        &server,
+        vec![
+            sse(vec![
+                ev_function_call_with_namespace("check-time", "clock", "curr_time", "{}"),
+                ev_completed("check"),
+            ]),
+            sse(vec![
+                ev_assistant_message("first", "Verified."),
+                ev_completed("first-turn"),
+            ]),
+            sse(vec![ev_completed("second-turn")]),
+        ],
+    )
+    .await;
+    let test = super::current_time_reminder::test_codex_with_advancing_clock()
+        .with_config(|config| {
+            configure_scenario_catalog(config);
+            config.model_reasoning_effort = Some(ReasoningEffort::Persistent);
+        })
+        .with_model_info_override("gpt-6-astra", |model| {
+            model.tool_mode = Some(ToolMode::Direct);
+            let messages = model.model_messages.get_or_insert_default();
+            messages.persistent_instructions = Some("Use the report as the reference.".into());
+            messages.persistent_turn_budget = Some(PersistentTurnBudget {
+                instructions: "Cross-check the figures.".into(),
+                deadline_template: "Finish by {{ deadline }}.".into(),
+                budget_seconds: 3600,
+                refresh_interval_seconds: None,
+            });
+        })
+        .build_with_auto_env(&server)
+        .await?;
+    test.submit_text_turn("Verify the report.").await?;
+    test.submit_text_turn("Verify the revised report.").await?;
+
+    let requests = responses.requests();
+    assert_eq!(requests[0].body_json()["reasoning"]["effort"], "disabled");
+    insta::assert_snapshot!(context_snapshot::format_request_history_snapshot(
+        "Persistent keeps standing guidance across turns and renews the deadline only for a new turn.",
+        &requests,
+        &ContextSnapshotOptions::default().rewrite_known_segments(),
+    ));
+    Ok(())
+}
+
+async fn unattended_persistent_requests(
+    refresh_interval_seconds: Option<u32>,
+) -> Result<Vec<core_test_support::responses::ResponsesRequest>> {
+    use codex_protocol::openai_models::PersistentTurnBudget;
+
+    let server = start_mock_server().await;
+    let sleep = |id: &str, seconds: u64| {
+        let args = json!({ "duration_ms": seconds * 1000 });
+        sse(vec![
+            ev_function_call_with_namespace(id, "clock", "sleep", &args.to_string()),
+            ev_completed(id),
+        ])
+    };
+    let responses = mount_sse_sequence(
+        &server,
+        vec![
+            sleep("almost-halfway", 12 * 3600 - 1),
+            // The deadline must still refresh one second after an ordinary time reminder.
+            sleep("first-renewal", 1),
+            sleep("second-renewal", 12 * 3600),
+            sse(vec![
+                ev_assistant_message("done", "The full day has elapsed."),
+                ev_completed("first-turn"),
+            ]),
+            sse(vec![ev_completed("second-turn")]),
+        ],
+    )
+    .await;
+    let test = super::current_time_reminder::with_sleep_clock(test_codex())
+        .with_config(|config| {
+            configure_scenario_catalog(config);
+            config.model_reasoning_effort = Some(ReasoningEffort::Persistent);
+        })
+        .with_model_info_override("gpt-6-astra", move |model| {
+            model.tool_mode = Some(ToolMode::Direct);
+            let messages = model.model_messages.get_or_insert_default();
+            messages.persistent_instructions = Some("Track the requested duration.".into());
+            messages.persistent_turn_budget = Some(PersistentTurnBudget {
+                instructions: "Check the clock before reporting completion.".into(),
+                deadline_template: "Finish by {{ deadline }}.".into(),
+                budget_seconds: 86_400,
+                refresh_interval_seconds,
+            });
+        })
+        .build_with_auto_env(&server)
+        .await?;
+    test.submit_text_turn("Wait a full day and tell me when it has elapsed.")
+        .await?;
+    test.submit_text_turn("When did the wait finish?").await?;
+    Ok(responses.requests())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn persistent_deadline_refreshes_during_an_unattended_turn() -> Result<()> {
+    skip_if_no_network!(Ok(()));
+    let requests = unattended_persistent_requests(Some(43_200)).await?;
+    insta::assert_snapshot!(context_snapshot::format_request_history_snapshot(
+        "Persistent renews the deadline at 12 and 24 hours without user input. The next turn starts its own budget at the same clock time.",
+        &requests,
+        &ContextSnapshotOptions::default().rewrite_known_segments(),
+    ));
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn persistent_deadline_honors_custom_and_disabled_intervals() -> Result<()> {
+    skip_if_no_network!(Ok(()));
+    for (interval, expected) in [
+        // The first sleep skips several intervals. Renew once at wake, then wait a full
+        // interval from that reading even though the next request crosses the 12h mark.
+        (
+            Some(3600),
+            vec![
+                "2026-06-18 17:34:15",
+                "2026-06-19 05:34:14",
+                "2026-06-19 17:34:15",
+            ],
+        ),
+        (None, vec!["2026-06-18 17:34:15"]),
+    ] {
+        let requests = unattended_persistent_requests(interval).await?;
+        assert_eq!(
+            super::current_time_reminder::persistent_deadlines(&requests[3]),
+            expected
+        );
+    }
     Ok(())
 }
 
@@ -1528,9 +1674,9 @@ async fn astra_switches_environments_for_the_rest_of_the_active_turn() -> Result
         TurnSettingsUpdateOutcome::Applied
     );
     test.codex
-        .submit(Op::UserInputAnswer {
-            id: request.turn_id,
-            response: RequestUserInputResponse {
+        .answer_question(
+            &request,
+            RequestUserInputResponse {
                 answers: HashMap::from([(
                     "continue".to_string(),
                     RequestUserInputAnswer {
@@ -1538,7 +1684,7 @@ async fn astra_switches_environments_for_the_rest_of_the_active_turn() -> Result
                     },
                 )]),
             },
-        })
+        )
         .await?;
     wait_for_event(&test.codex, |event| {
         matches!(event, EventMsg::TurnComplete(_))
@@ -1694,13 +1840,16 @@ async fn astra_kickoff_with_skills_plugins_and_remote_compaction() -> Result<()>
     Ok(())
 }
 
-#[test_case::test_case(false, false; "descriptions")]
-#[test_case::test_case(true, false; "omit_descriptions")]
-#[test_case::test_case(true, true; "compress_paths")]
+#[test_case::test_case(false, false, None; "descriptions")]
+#[test_case::test_case(true, false, None; "omit_descriptions")]
+#[test_case::test_case(true, true, None; "compress_paths")]
+#[test_case::test_case(true, true, Some(false); "host_read_control")]
+#[test_case::test_case(true, true, Some(true); "host_read_pathless")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn astra_plugin_policy_limits_visible_skills(
     omit_descriptions: bool,
     compress_paths: bool,
+    pathless: Option<bool>,
 ) -> Result<()> {
     skip_if_no_network!(Ok(()));
 
@@ -1767,6 +1916,16 @@ enabled = true
                 .features
                 .set_enabled(Feature::CompressSkillPaths, compress_paths)
                 .expect("set compress_skill_paths feature");
+            if let Some(pathless) = pathless {
+                config
+                    .features
+                    .enable(Feature::HostSkillsRead)
+                    .expect("enable host reads");
+                config
+                    .features
+                    .set_enabled(Feature::PathlessHostSkills, pathless)
+                    .expect("set host prompt format");
+            }
             config.chatgpt_base_url = chatgpt_base_url;
             config.workspace_roots = vec![config.cwd.clone()];
         })
@@ -1782,7 +1941,11 @@ enabled = true
 
     let requests = mock.requests();
     insta::assert_snapshot!(
-        if compress_paths {
+        if pathless == Some(true) {
+            "astra_plugin_policy_host_read_pathless"
+        } else if pathless == Some(false) {
+            "astra_plugin_policy_host_read_control"
+        } else if compress_paths {
             "astra_plugin_policy_with_compressed_skill_paths"
         } else if omit_descriptions {
             "astra_plugin_policy_without_skill_descriptions"
@@ -1896,6 +2059,7 @@ async fn astra_omits_disabled_executor_and_plugin_skills_from_model_context(
         SkillProviders::new().with_executor_provider(Arc::new(provider)),
         |config: &Config| SkillsExtensionConfig {
             include_instructions: config.include_skill_instructions,
+            catalog_layout: config.skill_catalog_layout,
             catalog_deltas_enabled: config.features.enabled(Feature::SkillCatalogDeltas),
             omit_descriptions: config
                 .features
@@ -2129,6 +2293,7 @@ async fn child_completion_wakes_parent_after_final_answer() -> Result<()> {
                 name: "check_release".to_string(),
                 description: "Check whether the release is ready.".to_string(),
                 input_schema: json!({"type": "object", "properties": {}, "additionalProperties": false}),
+                output_schema: None,
                 defer_loading: false,
             })],
             environments: Some(vec![test.executor_environment().request()]),
@@ -2385,6 +2550,7 @@ async fn skill_read_recovers_omitted_installation_and_reads_selected_environment
             )),
         |config: &Config| SkillsExtensionConfig {
             include_instructions: config.include_skill_instructions,
+            catalog_layout: config.skill_catalog_layout,
             catalog_deltas_enabled: config.features.enabled(Feature::SkillCatalogDeltas),
             omit_descriptions: config
                 .features
@@ -2973,6 +3139,7 @@ async fn astra_continues_after_input_yields_a_code_mode_cell() -> Result<()> {
                 name: "check_release".into(),
                 description: "Check whether the release is ready.".into(),
                 input_schema: json!({"type": "object", "properties": {}}),
+                output_schema: None,
                 defer_loading: false,
             })],
             ..StartThreadOptions::new(test.config.clone())
@@ -3434,7 +3601,6 @@ async fn guardian_elastic_budgeting_request_history() -> Result<()> {
     const ENTRY_TOKENS: usize = 128;
     const TRANSCRIPT_ENTRIES_PER_SECTION: usize = 2;
     const SECTION_TOKENS: usize = ENTRY_TOKENS * TRANSCRIPT_ENTRIES_PER_SECTION;
-    const DEFAULT_SECTION_TOKENS: usize = 900;
     const REPEATS: usize = 64;
     const SELECTED_EXEC_TOKENS: usize = 256;
     skip_if_no_network!(Ok(()));
@@ -3489,7 +3655,7 @@ async fn guardian_elastic_budgeting_request_history() -> Result<()> {
     )
     .await;
     let entry_limits = codex_guardian_context::ElasticSectionLimits::new;
-    let mut policy = codex_guardian_context::ElasticBudgetConfig {
+    let policy = codex_guardian_context::ElasticBudgetConfig {
         sections: [
             (
                 codex_guardian_context::ElasticSection::TranscriptMessages,
@@ -3505,15 +3671,6 @@ async fn guardian_elastic_budgeting_request_history() -> Result<()> {
         .into(),
         ..Default::default()
     };
-    // Skills are absent in sync requests and release their entire reservation.
-    let skills_minimum = codex_guardian_context::DEFAULT_MAX_INPUT_TOKENS
-        - usize::try_from(policy.total_minimum_tokens())?
-        + DEFAULT_SECTION_TOKENS
-        - SELECTED_EXEC_TOKENS;
-    policy.sections.insert(
-        codex_guardian_context::ElasticSection::TrustedSkills,
-        entry_limits(skills_minimum, DEFAULT_SECTION_TOKENS)?,
-    );
     let settings = format!(
         r#"[features.guardianv2]
 sync_elastic_budgeting = true
@@ -4193,10 +4350,6 @@ async fn list_agent_models_returns_spawn_choices(expose_tiers: bool, snapshot: &
                 .expect("enable V2");
             config
                 .features
-                .enable(Feature::ModelCatalogLookup)
-                .expect("enable lookup");
-            config
-                .features
                 .disable(Feature::UltrafastMode)
                 .expect("disable ultrafast");
             config.include_environment_context = false;
@@ -4219,6 +4372,7 @@ async fn list_agent_models_returns_spawn_choices(expose_tiers: bool, snapshot: &
         vec![
             lookup("before"),
             lookup("after").insert_header("X-Models-Etag", "v2"),
+            lookup("recheck"),
             responses::sse_response(sse(vec![ev_completed("done")])),
         ],
     )

@@ -99,15 +99,14 @@ class ResponseCreateParamsBase(TypedDict, total=False):
     """
 
     input: Union[str, ResponseInputParam]
-    """Text, image, or file inputs to the model, used to generate a response.
+    """Text, image, file, audio, or video inputs used to generate a response.
 
-    Learn more:
-
-    - [Text inputs and outputs](https://developers.openai.com/api/docs/guides/text)
-    - [Image inputs](https://developers.openai.com/api/docs/guides/images-vision)
-    - [File inputs](https://developers.openai.com/api/docs/guides/file-inputs)
-    - [Conversation state](https://developers.openai.com/api/docs/guides/conversation-state)
-    - [Function calling](https://developers.openai.com/api/docs/guides/function-calling)
+    Audio parts are accepted only in a user message's content array. For each
+    `input_audio` part, supply exactly one of `audio_url` (a base64 data URL) or
+    `file_id` (an uploaded audio file). Remote audio URLs are not supported. For
+    video, set the same `execution` on `video_read` and each new
+    `input_video_reference`. Use `file_id` for server execution or `video_id` for
+    client execution.
     """
 
     instructions: Optional[str]
@@ -144,7 +143,7 @@ class ResponseCreateParamsBase(TypedDict, total=False):
     """
 
     model: ResponsesModel
-    """Model ID used to generate the response, like `gpt-6.2-astra`.
+    """Model ID used to generate the response, like `gpt-6.3-astra`.
 
     OpenAI offers a wide range of models with different capabilities, performance
     characteristics, and price points. Refer to the
@@ -414,11 +413,13 @@ class Image(TypedDict, total=False):
     """Request level image options."""
 
     context_compression: Literal["auto", "enabled", "disabled"]
-    """Controls image context optimization.
+    """Controls image context compression.
 
-    Defaults to `auto`, which uses the model, transport, and input to select a
-    policy. Use `enabled` to require compression support or `disabled` to turn it
-    off.
+    The default, `auto`, depends on the model, transport, and input. WebSocket and
+    HTTP requests can represent the same tool images differently, reducing prompt
+    cache reuse. When replaying history with the same model, pass the `enabled` or
+    `disabled` value from the earlier response's `image.context_compression` field,
+    if present. Models that don't support compression reject `enabled`.
     """
 
 

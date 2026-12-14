@@ -12,10 +12,15 @@ pub(super) const STATUS_COLUMNS_MIN_WIDTH: u16 = 57;
 pub(super) enum TaskListRow {
     Archived,
     Group(usize),
+    StartingGroup,
+    Starting,
+    StartingContext,
     Task(usize),
     Context(usize),
     Gap,
     ShowMore,
+    Dot(usize),
+    DotNotice(&'static str),
 }
 
 pub(in crate::app::agents_overview_view) enum SectionDirection {
@@ -27,6 +32,10 @@ impl TaskListRow {
     pub(super) fn selection_index(&self) -> Option<usize> {
         match self {
             Self::Task(index) => Some(*index),
+            Self::Dot(index) => Some(*index),
+            Self::DotNotice(_) | Self::StartingGroup | Self::Starting | Self::StartingContext => {
+                None
+            }
             Self::ShowMore => Some(usize::MAX),
             Self::Archived | Self::Group(_) | Self::Context(_) | Self::Gap => None,
         }
@@ -78,6 +87,78 @@ pub(super) fn visible_page(
 }
 
 impl AgentsOverviewView {
+    /// Insert only into the draft's display rows. A pending task has no thread ID,
+    /// pin, or actions and must not move the live selection or scroll position.
+    pub(super) fn insert_starting_task(
+        &self,
+        task: &StartingTask,
+        state: &AgentsOverviewViewState,
+        entries: &mut Vec<TaskListRow>,
+        page: &mut Range<usize>,
+    ) {
+        let height = usize::from(state.scroll_area.height);
+        let mut at = 0;
+        let mut grouped = false;
+        if height > 1
+            && matches!(
+                state.grouping,
+                AgentsOverviewGrouping::Project | AgentsOverviewGrouping::Directory
+            )
+        {
+            // Reuse the resolved worktree identity, including for pinned or filtered
+            // siblings. Never probe a potentially remote filesystem during paint.
+            let sibling = self
+                .rows
+                .iter()
+                .position(|row| row.thread.cwd.as_path() == task.cwd);
+            let fallback = (task.cwd.clone(), PathBuf::new());
+            let project = sibling.map_or(&fallback, |i| &self.project_groups[i].key);
+            let directory = sibling.map_or(&task.cwd, |i| &self.directory_group_keys[i]);
+            at = entries.len();
+            for (pos, entry) in entries.iter().enumerate() {
+                match *entry {
+                    TaskListRow::Group(i) if i < self.rows.len() && !self.is_pinned(i) => {
+                        let order = if state.grouping == AgentsOverviewGrouping::Project {
+                            self.project_groups[i].key.cmp(project)
+                        } else {
+                            self.directory_group_keys[i].cmp(directory)
+                        };
+                        if !order.is_lt() {
+                            grouped = order.is_eq();
+                            at = pos + usize::from(grouped);
+                            break;
+                        }
+                    }
+                    TaskListRow::Archived | TaskListRow::ShowMore => {
+                        at = pos;
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            if !grouped {
+                if at > 0 && !matches!(entries[at - 1], TaskListRow::Gap) {
+                    entries.insert(at, TaskListRow::Gap);
+                    at += 1;
+                }
+                entries.insert(at, TaskListRow::StartingGroup);
+                at += 1;
+            }
+        }
+        let heading = at.saturating_sub(1);
+        let context = state.list_width < STATUS_COLUMNS_MIN_WIDTH && height > 1 + (at - heading);
+        if !grouped && at < entries.len() {
+            entries.insert(at, TaskListRow::Gap);
+        }
+        entries.insert(at, TaskListRow::Starting);
+        if context {
+            entries.insert(at + 1, TaskListRow::StartingContext);
+        }
+        let end = at + 1 + usize::from(context);
+        page.start = page.start.min(heading).max(end.saturating_sub(height));
+        page.end = (page.start + height).min(entries.len());
+    }
+
     pub(super) fn center_rows(
         &self,
         indices: &[usize],
@@ -105,8 +186,23 @@ impl AgentsOverviewView {
 
     fn grouped_rows(&self, indices: &[usize], state: &AgentsOverviewViewState) -> Vec<TaskListRow> {
         let mut entries = Vec::new();
+        if state.status_filter == 0
+            && state.connection_notice.is_none()
+            && let Some(notice) = self.dot_notice
+        {
+            entries.push(TaskListRow::DotNotice(notice));
+        }
         let mut previous = None;
+        let mut shared_heading = false;
         for index in indices.iter().copied() {
+            if index >= self.rows.len() && index != usize::MAX {
+                if !shared_heading && self.dot_row(index).is_some_and(|row| row.shared) {
+                    entries.push(TaskListRow::Group(index));
+                    shared_heading = true;
+                }
+                entries.push(TaskListRow::Dot(index));
+                continue;
+            }
             if index == usize::MAX {
                 entries.push(TaskListRow::Gap);
                 entries.push(TaskListRow::ShowMore);
@@ -165,10 +261,22 @@ impl AgentsOverviewView {
                     current = Some(sections.len())
                 }
                 TaskListRow::Task(_)
+                | TaskListRow::StartingGroup
+                | TaskListRow::Starting
+                | TaskListRow::StartingContext
                 | TaskListRow::Archived
                 | TaskListRow::Context(_)
                 | TaskListRow::Gap
                 | TaskListRow::ShowMore => {}
+                TaskListRow::Dot(index) => {
+                    if sections.is_empty() {
+                        sections.push(index);
+                    }
+                    if index == self.selected {
+                        current = sections.len().checked_sub(1);
+                    }
+                }
+                TaskListRow::DotNotice(_) => {}
             }
         }
         let target = current.and_then(|current| match direction {
@@ -258,6 +366,9 @@ impl AgentsOverviewView {
                 .into_iter()
                 .find(|&index| self.rows[index].thread_id == id),
             Some(RowTarget::ShowMore) => self.state().more_available().then_some(usize::MAX),
+            Some(RowTarget::Dot(index)) => {
+                self.selectable_indices().contains(&index).then_some(index)
+            }
             None => None,
         };
         if let Some(index) = index {

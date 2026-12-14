@@ -251,6 +251,8 @@ response = client.responses.create(
 )
 ```
 
+To ask questions about a trusted local clip, see [Client-side video understanding](examples/responses/client_side_video_understanding/README.md). It shows how to return frames and audio when the Responses API requests them.
+
 ## Async usage
 
 Simply import `AsyncOpenAI` instead of `OpenAI` and use `await` with each API call:
@@ -417,7 +419,9 @@ However the real magic of the Realtime API is handling audio inputs / outputs, s
 
 ### Realtime error handling
 
-Whenever an error occurs, the Realtime API will send an [`error` event](https://platform.openai.com/docs/guides/realtime-model-capabilities#error-handling) and the connection will stay open and remain usable. This means you need to handle it yourself, as _no errors are raised directly_ by the SDK when an `error` event comes in.
+For failures on connect, see [WebSocket connection errors](#websocket-connection-errors).
+Once connected, the SDK delivers [`error` events](https://platform.openai.com/docs/guides/realtime-model-capabilities#error-handling)
+to your event loop without raising an exception.
 
 ```py
 client = AsyncOpenAI()
@@ -651,12 +655,12 @@ if __name__ == "__main__":
 
 ## Handling errors
 
-When the library is unable to connect to the API (for example, due to network connection problems or a timeout), a subclass of `openai.APIConnectionError` is raised.
+HTTP connection failures and timeouts raise `openai.APIConnectionError` or a subclass.
 
 When the API returns a non-success status code (that is, 4xx or 5xx
 response), a subclass of `openai.APIStatusError` is raised, containing `status_code` and `response` properties.
 
-All errors inherit from `openai.APIError`.
+These exceptions inherit from `openai.APIError`.
 
 When consuming a `Stream` or `AsyncStream`, read timeouts raise `APITimeoutError`
 and other HTTPX request failures raise `APIConnectionError`. Catch these SDK
@@ -696,10 +700,17 @@ Error codes are as follows:
 | 401         | `AuthenticationError`      |
 | 403         | `PermissionDeniedError`    |
 | 404         | `NotFoundError`            |
+| 409         | `ConflictError`            |
 | 422         | `UnprocessableEntityError` |
 | 429         | `RateLimitError`           |
 | >=500       | `InternalServerError`      |
 | N/A         | `APIConnectionError`       |
+
+### WebSocket connection errors
+
+When a WebSocket fails to open, v3 raises native exceptions by default.
+For the same `openai.APIError` subclasses as HTTP (the v4 default), pass
+`websocket_connection_options={"use_sdk_errors": True}` to `.connect()`.
 
 ## Request IDs
 
@@ -737,7 +748,7 @@ except openai.APIStatusError as exc:
 
 ## Retries
 
-Certain errors are automatically retried 2 times by default, with a short exponential backoff.
+For HTTP requests, certain errors are automatically retried 2 times by default, with a short exponential backoff.
 Connection errors (for example, due to a network connectivity problem), 408 Request Timeout, 409 Conflict,
 429 Rate Limit, and >=500 Internal errors are all retried by default.
 
@@ -767,6 +778,82 @@ before a request is sent.
 
 Application exceptions raised by custom transports or hooks propagate unchanged,
 including task-executor cancellation signals.
+
+### Observing retries
+
+To see how long one request spent waiting for retries, read `call_summary` on
+the raw response. You don't need to register a callback.
+
+```python
+from openai import OpenAI
+
+client = OpenAI()
+response = client.models.with_raw_response.list()
+if summary := response.call_summary:
+    print(f"{summary.attempts_sent} attempts, {summary.total_wait:.2f}s waiting for retries")
+models = response.parse()
+```
+
+To monitor every request, use `on_retry` and `on_call_finished`. The API retry
+loop calls `on_retry` just before each wait.
+`on_call_finished` also covers failures and cancellations when there's no
+response to inspect.
+
+```python
+from openai import OpenAI, RetryEvent, CallFinishedEvent
+
+
+def show_wait(event: RetryEvent) -> None:
+    print(f"{event.reason} on attempt {event.attempt}, retrying in {event.planned_delay:.2f}s")
+
+
+def record_call(event: CallFinishedEvent) -> None:
+    print(f"{event.outcome} after {event.attempts_sent} attempts, waited {event.total_wait:.2f}s")
+
+
+client = OpenAI(on_retry=show_wait, on_call_finished=record_call)
+client.models.list()
+```
+
+Times are in seconds. Compare `server_delay` with `planned_delay` and `delay_source`
+to see whether the SDK followed a server hint or used backoff. Cancellation can
+interrupt a wait. `total_wait` measures how long the API retry loop actually
+waited. Each page has its own local `call_id`.
+
+With `with_raw_response` and `with_streaming_response`,
+`call_summary` is the same immutable event passed to `on_call_finished`.
+Timing ends when the SDK returns the wrapper. Reading or parsing the body
+later doesn't change the summary.
+
+`RetryEvent.attempt` starts at 1 and tracks progress through the retry budget.
+`response.retries_taken` counts retries against that budget. The summary counts
+actual sends to the API. For example, if a token timeout reaches the API
+retry loop before the first send and the next attempt succeeds,
+`retries_taken` is 1, `attempts_sent` is 1, and `retries_sent` is 0.
+
+X.509 workload identity can retry a token exchange internally. `elapsed`
+includes those waits. They don't trigger `on_retry`, add to `total_wait`,
+or count toward `response.retries_taken`.
+
+If the SDK refreshes a token after a 401 and sends the request again, the
+summary counts both sends. The replay uses no retry budget and triggers no
+`on_retry` callback. Send counts exclude token exchanges, redirects and
+retries inside the transport.
+
+Callbacks run inline, so keep them fast. Use ordinary functions with `OpenAI`.
+`AsyncOpenAI` accepts both ordinary functions and `async def` callbacks and awaits
+any awaitable they return. The SDK ignores ordinary callback exceptions and
+propagates cancellation, including `concurrent.futures.CancelledError` from
+a callback that waits on a future. If an AnyIO scope cancels a request, the
+SDK shields the completion callback so it can record the event.
+Set timeouts on any I/O in the callback. If cancellation interrupts a
+successful response's completion callback, the SDK closes any stream it
+has yet to hand off.
+
+Copies inherit both callbacks. For example, `client.with_options(on_retry=None)`
+disables retry notifications on that copy while keeping the call summary.
+
+Run [the offline example](examples/retries.py) to simulate a 429 and a 503 followed by success.
 
 ## Timeouts
 

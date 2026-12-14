@@ -770,7 +770,7 @@ async fn owned_details_keep_the_composer_cursor_and_screen() -> Result<()> {
             Some("Preview".to_string()),
             Some(AbsolutePathBuf::try_from(path)?),
         )));
-    app.app_server_backend_id = Some(server.backend_id());
+    app.bind_test_backend(server.backend_id());
     app.backend_registry.connect(&server);
     let mut requests = crate::tui::test_support::record_frame_requests(&mut tui);
     loop {
@@ -920,6 +920,7 @@ async fn owned_details_escape_interrupts_work_without_starting_backtrack() -> Re
             thread_id: thread_id.to_string(),
             turn: codex_app_server_protocol::Turn {
                 id: "active-turn".to_string(),
+                client_turn_id: None,
                 root_turn_id: None,
                 items_view: codex_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
@@ -1322,6 +1323,137 @@ async fn inline_select_mode_routes_find_and_returns_to_the_preserved_draft() -> 
 }
 
 #[tokio::test]
+async fn inline_transcript_scroll_burst_moves_once_per_input_on_the_next_frame() -> Result<()> {
+    let mut app = crate::app::test_support::make_test_app().await;
+    attach_thread(&mut app, ThreadId::new());
+    app.transcript_cells = vec![
+        user_cell("Show the log"),
+        Arc::new(history_cell::PlainHistoryCell::new(
+            (1..=40).map(|i| format!("line {i}").into()).collect(),
+        )),
+    ];
+    let mut server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;
+    let mut tui = crate::tui::test_support::make_test_tui()?;
+    app.open_transcript_overlay(&mut tui);
+    app.handle_backtrack_overlay_event(&mut tui, &mut server, TuiEvent::Draw)
+        .await?;
+    let initial = row_containing(&tui, "line 30");
+    for event in [
+        // Already at the bottom, so this tick must not cancel a later upward tick.
+        mouse(
+            MouseEventKind::ScrollDown,
+            /*column*/ 1,
+            /*row*/ 1,
+        ),
+        TuiEvent::Key(KeyCode::Up.into()),
+        TuiEvent::Key(KeyEvent::new_with_kind(
+            KeyCode::Up,
+            KeyModifiers::NONE,
+            KeyEventKind::Repeat,
+        )),
+        mouse(MouseEventKind::ScrollUp, /*column*/ 1, /*row*/ 1),
+    ] {
+        app.handle_backtrack_overlay_event(&mut tui, &mut server, event)
+            .await?;
+        assert_eq!(row_containing(&tui, "line 30"), initial);
+    }
+    app.handle_backtrack_overlay_event(&mut tui, &mut server, TuiEvent::Draw)
+        .await?;
+    assert_eq!(row_containing(&tui, "line 30"), initial + 3);
+
+    // Leaving prompt browsing restores a taller footer before the next frame.
+    let last_row = row_containing(&tui, "line 37");
+    for event in [
+        TuiEvent::Key(KeyCode::Esc.into()),
+        TuiEvent::Draw,
+        TuiEvent::Key(KeyCode::Esc.into()),
+        TuiEvent::Key(KeyCode::PageUp.into()),
+        TuiEvent::Draw,
+    ] {
+        app.handle_backtrack_overlay_event(&mut tui, &mut server, event)
+            .await?;
+    }
+    // The previous page ends immediately above the 18 rows that were visible.
+    assert_eq!(row_containing(&tui, "line 19"), last_row);
+
+    // Both jumps restore the latest reply, with a different header or footer height.
+    for (start, restore) in [(KeyCode::Home, KeyCode::End), (KeyCode::Esc, KeyCode::Esc)] {
+        for event in [
+            TuiEvent::Key(KeyCode::End.into()),
+            TuiEvent::Draw,
+            TuiEvent::Key(start.into()),
+            TuiEvent::Draw,
+            TuiEvent::Key(restore.into()),
+            TuiEvent::Key(KeyCode::Up.into()),
+            TuiEvent::Draw,
+        ] {
+            app.handle_backtrack_overlay_event(&mut tui, &mut server, event)
+                .await?;
+        }
+        assert_eq!(row_containing(&tui, "line 30"), initial + 1);
+    }
+
+    // Dismissing Find restores the shorter browsing footer even while following.
+    for event in [
+        TuiEvent::Key(KeyCode::Esc.into()),
+        TuiEvent::Key(KeyCode::End.into()),
+        TuiEvent::Key(KeyCode::Char('/').into()),
+        TuiEvent::Draw,
+        TuiEvent::Key(KeyCode::Esc.into()),
+        TuiEvent::Key(KeyCode::Up.into()),
+        TuiEvent::Draw,
+    ] {
+        app.handle_backtrack_overlay_event(&mut tui, &mut server, event)
+            .await?;
+    }
+    assert_eq!(row_containing(&tui, "line 30"), initial + 4);
+    server.shutdown().await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn inline_scroll_reversal_resumes_following_across_a_prompt_boundary() -> Result<()> {
+    let mut app = crate::app::test_support::make_test_app().await;
+    attach_thread(&mut app, ThreadId::new());
+    app.transcript_cells = vec![Arc::new(history_cell::PlainHistoryCell::new(
+        (1..=18).map(|i| format!("line {i}").into()).collect(),
+    ))];
+    let mut server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;
+    let mut tui = crate::tui::test_support::make_test_tui()?;
+    app.open_transcript_overlay(&mut tui);
+    app.handle_backtrack_overlay_event(&mut tui, &mut server, TuiEvent::Draw)
+        .await?;
+    let Some(Overlay::Transcript(overlay)) = &mut app.overlay else {
+        panic!("expected an open transcript");
+    };
+    overlay.prepend(vec![user_cell("Show the log")]);
+    for event in [
+        TuiEvent::Key(KeyCode::Up.into()),
+        TuiEvent::Key(KeyCode::Up.into()),
+        TuiEvent::Key(KeyCode::Down.into()),
+        TuiEvent::Draw,
+    ] {
+        app.handle_backtrack_overlay_event(&mut tui, &mut server, event)
+            .await?;
+    }
+    let Some(Overlay::Transcript(overlay)) = &app.overlay else {
+        panic!("expected an open transcript");
+    };
+    assert!(overlay.is_scrolled_to_bottom());
+
+    // The backend can shrink before the resize notification reaches the event loop.
+    let size = tui.terminal.size()?;
+    tui.terminal
+        .set_screen_size_for_test(Size::new(size.width, size.height - 4));
+    for event in [TuiEvent::Key(KeyCode::Up.into()), TuiEvent::Draw] {
+        app.handle_tui_event(&mut tui, &mut server, event).await?;
+    }
+    assert_eq!(row_containing(&tui, "line 17"), size.height - 9);
+    server.shutdown().await?;
+    Ok(())
+}
+
+#[tokio::test]
 async fn inline_transcript_search_draws_and_escape_precedes_backtrack() -> Result<()> {
     let mut app = crate::app::test_support::make_test_app().await;
     attach_thread(&mut app, ThreadId::new());
@@ -1664,6 +1796,7 @@ async fn offline_backtrack_keeps_the_preview_and_draft_without_reverting() -> Re
 async fn slash_picker_overlays_history_without_moving_the_transcript_or_composer() -> Result<()> {
     let mut app = crate::app::test_support::make_test_app().await;
     attach_thread(&mut app, ThreadId::new());
+    app.chat_widget.set_model("gpt-test");
     app.chat_widget
         .set_status_line(Some("gpt-test default · /tmp/project".into()));
     app.local_settings.tui.animations = false;
@@ -1677,7 +1810,7 @@ async fn slash_picker_overlays_history_without_moving_the_transcript_or_composer
     let mut tui = crate::tui::test_support::make_test_tui()?;
     tui.set_owned_screen(/*owned*/ true)?;
     let mut app_server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;
-    for (width, height) in [(80, 14), (32, 14), (80, 7), (80, 5)] {
+    for (width, height) in [(80, 14), (32, 14), (32, 7), (80, 7), (80, 5)] {
         let size = Size::new(width, height);
         tui.terminal.resize(size)?;
         app.chat_widget.apply_external_edit(String::new());
@@ -1724,6 +1857,10 @@ async fn slash_picker_overlays_history_without_moving_the_transcript_or_composer
                 .lines()
                 .position(|line| line.contains("› /model"))
                 .expect("available rows show command matches");
+            assert!(
+                open_text.lines().nth(menu_y).unwrap().contains("gpt-test"),
+                "{open_text}"
+            );
             let prefix_len = menu_y * usize::from(width);
             assert_eq!(
                 &open.content()[..prefix_len],

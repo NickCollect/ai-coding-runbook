@@ -12,6 +12,7 @@ use crate::clipboard_paste::PasteImageError;
 #[derive(Debug)]
 pub(crate) enum KeyEventAction {
     None,
+    DotSubmitted,
     CopyLastResponse(Arc<str>),
     PasteImage {
         text_fallback: Option<KeyCode>,
@@ -79,8 +80,12 @@ impl ChatWidget {
         self.bottom_pane.prepare_composer_mouse(event)
     }
 
-    pub(crate) fn agents_navigation_key_available(&self) -> bool {
-        self.bottom_pane.agents_navigation_key_available()
+    pub(crate) fn agents_navigation_key_available(&self, key: KeyEvent) -> bool {
+        self.bottom_pane.agents_navigation_key_available(key)
+    }
+
+    pub(crate) fn cancel_vim_count(&mut self) {
+        self.bottom_pane.cancel_vim_count();
     }
 
     pub(crate) fn keymap_contexts(&self) -> crate::keymap::KeymapContextSet {
@@ -129,6 +134,12 @@ impl ChatWidget {
         guard: crate::activation_key_guard::ActivationKeyGuard,
     ) {
         self.bottom_pane.view_transition_key_guard = Some(guard);
+    }
+
+    pub(crate) fn resume_task_input(&mut self) {
+        if let Some(guard) = &mut self.bottom_pane.view_transition_key_guard {
+            guard.resume_task_input(Instant::now());
+        }
     }
 
     pub(crate) fn protect_modal_from_held_activation_key(&mut self, now: Instant) {
@@ -218,6 +229,10 @@ impl ChatWidget {
         key_event: KeyEvent,
         activation_key: Option<crate::key_hint::KeyBinding>,
     ) -> KeyEventAction {
+        if self.cloud_connection_pending() && !self.bottom_pane.has_active_view() {
+            let mode = crate::bottom_pane::RestrictedInputMode::DraftHandoff;
+            return self.handle_restricted_key(key_event, mode);
+        }
         if self.handle_quick_dial_menu(key_event) {
             return KeyEventAction::None;
         }
@@ -328,6 +343,14 @@ impl ChatWidget {
                 kind: KeyEventKind::Press,
                 ..
             } if modifiers.contains(KeyModifiers::CONTROL) && c.eq_ignore_ascii_case(&'c') => {
+                if self.active_view_is(crate::bottom_pane::ARCHIVE_CONFIRMATION_VIEW_ID) {
+                    self.set_view_transition_key_guard(
+                        crate::activation_key_guard::ActivationKeyGuard::for_task_action(
+                            KeyBinding::from_event(key_event),
+                            Instant::now(),
+                        ),
+                    );
+                }
                 self.on_ctrl_c();
                 return KeyEventAction::None;
             }
@@ -358,6 +381,9 @@ impl ChatWidget {
             && (self.has_queued_follow_up_messages() || self.pending_image_submission.is_some())
             && self.bottom_pane.no_modal_or_popup_active()
         {
+            if self.block_recovered_recall() {
+                return KeyEventAction::None;
+            }
             if let Some(composer) = self.pop_latest_queued_composer_state() {
                 self.restore_composer_state(composer);
                 self.refresh_startup_recovery();
@@ -441,13 +467,22 @@ impl ChatWidget {
                 if should_pause_active_goal {
                     self.pause_active_goal_for_interrupt();
                 }
+                // The room owns the result of submission, including commands and errors.
+                let dot_submitted =
+                    self.dot_room.is_some() && !matches!(input_result, InputResult::None);
                 self.handle_composer_input_result(input_result, had_modal_or_popup);
+                if dot_submitted {
+                    return KeyEventAction::DotSubmitted;
+                }
             }
         }
         KeyEventAction::None
     }
 
     pub(super) fn can_attach_clipboard_image(&mut self, context: ClipboardPasteContext) -> bool {
+        if self.dot_room.is_some() {
+            return true;
+        }
         if context == ClipboardPasteContext::DraftHandoff || self.current_model_supports_images() {
             return true;
         }
@@ -491,6 +526,10 @@ impl ChatWidget {
         self.bottom_pane.attach_images(paths);
         self.refresh_startup_recovery();
         self.request_redraw();
+    }
+
+    pub(crate) fn composer_text_revision(&self) -> u64 {
+        self.bottom_pane.composer_text_revision()
     }
 
     pub(crate) fn composer_text_with_pending(&self) -> String {
@@ -570,6 +609,13 @@ impl ChatWidget {
 
     pub(crate) fn no_modal_or_popup_active(&self) -> bool {
         self.bottom_pane.no_modal_or_popup_active()
+    }
+
+    pub(crate) fn complete_deferred_mention(&mut self) {
+        if !self.is_read_only_view() {
+            self.bottom_pane.complete_deferred_mention();
+            self.request_redraw();
+        }
     }
 
     pub(crate) fn completion_can_yield_focus(&self) -> bool {
@@ -698,6 +744,9 @@ impl ChatWidget {
         if (self.is_read_only_view() || self.has_provider_error())
             && !self.bottom_pane.has_active_view()
         {
+            return;
+        }
+        if self.cloud_submission_freezes_composer() {
             return;
         }
         if !self.startup_submission_has_protected_input() {

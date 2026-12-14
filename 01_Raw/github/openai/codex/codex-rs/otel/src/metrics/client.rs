@@ -413,12 +413,23 @@ impl MetricsClient {
                         .ok()
                         .as_deref(),
                 );
+                let transport = HttpExporterTransport::PreferBlocking;
+                // macOS native TLS succeeds with TLS 1.2, so the rustls fallback never runs.
+                #[cfg(target_os = "macos")]
+                let transport = if statsig_settings.is_some()
+                    && http_client_factory.network_policy().is_managed()
+                {
+                    HttpExporterTransport::MacosRustls
+                } else {
+                    transport
+                };
                 let exporter = build_otlp_metric_exporter::<E>(
                     exporter,
                     temporality,
                     &http_client_factory,
                     headers_helper,
                     /*compression*/ None,
+                    transport,
                 )?;
                 build_provider(resource, exporter, export_interval, runtime_reader.clone())
             }
@@ -698,6 +709,7 @@ fn build_otlp_metric_exporter<E: ExporterScope>(
     factory: &codex_http_client::HttpClientFactory,
     headers_helper: Option<Arc<HeadersHelper>>,
     compression: Option<Compression>,
+    transport: HttpExporterTransport,
 ) -> Result<PolicyExporter<opentelemetry_otlp::MetricExporter>> {
     match exporter {
         OtelExporter::None => Err(MetricsError::ExporterDisabled),
@@ -718,6 +730,7 @@ fn build_otlp_metric_exporter<E: ExporterScope>(
                 factory,
                 /*headers_helper*/ None,
                 compression,
+                transport,
             )
         }
         OtelExporter::OtlpGrpc { .. } if !E::ALL => Err(MetricsError::InvalidConfig {
@@ -758,6 +771,7 @@ fn build_otlp_metric_exporter<E: ExporterScope>(
                 .map_err(|source| MetricsError::ExporterBuild { source })
         }
         OtelExporter::OtlpHttp {
+            auth,
             endpoint,
             headers,
             protocol,
@@ -788,7 +802,8 @@ fn build_otlp_metric_exporter<E: ExporterScope>(
                     tls.as_ref(),
                     OTEL_EXPORTER_OTLP_METRICS_TIMEOUT,
                     headers_helper,
-                    HttpExporterTransport::PreferBlocking,
+                    auth,
+                    transport,
                 )
                 .map_err(|err| MetricsError::InvalidConfig {
                     message: err.to_string(),

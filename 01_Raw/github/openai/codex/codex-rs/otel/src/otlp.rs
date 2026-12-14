@@ -153,6 +153,8 @@ fn build_http_client_inner(
 pub(crate) enum HttpExporterTransport {
     PreferBlocking,
     Async,
+    #[cfg(target_os = "macos")]
+    MacosRustls,
 }
 
 /// Install the HTTP transport and return the outer guard, if the SDK still needs one.
@@ -162,6 +164,7 @@ pub(crate) fn configure_http_exporter<B: WithHttpConfig>(
     tls: Option<&OtelTlsConfig>,
     timeout_var: &str,
     headers_helper: Option<Arc<HeadersHelper>>,
+    auth: Option<Arc<crate::GatewayAuth>>,
     transport: HttpExporterTransport,
 ) -> Result<(B, Option<NetworkPolicy>), Box<dyn Error>> {
     let policy = factory.network_policy();
@@ -177,6 +180,7 @@ pub(crate) fn configure_http_exporter<B: WithHttpConfig>(
         None
     };
     if headers_helper.is_some()
+        || auth.is_some()
         || account_factory.is_some()
         || matches!(transport, HttpExporterTransport::Async)
     {
@@ -185,6 +189,8 @@ pub(crate) fn configure_http_exporter<B: WithHttpConfig>(
             tls,
             timeout_var,
             headers_helper,
+            auth,
+            transport,
         )?);
     } else if let Some(tls) = tls {
         builder = builder.with_http_client(build_http_client(tls, timeout_var)?);
@@ -199,6 +205,8 @@ pub(crate) fn build_async_http_client(
     tls: Option<&OtelTlsConfig>,
     timeout_var: &str,
     headers_helper: Option<Arc<HeadersHelper>>,
+    auth: Option<Arc<crate::GatewayAuth>>,
+    transport: HttpExporterTransport,
 ) -> Result<crate::network_policy::RuntimeHttpClient, Box<dyn Error>> {
     let mut config = codex_http_client::HttpClientTlsConfig::default();
 
@@ -240,18 +248,36 @@ pub(crate) fn build_async_http_client(
     }
 
     let mut builder = codex_http_client::HttpClientBuilder::new().without_request_logging();
-    if headers_helper.is_some() {
+    if headers_helper.is_some() && auth.is_some() {
+        return Err(config_error(
+            "gateway OAuth cannot be combined with an OTLP headers helper",
+        ));
+    }
+    if headers_helper.is_some() || auth.is_some() {
         // Custom credential headers must never follow a collector redirect.
         builder = builder.without_redirects();
     }
+    let route = codex_http_client::ClientRouteClass::Other;
+    let (client, statsig_tls_warning) = match transport {
+        #[cfg(target_os = "macos")]
+        HttpExporterTransport::MacosRustls => (
+            builder.build_with_macos_rustls(factory, route)?,
+            Some(std::sync::Once::new()),
+        ),
+        HttpExporterTransport::Async | HttpExporterTransport::PreferBlocking => {
+            (builder.build_with_tls(factory, route, config), None)
+        }
+    };
     Ok(crate::network_policy::RuntimeHttpClient {
-        client: builder.build_with_tls(factory, codex_http_client::ClientRouteClass::Other, config),
+        client,
+        statsig_tls_warning,
         timeout: resolve_otlp_timeout(timeout_var),
         runtime: match &headers_helper {
             Some(helper) => helper.runtime.clone(),
             None => tokio::runtime::Handle::try_current()?,
         },
         headers_helper,
+        auth,
     })
 }
 
@@ -356,6 +382,8 @@ mod tests {
             Some(&tls),
             OTEL_EXPORTER_OTLP_TIMEOUT,
             /*headers_helper*/ None,
+            /*auth*/ None,
+            HttpExporterTransport::Async,
         )
         .expect("async HTTP client should accept PEM client identity");
     }

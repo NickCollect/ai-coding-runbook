@@ -75,122 +75,17 @@ import { CursorPage, type CursorPageParams, PagePromise } from '../../../core/pa
 import { buildHeaders } from '../../../internal/headers';
 import { RequestOptions } from '../../../internal/request-options';
 import { path } from '../../../internal/utils/path';
+import {
+  normalizeRequestOptionsForQuery,
+  type QueryParams,
+  type QueryRequestOptions,
+} from '../../../internal/query-request-options';
 
 function resolveResourceRequestOptions(
   options: RequestOptions | undefined,
   buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
 ): Promise<RequestOptions> {
   return Promise.resolve(options).then(buildOptions);
-}
-
-// Recognizable options across SDK runtime versions. Keep this independent of
-// private RequestOptions fields so older handwritten runtimes still compile.
-const normalizeRequestOptionsForQueryKeys = new Set([
-  'method',
-  'path',
-  'query',
-  'body',
-  'headers',
-  'maxRetries',
-  'stream',
-  'timeout',
-  'httpAgent',
-  'fetchOptions',
-  'signal',
-  'idempotencyKey',
-  'defaultBaseURL',
-  '__metadata',
-  '__binaryRequest',
-  '__binaryResponse',
-  '__streamClass',
-  '__streamMode',
-  '__security',
-  '__synthesizeEventData',
-]);
-
-function normalizeRequestOptionsForQuery(
-  value: unknown,
-  queryKeys: ReadonlyArray<string>,
-  options: RequestOptions | undefined,
-):
-  | ({
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    })
-  | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  // Optional never fields can still be explicitly undefined unless consumers
-  // enable exactOptionalPropertyTypes. Snapshot data without invoking getters.
-  const entries = Object.entries(Object.getOwnPropertyDescriptors(value)).filter(
-    ([, descriptor]) => descriptor.enumerable && (!('value' in descriptor) || descriptor.value !== undefined),
-  );
-  const keys = entries.map(([key]) => key);
-  const requestOnly = keys.some(
-    (key) => normalizeRequestOptionsForQueryKeys.has(key) && !queryKeys.includes(key),
-  );
-  if (!requestOnly) return undefined;
-  // Declared query fields, including stream, must use the query argument.
-  // Mixing them with request-only options is ambiguous and could change the return type.
-  if (
-    options !== undefined ||
-    keys.some((key) => !normalizeRequestOptionsForQueryKeys.has(key) || queryKeys.includes(key))
-  ) {
-    throw new TypeError('Query parameters and request options must be passed as separate arguments.');
-  }
-  // The query position must not gain authority to change the request destination
-  // or transport. Those overrides require the explicit request options argument.
-  if (
-    keys.some(
-      (key) => !['headers', 'maxRetries', 'timeout', 'signal', 'idempotencyKey', 'query'].includes(key),
-    )
-  ) {
-    throw new TypeError('Pass transport overrides in the explicit request options argument.');
-  }
-  // Copy only the validated fields. Spreading value would reintroduce undefined
-  // transport overrides, and deleting them would mutate the caller's object.
-  return Object.fromEntries(
-    entries.map(([key, descriptor]) => {
-      if ('value' in descriptor) return [key, descriptor.value];
-      return [key, descriptor.get ? Reflect.apply(descriptor.get, value, []) : undefined];
-    }),
-  ) as {
-    [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-  } & {
-    [
-      K in
-        | 'method'
-        | 'path'
-        | 'body'
-        | 'stream'
-        | 'httpAgent'
-        | 'fetchOptions'
-        | 'defaultBaseURL'
-        | '__metadata'
-        | '__binaryRequest'
-        | '__binaryResponse'
-        | '__streamClass'
-        | '__streamMode'
-        | '__security'
-        | '__synthesizeEventData'
-    ]?: never;
-  };
 }
 
 export class Agents extends APIResource {
@@ -282,101 +177,17 @@ export class Agents extends APIResource {
    * ```
    */
   list(
-    query?:
-      | (AgentListParams &
-          (
-            | {
-                [
-                  K in
-                    | 'method'
-                    | 'path'
-                    | 'query'
-                    | 'body'
-                    | 'headers'
-                    | 'maxRetries'
-                    | 'stream'
-                    | 'timeout'
-                    | 'httpAgent'
-                    | 'fetchOptions'
-                    | 'signal'
-                    | 'idempotencyKey'
-                    | 'defaultBaseURL'
-                    | '__metadata'
-                    | '__binaryRequest'
-                    | '__binaryResponse'
-                    | '__streamClass'
-                    | '__streamMode'
-                    | '__security'
-                    | '__synthesizeEventData'
-                ]?: never;
-              }
-            | null
-            | undefined
-          ))
-      | null
-      | undefined,
+    query?: QueryParams<AgentListParams> | null | undefined,
     options?: RequestOptions,
   ): PagePromise<AgentsPage, Agent>;
+  list(options?: QueryRequestOptions<AgentListParams>): PagePromise<AgentsPage, Agent>;
   list(
-    options?: {
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    },
-  ): PagePromise<AgentsPage, Agent>;
-  list(
-    query:
-      | AgentListParams
-      | ({
-          [
-            K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query'
-          ]?: RequestOptions[K];
-        } & {
-          [
-            K in
-              | 'method'
-              | 'path'
-              | 'body'
-              | 'stream'
-              | 'httpAgent'
-              | 'fetchOptions'
-              | 'defaultBaseURL'
-              | '__metadata'
-              | '__binaryRequest'
-              | '__binaryResponse'
-              | '__streamClass'
-              | '__streamMode'
-              | '__security'
-              | '__synthesizeEventData'
-          ]?: never;
-        })
-      | null
-      | undefined = {},
+    query: AgentListParams | QueryRequestOptions | null | undefined = {},
     options?: RequestOptions,
   ): PagePromise<AgentsPage, Agent> {
-    const normalizeRequestOptionsForQueryOptions = normalizeRequestOptionsForQuery(
-      query,
-      ['after', 'limit', 'order'],
-      options,
-    );
-    if (normalizeRequestOptionsForQueryOptions !== undefined) {
-      options = normalizeRequestOptionsForQueryOptions;
+    const normalizedOptions = normalizeRequestOptionsForQuery(query, ['after', 'limit', 'order'], options);
+    if (normalizedOptions !== undefined) {
+      options = normalizedOptions;
       query = {};
     }
     query = query as AgentListParams | null | undefined;
@@ -1367,6 +1178,11 @@ export interface AgentSession {
   access_programs?: AgentSession.AccessPrograms;
 
   /**
+   * Inactivity timeout, or null if the session does not expire.
+   */
+  expires_after?: AgentSessionExpiration | null;
+
+  /**
    * Default prompt cache lifetime for turns in this session, when configured.
    */
   prompt_cache_options?: AgentSession.PromptCacheOptions | null;
@@ -2224,6 +2040,7 @@ export type AgentSessionEvent =
   | AgentSessionTurnFailedEvent
   | AgentSessionTurnCancelledEvent
   | AgentSessionTurnItemAddedEvent
+  | AgentSessionExpiredEvent
   | AgentSessionIdleEvent
   | AgentSessionBudgetReachedEvent
   | AgentSessionInProgressEvent
@@ -2245,6 +2062,55 @@ export type AgentSessionEvent =
   | AgentSessionTurnReasoningSummaryPartDoneEvent
   | AgentSessionTurnReasoningSummaryTextDeltaEvent
   | AgentSessionTurnReasoningSummaryTextDoneEvent;
+
+export interface AgentSessionExpiration {
+  /**
+   * Session timestamp from which to measure inactivity.
+   */
+  anchor: 'last_active_at';
+
+  /**
+   * Minutes of inactivity before the session expires.
+   */
+  minutes: number;
+}
+
+export interface AgentSessionExpirationParam {
+  /**
+   * Session timestamp from which to measure inactivity.
+   */
+  anchor: 'last_active_at';
+
+  /**
+   * Minutes of inactivity before the session expires.
+   */
+  minutes: number;
+}
+
+/**
+ * Emitted before the stream closes when the session expires.
+ */
+export interface AgentSessionExpiredEvent {
+  /**
+   * The unique ID of the event.
+   */
+  event_id: string;
+
+  /**
+   * The final session snapshot.
+   */
+  session: AgentSession;
+
+  /**
+   * The type of the object. Always `agent.session.expired`.
+   */
+  type: 'agent.session.expired';
+
+  /**
+   * Random alphanumeric padding. Present when stream obfuscation is enabled.
+   */
+  obfuscation?: string;
+}
 
 /**
  * Emitted when a session fails.
@@ -6354,6 +6220,9 @@ export declare namespace Agents {
     type AgentSessionEnvironmentSuspendedEvent as AgentSessionEnvironmentSuspendedEvent,
     type AgentSessionErrorEvent as AgentSessionErrorEvent,
     type AgentSessionEvent as AgentSessionEvent,
+    type AgentSessionExpiration as AgentSessionExpiration,
+    type AgentSessionExpirationParam as AgentSessionExpirationParam,
+    type AgentSessionExpiredEvent as AgentSessionExpiredEvent,
     type AgentSessionFailedEvent as AgentSessionFailedEvent,
     type AgentSessionIdleEvent as AgentSessionIdleEvent,
     type AgentSessionInProgressEvent as AgentSessionInProgressEvent,

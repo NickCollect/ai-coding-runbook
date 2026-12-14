@@ -1223,6 +1223,7 @@ base_url = "https://new.example/team"
 name = "Gateway"
 base_url = "https://new.example/team/v1"
 model_catalog_url = "https://new.example/team/v1/models"
+usage_url = "https://new.example/team/v1/usage/me"
 wire_api = "responses"
 requires_openai_auth = false
 [model_providers.gateway.gateway_oauth]
@@ -1299,6 +1300,10 @@ name = "X-Gateway-Authorization"
         let provider = &providers["gateway"];
         assert_eq!(provider.requires_openai_auth, requires_openai_auth);
         assert_eq!(
+            provider.usage_url.as_deref().map(String::as_str),
+            Some("https://gateway.example/v1/usage/me")
+        );
+        assert_eq!(
             provider.gateway_oauth.as_ref().unwrap().delivery(),
             &codex_model_provider_info::GatewayOAuthDelivery::Header {
                 name: "X-Gateway-Authorization".into(),
@@ -1324,6 +1329,19 @@ fn remote_requirements_cannot_enroll_or_reroute_gateway() {
         let err = compose(vec![mdm_gateway(), layer("remote", "Policy", contents)]).unwrap_err();
         assert!(err.to_string().contains(field), "{err}");
     }
+}
+
+#[test]
+fn gateway_accepts_loopback_http() {
+    let entry = RequirementsLayerEntry::from_toml(
+        mdm_gateway().source,
+        format!("[gateway]\nbase_url = 'http://127.0.0.1:8887'\n[gateway.auth]\n{GATEWAY_AUTH}"),
+    );
+    let policy = compose(vec![entry]).unwrap().unwrap();
+    assert_eq!(
+        policy.config_server.unwrap().base_url,
+        "http://127.0.0.1:8887"
+    );
 }
 
 #[test]

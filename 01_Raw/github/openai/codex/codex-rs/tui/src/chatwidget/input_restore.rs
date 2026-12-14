@@ -5,10 +5,10 @@ use std::collections::VecDeque;
 
 use codex_protocol::models::local_image_label_text;
 
+use crate::bottom_pane::CommandPrefixHandling;
 use crate::bottom_pane::ComposerDraftSnapshot;
 use crate::bottom_pane::KillBufferSnapshot;
 use crate::bottom_pane::PickerUsage;
-use crate::bottom_pane::ShellPrefixHandling;
 
 use super::user_messages::remap_colliding_paste_placeholders;
 use super::*;
@@ -31,7 +31,9 @@ impl ChatWidget {
         let mut draft = self.bottom_pane.composer_draft_snapshot();
         // This snapshot comes from an active host, where disabled shell commands
         // also mean a leading bang was entered literally.
-        draft.shell_mode = Some(draft.shell_mode.unwrap_or(false));
+        draft
+            .command_prefix
+            .get_or_insert(CommandPrefixHandling::NO_SHELL);
         draft
     }
 
@@ -102,23 +104,23 @@ impl ChatWidget {
                     .saturating_sub(original_end)
             });
             pending_pastes.extend(startup_pending_pastes);
-            self.restore_composer_state_with_shell_mode(
-                Self::composer_state_from_user_message(
+            self.restore_composer_state(ThreadComposerState {
+                command_prefix: existing_draft.command_prefix.unwrap_or_default(),
+                ..Self::composer_state_from_user_message(
                     merge_user_messages(vec![existing_message, startup_message]),
                     pending_pastes,
-                ),
-                existing_draft.shell_mode,
-            );
+                )
+            });
             startup_offset
                 .saturating_add(draft.cursor)
                 .saturating_add(cursor_adjustment)
         } else if existing_has_content || !startup_has_content {
             existing_cursor
         } else {
-            self.restore_composer_state_with_shell_mode(
-                Self::composer_state_from_user_message(startup_message, draft.pending_pastes),
-                draft.shell_mode,
-            );
+            self.restore_composer_state(ThreadComposerState {
+                command_prefix: draft.command_prefix.unwrap_or_default(),
+                ..Self::composer_state_from_user_message(startup_message, draft.pending_pastes)
+            });
             draft.cursor
         };
         if let Some(destination) = startup_undo {
@@ -178,7 +180,9 @@ impl ChatWidget {
     }
 
     pub(crate) fn submit_initial_user_message_if_pending(&mut self) {
-        if self.suppress_initial_user_message_submit || self.input_queue.rate_limit_recovery_pending
+        if self.suppress_initial_user_message_submit
+            || self.input_queue.rate_limit_recovery_pending
+            || self.daybreak_refresh_pending
         {
             return;
         }
@@ -212,7 +216,7 @@ impl ChatWidget {
             }
             return;
         }
-        self.dispatch_initial_user_message(/*queue*/ false);
+        self.dispatch_initial_user_message(self.cloud_connection_pending());
     }
 
     pub(crate) fn dispatch_initial_user_message(&mut self, queue: bool) {
@@ -357,7 +361,7 @@ impl ChatWidget {
     }
 
     pub(super) fn pop_latest_queued_composer_state(&mut self) -> Option<ThreadComposerState> {
-        if let Some(user_message) = self.input_queue.queued_user_messages.pop_back() {
+        if let Some(queued) = self.input_queue.queued_user_messages.pop_back() {
             self.input_queue.recovered_queue &= self.input_queue.has_queued_follow_up_messages()
                 || !self.input_queue.pending_steers.is_empty();
             let history_record = self
@@ -365,15 +369,12 @@ impl ChatWidget {
                 .queued_user_message_history_records
                 .pop_back()
                 .unwrap_or(UserMessageHistoryRecord::UserMessageText);
-            let QueuedUserMessage {
-                user_message,
-                pending_pastes,
-                ..
-            } = user_message;
-            Some(Self::composer_state_from_user_message(
-                user_message_for_restore(user_message, &history_record),
-                pending_pastes,
-            ))
+            let literal = queued.has_literal_prefix_on_recall();
+            let message = user_message_for_restore(queued.user_message, &history_record);
+            Some(ThreadComposerState {
+                command_prefix: CommandPrefixHandling::for_recall(&message.text, literal),
+                ..Self::composer_state_from_user_message(message, queued.pending_pastes)
+            })
         } else {
             let user_message = self.input_queue.rejected_steers_queue.pop_back()?;
             self.input_queue.rejected_steer_sources.pop_back();
@@ -425,6 +426,11 @@ impl ChatWidget {
     /// When there are queued user messages, restore them into the composer
     /// separated by newlines rather than auto-submitting the next one.
     pub(super) fn on_interrupted_server_turn(&mut self, reason: TurnAbortReason, turn_id: &str) {
+        if self.cloud_connection_pending() && self.thread_usage.replaying_turn_completion {
+            self.finalize_turn();
+            self.show_interrupt(reason, Some(turn_id), /*steer*/ false);
+            return;
+        }
         let queue = &mut self.input_queue;
         // Recovery for the interrupted turn must leave other admitted steers and
         // unresolved submissions alone until their own events arrive.
@@ -464,6 +470,8 @@ impl ChatWidget {
                 .queued_user_message_history_records
                 .push_back(record);
         }
+        self.input_queue.recovered_queue &= self.input_queue.has_queued_follow_up_messages()
+            || !self.input_queue.pending_steers.is_empty();
         self.refresh_pending_input_preview();
     }
 
@@ -489,8 +497,13 @@ impl ChatWidget {
             self.request_redraw();
             return;
         }
+        self.show_interrupt(reason, turn_id, send_pending_steers_immediately);
+        self.recover_interrupted_input(send_pending_steers_immediately);
+    }
+
+    fn show_interrupt(&mut self, reason: TurnAbortReason, turn_id: Option<&str>, steer: bool) {
         if self.interrupted_turn_notice_mode != InterruptedTurnNoticeMode::Suppress {
-            if send_pending_steers_immediately && !self.thread_stream_disconnected {
+            if steer && !self.thread_stream_disconnected {
                 self.add_to_history(history_cell::new_info_event(
                     "Model interrupted to submit steer instructions.".to_owned(),
                     /*hint*/ None,
@@ -508,12 +521,23 @@ impl ChatWidget {
                 }
             }
         }
+    }
 
+    fn recover_interrupted_input(&mut self, send_pending_steers_immediately: bool) {
         // The server has already discarded pending input by the time the
         // interrupted turn reaches the UI, so any unacknowledged steers still
         // tracked here must be restored locally instead of waiting for a later commit.
         if self.thread_stream_disconnected && self.thread_usage.replaying_turn_completion {
             // Input queued during the outage belongs to the next turn.
+            return;
+        }
+        let retry = send_pending_steers_immediately && !self.input_queue.pending_steers.is_empty();
+        if !retry && self.protects_cloud_draft() {
+            while let Some(steer) = self.input_queue.pending_steers.back() {
+                let id = steer.client_id.clone();
+                self.hold_unconfirmed_user_message(&id);
+            }
+            self.input_queue.recovered_queue |= self.has_queued_follow_up_messages();
             return;
         }
         if self.thread_stream_disconnected {
@@ -531,7 +555,9 @@ impl ChatWidget {
                 self.restore_user_message_to_composer(merge_user_messages(interrupted));
             }
         } else if send_pending_steers_immediately {
-            let resume_handoff = self.input_queue.resume_handoff.strong_count() > 0
+            let defer_retry = self.cloud_connection_pending()
+                || self.input_queue.resume_handoff.strong_count() > 0
+                || !self.app_event_tx.view_focused()
                 || matches!(
                     self.pending_cloud_status,
                     Some(PendingCloudStatus::CheckingIdle(..))
@@ -557,7 +583,7 @@ impl ChatWidget {
                         .rejected_steer_history_records
                         .push_back(pending.history_record);
                 }
-                if !resume_handoff
+                if !defer_retry
                     && let Some((message, history_record)) = self.pop_next_queued_user_message()
                 {
                     let source = message.source;
@@ -575,8 +601,8 @@ impl ChatWidget {
                         .map(|pending| (pending.user_message, pending.history_record))
                         .collect(),
                 );
-                if resume_handoff {
-                    // Capture the retry with the outgoing thread's input.
+                if defer_retry {
+                    // Keep the retry ahead of follow-ups until this editor can send again.
                     self.input_queue
                         .queued_user_messages
                         .push_front(user_message.into());
@@ -640,6 +666,11 @@ impl ChatWidget {
 
     /// Preserve normal interrupt behavior if history supplies the terminal event.
     pub(crate) fn record_cloud_interrupt(&mut self, turn_id: &str) {
+        if self.cloud_connection_pending() {
+            // Only steers marked by the original interrupt may retry after replay.
+            self.input_queue.submit_pending_steers_after_interrupt = false;
+            self.input_queue.recovered_queue |= !self.input_queue.rejected_steers_queue.is_empty();
+        }
         let retry = self.input_queue.submit_pending_steers_after_interrupt;
         if retry {
             for steer in &mut self.input_queue.pending_steers {
@@ -683,24 +714,39 @@ impl ChatWidget {
         }
     }
 
-    pub(super) fn restore_interrupted_cloud_queue(
+    pub(crate) fn restore_interrupted_cloud_queue<'a>(
         &mut self,
-        turns: &[codex_app_server_protocol::Turn],
+        turns: impl IntoIterator<Item = &'a codex_app_server_protocol::Turn> + Clone,
     ) {
+        let pending = self.cloud_connection_pending();
         let restore = |message: &QueuedUserMessage| {
             let MessageDelivery::RestoreIfInterrupted(ids) = &message.delivery else {
                 return false;
             };
-            turns.iter().any(|turn| {
+            turns.clone().into_iter().any(|turn| {
                 turn.status == codex_app_server_protocol::TurnStatus::Interrupted
                     && ids.iter().any(|id| turn.id == id.as_ref())
             })
         };
-        if self.input_queue.queued_user_messages.iter().any(restore)
+        if (!pending || self.composer_is_empty())
+            && self.input_queue.queued_user_messages.iter().any(restore)
             && let Some(combined) = self.drain_queued_messages_for_restore(Vec::new(), restore)
         {
             self.restore_composer_state(combined);
             self.refresh_pending_input_preview();
+        }
+        if pending {
+            // A live draft or unknown outcome means the user needs to review the queue.
+            use codex_app_server_protocol::TurnStatus::Completed;
+            use codex_app_server_protocol::TurnStatus::Failed;
+            let settled = |id: &Arc<str>| {
+                let mut history = turns.clone().into_iter();
+                history.any(|t| t.id == id.as_ref() && matches!(t.status, Completed | Failed))
+            };
+            let queue = &mut self.input_queue;
+            queue.recovered_queue |= queue.queued_user_messages.iter().any(|m|
+                restore(m) || matches!(&m.delivery, MessageDelivery::RestoreIfInterrupted(ids) if !ids.iter().all(settled))
+            );
         }
     }
 
@@ -752,6 +798,7 @@ impl ChatWidget {
     ) -> Option<ThreadComposerState> {
         let messages = std::mem::take(&mut self.input_queue.queued_user_messages);
         let mut records = std::mem::take(&mut self.input_queue.queued_user_message_history_records);
+        let mut literal = false;
         let mut pending_pastes = Vec::new();
         let mut used_paste_placeholders = HashSet::new();
         for message in messages {
@@ -764,6 +811,9 @@ impl ChatWidget {
                     .queued_user_message_history_records
                     .push_back(record);
                 continue;
+            }
+            if to_merge.is_empty() {
+                literal = message.has_literal_prefix_on_recall();
             }
             let (message, message_pastes) = remap_colliding_paste_placeholders(
                 user_message_for_restore(message.user_message, &record),
@@ -799,10 +849,11 @@ impl ChatWidget {
             pending_pastes.extend(composer_pending_pastes);
         }
 
-        Some(Self::composer_state_from_user_message(
-            merge_user_messages(to_merge),
-            pending_pastes,
-        ))
+        let message = merge_user_messages(to_merge);
+        Some(ThreadComposerState {
+            command_prefix: CommandPrefixHandling::for_recall(&message.text, literal),
+            ..Self::composer_state_from_user_message(message, pending_pastes)
+        })
     }
 
     pub(crate) fn restore_user_message_to_composer(&mut self, user_message: UserMessage) {
@@ -829,22 +880,19 @@ impl ChatWidget {
         {
             messages.push(draft_message);
         }
-        Self::composer_state_from_user_message(merge_user_messages(messages), pending_pastes)
+        let mut state =
+            Self::composer_state_from_user_message(merge_user_messages(messages), pending_pastes);
+        if crate::bottom_pane::slash_commands::is_goal_prompt(&state.text) {
+            state.command_prefix =
+                CommandPrefixHandling::for_recall(&state.text, /*literal*/ true);
+        }
+        state
     }
 
     pub(super) fn restore_composer_state(&mut self, composer: ThreadComposerState) {
-        let shell_mode = composer.shell_mode;
-        self.restore_composer_state_with_shell_mode(composer, shell_mode);
-    }
-
-    fn restore_composer_state_with_shell_mode(
-        &mut self,
-        composer: ThreadComposerState,
-        shell_mode: Option<bool>,
-    ) {
         let ThreadComposerState {
             text,
-            shell_mode: _,
+            command_prefix,
             disconnected_command,
             local_images,
             remote_image_urls,
@@ -859,11 +907,7 @@ impl ChatWidget {
             text_elements,
             local_image_paths,
             mention_bindings,
-            if shell_mode == Some(false) {
-                ShellPrefixHandling::Literal
-            } else {
-                ShellPrefixHandling::Interpret
-            },
+            command_prefix,
         );
         self.bottom_pane.set_composer_pending_pastes(pending_pastes);
         if let Some(command) = disconnected_command {
@@ -884,7 +928,7 @@ impl ChatWidget {
         } = user_message;
         ThreadComposerState {
             text,
-            shell_mode: None,
+            command_prefix: CommandPrefixHandling::default(),
             disconnected_command: None,
             local_images,
             remote_image_urls,
@@ -901,13 +945,18 @@ impl ChatWidget {
             text: draft.text,
             disconnected_command: self.bottom_pane.disconnected_command_state(),
             // A disabled shell composer also treats a leading bang literally.
-            shell_mode: Some(draft.shell_mode.unwrap_or(false)),
+            command_prefix: draft
+                .command_prefix
+                .unwrap_or(CommandPrefixHandling::NO_SHELL),
             text_elements: draft.text_elements,
             local_images: draft.local_images,
             remote_image_urls: draft.remote_image_urls,
             mention_bindings: draft.mention_bindings,
             pending_pastes: draft.pending_pastes,
         };
+        let mut queue = self.input_queue.clone();
+        let mut prompt = self.safety_buffering_prompt.clone();
+        queue.recover_undispatched(&mut prompt, self.safety_buffering_source);
         Some(ThreadInputState {
             provider_error: self.provider_error.clone(),
             questions: self
@@ -917,33 +966,33 @@ impl ChatWidget {
                 .map(crate::bottom_pane::AsyncQuestions::capture),
             pending_thread_settings: None,
             initial_user_message: self.initial_user_message.clone(),
-            startup_submission: self.input_queue.startup_submission.clone(),
+            // Task confirmations belong to the resident editor and its login only.
+            startup_submission: queue
+                .startup_submission
+                .filter(|_| !self.has_cloud_task_submission()),
             composer: composer.has_content().then_some(composer),
-            safety_buffering_prompt: self.safety_buffering_prompt.clone(),
+            safety_buffering_prompt: prompt,
             safety_buffering_source: self.safety_buffering_source,
-            pending_steers: self.input_queue.pending_steers.clone(),
-            rejected_steers_queue: self.input_queue.rejected_steers_queue.clone(),
-            rejected_steer_sources: self.input_queue.rejected_steer_sources.clone(),
-            rejected_steer_history_records: self.input_queue.rejected_steer_history_records.clone(),
-            queued_user_messages: self.input_queue.queued_user_messages.clone(),
-            queued_user_message_history_records: self
-                .input_queue
-                .queued_user_message_history_records
-                .clone(),
-            recovered_queue: self.input_queue.recovered_queue,
-            recovered_answers: self.input_queue.recovered_answers,
+            pending_steers: queue.pending_steers,
+            rejected_steers_queue: queue.rejected_steers_queue,
+            rejected_steer_sources: queue.rejected_steer_sources,
+            rejected_steer_history_records: queue.rejected_steer_history_records,
+            queued_user_messages: queue.queued_user_messages,
+            queued_user_message_history_records: queue.queued_user_message_history_records,
+            recovered_queue: queue.recovered_queue,
+            recovered_answers: queue.recovered_answers,
             reconnect_pending: false,
-            user_turn_pending_start: self.input_queue.user_turn_pending_start,
-            pending_user_message_client_id: self.input_queue.pending_user_message_client_id.clone(),
-            submit_pending_steers_after_interrupt: self
-                .input_queue
-                .submit_pending_steers_after_interrupt,
+            user_turn_pending_start: queue.user_turn_pending_start,
+            pending_user_message_client_id: queue.pending_user_message_client_id,
+            submit_pending_steers_after_interrupt: queue.submit_pending_steers_after_interrupt,
             current_collaboration_mode: self.current_collaboration_mode.clone(),
             active_collaboration_mask: self.active_collaboration_mask.clone(),
+            effort_before_persistent: self.effort_before_persistent.clone(),
             plan_mode_reasoning_effort: self.config.plan_mode_reasoning_effort.clone(),
             status_surface_overrides: self.status_surface_overrides.clone(),
             task_running: self.bottom_pane.is_task_running(),
             agent_turn_running: self.turn_lifecycle.agent_turn_running,
+            input_turn_id: self.cloud_input_turn().map(str::to_owned),
         })
     }
 
@@ -973,6 +1022,10 @@ impl ChatWidget {
         let provider_error = input_state
             .as_ref()
             .and_then(|state| state.provider_error.clone());
+        let queued = self
+            .has_cloud_task_submission()
+            .then(|| self.input_queue.startup_submission.take())
+            .flatten();
         let preserve_in_flight_turn = restore_mode.preserve_in_flight_turn;
         let restored_task_running = preserve_in_flight_turn
             && (self.bottom_pane.is_task_running()
@@ -987,15 +1040,13 @@ impl ChatWidget {
             self.initial_user_message = input_state.initial_user_message;
             self.input_queue.startup_submission = input_state.startup_submission;
             if self.input_queue.startup_submission.is_some() {
-                self.bottom_pane.set_footer_hint_override(Some(vec![
-                    ("Waiting for startup".into(), String::new()),
-                    ("esc".into(), "cancel".into()),
-                ]));
+                self.show_startup_submission_hint();
             }
             self.input_queue.recovered_queue = input_state.recovered_queue;
             self.input_queue.recovered_answers = input_state.recovered_answers;
             self.current_collaboration_mode = input_state.current_collaboration_mode;
             self.active_collaboration_mask = input_state.active_collaboration_mask;
+            self.effort_before_persistent = input_state.effort_before_persistent;
             self.config.plan_mode_reasoning_effort = input_state.plan_mode_reasoning_effort;
             self.restore_status_surface_overrides(input_state.status_surface_overrides);
             self.safety_buffering_prompt = input_state.safety_buffering_prompt;
@@ -1010,9 +1061,23 @@ impl ChatWidget {
                 preserve_in_flight_turn && input_state.submit_pending_steers_after_interrupt;
             self.update_collaboration_mode_indicator();
             self.refresh_model_dependent_surfaces();
-            self.restore_composer_state(input_state.composer.unwrap_or_default());
+            // Restore saved input on first mount. Reconciliation must leave a live caret alone.
+            if !self.cloud_connection_pending() || self.thread_id.is_none() {
+                self.restore_composer_state(input_state.composer.unwrap_or_default());
+            }
             let pending_steers = input_state.pending_steers;
             let mut queued_user_messages = input_state.queued_user_messages;
+            for message in &mut queued_user_messages {
+                if let MessageDelivery::AwaitingDispatch(receipt) = &message.delivery {
+                    message.delivery = match receipt.get_or_init(|| None) {
+                        Some(id) => MessageDelivery::Unconfirmed(Some(id.clone())),
+                        None => {
+                            self.input_queue.recovered_queue = true;
+                            MessageDelivery::Unsent
+                        }
+                    };
+                }
+            }
             let mut queued_user_message_history_records =
                 input_state.queued_user_message_history_records;
             if preserve_in_flight_turn {
@@ -1089,6 +1154,10 @@ impl ChatWidget {
             self.bottom_pane.set_task_running(/*running*/ true);
             self.refresh_status_surfaces();
         }
+        if let Some(queued) = queued {
+            self.input_queue.startup_submission = Some(queued);
+            self.show_startup_submission_hint();
+        }
         if let Some(error) = provider_error {
             self.show_provider_error(error, /*rejected_message_id*/ None);
         }
@@ -1097,7 +1166,11 @@ impl ChatWidget {
     }
 
     pub(crate) fn pause_input_for_resume_handoff(&mut self) -> std::sync::Arc<()> {
-        let handoff = std::sync::Arc::new(());
+        let handoff = self
+            .input_queue
+            .resume_handoff
+            .upgrade()
+            .unwrap_or_default();
         self.input_queue.resume_handoff = std::sync::Arc::downgrade(&handoff);
         handoff
     }

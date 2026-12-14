@@ -55,6 +55,11 @@ fail.
 Use the SDK's `toResponseInputItems()` helper to normalize all replayable output items before adding them to
 the next request. For simple continuation, you can pass `previous_response_id` instead.
 
+Before you pass a user message from `client.responses.inputItems.list()` to `responses.create()`, call
+`toResponseInputItem(message)` from `openai/lib/responses/ResponseInputItems`. Stored audio can lack its
+original source. In that case, `toResponseInputItem()` returns `null` and `toResponseInputItems()` skips
+the entire message. To replay it, supply the original audio as a file ID or a base64 data URL.
+
 See the [manual conversation state example](examples/responses/manual-conversation-state.ts) and
 [conversation state guide](https://developers.openai.com/api/docs/guides/conversation-state).
 
@@ -415,6 +420,30 @@ await client.responses.create({ model: 'gpt-6.2-sol', input: 'How can I get the 
   maxRetries: 5,
 });
 ```
+
+#### Observing retries
+
+Use `onRetry` to see why the SDK is about to wait and `onCallFinished` to measure the cost of retries, including on success. Set either callback on the client or override it for one request. Both receive frozen metadata. The SDK ignores return values and callback errors. Keep callbacks short because synchronous work can delay the request.
+
+```ts
+const client = new OpenAI({
+  onRetry({ callId, status, serverDelayMs, plannedDelayMs, delaySource }) {
+    console.log({ callId, status, serverDelayMs, plannedDelayMs, delaySource });
+  },
+});
+
+await client.models.list({
+  onCallFinished({ callId, outcome, attemptsSent, totalWaitMs }) {
+    console.log({ callId, outcome, attemptsSent, totalWaitMs });
+  },
+});
+```
+
+For example, a 429 with `Retry-After: 90` reports `serverDelayMs: 90000`. The SDK uses jittered backoff for hints over 60 seconds, so `plannedDelayMs` is usually much shorter. Cancelling during the wait counts only sends that started. `totalWaitMs` measures the time actually spent waiting.
+
+Each call to a custom transport counts as one SDK send. The SDK cannot see any retries inside that transport. Token acquisition failures before dispatch count as zero sends. With legacy workload identity, `maxAttempts` includes one possible extra send to refresh a rejected credential.
+
+The [runnable example](./examples/client/retries.ts) uses one local `callId` across attempts. Each response may have its own `requestId`. Keep these IDs out of metric labels. Each page is a separate call. Completion is reported after parsing or when a raw response or stream is handed to you. Errors while consuming a stream are handled by the stream reader.
 
 ### Timeouts
 

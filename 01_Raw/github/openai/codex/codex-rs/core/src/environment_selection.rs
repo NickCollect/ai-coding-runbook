@@ -645,6 +645,27 @@ impl ThreadEnvironments {
         self.apply_configured_selections(&self.configured_snapshot_now().all_selections(), retry);
     }
 
+    /// Publish both lists under their locks. Reuse the prepared bindings for the active turn.
+    pub(crate) fn update_thread_selections(
+        &self,
+        active: &[TurnEnvironmentSelection],
+        inherited: &[TurnEnvironmentSelection],
+    ) {
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut configured = self
+            .configured
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let retry = StartupRetry::AfterSelectionUpdate;
+        self.update_selections_with_bindings(
+            &mut configured,
+            inherited,
+            &state.environments,
+            retry,
+        );
+        self.update_selections_with_bindings(&mut state, active, &configured.environments, retry);
+    }
+
     /// Retains configured bindings without changing the active turn's attachments.
     pub(crate) fn update_configured_selections(&self, environments: &[TurnEnvironmentSelection]) {
         self.apply_configured_selections(environments, StartupRetry::AfterSelectionUpdate);
@@ -900,6 +921,22 @@ impl ThreadEnvironments {
                     .into_input_selection(environment.selection.clone())
             })
             .collect()
+    }
+
+    /// A turn can temporarily select different executors from the thread defaults.
+    pub(crate) fn invalidate_mcp_inputs(&self) {
+        let reloaded_at = tokio::time::Instant::now();
+        let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let configured = self
+            .configured
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        for selected in state.environments.iter().chain(&configured.environments) {
+            selected
+                .attachment
+                .environment
+                .invalidate_mcp_inputs(reloaded_at);
+        }
     }
 
     /// Returns installed owner configuration without treating pending attachments as ready.
@@ -1593,6 +1630,21 @@ impl TurnEnvironmentSnapshot {
                 })
             }
         })
+    }
+
+    /// Select from the captured bindings, never the global executor registry.
+    pub(crate) fn select_for_child(&self, ids: &[String]) -> Result<Self, String> {
+        let mut seen = HashSet::new();
+        let ready = self.refresh_readiness();
+        let mut environments = Vec::with_capacity(ids.len());
+        for id in ids {
+            if !seen.insert(id) {
+                return Err(format!("duplicate environment id `{id}`"));
+            }
+            let environment = ready.resolve_env(Some(id)).map_err(|err| err.to_string())?;
+            environments.push(TurnEnvironmentState::Ready(environment.clone()));
+        }
+        Ok(Self { environments })
     }
 
     /// Requests for native children retain ready and starting attachments from their spawning step.

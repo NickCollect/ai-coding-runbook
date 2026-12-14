@@ -301,6 +301,7 @@ impl ChatComposer {
         if mode == FooterMode::ComposerHasDraft
             && can_type
             && self.is_task_running
+            && !self.persistent_turn
             && let Some(key) = self.footer.queue_key
         {
             hints.add(
@@ -318,6 +319,12 @@ impl ChatComposer {
                 SideNav
             };
             let forms = std::iter::once(side_conversation_context_line(label));
+            let forms = forms.chain(
+                label
+                    .split(" · ")
+                    .find(|part| *part == crate::dot::reactions::LATEST_HINT)
+                    .map(side_conversation_context_line),
+            );
             hints.add(kind, forms);
         }
         if !self.footer.status_line_enabled
@@ -330,14 +337,8 @@ impl ChatComposer {
         }
         if can_navigate && !self.is_in_paste_burst() {
             let empty = mode == FooterMode::ComposerEmpty;
-            if empty && self.agents_navigation_available() {
-                hints.add(
-                    Agents,
-                    [shortcut(
-                        key_hint::plain(KeyCode::Left).into(),
-                        " for agents",
-                    )],
-                );
+            if empty && let Some(key) = self.agents_navigation_hint() {
+                hints.add(Agents, [shortcut(key.into(), " for agents")]);
             }
             let escape = KeyEvent::from(KeyCode::Esc);
             if let Some(key) = options.stream_interrupt_key

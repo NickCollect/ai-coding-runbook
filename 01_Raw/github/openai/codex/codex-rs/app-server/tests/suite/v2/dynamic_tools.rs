@@ -45,6 +45,9 @@ use tempfile::TempDir;
 use tokio::time::timeout;
 use wiremock::MockServer;
 
+#[path = "dynamic_tool_audio_tests.rs"]
+mod audio;
+
 const TINY_PNG_DATA_URL: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==";
 const INLINE_AUDIO_DATA_URL: &str = "data:audio/wav;base64,YXVkaW8=";
 const INVALID_AUDIO_URL_ERROR: &str = "audio URLs must use an inline data URL";
@@ -79,6 +82,7 @@ async fn goal_deferral_preserves_client_tool_search() -> Result<()> {
                 name: "tool_search".into(),
                 description: "Search the client's tools".into(),
                 input_schema: json!({"type": "object", "properties": {}}),
+                output_schema: None,
                 defer_loading: false,
             })]),
             ..Default::default()
@@ -252,6 +256,7 @@ async fn thread_start_rejects_hidden_dynamic_tools_without_namespace() -> Result
             "properties": {},
             "additionalProperties": false,
         }),
+        output_schema: None,
         defer_loading: true,
     });
 
@@ -457,12 +462,14 @@ async fn dynamic_tool_call_round_trip_sends_text_content_items_to_model() -> Res
                 name: tool_name.to_string(),
                 description: "Demo dynamic tool".to_string(),
                 input_schema: input_schema.clone(),
+                output_schema: None,
                 defer_loading: false,
             }),
             DynamicToolNamespaceTool::Function(DynamicToolFunctionSpec {
                 name: "lookup_status".to_string(),
                 description: "Look up ticket status".to_string(),
                 input_schema: status_schema.clone(),
+                output_schema: None,
                 defer_loading: false,
             }),
         ],
@@ -681,6 +688,7 @@ async fn start_function_dynamic_tool_call(call_id: &str) -> Result<PendingDynami
             "required": ["city"],
             "additionalProperties": false,
         }),
+        output_schema: None,
         defer_loading: false,
     });
 
@@ -804,6 +812,7 @@ text(JSON.stringify(results));
                     "required": ["key"],
                     "additionalProperties": false
                 }),
+                output_schema: None,
                 defer_loading: false,
             })]),
             ..Default::default()

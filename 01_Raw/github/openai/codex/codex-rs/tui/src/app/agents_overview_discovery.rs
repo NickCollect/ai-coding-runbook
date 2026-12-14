@@ -423,14 +423,46 @@ impl SourcePage {
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(super) enum HistorySort {
-    Created,
     #[default]
+    Relevance,
+    Created,
     Updated,
 }
 
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+pub(super) enum TitleMatch {
+    Exact,
+    Prefix,
+    Contains,
+    Other,
+}
+
 impl HistorySort {
+    pub(super) fn order_key(
+        self,
+        thread: &Thread,
+        query: &str,
+    ) -> (TitleMatch, std::cmp::Reverse<i64>) {
+        let tier = if self == Self::Relevance {
+            let title = super::agents_overview_view::display_title(thread).to_lowercase();
+            if title == query {
+                TitleMatch::Exact
+            } else if title.starts_with(query) {
+                TitleMatch::Prefix
+            } else if title.contains(query) {
+                TitleMatch::Contains
+            } else {
+                TitleMatch::Other
+            }
+        } else {
+            TitleMatch::Other
+        };
+        (tier, std::cmp::Reverse(self.timestamp(thread)))
+    }
+
     pub(super) fn label(self) -> &'static str {
         match self {
+            Self::Relevance => "Relevance",
             Self::Created => "Created",
             Self::Updated => "Updated",
         }
@@ -439,21 +471,21 @@ impl HistorySort {
     fn sort_key(self) -> ThreadSortKey {
         match self {
             Self::Created => ThreadSortKey::CreatedAt,
-            Self::Updated => ThreadSortKey::UpdatedAt,
+            Self::Relevance | Self::Updated => ThreadSortKey::UpdatedAt,
         }
     }
 
     pub(super) fn timestamp(self, thread: &Thread) -> i64 {
         match self {
             Self::Created => thread.created_at,
-            Self::Updated => thread.updated_at,
+            Self::Relevance | Self::Updated => thread.updated_at,
         }
     }
 }
 
 /// Search drains active sources before starting a separate archived pass.
 /// The dashboard and Cloud history never request archived pages.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct HistoryCursor {
     discovery: AgentsOverviewDiscovery,
     include_archived: bool,
@@ -508,24 +540,38 @@ impl HistoryCursor {
     }
 }
 
+type SearchStart = (Vec<(Thread, bool)>, bool, HistoryCursor);
+
 #[derive(Default)]
 pub(super) struct HistorySearch {
+    // The backend lists history independently of the query. Share only the
+    // unfiltered first batch; every consumer advances its own cursor.
+    pub(super) starts:
+        crate::reactive::Resources<(BackendId, HistorySort, usize, bool), SearchStart>,
+    pub(super) deeper_scan: Option<tokio::time::Instant>,
     /// Identifies matches for this query across sort changes.
     pub(super) id: Uuid,
     /// Changes on every restart so a late page cannot advance a different scan.
     pub(super) scan_id: Uuid,
     /// Visible before the sort changed, but not yet encountered in the new order.
     pub(super) retained: HashSet<ThreadId>,
+    /// Follow the best match during the initial fill until the user navigates.
+    pub(super) initial_selection: Option<ThreadId>,
     pub(super) cursor: HistoryCursor,
     /// Notifications received after the scan started take precedence over buffered pages.
     pub(super) archive_changes: HashSet<ThreadId>,
     pub(super) changed_receipts: HashSet<ThreadId>,
-    pub(super) restore_pending: Option<ThreadId>,
     /// Requested number of matches visible under the active status filter.
     pub(super) target: usize,
     pub(super) loading: bool,
     pub(super) failed: bool,
     pub(super) task: Option<AbortOnDropHandle<()>>,
+}
+
+impl HistorySearch {
+    fn invalidate_backend(&mut self, backend: BackendId) {
+        self.starts.retain(|(owner, ..)| *owner != backend);
+    }
 }
 
 pub(super) fn matches_query(thread: &Thread, query: &str) -> bool {
@@ -543,8 +589,23 @@ pub(super) fn matches_query(thread: &Thread, query: &str) -> bool {
 }
 
 impl App {
+    pub(super) fn invalidate_search_starts(&mut self, owner: Option<BackendId>) {
+        let mut state = self
+            .agents_overview
+            .view_state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(search) = &mut state.history {
+            match owner {
+                Some(owner) => search.invalidate_backend(owner),
+                None => search.starts.clear(),
+            }
+        }
+    }
+
     pub(super) fn search_agents_overview(
         &mut self,
+        frames: crate::tui::FrameRequester,
         app_server: &AppServerSession,
         id: Uuid,
         limit: usize,
@@ -555,14 +616,17 @@ impl App {
         let shared = &overview.view_state;
         let mut state = shared.lock().unwrap_or_else(PoisonError::into_inner);
         let query = state.search.to_lowercase();
-        let sort = state.search_sort;
+        let sort = state.effective_search_sort();
         let Some(search) = state.history.as_mut().filter(|search| search.scan_id == id) else {
             return;
         };
         let first = overview.search_id != search.id;
         let mut cursor = std::mem::take(&mut search.cursor);
         if first {
-            self.threads.overview.search_matches.clear();
+            self.threads
+                .overview
+                .search_matches
+                .retain(|id, _| self.threads.renames.contains_key(&backend_id.thread(*id)));
             self.threads.overview.archived_pins.clear();
             overview.search_id = search.id;
         }
@@ -570,13 +634,50 @@ impl App {
             != crate::app_server_session::ThreadParamsMode::Cloud
             && !matches!(handle, AppServerRequestHandle::Cloud(_));
         cursor.refresh_pins &= cursor.include_archived;
+        let mut start = (first && limit > 0 && !cursor.refresh_pins).then(|| {
+            let handle = handle.clone();
+            let mut cursor = cursor.clone();
+            // Relevance only changes local ranking; both orders read newest first.
+            let order = if sort == HistorySort::Relevance {
+                HistorySort::Updated
+            } else {
+                sort
+            };
+            search.starts.bind(
+                (backend_id, order, limit, cursor.include_archived),
+                frames,
+                async move {
+                    let (rows, ok) = cursor.next_batch(&handle, limit, sort).await;
+                    Ok((rows, ok, cursor))
+                },
+            )
+        });
+        // Keep the deadline across automatic follow-up pages of a partial match.
+        if first {
+            search.deeper_scan =
+                Some(tokio::time::Instant::now() + std::time::Duration::from_millis(180));
+        }
+        let deeper_scan = search.deeper_scan;
         let tx = self.app_event_tx.clone();
         search.task = Some(AbortOnDropHandle::new(tokio::spawn(async move {
-            if first {
-                tokio::time::sleep(std::time::Duration::from_millis(180)).await;
-            }
             loop {
-                let (mut rows, ok) = cursor.next_batch(&handle, limit, sort).await;
+                let (mut rows, ok) = if let Some(mut binding) = start.take() {
+                    match binding.ready().await {
+                        Ok(batch) => {
+                            let (rows, ok, next) = (*batch).clone();
+                            cursor = next;
+                            (rows, ok)
+                        }
+                        Err(_) => (Vec::new(), false),
+                    }
+                } else {
+                    if let Some(deadline) = deeper_scan
+                        && deadline > tokio::time::Instant::now()
+                    {
+                        tokio::time::sleep_until(deadline).await;
+                    }
+                    cursor.next_batch(&handle, limit, sort).await
+                };
                 rows.retain(|(thread, _)| matches_query(thread, &query));
                 if limit != 0 && rows.is_empty() && ok && cursor.has_more() {
                     continue;
@@ -591,13 +692,17 @@ impl App {
                 return;
             }
         })));
+        drop(state);
+        if first && !self.threads.overview.search_matches.is_empty() {
+            self.repaint_agents_overview();
+        }
     }
 
     pub(super) fn apply_agents_overview_search_page(
         &mut self,
         id: Uuid,
         backend_id: BackendId,
-        rows: Vec<(Thread, bool)>,
+        mut rows: Vec<(Thread, bool)>,
         mut cursor: HistoryCursor,
         ok: bool,
     ) {
@@ -606,6 +711,7 @@ impl App {
             .view_state
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
+        let query = state.search.to_lowercase();
         let Some(search) = state.history.as_mut().filter(|s| s.scan_id == id) else {
             return;
         };
@@ -615,6 +721,21 @@ impl App {
             && !cursor.refresh_pins
         {
             self.threads.overview.archived_pins = pins;
+        }
+        let dashboard = &self.threads.overview;
+        // Consume dashboard rows at the front of each buffer with this page.
+        // They already occupy a visible slot, so they need no Show more action.
+        for source in &mut cursor.discovery.sources {
+            while let Some(row) = source.rows.pop_front_if(|(thread, _)| {
+                ThreadId::from_string(&thread.id).is_ok_and(|id| {
+                    dashboard.threads.get(&id).is_some_and(Option::is_some)
+                        && cursor.archived == dashboard.archived_threads.contains(&id)
+                })
+            }) {
+                if matches_query(&row.0, &query) {
+                    rows.push(row);
+                }
+            }
         }
         for (thread, unread) in rows {
             let Ok(id) = ThreadId::from_string(&thread.id) else {
@@ -634,6 +755,7 @@ impl App {
             search.retained.remove(&id);
             // Another process can move a match between sections without notifying this server.
             if cursor.archived != archived {
+                search.invalidate_backend(backend_id);
                 self.threads.overview.threads.remove(&id);
                 self.threads.overview.search_matches.remove(&id);
             }
@@ -666,6 +788,9 @@ impl App {
         search.cursor = cursor;
         search.loading = false;
         search.failed = !ok;
+        if !ok {
+            search.starts.clear();
+        }
         drop(state);
         self.repaint_agents_overview();
     }

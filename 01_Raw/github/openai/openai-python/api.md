@@ -564,6 +564,9 @@ from openai.types.beta import (
     AgentSessionEnvironmentSuspendedEvent,
     AgentSessionErrorEvent,
     AgentSessionEvent,
+    AgentSessionExpiration,
+    AgentSessionExpirationParam,
+    AgentSessionExpiredEvent,
     AgentSessionFailedEvent,
     AgentSessionIdleEvent,
     AgentSessionInProgressEvent,
@@ -928,6 +931,7 @@ Types:
 ```python
 from openai.types.beta import (
     BetaApplyPatchTool,
+    BetaClockTool,
     BetaCompactedResponse,
     BetaComputerAction,
     BetaComputerActionList,
@@ -950,6 +954,7 @@ from openai.types.beta import (
     BetaLocalSkill,
     BetaMcpToolCallError,
     BetaNamespaceTool,
+    BetaReplayTool,
     BetaResponse,
     BetaResponseApplyPatchToolCall,
     BetaResponseApplyPatchToolCallOutput,
@@ -957,6 +962,11 @@ from openai.types.beta import (
     BetaResponseAudioDoneEvent,
     BetaResponseAudioTranscriptDeltaEvent,
     BetaResponseAudioTranscriptDoneEvent,
+    BetaResponseClientVideoReference,
+    BetaResponseClockCall,
+    BetaResponseClockCallOutput,
+    BetaResponseClockCallOutputParam,
+    BetaResponseClockCallParam,
     BetaResponseCodeInterpreterCallCodeDeltaEvent,
     BetaResponseCodeInterpreterCallCodeDoneEvent,
     BetaResponseCodeInterpreterCallCompletedEvent,
@@ -974,9 +984,21 @@ from openai.types.beta import (
     BetaResponseConfigurationUpdateItemParam,
     BetaResponseContainerReference,
     BetaResponseContentPartAddedEvent,
+    BetaResponseContentPartBufferAppendEvent,
+    BetaResponseContentPartBufferAppendedEvent,
+    BetaResponseContentPartBufferAudio,
+    BetaResponseContentPartBufferCreateEvent,
+    BetaResponseContentPartBufferCreatedEvent,
+    BetaResponseContentPartBufferDeleteEvent,
+    BetaResponseContentPartBufferDeletedEvent,
+    BetaResponseContentPartBufferReference,
     BetaResponseContentPartDoneEvent,
+    BetaResponseContextInputItemParam,
+    BetaResponseContextToolParam,
     BetaResponseConversationParam,
     BetaResponseCreatedEvent,
+    BetaResponseCurrentTimeReminder,
+    BetaResponseCurrentTimeReminderParam,
     BetaResponseCustomToolCall,
     BetaResponseCustomToolCallInputDeltaEvent,
     BetaResponseCustomToolCallInputDoneEvent,
@@ -1003,6 +1025,7 @@ from openai.types.beta import (
     BetaResponseFunctionToolCallItem,
     BetaResponseFunctionToolCallOutputItem,
     BetaResponseFunctionWebSearch,
+    BetaResponseHostedVideoReference,
     BetaResponseImageGenCallCompletedEvent,
     BetaResponseImageGenCallGeneratingEvent,
     BetaResponseImageGenCallInProgressEvent,
@@ -1014,6 +1037,10 @@ from openai.types.beta import (
     BetaResponseInjectEvent,
     BetaResponseInjectFailedEvent,
     BetaResponseInput,
+    BetaResponseInputAudioContentParam,
+    BetaResponseInputAudioFile,
+    BetaResponseInputAudioFormat,
+    BetaResponseInputAudioURL,
     BetaResponseInputContent,
     BetaResponseInputFile,
     BetaResponseInputFileContent,
@@ -1034,6 +1061,7 @@ from openai.types.beta import (
     BetaResponseMcpListToolsCompletedEvent,
     BetaResponseMcpListToolsFailedEvent,
     BetaResponseMcpListToolsInProgressEvent,
+    BetaResponseMediaUserMessage,
     BetaResponseOutputItem,
     BetaResponseOutputItemAddedEvent,
     BetaResponseOutputItemDoneEvent,
@@ -1043,6 +1071,8 @@ from openai.types.beta import (
     BetaResponseOutputTextAnnotationAddedEvent,
     BetaResponsePrompt,
     BetaResponseQueuedEvent,
+    BetaResponseReasoningDeadline,
+    BetaResponseReasoningDeadlineParam,
     BetaResponseReasoningItem,
     BetaResponseReasoningSummaryPartAddedEvent,
     BetaResponseReasoningSummaryPartDoneEvent,
@@ -1052,6 +1082,9 @@ from openai.types.beta import (
     BetaResponseReasoningTextDoneEvent,
     BetaResponseRefusalDeltaEvent,
     BetaResponseRefusalDoneEvent,
+    BetaResponseReturnedInputAudio,
+    BetaResponseReturnedInputContent,
+    BetaResponseReturnedVideoReference,
     BetaResponseShellCallCommandAddedEvent,
     BetaResponseShellCallCommandDeltaEvent,
     BetaResponseShellCallCommandDoneEvent,
@@ -1075,9 +1108,26 @@ from openai.types.beta import (
     BetaResponseToolSearchOutputItem,
     BetaResponseToolSearchOutputItemParam,
     BetaResponseUsage,
+    BetaResponseUserInputContent,
+    BetaResponseVideoFrameOptions,
+    BetaResponseVideoMedia,
+    BetaResponseVideoMediaInput,
+    BetaResponseVideoMetadata,
+    BetaResponseVideoMetadataCall,
+    BetaResponseVideoMetadataCallInput,
+    BetaResponseVideoMetadataCallOutput,
+    BetaResponseVideoMetadataCallOutputInput,
+    BetaResponseVideoMetadataInput,
+    BetaResponseVideoReadCall,
+    BetaResponseVideoReadCallInput,
+    BetaResponseVideoReadCallOutput,
+    BetaResponseVideoReadCallOutputInput,
+    BetaResponseVideoReadTool,
     BetaResponseWebSearchCallCompletedEvent,
     BetaResponseWebSearchCallInProgressEvent,
     BetaResponseWebSearchCallSearchingEvent,
+    BetaResponseWebsocketInputItem,
+    BetaResponseWebsocketUserMessage,
     BetaResponsesClientEvent,
     BetaResponsesServerEvent,
     BetaServiceTier,
@@ -1998,6 +2048,19 @@ Methods:
 - <code title="get /organization/projects/{project_id}/health/alert_rules">client.admin.organization.projects.health.alert_rules.<a href="./src/openai/resources/admin/organization/projects/health/alert_rules.py">list</a>(project_id, \*\*<a href="src/openai/types/admin/organization/projects/health/alert_rule_list_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/health/health_alert_rule.py">SyncTokenPage[HealthAlertRule]</a></code>
 - <code title="delete /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alert_rules.<a href="./src/openai/resources/admin/organization/projects/health/alert_rules.py">delete</a>(alert_rule_id, \*, project_id, \*\*<a href="src/openai/types/admin/organization/projects/health/alert_rule_delete_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/health/deleted_health_alert_rule.py">DeletedHealthAlertRule</a></code>
 
+#### TextWatermarking
+
+Types:
+
+```python
+from openai.types.admin.organization.projects import ProjectTextWatermarking
+```
+
+Methods:
+
+- <code title="get /organization/projects/{project_id}/text_watermarking">client.admin.organization.projects.text_watermarking.<a href="./src/openai/resources/admin/organization/projects/text_watermarking.py">retrieve</a>(project_id) -> <a href="./src/openai/types/admin/organization/projects/project_text_watermarking.py">ProjectTextWatermarking</a></code>
+- <code title="post /organization/projects/{project_id}/text_watermarking">client.admin.organization.projects.text_watermarking.<a href="./src/openai/resources/admin/organization/projects/text_watermarking.py">update</a>(project_id, \*\*<a href="src/openai/types/admin/organization/projects/text_watermarking_update_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/projects/project_text_watermarking.py">ProjectTextWatermarking</a></code>
+
 ### Health
 
 #### Alerts
@@ -2027,6 +2090,19 @@ Methods:
 - <code title="post /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alert_rules.<a href="./src/openai/resources/admin/organization/health/alert_rules.py">update</a>(alert_rule_id, \*\*<a href="src/openai/types/admin/organization/health/alert_rule_update_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/health/health_alert_rule.py">HealthAlertRule</a></code>
 - <code title="get /organization/health/alert_rules">client.admin.organization.health.alert_rules.<a href="./src/openai/resources/admin/organization/health/alert_rules.py">list</a>(\*\*<a href="src/openai/types/admin/organization/health/alert_rule_list_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/health/health_alert_rule.py">SyncTokenPage[HealthAlertRule]</a></code>
 - <code title="delete /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alert_rules.<a href="./src/openai/resources/admin/organization/health/alert_rules.py">delete</a>(alert_rule_id, \*\*<a href="src/openai/types/admin/organization/health/alert_rule_delete_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/health/deleted_health_alert_rule.py">DeletedHealthAlertRule</a></code>
+
+### TextWatermarking
+
+Types:
+
+```python
+from openai.types.admin.organization import OrganizationTextWatermarking
+```
+
+Methods:
+
+- <code title="get /organization/text_watermarking">client.admin.organization.text_watermarking.<a href="./src/openai/resources/admin/organization/text_watermarking.py">retrieve</a>() -> <a href="./src/openai/types/admin/organization/organization_text_watermarking.py">OrganizationTextWatermarking</a></code>
+- <code title="post /organization/text_watermarking">client.admin.organization.text_watermarking.<a href="./src/openai/resources/admin/organization/text_watermarking.py">update</a>(\*\*<a href="src/openai/types/admin/organization/text_watermarking_update_params.py">params</a>) -> <a href="./src/openai/types/admin/organization/organization_text_watermarking.py">OrganizationTextWatermarking</a></code>
 
 # [Responses](src/openai/resources/responses/api.md)
 

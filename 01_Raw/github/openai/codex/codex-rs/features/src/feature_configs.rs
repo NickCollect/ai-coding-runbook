@@ -187,16 +187,17 @@ pub struct GuardianElasticSectionConfigToml {
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct GuardianV2ConfigToml {
-    /// Enable elastic allocation for asynchronous Guardian requests. Defaults to false.
+    /// Use the shared elastic limits for asynchronous scoring. Defaults to false.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub async_elastic_budgeting: Option<bool>,
-    /// Section limits validated when asynchronous elastic budgeting is enabled.
+    /// Deprecated and ignored. Use `sync_elastic_sections` with an explicit `sync_elastic_budgeting` setting.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub async_elastic_sections: Option<BTreeMap<String, GuardianElasticSectionConfigToml>>,
-    /// Enable elastic allocation for synchronous Guardian requests. Defaults to false.
+    /// Synchronous Guardian requests use the built-in elastic budget by default.
+    /// Set false for fixed budgeting or true to use `sync_elastic_sections`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sync_elastic_budgeting: Option<bool>,
-    /// Named section limits, decoded and validated by Guardian when the switch is enabled.
+    /// Section limits shared by synchronous review and asynchronous scoring.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sync_elastic_sections: Option<BTreeMap<String, GuardianElasticSectionConfigToml>>,
     /// Transcript encoding for synchronous Guardian review and asynchronous scoring. Defaults to line.
@@ -442,6 +443,11 @@ pub struct MultiAgentV2ConfigToml {
     pub tool_namespace: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hide_spawn_agent_metadata: Option<bool>,
+    /// Adds an optional `environment_ids` argument to `spawn_agent` so the parent
+    /// can choose which of its execution environments the child inherits.
+    /// Defaults to false.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expose_spawn_agent_environment_ids: Option<bool>,
     /// Exposes `model` and `reasoning_effort` on the multi-agent v2 spawn tool and adds
     /// corresponding guidance to root and subagent usage hints.
     #[serde(skip_serializing_if = "Option::is_none")]

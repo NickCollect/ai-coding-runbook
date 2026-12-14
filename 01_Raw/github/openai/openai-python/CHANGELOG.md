@@ -1,5 +1,57 @@
 # Changelog
 
+## Unreleased (next minor)
+
+### Features
+
+* **websockets:** Opt in to SDK errors on connect with `websocket_connection_options={"use_sdk_errors": True}` (default in v4) ([#4384](https://github.com/openai/openai-python/issues/4384)).
+
+## [3.68.0](https://github.com/openai/openai-python/compare/v3.67.0...v3.68.0) (2026-12-12)
+
+
+### Features
+
+* **api:** support agent session expiration ([#4401](https://github.com/openai/openai-python/issues/4401)) ([2be3787](https://github.com/openai/openai-python/commit/2be378765ab856018b10d3171f10012f5c9fd853))
+
+## [3.67.0](https://github.com/openai/openai-python/compare/v3.66.0...v3.67.0) (2026-12-11)
+
+
+### Features
+
+* **api:** add GPT-6.3 Astra to Responses and Chat Completions ([ecdc740](https://github.com/openai/openai-python/commit/ecdc740dbc468a3e85192e12d1655c3fa1aa3789))
+* **api:** add hosted and client-side video reads ([ecdc740](https://github.com/openai/openai-python/commit/ecdc740dbc468a3e85192e12d1655c3fa1aa3789))
+* **api:** add organization and project text watermarking settings ([#4398](https://github.com/openai/openai-python/issues/4398)) ([9a64cf7](https://github.com/openai/openai-python/commit/9a64cf702e6b0b450aacb4a4d203071830960248))
+* **api:** add persistent reasoning and clock tools to Responses ([ecdc740](https://github.com/openai/openai-python/commit/ecdc740dbc468a3e85192e12d1655c3fa1aa3789))
+* **api:** add Responses audio inputs and WebSocket audio buffering ([ecdc740](https://github.com/openai/openai-python/commit/ecdc740dbc468a3e85192e12d1655c3fa1aa3789))
+* **api:** add three Healthcare models for Responses ([ecdc740](https://github.com/openai/openai-python/commit/ecdc740dbc468a3e85192e12d1655c3fa1aa3789))
+* **api:** expose image model IDs in responses ([#4391](https://github.com/openai/openai-python/issues/4391)) ([5c20f8b](https://github.com/openai/openai-python/commit/5c20f8bd4d071acec2af5d793534944cd8c0b201))
+
+
+### Chores
+
+* **api:** clarify invite roles and image context compression ([#4390](https://github.com/openai/openai-python/issues/4390)) ([2441cae](https://github.com/openai/openai-python/commit/2441cae4ec82c44782dfb392c57818489028784a))
+* **api:** fix the Ruby ChatKit thread deletion example ([#4388](https://github.com/openai/openai-python/issues/4388)) ([f808e42](https://github.com/openai/openai-python/commit/f808e42350113d7b83caec95d66f34b0c104656e))
+* **api:** mask the signing secret in the external storage example ([#4385](https://github.com/openai/openai-python/issues/4385)) ([6062082](https://github.com/openai/openai-python/commit/606208213935df7e5c6cea1f23547fc78d42bb9f))
+* **api:** use native constants for fixed schema values ([#4389](https://github.com/openai/openai-python/issues/4389)) ([687d4ed](https://github.com/openai/openai-python/commit/687d4edfbe0b5a433a562b3ab9e5a1a77e7509c2))
+* **api:** use native constants for more fixed schema values ([#4396](https://github.com/openai/openai-python/issues/4396)) ([cdf455a](https://github.com/openai/openai-python/commit/cdf455a50c579c4a5ee279d627a138828e1db2b3))
+
+## [3.66.0](https://github.com/openai/openai-python/compare/v3.65.0...v3.66.0) (2026-12-07)
+
+
+### Features
+
+* **api:** add moderation options to image edits ([#4380](https://github.com/openai/openai-python/issues/4380)) ([22bb481](https://github.com/openai/openai-python/commit/22bb48120f0835d23f049e198f95dcb29d982c2f))
+* **api:** add subagent token usage ([#4373](https://github.com/openai/openai-python/issues/4373)) ([1dc6f02](https://github.com/openai/openai-python/commit/1dc6f02f737e442ba0351fe71f1bb3a5c5c1b82a))
+* **api:** support cyber access programs on agent sessions ([#4378](https://github.com/openai/openai-python/issues/4378)) ([05bd7a3](https://github.com/openai/openai-python/commit/05bd7a3cf813353cb0f76355fea2cc346dcc6e6a))
+* **websockets:** add opt-in SDK errors on connect ([#4386](https://github.com/openai/openai-python/issues/4386)) ([5dd0459](https://github.com/openai/openai-python/commit/5dd04591037ecc036cdec7dafca4c2010996538f))
+
+
+### Chores
+
+* **deps-dev:** bump the python-maintenance group with 2 updates ([#4381](https://github.com/openai/openai-python/issues/4381)) ([a165b8a](https://github.com/openai/openai-python/commit/a165b8a01790d49df2e05dbca87c46b7ac5195f6))
+* **deps-dev:** update Pydantic v2 to 2.14.4 and preserve v1 coverage ([#4382](https://github.com/openai/openai-python/issues/4382)) ([7806bfb](https://github.com/openai/openai-python/commit/7806bfbc70f3cdb65a13eebb8cf9069da44f2cc3))
+* **deps:** bump the codeql group with 2 updates ([#4383](https://github.com/openai/openai-python/issues/4383)) ([3b41851](https://github.com/openai/openai-python/commit/3b41851ba84ac8fc0df6195abcbb82f0b50e4878))
+
 ## [3.65.0](https://github.com/openai/openai-python/compare/v3.64.0...v3.65.0) (2026-12-05)
 
 

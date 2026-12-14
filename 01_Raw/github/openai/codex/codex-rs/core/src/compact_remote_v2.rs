@@ -36,6 +36,7 @@ use crate::responses_metadata::CompactionTurnMetadata;
 use crate::responses_retry::ResponsesStreamRequest;
 use crate::responses_retry::ResponsesStreamRetryState;
 use crate::responses_retry::handle_response_stream_error;
+use crate::responses_retry::terminal_error_event;
 use crate::session::RequestEffortUsage;
 use crate::session::SamplingInterrupt;
 use crate::session::session::Session;
@@ -89,6 +90,7 @@ use installation::run_compaction;
 
 #[path = "compact_remote_v2_media.rs"]
 mod media;
+pub(crate) use media::media_range;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum RetainedImageBudget {
@@ -97,9 +99,6 @@ enum RetainedImageBudget {
 }
 
 pub(crate) const RETAINED_MESSAGE_TOKEN_BUDGET: usize = 64_000;
-// Compact attempts can run much longer than normal turns, so keep the per-transport
-// retry budget smaller than the general Responses stream retry budget.
-const MAX_REMOTE_COMPACTION_V2_STREAM_RETRIES: u64 = 2;
 
 #[derive(Clone, Copy)]
 enum CompactionRequestKind<'a> {
@@ -111,7 +110,7 @@ enum CompactionRequestKind<'a> {
 }
 
 enum CompactionRequestTransport<'a> {
-    Foreground(&'a mut ModelClientSession),
+    Foreground(&'a mut ModelClientSession, CompactionPhase),
     Background(Option<String>, Option<AuthOwner>),
 }
 
@@ -290,9 +289,10 @@ async fn run_remote_compact_task_inner(
             sess.track_turn_codex_error(turn_context, &err);
             // Pre-turn failures are reported by run_turn after preserving the incoming prompt.
             if !matches!(phase, CompactionPhase::PreTurn) {
-                let event = EventMsg::Error(
-                    err.to_error_event(Some("Error running remote compact task".to_string())),
-                );
+                let event = EventMsg::Error(terminal_error_event(
+                    &err,
+                    Some("Error running remote compact task".to_string()),
+                ));
                 sess.send_event(turn_context, event).await;
             }
             Err(err)
@@ -316,7 +316,7 @@ async fn run_remote_compaction_request_v2(
     submitted_audio: Option<&crate::context_manager::rejected_audio::SubmittedFileAudio>,
 ) -> CodexResult<RemoteCompactionV2Output> {
     let turn_context = &step_context.turn;
-    let client_session = match transport {
+    let (client_session, phase) = match transport {
         CompactionRequestTransport::Background(turn_state, auth_owner) => {
             let settings = &step_context.settings;
             let cancellation = crate::session::async_compaction::shutdown_cancellation(sess).await;
@@ -358,14 +358,9 @@ async fn run_remote_compaction_request_v2(
             )
             .await;
         }
-        CompactionRequestTransport::Foreground(client_session) => client_session,
+        CompactionRequestTransport::Foreground(client_session, phase) => (client_session, *phase),
     };
     let settings = &turn_context.initial_settings;
-    let max_retries = turn_context
-        .provider
-        .info()
-        .stream_max_retries()
-        .min(MAX_REMOTE_COMPACTION_V2_STREAM_RETRIES);
     let mut retry_state = ResponsesStreamRetryState::default();
     let cancellation = &step_context.turn_cancellation;
     let interrupt_request = cancellation.child_token();
@@ -429,14 +424,14 @@ async fn run_remote_compaction_request_v2(
             Err(err) => {
                 handle_response_stream_error(
                     &mut retry_state,
-                    max_retries,
                     err,
                     client_session,
                     sess,
                     step_context,
-                    ResponsesStreamRequest::RemoteCompactionV2,
+                    ResponsesStreamRequest::RemoteCompactionV2(phase),
                 )
-                .await?;
+                .or_cancel(cancellation)
+                .await??;
             }
         }
     }
@@ -1661,6 +1656,7 @@ mod tests {
                 usage_metadata: None,
                 reasoning_removals: None,
                 end_turn: Some(true),
+                engine_timing: None,
             })
         };
         // Neither response produces a usable summary. Both consumed tokens.
@@ -1807,6 +1803,7 @@ mod tests {
                 usage_metadata: None,
                 reasoning_removals: None,
                 end_turn: Some(true),
+                engine_timing: None,
             }),
             hook_output: crate::client_common::SamplingCharge {
                 hooks: codex_hooks::ModelRequestHookOutcome {
@@ -1886,6 +1883,7 @@ mod tests {
                 }),
                 reasoning_removals: None,
                 end_turn: Some(true),
+                engine_timing: None,
             }),
         ]);
 

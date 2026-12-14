@@ -91,6 +91,16 @@ impl Flow {
 }
 
 impl PreparedNode {
+    pub(super) fn sizing(&self, _available: usize) -> super::allocate::Item {
+        super::allocate::Item {
+            basis: self.widths.preferred,
+            minimum: self.widths.minimum,
+            grow: u64::from(matches!(self.kind, NodeKind::Spacer)),
+            inset: 0,
+            proportional: false,
+        }
+    }
+
     pub(super) fn from_node(node: UiNode, paint: Paint) -> Option<Self> {
         let container = matches!(
             node,
@@ -415,11 +425,7 @@ impl PreparedNode {
                     | BoxProps::Directed(DirectedBox::Col(props)) => {
                         UiNode::Col { props, children }
                     }
-                    BoxProps::Directed(DirectedBox::Row(mut props)) => {
-                        // Boxes always use flex items, including anonymous runs of strings.
-                        props.justify.get_or_insert_default();
-                        UiNode::Row { props, children }
-                    }
+                    BoxProps::Directed(DirectedBox::Row(props)) => UiNode::Row { props, children },
                 };
                 flow.finish_line(inline);
                 flow.blocks.push(Self::flex_item(node, &paint));
@@ -436,21 +442,7 @@ impl PreparedNode {
                 if let Some(color) = props.background {
                     paint.background = Some(color);
                 }
-                let children = if props.justify.is_some()
-                    || children
-                        .iter()
-                        .flatten()
-                        .any(|n| matches!(n, UiNode::Spacer { .. }))
-                {
-                    Self::flex_items(children, &paint)
-                } else {
-                    // Existing providers apply the gap to each authored child.
-                    children
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|node| Self::from_node(node, paint.clone()))
-                        .collect()
-                };
+                let children = Self::flex_items(children, &paint);
                 flow.line.extend(Self::row(children, props, paint));
                 return;
             }

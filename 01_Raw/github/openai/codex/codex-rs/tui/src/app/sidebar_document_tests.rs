@@ -17,6 +17,64 @@ use ratatui::layout::Size;
 use ratatui::style::Modifier;
 use unicode_width::UnicodeWidthStr;
 
+#[tokio::test]
+async fn sidebar_links_restore_hidden_and_unfocused_tabs_until_a_manual_switch() -> Result<()> {
+    let (mut app, _events, _ops) = make_test_app_with_channels().await;
+    enable_side_retention(&mut app)?;
+    app.local_settings.tui.animations = false;
+    let mut tui = crate::tui::test_support::make_test_tui()?;
+    tui.set_owned_screen(/*owned*/ true)?;
+    let mut server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;
+    let parent = server.start_thread(&app.config).await?.session.thread_id;
+    attach_thread(&mut app, parent);
+    let state = |app: &App| (app.visible_sidebar_tab(), app.panel_focus());
+    let guide = app.open_preview(&mut tui, &mut server, "guide.md").await?;
+    app.hide_sidebar(&mut tui, &mut server).await?;
+    let notes = app.open_preview(&mut tui, &mut server, "notes.md").await?;
+    let image = app
+        .open_preview(&mut tui, &mut server, "figure.png")
+        .await?;
+    // Closing a background tab leaves the current reader and its return path intact.
+    app.close_sidebar_tab(&mut tui, &mut server, notes).await?;
+    assert_eq!(app.visible_sidebar_tab(), Some(image));
+    app.close_sidebar_tab(&mut tui, &mut server, image).await?;
+    assert_eq!(
+        app.sidebar()
+            .unwrap()
+            .hidden_content()
+            .and_then(SidebarContent::tab),
+        Some(guide)
+    );
+
+    app.restore_sidebar(&mut tui, &mut server).await?;
+    app.focus_workspace_composer(&mut tui);
+    let notes = app.open_preview(&mut tui, &mut server, "notes.md").await?;
+    let image = app
+        .open_preview(&mut tui, &mut server, "figure.png")
+        .await?;
+    app.close_sidebar_tab(&mut tui, &mut server, image).await?;
+    assert_eq!(state(&app), (Some(notes), Some(PaneFocus::Sidebar)));
+    app.close_sidebar_tab(&mut tui, &mut server, notes).await?;
+    assert_eq!(state(&app), (Some(guide), Some(PaneFocus::Main)));
+
+    let notes = app.open_preview(&mut tui, &mut server, "notes.md").await?;
+    app.activate_sidebar_tab(&mut tui, &mut server, guide)
+        .await?;
+    app.activate_sidebar_tab(&mut tui, &mut server, notes)
+        .await?;
+    app.close_sidebar_tab(&mut tui, &mut server, notes).await?;
+    assert_eq!(state(&app), (Some(guide), Some(PaneFocus::Sidebar)));
+    app.zoomed_thread = Some(parent);
+    let notes = app.open_preview(&mut tui, &mut server, "notes.md").await?;
+    app.focus_workspace_composer(&mut tui);
+    app.close_sidebar_tab(&mut tui, &mut server, notes).await?;
+    let split = side_frame(&mut app, &mut tui, Size::new(140, 20))?;
+    assert!(split.contains("guide.md"), "{split}");
+    assert_eq!(app.panel_focus(), Some(PaneFocus::Main));
+    server.shutdown().await?;
+    Ok(())
+}
+
 #[test]
 fn focused_markdown_link_opens_read_only_preview_only_with_workspace() -> Result<()> {
     // The reader and embedded app server load full configurations on this thread.
@@ -682,20 +740,26 @@ size 123
     app.threads
         .side_threads
         .insert(child, SideThreadState::new(parent));
-    let (stream, display) = app.chat_widget.take_side_display(/*width*/ 120);
     assert!(app.transcript_view.document_links);
-    Box::pin(app.handle_event(
+    let init = app.chatwidget_init_for_forked_or_resumed_thread(
         &mut tui,
-        &mut server,
-        AppEvent::ParkSideCompanion {
-            pair: child,
-            thread_id: parent,
-            stream,
-            display,
-        },
-    ))
-    .await?;
-    assert!(!app.threads.side_companions[&parent].view.document_links);
+        app.config.clone(),
+        /*initial_user_message*/ None,
+    );
+    app.install_thread_widget(
+        child,
+        init,
+        /*session*/ None,
+        app.task_root,
+        /*retain_previous*/ true,
+    );
+    assert!(
+        !app.view_for_thread(parent)
+            .unwrap()
+            .transcript_view
+            .document_links
+    );
+    app.select_loaded_view(app.thread_view_key(parent));
     for directory in ["featureA", "featureB"] {
         std::fs::create_dir_all(dir.path().join(directory).join("shared"))?;
         std::fs::write(
@@ -908,6 +972,36 @@ fn visible_sidebar_row(tui: &crate::tui::Tui, sidebar: Rect, row: u16) -> String
         .collect::<String>()
         .trim()
         .to_owned()
+}
+
+#[test]
+fn closing_a_preview_waits_for_image_decoding() -> Result<()> {
+    let path = PathUri::parse("file:///preview.jpg")?;
+    let bytes = std::fs::read(codex_utils_cargo_bin::find_resource!(
+        "tests/fixtures/progressive-squares.jpg"
+    )?)?;
+    tokio::runtime::Builder::new_current_thread()
+        .max_blocking_threads(/*val*/ 1)
+        .build()?
+        .block_on(async {
+            // Occupy the only blocking worker so the decode cannot finish before the tab closes.
+            let (release, wait) = oneshot::channel::<()>();
+            let worker = tokio::task::spawn_blocking(move || wait.blocking_recv());
+            let (close, canceled) = oneshot::channel();
+            let mut load = std::pin::pin!(load_model_document(
+                std::future::ready(Ok(bytes)),
+                canceled,
+                &path,
+                /*location*/ None,
+            ));
+            assert!(futures::poll!(&mut load).is_pending());
+            drop(close);
+            assert!(futures::poll!(&mut load).is_pending());
+            release.send(()).unwrap();
+            worker.await??;
+            assert!(matches!(load.await?, DocumentContent::Image(_)));
+            Ok(())
+        })
 }
 
 #[tokio::test]

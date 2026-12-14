@@ -23,8 +23,8 @@ use codex_app_server_protocol::ThreadResumeParams;
 use codex_app_server_protocol::ThreadResumeResponse;
 use codex_app_server_protocol::ThreadStatus;
 use codex_app_server_protocol::ThreadTurnsListParams;
-use codex_app_server_protocol::ThreadTurnsListResponse;
 use codex_app_server_protocol::TurnItemsView;
+use codex_app_server_protocol::TurnsPage;
 use codex_config::ConfigLayerSource;
 use codex_protocol::ThreadId;
 use codex_utils_absolute_path::AbsolutePathBuf;
@@ -33,6 +33,18 @@ use color_eyre::eyre::Result;
 
 // Bound recovery to recent messages when item paging is unavailable.
 const READ_ONLY_HISTORY_TURN_LIMIT: u32 = 100;
+
+pub(crate) enum PreparedNavigation {
+    Attached(Box<NavigationResume>),
+    Cloud(Box<PreparedCloudNavigation>),
+}
+
+/// The scoped handle drops the candidate stream unless the caller commits it.
+pub(crate) struct PreparedCloudNavigation {
+    pub(crate) started: AppServerStartedThread,
+    pub(crate) scoped: codex_app_server_client::CloudRequestHandle,
+    pub(crate) metadata: super::AttachmentMetadata,
+}
 
 pub(crate) struct NavigationResume {
     pub(crate) thread: AppServerStartedThread,
@@ -48,7 +60,18 @@ impl AppServerSession {
         local_settings: &crate::local_settings::LocalSettings,
         thread_id: ThreadId,
     ) -> Result<(AppServerStartedThread, Option<&'static str>)> {
-        let mut thread = self.thread_read(thread_id, /*include_turns*/ false).await?;
+        let mut thread = if let AppServerRequestHandle::Cloud(handle) = &self.request_handle
+            && let Some(result) = handle
+                .read_native_thread_for_viewing(&thread_id.to_string())
+                .await
+        {
+            let thread = result?;
+            Self::validate_thread_response(&thread, thread_id)?;
+            self.remember_read_state(thread_id, /*state*/ None);
+            thread
+        } else {
+            self.thread_read(thread_id, /*include_turns*/ false).await?
+        };
         let mut history_notice = None;
         if let Err(error) = self
             .hydrate_initial_thread_history(
@@ -61,19 +84,22 @@ impl AppServerSession {
             )
             .await
         {
-            if thread.history_mode == ThreadHistoryMode::Legacy {
+            if thread.history_mode == ThreadHistoryMode::Legacy
+                || self.thread_params_mode() == ThreadParamsMode::Cloud
+            {
                 return Err(error);
             }
             // Summary pages retain user messages and final replies without scanning
             // every tool item when the item-paging endpoint is unavailable.
             tracing::warn!("Failed to page read-only thread history; trying summary pages");
             let request_id = self.next_request_id();
-            let page: ThreadTurnsListResponse = self
+            let page: TurnsPage = self
                 .request_handle
                 .request_typed(ClientRequest::ThreadTurnsList {
                     request_id,
                     params: ThreadTurnsListParams {
                         thread_id: thread_id.to_string(),
+                        defer_images: false,
                         cursor: None,
                         limit: Some(READ_ONLY_HISTORY_TURN_LIMIT),
                         sort_direction: Some(SortDirection::Desc),
@@ -156,7 +182,7 @@ impl AppServerSession {
         thread_id: ThreadId,
         model_settings: ResumeModelSettings,
     ) -> Result<AppServerStartedThread> {
-        Box::pin(self.resume_thread_with_permission_overrides(
+        crate::boxed_future!(self.resume_thread_with_permission_overrides(
             local_settings,
             config,
             thread_id,
@@ -167,43 +193,39 @@ impl AppServerSession {
     }
 
     /// Prepare a saved Cloud task without displacing the displayed attachment on failure.
-    pub(crate) async fn resume_thread_for_navigation(
+    pub(crate) async fn prepare_thread_for_navigation(
         &mut self,
         local_settings: &crate::local_settings::LocalSettings,
         config: Config,
         thread_id: ThreadId,
         model_settings: ResumeModelSettings,
-        permission_overrides: crate::resume_permissions::ResumePermissions,
-    ) -> Result<NavigationResume> {
+        scope: HistoryHydrationScope<'_>,
+    ) -> Result<PreparedNavigation> {
+        let visible = scope == HistoryHydrationScope::VisibleCloud;
         let (ThreadParamsMode::Cloud, AppServerRequestHandle::Cloud(handle)) =
             (self.thread_params_mode(), self.request_handle())
         else {
-            let thread = Box::pin(self.resume_thread_with_permission_overrides(
-                local_settings,
-                config,
-                thread_id,
-                model_settings,
-                permission_overrides,
-            ))
-            .await?;
-            return Ok(NavigationResume {
+            color_eyre::eyre::ensure!(!visible, "expected a Cloud task");
+            let thread =
+                Box::pin(self.resume_thread(local_settings, config, thread_id, model_settings))
+                    .await?;
+            return Ok(PreparedNavigation::Attached(Box::new(NavigationResume {
                 thread,
                 replaced_stream: false,
-            });
+            })));
         };
-        let (mut response, scoped) = handle
-            .prepare_thread_resume(
-                self.next_request_id(),
-                ThreadResumeParams {
-                    thread_id: thread_id.to_string(),
-                    exclude_turns: true,
-                    ..ThreadResumeParams::default()
-                },
-            )
-            .await
-            .map_err(|err| {
-                bootstrap_request_error("thread/resume failed during TUI bootstrap", err)
-            })?;
+        let params = ThreadResumeParams {
+            thread_id: thread_id.to_string(),
+            exclude_turns: true,
+            ..ThreadResumeParams::default()
+        };
+        let id = self.next_request_id();
+        let (mut response, scoped) = if visible {
+            handle.prepare_visible_thread(id, params).await
+        } else {
+            handle.prepare_thread_resume(id, params).await
+        }
+        .map_err(|err| bootstrap_request_error("thread/resume failed during TUI bootstrap", err))?;
         Self::validate_thread_response(&response.thread, thread_id)?;
         let mut history = self.request_view();
         history.request_handle = AppServerRequestHandle::Cloud(scoped.clone());
@@ -214,20 +236,41 @@ impl AppServerSession {
                 response.items_backwards_cursor.clone(),
                 Some(&config),
                 Some(local_settings),
-                HistoryHydrationScope::PreparedCloud,
+                scope,
             )
             .await?;
-        let mut started = started_thread_from_resume_response(
+        let started = started_thread_from_resume_response(
             response,
             local_settings,
             /*cwd_convention*/ None,
         )
         .await?;
+        Ok(PreparedNavigation::Cloud(Box::new(
+            PreparedCloudNavigation {
+                started,
+                scoped,
+                metadata: history.take_attachment_metadata(thread_id),
+            },
+        )))
+    }
+
+    pub(crate) async fn commit_cloud_navigation(
+        &mut self,
+        candidate: PreparedCloudNavigation,
+    ) -> Result<NavigationResume> {
+        let PreparedCloudNavigation {
+            mut started,
+            scoped,
+            metadata: super::AttachmentMetadata { pagination, .. },
+        } = candidate;
+        let thread_id = started.session.thread_id;
         let continuous = scoped.commit_prepared_resume().await.map_err(|err| {
             bootstrap_request_error("thread/resume failed during TUI bootstrap", err)
         })?;
         self.unread_revisions.remove(&thread_id);
-        self.history_pagination.extend(history.history_pagination);
+        if let Some(pagination) = pagination {
+            self.history_pagination.insert(thread_id, pagination);
+        }
         if self.task_tools_available(thread_id) {
             self.remember_task_tool_thread(thread_id);
             started.task_tools_available = true;
@@ -255,6 +298,7 @@ impl AppServerSession {
         let model = match &model_settings {
             ResumeModelSettings::Launch { model, .. } => model.as_deref(),
             ResumeModelSettings::RestoreFromThread
+            | ResumeModelSettings::Navigate
             | ResumeModelSettings::PreserveExistingThread
             | ResumeModelSettings::Reconnect
             | ResumeModelSettings::PreserveSideConversation => None,
@@ -399,6 +443,22 @@ impl AppServerSession {
             *subscribed = true;
         }
         Self::validate_thread_response(&response.thread, thread_id)?;
+        if model_settings == ResumeModelSettings::Navigate
+            && self.thread_params_mode() == ThreadParamsMode::Remote
+            && let Some(path) = self.remote_cwd_override()
+        {
+            let path = path.to_string_lossy().into_owned();
+            let requested =
+                crate::config_update::resolve_remote_cwd(&self.request_handle, path).await?;
+            let saved = super::decode_thread_cwd(&response.cwd, self.path_convention())?;
+            if crate::config_update::directory_spelling(requested)
+                != crate::config_update::directory_spelling(saved)
+            {
+                color_eyre::eyre::bail!(
+                    "The resumed conversation is outside the requested directory."
+                );
+            }
+        }
         // A shared daemon may already have a subscriber on this thread and ignore
         // resume overrides. Check before changing its permissions or releasing a prompt.
         let check_provider = |response: &ThreadResumeResponse| -> Result<()> {

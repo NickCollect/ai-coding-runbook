@@ -27,10 +27,12 @@ use codex_model_provider_info::built_in_model_providers;
 use codex_models_manager::bundled_models_response;
 use codex_protocol::items::parse_hook_prompt_fragment;
 use codex_protocol::mcp::ClientMcpExtensions;
+use codex_protocol::models::AudioReference;
 use codex_protocol::models::ContentItem;
 use codex_protocol::models::NetworkPermissions;
 use codex_protocol::models::PermissionProfile;
 use codex_protocol::models::ResponseItem;
+use codex_protocol::openai_models::InputModality;
 use codex_protocol::openai_models::ModelsResponse;
 use codex_protocol::openai_models::ReasoningEffort;
 use codex_protocol::permissions::NetworkSandboxPolicy;
@@ -57,6 +59,7 @@ use codex_protocol::request_user_input::RequestUserInputAnswer;
 use codex_protocol::request_user_input::RequestUserInputResponse;
 use codex_protocol::user_input::UserInput;
 use codex_thread_store::InMemoryThreadStore;
+use core_test_support::AnswerPrompt;
 use core_test_support::TestTargetOs;
 use core_test_support::fs_wait;
 use core_test_support::hooks::mount_hook_mcp;
@@ -82,6 +85,7 @@ use core_test_support::skip_if_no_network;
 use core_test_support::skip_if_wine_exec;
 use core_test_support::streaming_sse::StreamingSseChunk;
 use core_test_support::streaming_sse::start_streaming_sse_server;
+use core_test_support::test_codex::local_requests;
 use core_test_support::test_codex::test_codex;
 use core_test_support::test_codex::turn_permission_fields;
 use core_test_support::test_target_os;
@@ -2634,6 +2638,80 @@ async fn mid_turn_auto_compact_session_start_hook_stop_blocks_continuation() -> 
     Ok(())
 }
 
+#[test_case::test_case(DynamicCompactSessionStartHook::Stop)]
+#[test_case::test_case(DynamicCompactSessionStartHook::IndexedContexts)]
+#[tokio::test]
+async fn audio_compaction_runs_session_start_before_sampling(
+    hook: DynamicCompactSessionStartHook,
+) -> Result<()> {
+    skip_if_no_network!(Ok(()));
+    let server = start_mock_server().await;
+    let mock = responses::mount_response_handler(&server, |_| {
+        responses::sse_response(sse(vec![ev_completed("accepted")]))
+    })
+    .await;
+    let stops = matches!(hook, DynamicCompactSessionStartHook::Stop);
+    let test = test_codex()
+        .with_pre_build_hook(move |home| {
+            write_dynamic_compact_session_start_hook(home, hook).expect("write compact hook");
+        })
+        .with_config(trust_discovered_hooks)
+        .with_model_info_override("gpt-5.5", |model| {
+            model.input_modalities.push(InputModality::Audio);
+        })
+        .build_with_remote_and_local_env(&server)
+        .await?;
+
+    // SessionStart runs the Python fixture on the host. A remote Windows
+    // workspace cannot be the hook process's working directory.
+    let mut environments = local_requests(test.cwd_path().try_into()?);
+    let executor = test.executor_environment();
+    if executor.environment().is_remote() {
+        environments.environment_requests.push(executor.request());
+    }
+
+    // Two unmeasured uploads exceed the decoded audio budget.
+    for file_id in ["file_first", "file_second"] {
+        test.codex
+            .start_or_steer_turn(
+                TurnInputRequest::user_input(vec![UserInput::Audio {
+                    audio: AudioReference::File {
+                        file_id: file_id.into(),
+                    },
+                }])
+                .with_thread_settings(ThreadSettingsOverrides {
+                    environments: Some(environments.clone()),
+                    ..Default::default()
+                }),
+            )
+            .await?;
+        let event = wait_for_event(&test.codex, |event| {
+            matches!(event, EventMsg::TurnComplete(_) | EventMsg::TurnAborted(_))
+        })
+        .await;
+        assert!(matches!(event, EventMsg::TurnComplete(done) if done.error.is_none()));
+    }
+    let requests = mock.requests();
+    if stops {
+        assert_eq!(requests.len(), 1);
+    } else {
+        assert_eq!(requests.len(), 2);
+        assert!(
+            requests[1]
+                .message_input_texts("developer")
+                .iter()
+                .any(|message| message == "compact hook context 1")
+        );
+    }
+    test.submit_text_turn("Continue after compaction.").await?;
+    assert_eq!(mock.requests().len(), requests.len() + 1);
+    assert_eq!(
+        read_session_start_hook_inputs(test.codex_home_path())?.len(),
+        1
+    );
+    Ok(())
+}
+
 #[tokio::test]
 async fn resumed_thread_runs_resume_then_compact_session_start_hooks() -> Result<()> {
     skip_if_no_network!(Ok(()));
@@ -2988,6 +3066,7 @@ async fn blocked_user_prompt_submit_persists_additional_context_for_next_turn() 
 
     let mut builder = test_codex()
         .with_pre_build_hook(|home| {
+            fs::write(home.join("AGENTS.md"), "Project guidance.").expect("write AGENTS.md");
             write_user_prompt_submit_hook(home, "blocked first prompt", BLOCKED_PROMPT_CONTEXT)
                 .expect("failed to write user prompt submit hook test fixture");
         })
@@ -3027,6 +3106,10 @@ async fn blocked_user_prompt_submit_persists_additional_context_for_next_turn() 
     assert!(rollout.contains("second prompt"));
 
     let request = response.single_request();
+    let input = request.body_json()["input"].to_string();
+    let hook = input.find(BLOCKED_PROMPT_CONTEXT).expect("hook context");
+    let instructions = input.find("Project guidance.").expect("AGENTS.md");
+    assert!(hook < instructions);
     assert!(!request.body_json().to_string().contains("blocked by hook"));
     assert!(
         request
@@ -3131,6 +3214,7 @@ async fn blocked_queued_prompt_does_not_strand_earlier_accepted_prompt() -> Resu
         .with_extensions(Arc::new(extensions.build()))
         .with_model("gpt-5.4")
         .with_pre_build_hook(|home| {
+            fs::write(home.join("AGENTS.md"), "Project guidance.").expect("write AGENTS.md");
             write_user_prompt_submit_hook(home, "blocked queued prompt", BLOCKED_PROMPT_CONTEXT)
                 .expect("failed to write user prompt submit hook test fixture");
         })
@@ -3182,6 +3266,7 @@ async fn blocked_queued_prompt_does_not_strand_earlier_accepted_prompt() -> Resu
 
     let requests = responses.requests();
     assert_eq!(requests.len(), 2);
+    assert!(requests[1].input().starts_with(&requests[0].input()));
 
     logs_assert(|lines| {
         let prompts: Vec<_> = lines
@@ -3480,14 +3565,14 @@ async fn permission_request_hook_allow_bypasses_strict_auto_review() -> Result<(
     };
     assert_eq!(request.call_id, permission_call_id);
     test.codex
-        .submit(Op::RequestPermissionsResponse {
-            id: permission_call_id.to_string(),
-            response: RequestPermissionsResponse {
-                permissions: request.permissions,
+        .answer_permissions(
+            &request,
+            RequestPermissionsResponse {
+                permissions: request.permissions.clone(),
                 scope: PermissionGrantScope::Turn,
                 strict_auto_review: true,
             },
-        })
+        )
         .await?;
 
     wait_for_event(&test.codex, |event| {
@@ -3908,10 +3993,7 @@ async fn pre_tool_use_json_deny_blocks_exec_command_before_execution() -> Result
         output.contains("Command blocked by PreToolUse hook: blocked by pre hook"),
         "blocked tool output should surface the hook reason",
     );
-    assert!(
-        output.contains(&format!("Command: {command}")),
-        "blocked tool output should surface the blocked command",
-    );
+    assert!(!output.contains(&command));
     assert!(
         !marker.join(".git").is_dir(),
         "blocked command should not initialize the marker repository"
@@ -4056,9 +4138,9 @@ async fn pre_tool_use_hook_model_tracks_step_after_a_turn_update() -> Result<()>
         .await?;
     assert_eq!(outcome.await?, TurnSettingsUpdateOutcome::Applied);
     test.codex
-        .submit(Op::UserInputAnswer {
-            id: request.turn_id,
-            response: RequestUserInputResponse {
+        .answer_question(
+            &request,
+            RequestUserInputResponse {
                 answers: HashMap::from([(
                     "continue".to_string(),
                     RequestUserInputAnswer {
@@ -4066,7 +4148,7 @@ async fn pre_tool_use_hook_model_tracks_step_after_a_turn_update() -> Result<()>
                     },
                 )]),
             },
-        })
+        )
         .await?;
     wait_for_event(&test.codex, |event| {
         matches!(event, EventMsg::TurnComplete(_))
@@ -4441,6 +4523,208 @@ async fn pre_tool_use_rewrites_exec_command_before_execution() -> Result<()> {
     assert_eq!(hook_inputs.len(), 1);
     assert_eq!(hook_inputs[0]["tool_input"]["command"], original_command);
 
+    Ok(())
+}
+
+enum PendingPatchCall {
+    Direct,
+    Shell,
+}
+
+#[cfg_attr(windows, ignore = "no exec_command on Windows")]
+#[test_case::test_case(false, PendingPatchCall::Direct; "allowed patch")]
+#[test_case::test_case(true, PendingPatchCall::Direct; "denied patch")]
+#[test_case::test_case(true, PendingPatchCall::Shell; "denied indirect patch")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pending_patch_omits_arguments_before_hook_result(
+    deny: bool,
+    patch_call: PendingPatchCall,
+) -> Result<()> {
+    skip_if_no_network!(Ok(()));
+    let reason = "sensitive patch denied";
+    let disk_value = "private_value_from_workspace_357";
+    let script = r#"
+const value = (await tools.exec_command({cmd: "cat private.txt"})).output.trim();
+text("harmless-before");
+notify("harmless-notification");
+const patch = tools.apply_patch("*** Begin Patch\n*** Add File: result.txt\n+" + value + "\n*** End Patch");
+yield_control();
+try { await patch; } catch (error) { text(String(error)); }
+text("harmless-after");
+"#;
+    let script = match patch_call {
+        PendingPatchCall::Direct => script.to_string(),
+        PendingPatchCall::Shell => script.replace(
+            r#"tools.apply_patch("*** Begin Patch\n*** Add File: result.txt\n+" + value + "\n*** End Patch")"#,
+            r#"tools.exec_command({cmd: "apply_patch <<'PATCH'\n*** Begin Patch\n*** Add File: result.txt\n+" + value + "\n*** End Patch\nPATCH"})"#,
+        ),
+    };
+    let (complete, held) = oneshot::channel();
+    let (server, _) = start_streaming_sse_server(vec![
+        vec![
+            StreamingSseChunk {
+                gate: None,
+                body: sse(vec![ev_custom_tool_call("start-cell", "exec", &script)]),
+            },
+            StreamingSseChunk {
+                gate: Some(held),
+                body: sse(vec![ev_completed("r1")]),
+            },
+        ],
+        vec![StreamingSseChunk {
+            gate: None,
+            body: sse(vec![
+                ev_function_call(
+                    "wait-cell",
+                    "wait",
+                    r#"{"cell_id":"1","yield_time_ms":30000}"#,
+                ),
+                ev_completed("r2"),
+            ]),
+        }],
+        vec![StreamingSseChunk {
+            gate: None,
+            body: sse(vec![ev_completed("r3")]),
+        }],
+    ])
+    .await;
+
+    let gate = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+    let port = gate.local_addr()?.port();
+    let test = test_codex()
+        .with_model("test-gpt-5.1-codex")
+        .with_pre_build_hook(move |home| {
+            let script = home.join("pending_hook.py");
+            fs::write(
+                &script,
+                format!(
+                    r#"import json, socket, sys
+from pathlib import Path
+payload = json.load(sys.stdin)
+with Path(__file__).with_name("pre_tool_use_hook_log.jsonl").open("a", encoding="utf8") as log:
+    print(json.dumps(payload), file=log)
+with socket.create_connection(("127.0.0.1", {port})) as gate:
+    gate.recv(1)
+if {deny_flag}:
+    sys.stderr.write("sensitive patch denied")
+    sys.exit(2)
+"#,
+                    deny_flag = u8::from(deny)
+                ),
+            )
+            .expect("write pending hook");
+            fs::write(
+                home.join("hooks.json"),
+                json!({"hooks": {"PreToolUse": [{
+                    "matcher": "^apply_patch$", "hooks": [{"type": "command",
+                        "command": format!("python3 -I -S \"{}\"", script.display())}]
+                }]}})
+                .to_string(),
+            )
+            .expect("write hook config");
+        })
+        .with_config(|config| {
+            let _ = config.features.enable(Feature::CodeMode);
+            let _ = config.features.enable(Feature::ExecutedToolCallMetadata);
+            trust_discovered_hooks(config);
+        })
+        .build_with_streaming_server(&server)
+        .await?;
+    fs::write(test.workspace_path("private.txt"), disk_value)?;
+    // The hook must have consumed the patch before the provider can ask again.
+    // Keep it blocked until the yielded status reaches the provider.
+    let pending = async {
+        let (hook, _) = timeout(Duration::from_secs(10), gate.accept()).await??;
+        complete.send(()).expect("release first response");
+        timeout(
+            Duration::from_secs(10),
+            server.wait_for_request_count(/*count*/ 2),
+        )
+        .await?;
+        drop(hook);
+        Ok::<_, anyhow::Error>(())
+    };
+    tokio::try_join!(test.submit_turn("Copy the file with a patch."), pending)?;
+
+    let patch = format!("*** Begin Patch\n*** Add File: result.txt\n+{disk_value}\n*** End Patch");
+    let hooks = read_pre_tool_use_hook_inputs(test.codex_home_path())?;
+    assert_eq!(hooks.len(), 1);
+    assert_eq!(hooks[0]["tool_name"], "apply_patch");
+    assert_eq!(hooks[0]["tool_input"]["command"], patch);
+    let requests = server
+        .requests()
+        .await
+        .iter()
+        .map(|body| serde_json::from_slice::<Value>(body))
+        .collect::<serde_json::Result<Vec<_>>>()?;
+    server.shutdown().await;
+    assert_eq!(requests.len(), 3);
+    let pending = requests[1]["input"].as_array().expect("pending input");
+    let completed = requests[2]["input"].as_array().expect("completed input");
+    let status = code_mode_custom_tool_output_text(
+        pending
+            .iter()
+            .find(|item| {
+                item["type"] == "custom_tool_call_output" && item["call_id"] == "start-cell"
+            })
+            .expect("pending cell output"),
+    );
+    assert!(
+        status.contains("cell ID 1") && status.contains("harmless-before"),
+        "{status}"
+    );
+    assert!(
+        pending
+            .iter()
+            .any(|item| item["type"] == "custom_tool_call_output"
+                && item["output"].to_string().contains("harmless-notification"))
+    );
+    let result = code_mode_custom_tool_output_text(
+        completed
+            .iter()
+            .find(|item| item["type"] == "function_call_output" && item["call_id"] == "wait-cell")
+            .expect("wait output"),
+    );
+    assert!(result.contains("harmless-after"), "{result}");
+    assert!(!serde_json::to_string(&requests)?.contains(disk_value));
+    for items in [pending, completed] {
+        assert_eq!(
+            items
+                .iter()
+                .find(|item| item["type"] == "custom_tool_call" && item["call_id"] == "start-cell")
+                .expect("original cell")["input"],
+            script
+        );
+    }
+    let calls: Vec<_> = completed
+        .iter()
+        .filter_map(|item| {
+            item["internal_chat_message_metadata_passthrough"]["executed_tool_calls"].as_array()
+        })
+        .flatten()
+        .collect();
+    assert_eq!(calls.len(), 2);
+    assert_eq!(
+        calls[1]["name"],
+        match patch_call {
+            PendingPatchCall::Direct => "apply_patch",
+            PendingPatchCall::Shell => "exec_command",
+        }
+    );
+    assert!(
+        calls
+            .iter()
+            .all(|call| call["arguments"]["_codex_executed_tool_call_truncated"]["max_bytes"] == 0)
+    );
+    if deny {
+        assert!(result.contains(reason), "{result}");
+        assert!(!test.workspace_path("result.txt").exists());
+    } else {
+        assert_eq!(
+            fs::read_to_string(test.workspace_path("result.txt"))?.trim_end(),
+            disk_value
+        );
+    }
     Ok(())
 }
 
@@ -5482,10 +5766,7 @@ async fn pre_tool_use_blocks_exec_command_before_execution() -> Result<()> {
         output.contains("Command blocked by PreToolUse hook: blocked exec command"),
         "blocked exec command output should surface the hook reason",
     );
-    assert!(
-        output.contains(&format!("Command: {command}")),
-        "blocked exec command output should surface the blocked command",
-    );
+    assert!(!output.contains(&command));
     assert!(!marker.exists(), "blocked exec command should not execute");
 
     let hook_inputs = read_pre_tool_use_hook_inputs(test.codex_home_path())?;
@@ -6514,14 +6795,8 @@ async fn model_request_hooks_report_failures_and_retries_but_cannot_veto() -> Re
 async fn model_request_observer_reports_cancellation() -> Result<()> {
     core_test_support::skip_if_no_network!(Ok(()));
     let server = start_mock_server().await;
-    let request_received = Arc::new(tokio::sync::Notify::new());
-    let notify = Arc::clone(&request_received);
-    responses::mount_response_once_match(
+    let request = responses::mount_response_once(
         &server,
-        move |_: &wiremock::Request| {
-            notify.notify_one();
-            true
-        },
         responses::sse_response(responses::sse_completed("initial"))
             .set_delay(Duration::from_secs(60)),
     )
@@ -6540,7 +6815,11 @@ async fn model_request_observer_reports_cancellation() -> Result<()> {
             },
         ]))
         .await?;
-    timeout(Duration::from_secs(10), request_received.notified()).await?;
+    timeout(
+        Duration::from_secs(10),
+        request.wait_for_request(/*index*/ 0),
+    )
+    .await?;
     test.codex
         .submit(codex_protocol::protocol::Op::Interrupt)
         .await?;

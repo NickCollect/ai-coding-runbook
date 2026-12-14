@@ -56,6 +56,7 @@ use crate::terminal_hyperlinks::HyperlinkLine;
 use crate::terminal_hyperlinks::plain_hyperlink_lines;
 use crate::tui::alternate_screen::ALTERNATE_SCREEN;
 pub(super) use crate::tui::event_stream::EventBroker;
+pub(crate) use crate::tui::event_stream::TerminalInput;
 use crate::tui::event_stream::TuiEventStream;
 #[cfg(unix)]
 use crate::tui::job_control::SuspendContext;
@@ -734,6 +735,7 @@ enum DeferredClear {
 }
 
 pub struct Tui {
+    pub(crate) terminal_resume: Option<Box<crate::terminal_resume::Reporter>>,
     pub(crate) link_hover: link_pointer::LinkHover,
     frame_requester: FrameRequester,
     shortcut_hud: Option<crate::bottom_pane::ShortcutHud>,
@@ -750,7 +752,7 @@ pub struct Tui {
     pub(crate) retained_images: Vec<crate::transcript_image::ImagePlacement>,
     alt_saved_viewport: Option<ratatui::layout::Rect>,
     #[cfg(unix)]
-    suspend_context: SuspendContext,
+    pub(crate) suspend_context: SuspendContext,
     // True when an overlay or the owned transcript uses the alternate screen.
     alt_screen_active: Arc<AtomicBool>,
     // True when terminal/tab is focused; updated internally from crossterm events
@@ -777,6 +779,7 @@ pub struct Tui {
 struct PendingHistoryLines {
     lines: Vec<HyperlinkLine>,
     wrap_policy: HistoryLineWrapPolicy,
+    finalized_stream: bool,
 }
 
 fn clear_for_viewport_change<B>(terminal: &mut CustomTerminal<B>, new_area: Rect) -> Result<()>
@@ -825,6 +828,7 @@ impl Tui {
         );
 
         Self {
+            terminal_resume: None,
             link_hover: link_pointer::LinkHover::default(),
             frame_requester,
             shortcut_hud: None,
@@ -1223,6 +1227,9 @@ impl Tui {
         }
 
         crate::terminal_program_status::invalidate_terminal_program_status();
+        if let Some(resume) = &mut self.terminal_resume {
+            resume.invalidate();
+        }
         if matches!(handoff, TerminalHandoff::Picker) {
             // Re-enabling Windows input reporting can queue a second Enter.
             // Drain after the mode replies, while the draft still owns no input.
@@ -1433,10 +1440,25 @@ impl Tui {
         {
             last.lines.extend(lines);
         } else {
-            self.pending_history_lines
-                .push(PendingHistoryLines { lines, wrap_policy });
+            self.pending_history_lines.push(PendingHistoryLines {
+                lines,
+                wrap_policy,
+                finalized_stream: false,
+            });
         }
         self.frame_requester().schedule_frame();
+    }
+
+    pub(crate) fn mark_pending_history_finalized(&mut self) {
+        if let Some(batch) = self.pending_history_lines.last_mut() {
+            batch.finalized_stream = true;
+        }
+    }
+
+    pub(crate) fn has_pending_finalized_stream(&self) -> bool {
+        self.pending_history_lines
+            .iter()
+            .any(|batch| batch.finalized_stream)
     }
 
     pub fn clear_pending_history_lines(&mut self) {
@@ -1573,7 +1595,7 @@ impl Tui {
                 && terminal.virtual_image_base.is_none();
             if retained_images.iter().any(|placement| {
                 !preserves_viewport
-                    || !placement.image.protocol.survives_history_insertion()
+                    || !placement.image.survives_history_insertion
                     || placement.area.intersection(viewport) != placement.area
             }) {
                 terminal.clear_frame_images(retained_images)?;

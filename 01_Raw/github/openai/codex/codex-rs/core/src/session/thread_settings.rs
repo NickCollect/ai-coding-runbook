@@ -28,6 +28,11 @@ impl Session {
         &self,
         tools: Vec<codex_protocol::dynamic_tools::DynamicToolSpec>,
     ) -> CodexResult<()> {
+        if self.tool_policy.dynamic_tools_only {
+            return Err(CodexErr::UnsupportedOperation(
+                "Dynamic tools are fixed by the startup tool policy.".into(),
+            ));
+        }
         let _settings_guard = acquire_persistence_lock(self).await;
         if let Some(live_thread) = self.live_thread() {
             let config = self.get_config().await;
@@ -151,7 +156,7 @@ pub(super) fn prepare_update(
     }
 }
 
-/// Acquires the shared permit before capturing or changing persistent settings.
+/// Orders checkpoint publication with settings and history writes that must survive replay.
 pub(super) async fn acquire_persistence_lock(session: &Session) -> SemaphorePermit<'_> {
     session
         .thread_settings_persistence

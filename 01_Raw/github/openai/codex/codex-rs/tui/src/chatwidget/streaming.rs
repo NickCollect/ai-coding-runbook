@@ -4,9 +4,7 @@
 //! cells, commit ticks, and interrupt deferral.
 
 use super::*;
-use crate::app_event::CapturedSideDisplay;
-use crate::app_event::CapturedSideStream;
-use crate::app_event::CapturedSideWork;
+use crate::app_event::ConsolidationScrollbackReflow;
 use crate::markdown_render::ListSpacing;
 
 fn streamed_message_matches_completed(streamed: &str, completed: &str) -> bool {
@@ -94,7 +92,9 @@ impl ChatWidget {
     ) {
         let had_stream_controller = self.stream_controller.is_some();
         if let Some(mut controller) = self.stream_controller.take() {
-            let needs_scrollback_reflow = controller.needs_scrollback_reflow();
+            let had_live_tail = controller.has_live_tail();
+            let needs_scrollback_reflow = controller.needs_scrollback_reflow()
+                || (had_live_tail && completed_message.is_none());
             self.clear_active_stream_tail();
             let key = self.transcript.active_streamed_agent_message.take();
             let (interrupted_item, completed_item_id) = if completed_message.is_some() {
@@ -135,26 +135,30 @@ impl ChatWidget {
                     || self.transcript.recovered_cloud_partials.contains(key)
             });
             let scrollback_reflow = if preserve_scrollback {
-                crate::app_event::ConsolidationScrollbackReflow::Preserve
+                ConsolidationScrollbackReflow::Preserve
             } else if needs_scrollback_reflow || completed_message_differs {
-                crate::app_event::ConsolidationScrollbackReflow::Required
+                ConsolidationScrollbackReflow::Required
+            } else if had_live_tail {
+                ConsolidationScrollbackReflow::VerifyTableRows
             } else {
-                crate::app_event::ConsolidationScrollbackReflow::IfResizeReflowRan
+                ConsolidationScrollbackReflow::IfResizeReflowRan
             };
             // Match newline-committed streaming behavior: once assistant output is ready to be
             // committed into history, hide the inline status row so transcript content replaces it.
             if cell.is_some() {
                 self.bottom_pane.hide_status_indicator();
             }
-            let deferred_history_cell =
-                if scrollback_reflow == crate::app_event::ConsolidationScrollbackReflow::Required {
-                    cell
-                } else {
+            let deferred_history_cell = match scrollback_reflow {
+                ConsolidationScrollbackReflow::Required
+                | ConsolidationScrollbackReflow::VerifyTableRows => cell,
+                ConsolidationScrollbackReflow::Preserve
+                | ConsolidationScrollbackReflow::IfResizeReflowRan => {
                     if let Some(cell) = cell {
                         self.add_boxed_history(cell);
                     }
                     None
-                };
+                }
+            };
             // Consolidate the run of streaming AgentMessageCells into a single AgentMarkdownCell
             // that can re-render from source on resize.
             let copy_source = completed_message.map(str::to_owned).or(streamed_source);
@@ -186,16 +190,20 @@ impl ChatWidget {
             }
         }
         self.adaptive_chunking.reset();
-        if had_stream_controller && self.stream_controllers_idle() {
-            self.app_event_tx.send(AppEvent::StopCommitAnimation);
-        }
         if had_stream_controller {
-            self.request_pending_usage_output_insertion_after_stream_shutdown();
+            self.finish_answer_stream();
         }
         if completed_message.is_some() {
             self.transcript.active_streamed_agent_message = None;
             self.transcript.last_flushed_agent_message = None;
         }
+    }
+
+    pub(super) fn finish_answer_stream(&mut self) {
+        if self.stream_controllers_idle() {
+            self.app_event_tx.send(AppEvent::StopCommitAnimation);
+        }
+        self.request_pending_usage_output_insertion_after_stream_shutdown();
     }
 
     pub(crate) fn streamed_answers(&self) -> std::collections::HashMap<String, (String, String)> {
@@ -264,80 +272,18 @@ impl ChatWidget {
         self.status_state.pending_status_indicator_restore = false;
     }
 
-    /// Capture at handoff, while links and visualization directives still have the outgoing cwd.
-    pub(crate) fn take_side_display(
-        &mut self,
-        width: u16,
-    ) -> (Option<CapturedSideStream>, CapturedSideDisplay) {
-        self.flush_completed_tool_activity();
-        let visualizations = self.thread_id.and_then(|id| {
-            crate::inline_visualization::InlineVisualizationContext::from_config(&self.config, id)
-        });
-        let stream = if let Some(controller) = &self.stream_controller {
-            let source = controller.source_snapshot();
-            let markdown = parse_assistant_markdown(&source, self.config.cwd.as_path());
-            let cell = history_cell::AgentMarkdownCell::from_parsed_message(
-                markdown.visible_markdown,
-                source,
-                &self.config.cwd,
-                visualizations.clone(),
-                &[],
-            );
-            Some(CapturedSideStream::Answer {
-                cell: Arc::new(cell),
-                item: self.transcript.active_streamed_agent_message.clone(),
-            })
-        } else if self.plan_stream_controller.is_some() {
-            Some(CapturedSideStream::Plan(Arc::new(
-                history_cell::new_proposed_plan(
-                    self.transcript.plan_delta_buffer.clone(),
-                    &self.config.cwd,
-                ),
-            )))
-        } else {
-            None
-        };
-        let active = self
-            .transcript
-            .take_active_cell()
-            .filter(|cell| match &stream {
-                Some(CapturedSideStream::Answer { .. }) => {
-                    !cell.as_any().is::<history_cell::StreamingAgentTailCell>()
-                }
-                Some(CapturedSideStream::Plan(_)) => {
-                    !cell.as_any().is::<history_cell::StreamingPlanTailCell>()
-                }
-                None => true,
-            });
-        let display = CapturedSideDisplay {
-            rendered_completion_turn_ids: self.turn_lifecycle.rendered_completion_turn_ids.clone(),
-            generated_images: std::mem::take(&mut self.turn_lifecycle.generated_images),
-            active,
-            last_completed_agent_message: self.transcript.last_completed_agent_message.clone(),
-            auxiliary: self
-                .active_cell_transcript_hyperlink_lines(width)
-                .unwrap_or_default(),
-            draft: {
-                let snapshot = self.bottom_pane.composer_recovery_snapshot();
-                let mut draft = Box::new(crate::bottom_pane::TextArea::new());
-                draft.set_text_with_elements(&snapshot.text, &snapshot.text_elements);
-                draft
-            },
-            status_line: self.status_line_content().cloned(),
-            work: self
-                .last_turn_id()
-                .filter(|_| self.is_agent_turn_running())
-                .map(|turn_id| {
-                    CapturedSideWork::new(
-                        turn_id.to_owned(),
-                        self.new_status_indicator(),
-                        self.bottom_pane.status_elapsed().unwrap_or_default(),
-                    )
-                }),
-            cwd: self.session_cwd().to_path_buf(),
-            visualizations,
-        };
-        (stream, display)
+    pub(crate) fn side_draft(&self) -> (&'static str, &crate::bottom_pane::TextArea) {
+        self.bottom_pane.composer_draft_preview()
+    }
+
+    pub(crate) fn side_work(
+        &self,
+    ) -> Option<(
+        crate::status_indicator_widget::StatusIndicatorWidget,
+        &crate::status_indicator_widget::StatusTimer,
+    )> {
+        (self.is_agent_turn_running() && self.last_turn_id().is_some())
+            .then(|| self.bottom_pane.inactive_status_row())
     }
 
     pub(super) fn finalize_completed_assistant_message(
@@ -453,7 +399,8 @@ impl ChatWidget {
             }
         } else if !plan_text.is_empty() {
             self.add_to_history(history_cell::new_proposed_plan(plan_text, &self.config.cwd));
-        } else if let Some(source) = consolidated_plan_source {
+        } else if let Some(mut source) = consolidated_plan_source {
+            source.emitted_cells = 0;
             self.note_stream_consolidation_queued();
             self.app_event_tx
                 .send(AppEvent::ConsolidateProposedPlan(source));

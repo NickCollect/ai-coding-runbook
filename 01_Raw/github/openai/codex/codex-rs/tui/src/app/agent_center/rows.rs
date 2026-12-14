@@ -63,6 +63,15 @@ impl AgentsOverviewView {
         state.list_width = area.width;
         let top_padding = padding;
         let heading = "Tasks";
+        let has_dots = (state.status_filter == 0
+            && state.connection_notice.is_none()
+            && self.dot_notice.is_some())
+            || indices
+                .first()
+                .is_some_and(|&index| self.dot_row(index).is_some());
+        let top_padding =
+            top_padding + u16::from(area.height >= 4 && self.dock_focused.is_none() && has_dots);
+        let heading = if has_dots { "Name" } else { heading };
         let viewport = row(area, top_padding, area.height - top_padding - padding);
         state.scroll_area = viewport;
         let entries = self.center_rows(&indices, &state);
@@ -91,15 +100,15 @@ impl AgentsOverviewView {
         }
     }
 
-    fn render_opening_spinner(
+    fn render_task_spinner(
         &self,
-        opening: OpeningTask,
+        started_at: Instant,
         x: u16,
         y: u16,
         style: Style,
         buf: &mut Buffer,
     ) {
-        let glyph = self.dock_loading_glyph(opening.started_at);
+        let glyph = self.dock_loading_glyph(started_at);
         // In reverse video the foreground supplies the selection fill.
         let style = if style
             .add_modifier
@@ -112,11 +121,12 @@ impl AgentsOverviewView {
         buf.set_string(x, y, glyph, style);
     }
 
-    /// Returns whether the opening status has a visible slot, even before the spinner appears.
+    /// Returns whether the task in progress has a status slot, even before the spinner appears.
     pub(super) fn render_center_rows(
         &self,
         area: Rect,
         buf: &mut Buffer,
+        starting_row: Option<&StartingTask>,
         progress_in_footer: bool,
     ) -> bool {
         let row_width = area.width;
@@ -125,9 +135,9 @@ impl AgentsOverviewView {
             padding,
             heading,
             indices,
-            entries,
+            mut entries,
             selected,
-            page,
+            mut page,
         } = self.layout_task_viewport(area);
         let mut state = self.state();
         let viewport = state.scroll_area;
@@ -135,7 +145,7 @@ impl AgentsOverviewView {
             return false;
         }
         state.selection_offscreen = !entries.is_empty() && !page.contains(&selected);
-        if entries.is_empty() {
+        if entries.is_empty() && starting_row.is_none() {
             line(
                 if state.connection_notice.is_some() {
                     "Reconnecting…"
@@ -166,7 +176,7 @@ impl AgentsOverviewView {
             selection_style()
         };
         let opening = state.opening_task;
-        let mut opening_visible = false;
+        let mut status_visible = false;
         let status_for = |task: &AgentsOverviewRow| {
             let (status, dot) = Self::status(task);
             let opening = opening.filter(|opening| opening.thread_id == task.thread_id);
@@ -178,8 +188,8 @@ impl AgentsOverviewView {
             (label, dot, opening)
         };
         let reference = chrono::Utc::now();
-        let sort = if state.searching {
-            state.search_sort
+        let sort = if state.searching && state.search_sort == HistorySort::Created {
+            HistorySort::Created
         } else {
             HistorySort::Updated
         };
@@ -190,15 +200,31 @@ impl AgentsOverviewView {
             )
         };
         let task_age = |task: &AgentsOverviewRow| age(sort.timestamp(&task.thread));
-        let widths = (state.list_width >= STATUS_COLUMNS_MIN_WIDTH).then(|| {
-            let mut status_width = "Status".width();
+        const STARTING_STATUS: &str = "Starting…";
+        let wide = state.list_width >= STATUS_COLUMNS_MIN_WIDTH;
+        let widths = wide.then(|| {
+            let mut status_width = if starting_row.is_some() {
+                STARTING_STATUS.width()
+            } else {
+                "Status".width()
+            };
             let mut updated_width = sort.label().width();
             for task in indices.iter().filter_map(|&index| self.rows.get(index)) {
                 status_width = status_width.max(status_for(task).0.width());
                 updated_width = updated_width.max(task_age(task).width());
             }
+            for dot in indices.iter().filter_map(|&index| self.dot_row(index)) {
+                status_width = status_width.max(dot.status.width());
+                if let Some(timestamp) = dot.timestamp(sort) {
+                    updated_width = updated_width.max(age(timestamp).width());
+                }
+            }
             (status_width.min(11) as u16, updated_width.min(9) as u16)
         });
+        let is_selected = |index| starting_row.is_none() && self.selected == index;
+        if let Some(task) = starting_row {
+            self.insert_starting_task(task, &state, &mut entries, &mut page);
+        }
         if padding > 0 && self.dock_focused.is_none() {
             let (title, status, updated) = columns(row(area, /*offset*/ 0, /*height*/ 1), widths);
             line(heading.dim(), title, buf);
@@ -209,20 +235,76 @@ impl AgentsOverviewView {
         }
         let has_previous = page.start > 0;
         let has_next = page.end < entries.len();
-        for (offset, entry) in entries[page].iter().enumerate() {
+        for (offset, entry) in entries[page.clone()].iter().enumerate() {
             let rect = row(viewport, offset as u16, /*height*/ 1);
             let background = Rect {
                 width: row_width,
                 ..rect
             };
             let index = match entry {
+                TaskListRow::StartingGroup => {
+                    let Some(task) = starting_row else {
+                        continue;
+                    };
+                    let group = format_directory_display(&task.cwd, /*max_width*/ None);
+                    let group = crate::text_formatting::center_truncate_path(
+                        &group,
+                        usize::from(rect.width).saturating_sub(3).min(64),
+                    );
+                    line(format!("{group}  1").dim(), rect, buf);
+                    continue;
+                }
+                TaskListRow::Starting | TaskListRow::StartingContext => {
+                    let Some(task) = starting_row else {
+                        continue;
+                    };
+                    buf.set_style(background, selected_style);
+                    let (mut title, status, _) = columns(rect, widths);
+                    let status = if matches!(entry, TaskListRow::Starting) {
+                        line(
+                            vec![
+                                "› ".into(),
+                                crate::style::task_marker(/*unread*/ false, selected_style),
+                            ],
+                            rect,
+                            buf,
+                        );
+                        if wide {
+                            title.width -= 2;
+                        }
+                        line(task_title(&task.name).to_owned(), title, buf);
+                        status
+                    } else {
+                        title
+                    };
+                    if !status.is_empty() {
+                        self.render_task_spinner(
+                            task.started_at,
+                            status.x - 2,
+                            status.y,
+                            selected_style,
+                            buf,
+                        );
+                        line(STARTING_STATUS, status, buf);
+                        status_visible = true;
+                    }
+                    continue;
+                }
+                TaskListRow::Group(index) if self.dot_row(*index).is_some() => {
+                    let count = indices
+                        .iter()
+                        .filter(|&&index| self.dot_row(index).is_some_and(|row| row.shared))
+                        .count();
+                    line(format!("Shared with me  {count}").dim(), rect, buf);
+                    continue;
+                }
                 TaskListRow::Group(index) | TaskListRow::Task(index) => *index,
                 TaskListRow::Context(index) => {
                     let task = &self.rows[*index];
                     state
                         .row_hits
                         .push((RowTarget::Thread(task.thread_id), background));
-                    let style = if *index == self.selected {
+                    let style = if is_selected(*index) {
                         selected_style
                     } else {
                         Style::default().dim()
@@ -242,8 +324,50 @@ impl AgentsOverviewView {
                     if let Some(opening) = opening
                         && rect.width > 4
                     {
-                        opening_visible = true;
-                        self.render_opening_spinner(opening, rect.x + 2, rect.y, style, buf);
+                        status_visible = true;
+                        self.render_task_spinner(
+                            opening.started_at,
+                            rect.x + 2,
+                            rect.y,
+                            style,
+                            buf,
+                        );
+                    }
+                    continue;
+                }
+                TaskListRow::DotNotice(notice) => {
+                    line(notice.dim(), rect, buf);
+                    continue;
+                }
+                TaskListRow::Dot(index) => {
+                    state.row_hits.push((RowTarget::Dot(*index), background));
+                    let selected = is_selected(*index);
+                    let style = if selected {
+                        selected_style
+                    } else {
+                        Style::default()
+                    };
+                    buf.set_style(background, style);
+                    if let Some(dot) = self.dot_row(*index) {
+                        let marker = if selected { "›" } else { " " };
+                        let icon = Line::from(vec![marker.into(), " ◈".fg(dot.color)]).style(style);
+                        line(icon, rect, buf);
+                        let (title, status, updated) = columns(rect, widths);
+                        let mut name = Line::from(dot.name.clone()).style(style);
+                        let suffix = "  /dot";
+                        if dot.primary && name.width() + suffix.width() <= usize::from(title.width)
+                        {
+                            name.push_span(suffix.dim());
+                        }
+                        line(name, title, buf);
+                        line(Line::from(dot.status).style(style), status, buf);
+                        if !updated.is_empty() {
+                            let age = dot.timestamp(sort).map_or_else(|| "—".to_owned(), age);
+                            Line::from(age)
+                                .style(if selected { style } else { style.dim() })
+                                .right_aligned()
+                                .render(updated, buf);
+                        }
                     }
                     continue;
                 }
@@ -254,7 +378,7 @@ impl AgentsOverviewView {
                 TaskListRow::Gap => continue,
                 TaskListRow::ShowMore => {
                     state.row_hits.push((RowTarget::ShowMore, background));
-                    let selected = self.selected == usize::MAX;
+                    let selected = is_selected(usize::MAX);
                     let style = if selected {
                         selected_style
                     } else {
@@ -300,17 +424,23 @@ impl AgentsOverviewView {
                     ),
                     AgentsOverviewGrouping::Model => model_name(&task.thread).to_owned(),
                 };
-                let count = indices
-                    .iter()
-                    .filter(|&&candidate| {
-                        candidate < self.rows.len()
-                            && self.same_group(state.grouping, candidate, index)
-                    })
-                    .count();
-                let total = (0..self.rows.len())
-                    .filter(|&i| state.includes_row(&self.rows[i]))
-                    .filter(|&candidate| self.same_group(state.grouping, candidate, index))
-                    .count();
+                let pending = usize::from(matches!(
+                    entries.get(page.start + offset + 1),
+                    Some(TaskListRow::Starting)
+                ));
+                let count = pending
+                    + indices
+                        .iter()
+                        .filter(|&&candidate| {
+                            candidate < self.rows.len()
+                                && self.same_group(state.grouping, candidate, index)
+                        })
+                        .count();
+                let total = pending
+                    + (0..self.rows.len())
+                        .filter(|&i| state.includes_row(&self.rows[i]))
+                        .filter(|&candidate| self.same_group(state.grouping, candidate, index))
+                        .count();
                 let count = if count == total {
                     count.to_string()
                 } else {
@@ -333,10 +463,27 @@ impl AgentsOverviewView {
                 line(format!("{group}  {count}").dim(), rect, buf);
                 continue;
             }
+            // A task's title row needs room for at least its status icon. A heading
+            // or continuation line alone does not expose the task.
+            if state.connection_notice.is_none()
+                && !task.archived
+                && rect.width > 2
+                && !rect.is_empty()
+                && let Some(backend_id) = task.backend_id
+            {
+                let key = backend_id.thread(task.thread_id);
+                if index == self.selected {
+                    state.rendered_threads.retain(|&earlier| earlier != key);
+                    state.rendered_threads.insert(0, key);
+                } else if !state.rendered_threads.contains(&key) {
+                    state.rendered_threads.push(key);
+                }
+            }
             state
                 .row_hits
                 .push((RowTarget::Thread(task.thread_id), background));
-            let style = if index == self.selected {
+            let selected = is_selected(index);
+            let style = if selected {
                 selected_style
             } else {
                 Style::default()
@@ -349,11 +496,11 @@ impl AgentsOverviewView {
             );
             if task.unread || idle {
                 dot = crate::style::task_marker(task.unread, style);
-            } else if index == self.selected {
+            } else if selected {
                 dot.style = style;
             }
             line(
-                Line::from(if index == self.selected { "›" } else { " " }).style(style),
+                Line::from(if selected { "›" } else { " " }).style(style),
                 rect,
                 buf,
             );
@@ -372,8 +519,8 @@ impl AgentsOverviewView {
                 && !status_area.is_empty()
             {
                 // Leave the status text aligned and preserve the gap after a long title.
-                opening_visible = true;
-                self.render_opening_spinner(opening, title.right(), rect.y, style, buf);
+                status_visible = true;
+                self.render_task_spinner(opening.started_at, title.right(), rect.y, style, buf);
                 title.width -= 2;
             }
             if task.has_voice && title.width >= 8 {
@@ -386,7 +533,7 @@ impl AgentsOverviewView {
                 title.width -= 8;
                 line(Line::from("  voice").style(style), badge, buf);
             }
-            let title_style = if index == self.selected {
+            let title_style = if selected {
                 style
             } else {
                 self.title_style(task.thread_id)
@@ -413,11 +560,7 @@ impl AgentsOverviewView {
             line(Line::from(status).style(style), status_area, buf);
             if !updated.is_empty() {
                 Line::from(task_age(task))
-                    .style(if index == self.selected {
-                        style
-                    } else {
-                        style.dim()
-                    })
+                    .style(if selected { style } else { style.dim() })
                     .right_aligned()
                     .render(updated, buf);
             }
@@ -436,6 +579,6 @@ impl AgentsOverviewView {
                 buf,
             );
         }
-        opening_visible
+        status_visible
     }
 }

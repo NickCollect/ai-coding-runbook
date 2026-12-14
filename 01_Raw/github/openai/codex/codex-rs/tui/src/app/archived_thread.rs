@@ -4,6 +4,31 @@
 use super::*;
 use crate::chatwidget::ReadOnlyThread;
 
+pub(super) fn read_only_reason(
+    error: &color_eyre::Report,
+    thread_id: ThreadId,
+) -> Option<ReadOnlyThread> {
+    if crate::session_start::is_archived_session_error(error, thread_id) {
+        Some(ReadOnlyThread::Archived)
+    } else if crate::app_server_session::is_active_writer_error(error) {
+        Some(ReadOnlyThread::ExternalWriter)
+    } else {
+        None
+    }
+}
+
+pub(super) fn show_read_only_thread(app: &mut App, thread_id: ThreadId, reason: ReadOnlyThread) {
+    let channel = app.ensure_thread_channel(thread_id);
+    match reason {
+        ReadOnlyThread::Archived | ReadOnlyThread::Unarchived => {
+            channel.archived = reason == ReadOnlyThread::Archived;
+            channel.mark_replay_only();
+        }
+        ReadOnlyThread::ExternalWriter => channel.mark_external_writer(),
+    }
+    app.chat_widget.show_read_only_thread(reason);
+}
+
 pub(super) fn update_archived_thread(
     app: &mut App,
     thread_id: ThreadId,
@@ -32,13 +57,24 @@ pub(super) fn update_archived_thread(
     }
 }
 
+pub(super) async fn resume_after_unarchive(
+    app: &mut App,
+    tui: &mut tui::Tui,
+    app_server: &mut AppServerSession,
+    thread_id: ThreadId,
+) {
+    // Consume the transition before resuming so a queued notification cannot retry it.
+    show_read_only_thread(app, thread_id, ReadOnlyThread::Unarchived);
+    Box::pin(resume_displayed_thread(app, tui, app_server, thread_id)).await;
+}
+
 pub(super) async fn resume_displayed_thread(
     app: &mut App,
     tui: &mut tui::Tui,
     app_server: &mut AppServerSession,
     thread_id: ThreadId,
 ) {
-    if app.primary_thread_id != Some(thread_id) {
+    if app.root_thread_id() != Some(thread_id) {
         if let Some(channel) = app.threads.thread_event_channels.get_mut(&thread_id) {
             channel.archived = false;
         }
@@ -51,9 +87,9 @@ pub(super) async fn resume_displayed_thread(
     let target = SessionTarget {
         backend_id: app_server.backend_id(),
         path: app
-            .primary_session_configured
-            .as_ref()
-            .and_then(|session| session.rollout_path.clone()),
+            .root_session()
+            .await
+            .and_then(|session| session.rollout_path),
         thread_id,
         cwd: None,
         history_mode: None,

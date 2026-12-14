@@ -4,8 +4,12 @@
 mod decode;
 mod render;
 mod theme;
+#[cfg(test)]
+pub(crate) mod typescript;
 
 pub(crate) use render::PreparedUiTree;
+#[cfg(test)]
+pub(crate) use render::counted_layout;
 pub(crate) use render::sanitize_leaf;
 use theme::Color;
 use theme::TextWeight;
@@ -14,8 +18,16 @@ use theme::TextWeight;
 #[path = "ui_tree_tests.rs"]
 mod tests;
 
+#[cfg(test)]
+#[path = "ui_tree/visual_fixture_tests.rs"]
+mod visual_fixture_tests;
+
 use serde::Deserialize;
 use serde::Serialize;
+
+/// Version of the rendering contract shared by all UI extensions.
+/// See `ui_tree/ui-extensions-versioning.md` when adding elements, properties, or values.
+pub(crate) const UI_EXTENSIONS_VERSION: u32 = 1;
 
 const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
 const MAX_TEXT_BYTES: usize = 16 * 1024;
@@ -23,7 +35,7 @@ const MAX_TEXT_BYTES: usize = 16 * 1024;
 /// A nullable root. JSON is limited to 64 KiB, 256 non-null nodes, depth 16 (root at 0),
 /// and 16 KiB of UTF-8 text across all string leaves.
 #[derive(Clone, Debug, PartialEq, Serialize)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 pub(crate) struct UiTree(pub(crate) Option<UiNode>);
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -36,7 +48,7 @@ pub(crate) struct UiTree(pub(crate) Option<UiNode>);
 #[cfg_attr(
     test,
     derive(ts_rs::TS),
-    ts(export_to = "statusline.d.ts", rename = "Element")
+    ts(export_to = "ui-extensions.d.ts", rename = "Element")
 )]
 pub(crate) enum UiNode {
     Text {
@@ -103,7 +115,7 @@ pub(crate) enum UiNode {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 #[serde(remote = "Self", deny_unknown_fields)]
 pub(crate) struct IconNode {
     props: IconProps,
@@ -113,7 +125,7 @@ pub(crate) struct IconNode {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 #[serde(remote = "Self", deny_unknown_fields)]
 pub(crate) struct IconProps {
     #[serde(deserialize_with = "decode::token")]
@@ -125,7 +137,7 @@ pub(crate) struct IconProps {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 #[serde(rename_all = "kebab-case")]
 pub(crate) enum IconName {
     Check,
@@ -147,14 +159,14 @@ pub(crate) enum IconName {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 #[serde(tag = "type", rename_all = "kebab-case")]
 pub(crate) enum BadgeIcon {
     Icon(IconNode),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 #[serde(untagged)]
 pub(crate) enum BadgeChildren {
     Label([String; 1]),
@@ -181,7 +193,7 @@ impl BadgeChildren {
 
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 pub(crate) struct ListProps {
     #[serde(
         default,
@@ -194,7 +206,7 @@ pub(crate) struct ListProps {
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 enum ListMarker {
     #[default]
     Bullet,
@@ -204,7 +216,7 @@ enum ListMarker {
 
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 pub(crate) struct BadgeProps {
     #[serde(
         default,
@@ -217,7 +229,7 @@ pub(crate) struct BadgeProps {
 
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 enum BadgeColor {
     #[default]
     Secondary,
@@ -228,10 +240,9 @@ enum BadgeColor {
 }
 
 /// A box defaults to a column when direction is omitted.
-/// Horizontal boxes group adjacent strings even without justify. Use separate elements for a gap.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 pub(crate) enum BoxProps {
     Directed(DirectedBox),
     DefaultColumn(#[cfg_attr(test, ts(type = "BoxColumnProps & { direction?: never }"))] ColProps),
@@ -239,7 +250,7 @@ pub(crate) enum BoxProps {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "direction", rename_all = "lowercase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 pub(crate) enum DirectedBox {
     Row(RowProps),
     Col(#[cfg_attr(test, ts(type = "BoxColumnProps"))] ColProps),
@@ -247,7 +258,7 @@ pub(crate) enum DirectedBox {
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 pub(crate) struct ColProps {
     /// Blank terminal rows between flex items, as a non-negative JavaScript-safe integer.
     /// Adjacent strings form one item. Separate elements each take a slot, even when empty.
@@ -258,7 +269,7 @@ pub(crate) struct ColProps {
 
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default, deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts", optional_fields = nullable))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts", optional_fields = nullable))]
 pub(crate) struct TextProps {
     #[serde(
         deserialize_with = "decode::optional_token",
@@ -279,7 +290,6 @@ pub(crate) struct TextProps {
     #[cfg_attr(test, ts(as = "Option<bool>", optional))]
     preserve_whitespace: bool,
     /// Clamp this text block after wrapping. Must be a positive safe integer.
-    /// If support is unknown for app.cli_version, return a literal string for the entire tree.
     #[serde(
         rename = "maxLines",
         deserialize_with = "decode::max_lines",
@@ -291,7 +301,7 @@ pub(crate) struct TextProps {
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts", optional_fields = nullable))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts", optional_fields = nullable))]
 pub(crate) struct LinkProps {
     pub(crate) href: LinkHref,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -304,7 +314,7 @@ pub(crate) struct LinkProps {
 #[cfg_attr(
     test,
     derive(ts_rs::TS),
-    ts(export_to = "statusline.d.ts", type = "string")
+    ts(export_to = "ui-extensions.d.ts", type = "string")
 )]
 pub(crate) struct LinkHref(String);
 
@@ -328,17 +338,25 @@ impl TryFrom<&str> for LinkHref {
 }
 
 /// A root row receives the available footer width. A row inside another row takes up to its content width.
-/// An explicit `justify` groups adjacent bare strings into one item. Use separate `text` or `row`
-/// elements to position fields independently. Rows with a direct spacer also group adjacent strings. Other rows with omitted
-/// `justify` keep gaps between authored children.
+/// Adjacent strings form one item. Use separate elements for independently spaced fields.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts", optional_fields = nullable))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts", optional_fields = nullable))]
 pub(crate) struct RowProps {
-    /// Horizontal spacing in terminal columns, expressed as a non-negative JavaScript-safe integer.
+    /// Columns between items and blank rows between wrapped lines, as a non-negative
+    /// JavaScript-safe integer. Wrapping within one item adds no gap.
     #[serde(deserialize_with = "decode::gap")]
     #[cfg_attr(test, ts(type = "number"))]
     pub(crate) gap: u64,
+    /// Override the blank rows between wrapped lines. Set to zero for compact wrapping.
+    #[serde(
+        default,
+        rename = "rowGap",
+        deserialize_with = "decode::row_gap",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[cfg_attr(test, ts(type = "number", optional))]
+    pub(crate) row_gap: Option<u64>,
     #[serde(
         default,
         deserialize_with = "decode::optional_token",
@@ -365,7 +383,7 @@ pub(crate) struct RowProps {
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 enum RowWrap {
     #[default]
     Nowrap,
@@ -374,7 +392,7 @@ enum RowWrap {
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "statusline.d.ts"))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export_to = "ui-extensions.d.ts"))]
 enum RowJustify {
     #[default]
     Start,

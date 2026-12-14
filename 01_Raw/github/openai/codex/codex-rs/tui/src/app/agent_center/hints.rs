@@ -52,6 +52,8 @@ impl AgentsOverviewView {
             (ListAction::Accept, "Open"),
             (ListAction::PageUp, "Page up"),
             (ListAction::PageDown, "Page down"),
+            (ListAction::JumpTop, "First item"),
+            (ListAction::JumpBottom, "Last item"),
         ] {
             navigate.push(self.center_list_hint(action), label);
         }
@@ -177,7 +179,7 @@ impl AgentsOverviewView {
         {
             hints.push((
                 "Tab".into(),
-                format!("sort ({})", state.search_sort.label()),
+                format!("sort ({})", state.effective_search_sort().label()),
             ));
         }
         let cancel = if help {
@@ -215,8 +217,8 @@ impl AgentsOverviewView {
             .filter(|hint| self.editing_allows_hint(&state, *hint))
         {
             let action = match self.selected {
+                index if self.dot_row(index).is_some() => "open Dot",
                 _ if state.rename_target.is_some() => "rename",
-                index if self.rows.get(index).is_some_and(|row| row.archived) => "restore and open",
                 _ => "open",
             };
             hints.push((hint.display_label(), action.into()));

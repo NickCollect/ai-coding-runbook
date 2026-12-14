@@ -13,6 +13,7 @@ use codex_app_server_protocol::ThreadStartParams;
 use codex_app_server_protocol::TurnStartParams;
 use codex_app_server_protocol::TurnStatus;
 use codex_app_server_protocol::UserInput;
+use codex_features::Feature;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -46,15 +47,23 @@ async fn prompt_prefix_matches_release() -> Result<()> {
         )
         .await;
         let home = TempDir::new()?;
-        MockResponsesConfig::new(&server.uri())
+        let mut config = MockResponsesConfig::new(&server.uri())
             .with_model(MODEL)
             .with_root_config(&format!(
                 "model_catalog_json = {}",
                 serde_json::to_string(&catalog_path)?
             ))
             // CCA disables bundled skills in its orchestrator.
-            .with_root_config("skills.bundled.enabled = false")
-            .write(home.path())?;
+            .with_root_config("skills.bundled.enabled = false");
+        if program.is_some() {
+            // Compare the release's opt-in catalog with the current defaults byte for byte.
+            // Remove this once all contract releases default to lookup.
+            config = config
+                .enable_feature(Feature::ModelCatalogLookup)
+                .enable_feature(Feature::ModelCatalogInContext)
+                .enable_feature(Feature::HideModelCatalogInContext);
+        }
+        config.write(home.path())?;
         let mut builder = TestAppServer::builder()
             .with_codex_home(home.path())
             .with_plugin_startup_tasks()
@@ -326,6 +335,20 @@ fn accept_default_tool_description_rollouts(released: &mut Value, current: &Valu
     }
     if old.matches(OLD_LOGIN).count() == 1 {
         updated = updated.replace(OLD_LOGIN, new_login);
+    }
+    // #21289 changes only the max_output_tokens comment on both nested shell tools.
+    const OLD_LIMIT: &str = "  // Output token budget. Defaults to 10000 tokens; larger requests may be capped by policy.\n  max_output_tokens?: number;";
+    const NEW_LIMIT: &str = "  // Output token budget. If omitted, return all captured output up to policy limits.\n  max_output_tokens?: number;";
+    let shell_tools = ["exec_command", "write_stdin"];
+    if updated.matches(OLD_LIMIT).count() == shell_tools.len()
+        && shell_tools.iter().all(|name| {
+            updated
+                .split_once(&format!("declare const tools: {{ {name}(args: {{\n"))
+                .and_then(|(_, rest)| rest.split_once("\n}):"))
+                .is_some_and(|(args, _)| args.contains(OLD_LIMIT))
+        })
+    {
+        updated = updated.replace(OLD_LIMIT, NEW_LIMIT);
     }
     // Default goal deferral removes all three fenced declarations from exec.
     let goals = [

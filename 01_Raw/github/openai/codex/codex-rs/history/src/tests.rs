@@ -769,6 +769,7 @@ fn compacted_resume_metadata_presence_round_trips_empty_values() -> Result<()> {
     let resume_metadata = CompactionResumeMetadata {
         next_item_ordinal: None,
         rejected_audio_file_ids: Default::default(),
+        spawn_environment_grant: None,
         dynamic_tools: None,
         observation_clock_floor_ms: None,
         multi_agent_version: None,
@@ -884,6 +885,7 @@ fn compacted_metadata_remains_compatible_with_legacy_response_item_readers() -> 
         resume_metadata: Some(CompactionResumeMetadata {
             next_item_ordinal: None,
             rejected_audio_file_ids: Default::default(),
+            spawn_environment_grant: None,
             dynamic_tools: None,
             observation_clock_floor_ms: None,
             multi_agent_version: Some(MultiAgentVersion::V2),
@@ -1460,6 +1462,7 @@ fn dynamic_tools_updates_survive_replay_and_explicit_clear() -> Result<()> {
             name: "check_release".into(),
             description: "Check the release.".into(),
             input_schema: json!({"type": "object", "properties": {}}),
+            output_schema: None,
             defer_loading: false,
         },
     );

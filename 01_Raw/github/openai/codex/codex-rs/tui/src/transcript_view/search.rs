@@ -119,6 +119,7 @@ impl TranscriptView {
         }
         if let (Some(mode), Some(selection)) = (&mut self.select_mode, &mut self.selection) {
             let cursor = mode.cursor(selection);
+            mode.yank = None;
             mode.search_origin = Some(SelectSearchOrigin {
                 mark: mode.mark,
                 preferred_column: mode.preferred_column,
@@ -464,6 +465,74 @@ impl TranscriptView {
             if self.search.is_reading() {
                 self.search.progress = Progress::Idle;
             }
+        }
+    }
+
+    /// Thumbnails and receipts replace cells without changing the searchable body.
+    /// Move a hit and its ongoing scan together, preserving their body offsets.
+    pub(crate) fn refresh_dot_find(
+        &mut self,
+        old: &[Arc<dyn HistoryCell>],
+        new: &[Arc<dyn HistoryCell>],
+    ) {
+        use crate::dot::irc::DotMessageCell;
+        if !self.search.is_active() || self.snapshot().is_some() {
+            return;
+        }
+        if old.len() != new.len() {
+            return self.restart_search();
+        }
+        for (a, b) in old.iter().zip(new) {
+            if Arc::ptr_eq(a, b) {
+                continue;
+            }
+            let (Some(left), Some(right)) = (
+                DotMessageCell::from_cell(a.as_ref()),
+                DotMessageCell::from_cell(b.as_ref()),
+            ) else {
+                return self.restart_search();
+            };
+            if left.message.id != right.message.id
+                || left.message.content.text != right.message.content.text
+            {
+                return self.restart_search();
+            }
+            let previous = EntryKey::cell(a);
+            let next = EntryKey::cell(b);
+            if let Progress::Scanning(cursor) = &mut self.search.progress
+                && cursor.anchor.key == previous
+            {
+                cursor.anchor.key = next;
+                self.search.scanning_layout = None;
+            }
+            if self.search.page_start == Some(previous) {
+                self.search.page_start = Some(next);
+            }
+            let Some(hit) = self
+                .search
+                .current
+                .as_mut()
+                .filter(|hit| hit.anchor.key == previous)
+            else {
+                continue;
+            };
+            let Some(mut layout) = TextLayout::from_dot_source(
+                b,
+                hit.layout.width,
+                hit.layout
+                    .dot_frame
+                    .as_ref()
+                    .and_then(|frame| frame.protocol),
+                self.cache.cell_size(),
+            )
+            .filter(|layout| layout.text() == hit.layout.text()) else {
+                return self.restart_search();
+            };
+            if hit.layout.separated {
+                layout = layout.with_leading_separator();
+            }
+            hit.anchor.key = next;
+            hit.layout = Arc::new(layout);
         }
     }
 

@@ -73,9 +73,12 @@ pub(crate) fn start_voice_attempt_for_test(
 }
 
 pub(crate) fn activate_voice_for_thread(chat: &mut ChatWidget, thread_id: ThreadId) {
+    let active_since = chat.app_event_tx.system_sleep.begin_active_session();
     chat.thread_id = Some(thread_id);
     chat.realtime_conversation.phase = RealtimeConversationPhase::Active;
+    chat.realtime_conversation.is_cloud_call = chat.pending_cloud_turn_settings.is_some();
     chat.realtime_conversation.thread_id = Some(thread_id);
+    chat.realtime_conversation.active_since = Some(active_since);
     chat.realtime_conversation.backend_started = true;
     chat.realtime_conversation.latest_input_was_voice = true;
 }
@@ -145,6 +148,7 @@ fn finish_turn(
             thread_id: thread_id.to_string(),
             turn: Turn {
                 id: turn_id.to_string(),
+                client_turn_id: None,
                 root_turn_id: None,
                 items: items.into_iter().map(ThreadItem::untimed).collect(),
                 items_view: TurnItemsView::Summary,

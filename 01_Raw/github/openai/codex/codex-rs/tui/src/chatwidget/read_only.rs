@@ -14,19 +14,21 @@ pub(super) enum BlockedThreadView<'a> {
 pub(crate) enum ReadOnlyThread {
     ExternalWriter,
     Archived,
+    Unarchived,
 }
 
 impl ReadOnlyThread {
     pub(super) fn message(self) -> &'static str {
         match self {
             Self::ExternalWriter => "Close it there and press R to continue here.",
+            Self::Unarchived => "Check the conversation’s status before trying to resume it again.",
             Self::Archived => "Press U to unarchive this thread and continue here.",
         }
     }
 
     pub(super) fn action(self) -> (&'static str, &'static str) {
         match self {
-            Self::ExternalWriter => ("r", "retry"),
+            Self::ExternalWriter | Self::Unarchived => ("r", "retry"),
             Self::Archived => ("u", "unarchive"),
         }
     }
@@ -41,18 +43,42 @@ impl ChatWidget {
     }
 
     pub(super) fn blocked_thread_command_center_key(&self) -> Option<crate::key_hint::KeyBinding> {
-        self.blocked_thread_view()?;
-        self.agents_navigation_key_available()
-            .then(|| crate::key_hint::plain(KeyCode::Left))
+        self.bottom_pane
+            .agents_navigation_hint_for(|key| self.blocked_thread_command_center_key_pressed(key))
     }
 
     pub(crate) fn blocked_thread_command_center_key_pressed(&self, key: KeyEvent) -> bool {
-        key.kind == KeyEventKind::Press
-            && self
-                .blocked_thread_command_center_key()
-                .is_some_and(|binding| binding.is_press(key))
+        let Some(view) = self.blocked_thread_view() else {
+            return false;
+        };
+        // Fixed recovery and exit actions run before configurable navigation.
+        let reserved = match view {
+            BlockedThreadView::ProviderError(_) => {
+                key.modifiers.is_empty()
+                    && (matches!(key.code, KeyCode::Esc | KeyCode::Char('n'))
+                        || (key.code == KeyCode::Char('c') && self.rollout_path().is_some()))
+            }
+            BlockedThreadView::ReadOnly(reason) => match key.code {
+                KeyCode::Char('c' | 'C') => {
+                    key.modifiers.difference(KeyModifiers::SHIFT) == KeyModifiers::CONTROL
+                }
+                KeyCode::Char(ch) if KeyModifiers::SHIFT.contains(key.modifiers) => {
+                    match ch.to_ascii_lowercase() {
+                        'q' => true,
+                        'f' => reason == ReadOnlyThread::ExternalWriter,
+                        'u' => reason == ReadOnlyThread::Archived,
+                        'r' => reason != ReadOnlyThread::Archived,
+                        _ => false,
+                    }
+                }
+                KeyCode::Esc => key.modifiers.is_empty(),
+                _ => false,
+            },
+        };
+        key.kind == KeyEventKind::Press && !reserved && self.agents_navigation_key_available(key)
     }
 
+    #[cfg(test)]
     pub(crate) fn show_external_writer_thread(&mut self) {
         self.show_read_only_thread(ReadOnlyThread::ExternalWriter);
     }

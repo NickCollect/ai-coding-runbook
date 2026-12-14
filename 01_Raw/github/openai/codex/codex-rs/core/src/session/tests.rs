@@ -1,4 +1,6 @@
 use crate::McpRefreshReason;
+use crate::SleepFuture;
+use crate::SleepRequest;
 use crate::agent::LocalAgentControl;
 use codex_mcp::McpServerKey;
 use codex_protocol::ContextWindowId;
@@ -19,6 +21,9 @@ mod notification_tests;
 
 #[path = "patch_approval_tests.rs"]
 mod patch_approval_tests;
+
+#[path = "step_preparation_tests.rs"]
+mod step_preparation_tests;
 
 use super::mcp_refresh::McpRefresh;
 #[path = "turn_start_mcp_tests.rs"]
@@ -668,6 +673,7 @@ async fn regular_turn_emits_turn_started_with_trace_id_without_waiting_for_start
     sess.set_session_startup_prewarm(
         crate::session::startup_prewarm::SessionStartupPrewarmHandle::new(
             handle,
+            /*warmup_claimed*/ Arc::default(),
             std::time::Instant::now(),
             crate::client::WEBSOCKET_CONNECT_TIMEOUT,
             /*producer_span_link*/ None,
@@ -820,6 +826,7 @@ async fn timed_out_startup_prewarm_keeps_its_span_link() -> anyhow::Result<()> {
     session
         .set_session_startup_prewarm(SessionStartupPrewarmHandle::new(
             tokio::spawn(std::future::pending().instrument(prewarm)),
+            /*warmup_claimed*/ Arc::default(),
             Instant::now(),
             Duration::ZERO,
             link,
@@ -859,6 +866,7 @@ async fn interrupting_regular_turn_waiting_on_startup_prewarm_emits_turn_aborted
     sess.set_session_startup_prewarm(
         crate::session::startup_prewarm::SessionStartupPrewarmHandle::new(
             handle,
+            /*warmup_claimed*/ Arc::default(),
             std::time::Instant::now(),
             crate::client::WEBSOCKET_CONNECT_TIMEOUT,
             /*producer_span_link*/ None,
@@ -1267,6 +1275,7 @@ async fn start_managed_network_proxy_applies_execpolicy_network_rules() -> anyho
         &spec,
         &exec_policy,
         &permission_profile,
+        crate::NetworkProxyHosting::Local,
         SandboxType::None,
         /*network_policy_decider*/ None,
         /*blocked_request_observer*/ None,
@@ -1283,9 +1292,14 @@ async fn start_managed_network_proxy_applies_execpolicy_network_rules() -> anyho
     Ok(())
 }
 
+#[test_case(crate::NetworkProxyHosting::Local; "local")]
+#[test_case(crate::NetworkProxyHosting::ExecutorOnly; "executor only")]
 #[tokio::test]
-async fn new_turn_refreshes_managed_network_proxy_for_sandbox_change() -> anyhow::Result<()> {
-    let (session, _turn_context) = make_session_and_context().await;
+async fn new_turn_refreshes_managed_network_proxy_for_sandbox_change(
+    hosting: crate::NetworkProxyHosting,
+) -> anyhow::Result<()> {
+    let (mut session, _turn_context) = make_session_and_context().await;
+    session.services.network_proxy_hosting = hosting;
     let initial_permission_profile = PermissionProfile::workspace_write();
 
     let mut network_config = NetworkProxyConfig::default();
@@ -1311,6 +1325,7 @@ async fn new_turn_refreshes_managed_network_proxy_for_sandbox_change() -> anyhow
         &spec,
         &Policy::empty(),
         &initial_permission_profile,
+        hosting,
         SandboxType::None,
         Some(Arc::clone(&network_policy_decider)),
         /*blocked_request_observer*/ None,
@@ -1366,10 +1381,18 @@ async fn new_turn_refreshes_managed_network_proxy_for_sandbox_change() -> anyhow
         started_proxy.proxy().current_cfg().await?.allowed_domains(),
         Some(vec!["*.example.com".to_string()])
     );
+    assert_eq!(
+        started_proxy.proxy().local_runtime().is_some(),
+        hosting == crate::NetworkProxyHosting::Local
+    );
     #[cfg(windows)]
-    {
+    if hosting == crate::NetworkProxyHosting::Local {
         assert_eq!(
-            started_proxy.proxy().managed_proxy_routing(),
+            started_proxy
+                .proxy()
+                .local_runtime()
+                .unwrap()
+                .managed_proxy_routing(),
             ManagedProxyRouting::DedicatedListeners
         );
         let rebuilt_policy_decider = started_proxy
@@ -2052,6 +2075,7 @@ async fn refresh_runtime_config_refreshes_hooks() -> anyhow::Result<()> {
                     r#async: false,
                     status_message: None,
                     on_failure: None,
+                    include_workspace_roots: false,
                     additional_context_limit: None,
                 }],
             },
@@ -3218,7 +3242,7 @@ async fn resumed_history_injects_initial_context_on_first_context_update_only() 
 
     let step_context = StepContext::for_test(Arc::clone(&turn_context));
     session
-        .record_context_updates_and_set_reference_context_item(&step_context)
+        .record_step_context(&step_context, /*with_input*/ false)
         .await
         .expect("world state should build");
     let initial_context = build_initial_context(&session, &turn_context).await;
@@ -3232,7 +3256,7 @@ async fn resumed_history_injects_initial_context_on_first_context_update_only() 
     );
 
     session
-        .record_context_updates_and_set_reference_context_item(&step_context)
+        .record_step_context(&step_context, /*with_input*/ false)
         .await
         .expect("world state should build");
     let history_after_second_seed = session.clone_history().await;
@@ -3990,6 +4014,7 @@ async fn start_new_context_window_persists_checkpoint_state(clear_tools: bool) {
             name: "check_release".into(),
             description: "Check the release.".into(),
             input_schema: json!({"type": "object", "properties": {}}),
+            output_schema: None,
             defer_loading: false,
         },
     )];
@@ -4810,6 +4835,12 @@ fn success_flag_true_with_no_error_and_content_used() {
 
 async fn open_thread_persistence(session: &mut Session) -> PathBuf {
     let config = session.get_config().await;
+    let history_mode = session
+        .state
+        .lock()
+        .await
+        .session_configuration
+        .history_mode;
     let live_thread = LiveThread::create(
         Arc::clone(&session.services.thread_store),
         CreateThreadParams {
@@ -4828,7 +4859,7 @@ async fn open_thread_persistence(session: &mut Session) -> PathBuf {
             dynamic_tools: session.dynamic_tools().await.to_vec(),
             selected_capability_roots: Vec::new(),
             multi_agent_version: None,
-            history_mode: Default::default(),
+            history_mode,
             subagent_history_start_ordinal: None,
             history_base: None,
             last_inherited_turn_id: None,
@@ -5781,7 +5812,6 @@ async fn active_profile_update_rebuilds_network_proxy_config(
     Ok(())
 }
 
-#[cfg_attr(windows, ignore)]
 #[tokio::test]
 async fn new_default_turn_uses_config_aware_skills_for_role_overrides() {
     let (session, _turn_context) = make_session_and_context().await;
@@ -5789,9 +5819,8 @@ async fn new_default_turn_uses_config_aware_skills_for_role_overrides() {
     let codex_home = parent_config.codex_home.clone();
     let skill_dir = codex_home.join("skills").join("demo");
     std::fs::create_dir_all(&skill_dir).expect("create skill dir");
-    let skill_path = skill_dir.join("SKILL.md");
     std::fs::write(
-        &skill_path,
+        skill_dir.join("SKILL.md"),
         "---\nname: demo-skill\ndescription: demo description\n---\n\n# Body\n",
     )
     .expect("write skill");
@@ -5824,15 +5853,12 @@ async fn new_default_turn_uses_config_aware_skills_for_role_overrides() {
     let role_path = codex_home.join("skills-role.toml");
     std::fs::write(
         &role_path,
-        format!(
-            r#"developer_instructions = "Stay focused"
+        r#"developer_instructions = "Stay focused"
 
 [[skills.config]]
-path = "{}"
+path = "skills/demo/SKILL.md"
 enabled = false
 "#,
-            skill_path.display()
-        ),
     )
     .expect("write role config");
 
@@ -5853,6 +5879,11 @@ enabled = false
         let mut state = session.state.lock().await;
         state.session_configuration.original_config_do_not_use = Arc::new(child_config);
     }
+
+    let prewarm = session
+        .new_startup_prewarm_turn_with_sub_id("role-prewarm".to_string())
+        .await;
+    assert!(prewarm.skills_snapshot().outcome().skills.is_empty());
 
     let child_turn = session
         .new_turn_with_default_settings("role-skill-turn".to_string(), Default::default())
@@ -6152,7 +6183,20 @@ async fn compaction_persists_resume_metadata_and_companion_records() {
         .await;
 
     session.multi_agent_version = std::sync::OnceLock::from(MultiAgentVersion::V2);
+    Arc::make_mut(
+        &mut session
+            .state
+            .lock()
+            .await
+            .session_configuration
+            .original_config_do_not_use,
+    )
+    .spawn_environment_ids = Some(Vec::new());
     let expected = CompactionResumeMetadata {
+        spawn_environment_grant: Some(codex_history::SpawnEnvironmentGrant {
+            thread_id: session.thread_id(),
+            environment_ids: Vec::new(),
+        }),
         next_item_ordinal: None,
         rejected_audio_file_ids: Default::default(),
         dynamic_tools: Some(Box::new(DynamicToolsSnapshot {
@@ -6269,6 +6313,23 @@ async fn compaction_persists_resume_metadata_and_companion_records() {
     else {
         panic!("unexpected compaction records: {compaction_items:#?}");
     };
+    // A crash can leave only the checkpoint. An empty grant must still deny all environments.
+    let checkpoint_only = |conversation_id| {
+        InitialHistory::Resumed(ResumedHistory {
+            history_revision: None,
+            conversation_id,
+            history: Arc::new(vec![RolloutItem::Compacted(compacted.clone())]),
+            rollout_path: None,
+        })
+    };
+    assert_eq!(
+        checkpoint_only(session.thread_id()).resumed_spawn_environment_ids(),
+        Some([].as_slice())
+    );
+    assert_eq!(
+        checkpoint_only(ThreadId::new()).resumed_spawn_environment_ids(),
+        None
+    );
     // A goal edit accepted after installation must not appear in either checkpoint history.
     session
         .record_user_goal_update(crate::context::UserGoalUpdate::Clear)
@@ -6929,6 +6990,7 @@ pub(crate) async fn make_session_and_context() -> (Session, TurnContext) {
         .expect("test budget policy"),
         agent_control: Arc::new(agent_control),
         network_proxy: arc_swap::ArcSwapOption::from(None),
+        network_proxy_hosting: crate::NetworkProxyHosting::default(),
         network_proxy_audit_metadata: crate::config::NetworkProxyAuditMetadata::default(),
         managed_network_requirements_configured: false,
         network_approval: Arc::clone(&network_approval),
@@ -6968,6 +7030,7 @@ pub(crate) async fn make_session_and_context() -> (Session, TurnContext) {
             Vec::new(),
         ),
         executed_tool_calls: executed_tool_calls.clone(),
+        critical_path_blockers: Default::default(),
         code_mode_service: crate::tools::code_mode::CodeModeService::new(
             thread_id,
             Arc::new(codex_code_mode::DisabledCodeModeSessionProvider),
@@ -6980,6 +7043,7 @@ pub(crate) async fn make_session_and_context() -> (Session, TurnContext) {
 
     let session = Session {
         thread_id,
+        is_resumed: false,
         context_ids,
         agent_runtime: crate::agent::host::AgentRuntimeServices::Controller,
         outcome_reporting: None,
@@ -6997,6 +7061,7 @@ pub(crate) async fn make_session_and_context() -> (Session, TurnContext) {
         features: config.features.clone(),
 
         isolation: codex_extension_api::SessionIsolation::Inherit,
+        skip_executor_capability_discovery: false,
         tool_policy: Arc::default(),
         windows_sandbox_proxy_settings_mode:
             codex_sandboxing::WindowsSandboxProxySettingsMode::Reconcile,
@@ -7206,6 +7271,7 @@ async fn make_session_with_config_and_rx(
         skills_service,
         plugins_manager,
         mcp_manager,
+        crate::NetworkProxyHosting::Local,
         Arc::new(codex_code_mode::DisabledCodeModeSessionProvider),
         Arc::new(codex_extension_api::ExtensionRegistryBuilder::new().build()),
         codex_extension_api::ExtensionDataInit::default(),
@@ -7352,6 +7418,7 @@ async fn make_session_with_history_source_and_agent_control_and_rx(
         skills_service,
         plugins_manager,
         mcp_manager,
+        crate::NetworkProxyHosting::Local,
         Arc::new(codex_code_mode::DisabledCodeModeSessionProvider),
         Arc::new(codex_extension_api::ExtensionRegistryBuilder::new().build()),
         codex_extension_api::ExtensionDataInit::default(),
@@ -7504,34 +7571,6 @@ async fn resumed_copied_fork_ignores_source_history_base() {
 
     assert_eq!(session.thread_id(), thread_id);
     assert_eq!(session.forked_from_ordinal_exclusive, None);
-}
-
-#[tokio::test]
-async fn notify_request_permissions_response_ignores_unmatched_call_id() {
-    let (session, turn_context) = make_session_and_context().await;
-    let active_turn = ActiveTurn::default();
-    *session.active_turn.lock().await = Some(active_turn);
-
-    session
-        .notify_request_permissions_response(
-            "missing",
-            codex_protocol::request_permissions::RequestPermissionsResponse {
-                permissions: RequestPermissionProfile {
-                    network: Some(codex_protocol::models::NetworkPermissions {
-                        enabled: Some(true),
-                    }),
-                    ..RequestPermissionProfile::default()
-                },
-                scope: PermissionGrantScope::Turn,
-                strict_auto_review: false,
-            },
-        )
-        .await;
-
-    assert_eq!(
-        turn_context.granted_permissions(codex_exec_server::LOCAL_ENVIRONMENT_ID),
-        None
-    );
 }
 
 #[tokio::test]
@@ -7761,7 +7800,7 @@ async fn request_permissions_emits_event_when_granular_policy_allows_requests() 
     assert_eq!(request.cwd, Some(turn_cwd.into()));
 
     session
-        .notify_request_permissions_response(&request.call_id, expected_response.clone())
+        .answer_permissions(request.reply_id.unwrap(), expected_response.clone())
         .await;
 
     let response = tokio::time::timeout(StdDuration::from_secs(1), handle)
@@ -7897,8 +7936,8 @@ async fn request_permissions_tool_resolves_legacy_paths_against_selected_environ
     assert_eq!(request.permissions, expected_permissions);
 
     session
-        .notify_request_permissions_response(
-            &request.call_id,
+        .answer_permissions(
+            request.reply_id.unwrap(),
             codex_protocol::request_permissions::RequestPermissionsResponse {
                 permissions: request.permissions,
                 scope: PermissionGrantScope::Turn,
@@ -8042,8 +8081,8 @@ async fn request_permissions_response_materializes_session_cwd_grants_before_rec
         PathUri::try_from(request.cwd.clone().expect("request cwd")).expect("request cwd URI");
 
     session
-        .notify_request_permissions_response(
-            &request.call_id,
+        .answer_permissions(
+            request.reply_id.unwrap(),
             codex_protocol::request_permissions::RequestPermissionsResponse {
                 permissions: request.permissions,
                 scope: PermissionGrantScope::Session,
@@ -9260,6 +9299,7 @@ where
         .expect("test budget policy"),
         agent_control: Arc::new(agent_control),
         network_proxy: arc_swap::ArcSwapOption::from(None),
+        network_proxy_hosting: crate::NetworkProxyHosting::default(),
         network_proxy_audit_metadata: crate::config::NetworkProxyAuditMetadata::default(),
         managed_network_requirements_configured: false,
         network_approval: Arc::clone(&network_approval),
@@ -9299,6 +9339,7 @@ where
             Vec::new(),
         ),
         executed_tool_calls: executed_tool_calls.clone(),
+        critical_path_blockers: Default::default(),
         code_mode_service: crate::tools::code_mode::CodeModeService::new(
             thread_id,
             Arc::new(codex_code_mode::DisabledCodeModeSessionProvider),
@@ -9311,6 +9352,7 @@ where
 
     let session = Arc::new(Session {
         thread_id,
+        is_resumed: false,
         context_ids,
         agent_runtime: crate::agent::host::AgentRuntimeServices::Controller,
         outcome_reporting: None,
@@ -9328,6 +9370,7 @@ where
         features: config.features.clone(),
 
         isolation: codex_extension_api::SessionIsolation::Inherit,
+        skip_executor_capability_discovery: false,
         tool_policy: Arc::default(),
         windows_sandbox_proxy_settings_mode:
             codex_sandboxing::WindowsSandboxProxySettingsMode::Reconcile,
@@ -9610,6 +9653,7 @@ async fn refresh_mcp_servers_uses_latest_state_for_existing_turns() {
     let rematerialized_old = session
         .mcp_runtime_for_step(
             &turn_context,
+            &turn_context.model_info().slug,
             &[],
             /*captured_executor_discovery_v2*/ None,
             /*required_servers*/ &[],
@@ -10653,14 +10697,14 @@ async fn record_context_update_items(
 ) -> Vec<ResponseItem> {
     let previous_step = StepContext::for_test(previous_context);
     session
-        .record_context_updates_and_set_reference_context_item(&previous_step)
+        .record_step_context(&previous_step, /*with_input*/ false)
         .await
         .expect("world state should build");
     let previous_len = session.clone_history().await.raw_items().len();
 
     let current_step = StepContext::for_test(Arc::new(current_context));
     session
-        .record_context_updates_and_set_reference_context_item(&current_step)
+        .record_step_context(&current_step, /*with_input*/ false)
         .await
         .expect("world state should build");
     let history = session.clone_history().await;
@@ -10847,6 +10891,7 @@ impl codex_extension_api::ContextContributor for PromptExtensionTestContributor 
         &'a self,
         _session_store: &'a codex_extension_api::ExtensionData,
         thread_store: &'a codex_extension_api::ExtensionData,
+        _step_store: &'a codex_extension_api::ExtensionData,
     ) -> std::pin::Pin<
         Box<dyn std::future::Future<Output = Vec<codex_extension_api::PromptFragment>> + Send + 'a>,
     > {
@@ -10979,7 +11024,7 @@ async fn record_context_updates_includes_turn_context_fragments_on_steady_state_
 
     let step_context = StepContext::for_test(Arc::clone(&turn_context));
     session
-        .record_context_updates_and_set_reference_context_item(&step_context)
+        .record_step_context(&step_context, /*with_input*/ false)
         .await
         .expect("world state should build");
 
@@ -11238,7 +11283,7 @@ async fn record_context_updates_and_set_reference_context_item_injects_full_cont
     let turn_context = Arc::new(turn_context);
     let step_context = StepContext::for_test(Arc::clone(&turn_context));
     session
-        .record_context_updates_and_set_reference_context_item(&step_context)
+        .record_step_context(&step_context, /*with_input*/ false)
         .await
         .expect("world state should build");
     let history = session.clone_history().await;
@@ -11281,7 +11326,7 @@ async fn record_context_updates_and_set_reference_context_item_reinjects_full_co
         )
         .await;
     session
-        .record_context_updates_and_set_reference_context_item(&step_context)
+        .record_step_context(&step_context, /*with_input*/ false)
         .await
         .expect("world state should build");
     {
@@ -11296,7 +11341,7 @@ async fn record_context_updates_and_set_reference_context_item_reinjects_full_co
         .await;
 
     session
-        .record_context_updates_and_set_reference_context_item(&step_context)
+        .record_step_context(&step_context, /*with_input*/ false)
         .await
         .expect("world state should build");
 
@@ -11343,7 +11388,7 @@ async fn record_context_updates_and_set_reference_context_item_persists_baseline
     let turn_context = Arc::new(turn_context);
     let step_context = StepContext::for_test(Arc::clone(&turn_context));
     session
-        .record_context_updates_and_set_reference_context_item(&step_context)
+        .record_step_context(&step_context, /*with_input*/ false)
         .await
         .expect("world state should build");
 
@@ -11402,7 +11447,7 @@ async fn record_context_updates_and_set_reference_context_item_persists_permissi
     let turn_context = Arc::new(turn_context);
     let step_context = StepContext::for_test(Arc::clone(&turn_context));
     session
-        .record_context_updates_and_set_reference_context_item(&step_context)
+        .record_step_context(&step_context, /*with_input*/ false)
         .await
         .expect("world state should build");
     session
@@ -11632,7 +11677,7 @@ async fn record_context_updates_and_set_reference_context_item_persists_full_rei
     let turn_context = Arc::new(turn_context);
     let step_context = StepContext::for_test(Arc::clone(&turn_context));
     session
-        .record_context_updates_and_set_reference_context_item(&step_context)
+        .record_step_context(&step_context, /*with_input*/ false)
         .await
         .expect("world state should build");
     session
@@ -12091,6 +12136,7 @@ async fn remote_compaction_v2_retains_only_the_selected_step(first_attempt: Firs
         .capture_step_context(primary_turn, &CancellationToken::new())
         .await
         .expect("capture primary step");
+    let (capture, _guard) = step_preparation_tests::capture_preparation_logs().unwrap();
     let fallback = session
         .capture_speculative_step_context(turn, &CancellationToken::new())
         .await
@@ -12160,6 +12206,42 @@ async fn remote_compaction_v2_retains_only_the_selected_step(first_attempt: Firs
             .map(Arc::as_ptr),
         Some(Arc::as_ptr(expected)),
     );
+    if matches!(first_attempt, FirstAttempt::Retries) {
+        assert!(
+            fallback
+                .extension_data
+                .get::<super::PendingPreparation>()
+                .is_none()
+        );
+        // Retaining the same candidate again must not log it twice.
+        session.set_last_known_step_context(&fallback).await;
+    }
+    let logs = std::fs::read_to_string(capture.path()).unwrap();
+    let summaries = logs
+        .lines()
+        .filter(|line| line.contains("step_preparation_us"))
+        .collect::<Vec<_>>();
+    match first_attempt {
+        FirstAttempt::Succeeds => assert!(summaries.is_empty()),
+        FirstAttempt::Retries => {
+            assert_eq!(summaries.len(), 1);
+            assert!(summaries[0].contains("retained=true"));
+            assert!(summaries[0].contains("deferred_us="));
+            assert!(summaries[0].contains(&format!("thread_id={}", session.thread_id)));
+            assert!(summaries[0].contains(&format!("turn_id={}", fallback.turn.sub_id)));
+            let id = fallback
+                .extension_data
+                .get::<super::PreparationId>()
+                .unwrap()
+                .0;
+            let key = format!("preparation_id={id}");
+            assert!(summaries[0].contains(&key));
+            assert!(
+                logs.lines()
+                    .any(|line| line.contains("world_state.build") && line.contains(&key))
+            );
+        }
+    }
     assert_eq!(
         requests
             .requests()

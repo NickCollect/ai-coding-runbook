@@ -15,6 +15,7 @@ use codex_protocol::ThreadId;
 use codex_protocol::models::ContentItem;
 use codex_protocol::models::ResponseItem;
 use codex_protocol::protocol::InterAgentCommunication;
+use codex_protocol::protocol::ItemCompletedEvent;
 use codex_protocol::protocol::SessionContextWindow;
 use codex_protocol::protocol::SessionMeta;
 use codex_protocol::protocol::SessionMetaLine;
@@ -124,17 +125,26 @@ async fn recorded_questions_share_queued_input_order_across_resume() {
     assert_eq!(session.reserve_user_input_order().await, 3);
 }
 
+fn message_retention(
+    session: &Session,
+    turn: &TurnContext,
+) -> Option<codex_history::MessageRetention> {
+    Some(codex_history::MessageRetention {
+        thread_id: session.thread_id(),
+        policy: turn.config.guardian_retention_policy()?,
+    })
+}
+
 #[tokio::test]
 async fn sender_context_follows_its_delivery_through_checkpoint_and_rollback() {
     let (session, turn_context) = make_session_and_context().await;
-
     let mut live = ContextManager::for_session(
-        /*root_capabilities_restricted*/ false,
-        &crate::config::ManagedFeatures::from(codex_features::Features::with_defaults()),
-        /*reuse_parent_compaction*/ true,
-        codex_guardian_context::ContextBudgeting::Fixed,
+        turn_context.root_capabilities_restricted,
+        &turn_context.config.features,
+        turn_context.config.guardian_reuses_parent_compaction(),
+        turn_context.config.guardian_context_budgeting(),
         thread_context_ids(),
-        /*retention*/ None,
+        message_retention(&session, &turn_context),
     );
     let mut items = Vec::new();
     let mut snapshots = Vec::new();
@@ -380,6 +390,55 @@ fn completed_user_turn_rollout(
 }
 
 #[tokio::test]
+async fn projected_tool_completions_reconstruct_the_same_context() -> anyhow::Result<()> {
+    let (session, mut turn) = make_session_and_context().await;
+    turn.history_mode = ThreadHistoryMode::Paginated;
+    let completion = |item| {
+        RolloutItem::EventMsg(EventMsg::ItemCompleted(ItemCompletedEvent {
+            thread_id: session.thread_id(),
+            turn_id: turn.sub_id.clone(),
+            item,
+            content_token_count: None,
+            started_at_ms: None,
+            completed_at_ms: 1,
+        }))
+    };
+    let full = completed_user_turn_rollout(
+        turn.to_turn_context_item(),
+        vec![
+            RolloutItem::ResponseItem(user_message("run both tools").into()),
+            completion(object!({
+                "type": "CommandExecution", "id": "cmd", "command": ["ls"],
+                "cwd": "file:///tmp", "parsed_cmd": [], "source": "agent",
+                "status": "completed", "aggregated_output": "stdout", "exit_code": 0
+            })),
+            object!({"type": "response_item", "payload": {
+                "type": "function_call", "call_id": "call", "name": "lookup", "arguments": "{}"
+            }}),
+            completion(object!({
+                "type": "McpToolCall", "id": "call", "server": "codex_apps", "tool": "lookup",
+                "status": "completed", "arguments": {"query": "x"},
+                "result": {"content": [], "structuredContent": {"rows": "x".repeat(8192)}}
+            })),
+            object!({"type": "response_item", "payload": {
+                "type": "function_call_output", "call_id": "call", "output": "model-visible result"
+            }}),
+        ],
+    );
+    let projected = full
+        .iter()
+        .map(|item| codex_rollout::parse_model_context_item(&serde_json::to_string(item)?))
+        .collect::<serde_json::Result<Vec<_>>>()?;
+    assert_eq!(
+        session
+            .reconstruct_history_from_rollout(&turn, &projected)
+            .await,
+        session.reconstruct_history_from_rollout(&turn, &full).await
+    );
+    Ok(())
+}
+
+#[tokio::test]
 async fn record_initial_history_reconstructs_typed_inter_agent_message() {
     let (session, _turn_context) = make_session_and_context().await;
     let communication = InterAgentCommunication::new(
@@ -490,7 +549,7 @@ async fn record_initial_history_restores_world_state_baseline(input: BaselineTur
     );
     let step_context = StepContext::for_test(Arc::clone(&turn_context));
     session
-        .record_context_updates_and_set_reference_context_item(&step_context)
+        .record_step_context(&step_context, /*with_input*/ false)
         .await
         .expect("world state should build");
 
@@ -1177,6 +1236,7 @@ async fn bounded_replay_matches_full_replay_after_empty_turn_compactions(
                     resume_metadata: current.then(|| codex_history::CompactionResumeMetadata {
                         next_item_ordinal: None,
                         rejected_audio_file_ids: Default::default(),
+                        spawn_environment_grant: None,
                         dynamic_tools: None,
                         observation_clock_floor_ms: None,
                         multi_agent_version: None,
@@ -1578,7 +1638,8 @@ async fn reconstruct_history_legacy_compaction_without_replacement_history_does_
         },
         acceptance_order: None,
     };
-    let mut retained = codex_history::RetainedContext::default();
+    let mut retained =
+        codex_history::RetainedContext::new(message_retention(&session, &turn_context));
     retained.record_user_message(
         codex_history::RetainedUserMessage {
             phase: None,

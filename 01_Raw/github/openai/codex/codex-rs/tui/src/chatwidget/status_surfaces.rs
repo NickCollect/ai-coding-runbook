@@ -73,6 +73,28 @@ impl StatusSurfaceSelections {
     }
 }
 
+/// Keep conversation and app fields in a Dot, whose model, usage and project are unknown.
+fn visible_in_dot(item: StatusSurfacePreviewItem) -> bool {
+    use StatusSurfacePreviewItem::*;
+
+    matches!(
+        item,
+        AppName
+            | Hostname
+            | Status
+            | ThreadName
+            | ThreadTitle
+            | FiveHourLimit
+            | WeeklyLimit
+            | CodexVersion
+            | SessionId
+            | RawOutput
+            | WorkspaceHeadline
+            | Profile
+            | Provider
+    )
+}
+
 /// Cached project-root display name keyed by the cwd used for the last lookup.
 ///
 /// Terminal-title refreshes can happen very frequently, so the title path avoids
@@ -89,6 +111,12 @@ impl ChatWidget {
         let (status_line_items, invalid_status_line_items) = self.status_line_items_with_invalids();
         let (terminal_title_items, invalid_terminal_title_items) =
             self.terminal_title_items_with_invalids();
+        let mut status_line_items = status_line_items;
+        let mut terminal_title_items = terminal_title_items;
+        if self.dot_room.is_some() {
+            status_line_items.retain(|item| visible_in_dot(item.preview_item()));
+            terminal_title_items.retain(|item| item.preview_item().is_none_or(visible_in_dot));
+        }
         StatusSurfaceSelections {
             status_line_items,
             invalid_status_line_items,
@@ -229,7 +257,8 @@ impl ChatWidget {
     /// Animated titles record their next refresh for the foreground loop, independently
     /// of full TUI redraws.
     fn refresh_terminal_title_from_selections(&mut self, selections: &StatusSurfaceSelections) {
-        if self.app_event_tx.voice_only.load(Ordering::Relaxed) {
+        if !self.app_event_tx.view_focused() || self.app_event_tx.voice_only.load(Ordering::Relaxed)
+        {
             return;
         }
         self.last_terminal_title_requires_action =
@@ -493,6 +522,14 @@ impl ChatWidget {
 
     pub(crate) fn session_workspace_roots(&self) -> &[PathUri] {
         &self.current_workspace_roots
+    }
+
+    pub(crate) fn fork_parent_permissions(&self) -> Option<ConfirmedPermissions> {
+        let mut parent = self.confirmed_permissions.as_deref()?.clone();
+        // The display snapshot can describe a foreign executor. Only the app server's
+        // own roots can be sent back as native thread/fork paths.
+        parent.roots.clone_from(&self.current_workspace_roots);
+        Some(parent)
     }
 
     pub(super) fn status_line_workspace_cwd(&self) -> PathBuf {

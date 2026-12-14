@@ -269,7 +269,7 @@ model = "gpt-5.4-mini"
         })
         .await?;
 
-    assert_eq!(response.model, "openai.gpt-6.2-sol");
+    assert_eq!(response.model, "openai.gpt-6.3-astra");
     Ok(())
 }
 
@@ -400,6 +400,7 @@ async fn thread_start_provider_model_fallback_uses_bedrock_static_catalog() -> R
     .await?;
     for model in [
         "openai.gpt-6.1-sol",
+        "openai.gpt-6.3-astra",
         "openai.gpt-6.2-astra",
         "openai.gpt-6.2-sol",
         "openai.gpt-6.1-terra",
@@ -431,7 +432,7 @@ async fn thread_start_provider_model_fallback_uses_bedrock_static_catalog() -> R
             supported_with_fallback.model,
             unsupported_without_fallback.model,
         ],
-        vec!["openai.gpt-6.2-sol", "openai.gpt-5.5", "gpt-5.4-mini"]
+        vec!["openai.gpt-6.3-astra", "openai.gpt-5.5", "gpt-5.4-mini"]
     );
     Ok(())
 }
@@ -452,6 +453,8 @@ async fn thread_start_bedrock_runtime_prefers_global_cross_region_models() -> Re
     for model in [
         "global.openai.gpt-6.1-sol",
         "us.openai.gpt-6.1-sol",
+        "global.openai.gpt-6.3-astra",
+        "us.openai.gpt-6.3-astra",
         "global.openai.gpt-6.2-astra",
         "us.openai.gpt-6.2-astra",
         "global.openai.gpt-6.2-sol",
@@ -477,7 +480,7 @@ async fn thread_start_bedrock_runtime_prefers_global_cross_region_models() -> Re
         /*allow_provider_model_fallback*/ true,
     )
     .await?;
-    assert_eq!(response.model, "global.openai.gpt-6.2-sol");
+    assert_eq!(response.model, "global.openai.gpt-6.3-astra");
 
     Ok(())
 }
@@ -504,7 +507,7 @@ async fn thread_start_provider_model_fallback_ignores_dynamic_catalog() -> Resul
 }
 
 #[tokio::test]
-async fn thread_start_defaults_to_auto_review_and_respects_manual_override() -> Result<()> {
+async fn thread_start_defaults_to_manual_review_and_respects_auto_review_override() -> Result<()> {
     let mut server = TestAppServer::builder()
         .without_managed_config()
         .build_initialized()
@@ -514,18 +517,18 @@ async fn thread_start_defaults_to_auto_review_and_respects_manual_override() -> 
         ..Default::default()
     };
     let default = server.start_thread(params.clone()).await?;
-    let manual = server
+    let auto_review = server
         .start_thread(ThreadStartParams {
-            approvals_reviewer: Some(ApprovalsReviewer::User),
+            approvals_reviewer: Some(ApprovalsReviewer::AutoReview),
             ..params
         })
         .await?;
     assert_eq!(
-        (default.approvals_reviewer, manual.approvals_reviewer),
-        (ApprovalsReviewer::AutoReview, ApprovalsReviewer::User)
+        (default.approvals_reviewer, auto_review.approvals_reviewer),
+        (ApprovalsReviewer::User, ApprovalsReviewer::AutoReview)
     );
-    assert_eq!(default.approval_policy, manual.approval_policy);
-    assert_eq!(default.sandbox, manual.sandbox);
+    assert_eq!(default.approval_policy, auto_review.approval_policy);
+    assert_eq!(default.sandbox, auto_review.sandbox);
     Ok(())
 }
 

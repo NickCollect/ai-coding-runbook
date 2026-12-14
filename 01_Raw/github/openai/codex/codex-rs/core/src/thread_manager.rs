@@ -47,6 +47,7 @@ use crate::session::startup::SessionStartup;
 use crate::session::startup::SessionStartupGuard;
 use crate::tasks::InterruptedTurnHistoryMarker;
 use crate::thread_startup_metadata::ThreadStartupMetadata;
+use crate::tools::registry::RESERVED_EXTERNAL_TOOL_NAMES;
 use codex_agent_graph_store::AgentGraphStore;
 use codex_agent_graph_store::LocalAgentGraphStore;
 use codex_analytics::AnalyticsEventsClient;
@@ -65,6 +66,7 @@ use codex_extension_api::LoadInstructionsFuture;
 use codex_extension_api::LoadedUserInstructions;
 use codex_extension_api::SessionIsolation;
 use codex_extension_api::ThreadInstructionsProvider;
+use codex_extension_api::ToolPolicy;
 use codex_extension_api::UserInstructionsProvider;
 use codex_extension_api::empty_extension_registry;
 use codex_features::Feature;
@@ -375,6 +377,16 @@ impl McpRefreshReason {
     }
 }
 
+/// Where managed network policy can be enforced for threads created by this host.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum NetworkProxyHosting {
+    /// Host a local proxy and support executor-local proxies for remote commands.
+    #[default]
+    Local,
+    /// Keep policy and approvals here, and require the executor to host the proxy.
+    ExecutorOnly,
+}
+
 /// [`ThreadManager`] is responsible for creating threads and maintaining
 /// them in memory.
 pub struct ThreadManager {
@@ -587,6 +599,41 @@ struct ThreadSpawnRequest {
 }
 
 impl ThreadSpawnRequest {
+    fn apply_startup_policies(&self) -> CodexResult<()> {
+        let options = &self.options;
+        let init = &options.thread_extension_init;
+        if init
+            .get::<ToolPolicy>()
+            .is_some_and(|policy| policy.dynamic_tools_only)
+        {
+            if !options.config.ephemeral || !matches!(options.initial_history, InitialHistory::New)
+            {
+                return Err(CodexErr::InvalidRequest(
+                    "a fixed dynamic tool catalog requires a fresh ephemeral thread".into(),
+                ));
+            }
+            for spec in &options.dynamic_tools {
+                let codex_protocol::dynamic_tools::DynamicToolSpec::Function(tool) = spec else {
+                    return Err(CodexErr::InvalidRequest(
+                        "a fixed dynamic tool catalog requires standalone functions".into(),
+                    ));
+                };
+                if RESERVED_EXTERNAL_TOOL_NAMES.contains(&tool.name.as_str()) {
+                    return Err(CodexErr::InvalidRequest(
+                        "reserved dynamic tool name".into(),
+                    ));
+                }
+                codex_tools::parse_dynamic_tool(tool).map_err(|err| {
+                    CodexErr::InvalidRequest(format!(
+                        "unsupported input schema for dynamic tool {}: {err}",
+                        tool.name
+                    ))
+                })?;
+            }
+        }
+        Ok(())
+    }
+
     fn new(
         options: StartThreadOptions,
         auth_manager: Arc<AuthManager>,
@@ -687,6 +734,7 @@ pub(crate) struct ThreadManagerState {
     skills_service: Arc<HostSkillsService>,
     plugins_manager: Arc<PluginsManager>,
     mcp_manager: Arc<McpManager>,
+    network_proxy_hosting: NetworkProxyHosting,
     code_mode_session_provider: Arc<dyn CodeModeSessionProvider>,
     pub(crate) extensions: Arc<ExtensionRegistry<Config>>,
     user_instructions_provider: Arc<dyn UserInstructionsProvider>,
@@ -792,6 +840,7 @@ impl ThreadManager {
                 skills_service,
                 plugins_manager,
                 mcp_manager,
+                network_proxy_hosting: NetworkProxyHosting::default(),
                 code_mode_session_provider,
                 extensions,
                 user_instructions_provider,
@@ -857,6 +906,15 @@ impl ThreadManager {
             unreachable!("agent controller factory must be set before thread manager is shared");
         };
         state.agent_control_factory = Some(Arc::new(move |thread_id| Box::pin(factory(thread_id))));
+        self
+    }
+
+    /// Set this before sharing the manager. Executor-only hosts cannot proxy local commands.
+    pub fn with_network_proxy_hosting(mut self, hosting: NetworkProxyHosting) -> Self {
+        let Some(state) = Arc::get_mut(&mut self.state) else {
+            unreachable!("network proxy hosting must be set before the thread manager is shared");
+        };
+        state.network_proxy_hosting = hosting;
         self
     }
 
@@ -1042,6 +1100,7 @@ impl ThreadManager {
                 skills_service,
                 plugins_manager,
                 mcp_manager,
+                network_proxy_hosting: NetworkProxyHosting::default(),
                 code_mode_session_provider: Arc::new(DisabledCodeModeSessionProvider),
                 extensions: empty_extension_registry(),
                 user_instructions_provider: Arc::new(
@@ -2696,6 +2755,7 @@ impl ThreadManagerState {
             .parent_thread_id
             .or_else(|| options.initial_history.get_resumed_parent_thread_id())
             .or_else(|| source.parent_thread_id());
+        request.apply_startup_policies()?;
         let membership = runtime.admit_session(request.parent_thread_id)?;
         let owns_startup = request.startup.is_none();
         let startup_state = Arc::clone(
@@ -2791,7 +2851,20 @@ impl ThreadManagerState {
                 "thread store create preparation requires a persisted new thread".to_string(),
             ));
         }
-        let inherited_environments = captured_environments.or(inherited_environments);
+        let mut inherited_environments = captured_environments.or(inherited_environments);
+        if let Some(ids) = initial_history.resumed_spawn_environment_ids() {
+            let mut limit = ids.to_vec();
+            if let Some(parent_ids) = &config.spawn_environment_ids {
+                limit.retain(|id| parent_ids.contains(id));
+            }
+            // On resume, limit the parent's environments to those granted to the child.
+            if let Some(snapshot) = &mut inherited_environments {
+                snapshot
+                    .environments
+                    .retain(|env| limit.contains(&env.selection().environment_id));
+            }
+            config.spawn_environment_ids = Some(limit);
+        }
         let session_source = session_source.unwrap_or_else(|| self.session_source.clone());
         if let Some(parent_id) = parent_thread_id
             && thread_extension_init
@@ -3213,6 +3286,7 @@ impl ThreadManagerState {
             skills_service: Arc::clone(&self.skills_service),
             plugins_manager,
             mcp_manager,
+            network_proxy_hosting: self.network_proxy_hosting,
             code_mode_session_provider: Arc::clone(&self.code_mode_session_provider),
             extensions,
             conversation_history: initial_history,
@@ -3258,7 +3332,9 @@ impl ThreadManagerState {
             inherited_multi_agent_version: startup_context.multi_agent_version,
             git_enrichment_policy: if matches!(
                 &tracked_session_source,
-                SessionSource::Internal(InternalSessionSource::Guardian)
+                SessionSource::Internal(
+                    InternalSessionSource::Guardian | InternalSessionSource::MemoryConsolidation
+                )
             ) {
                 GitEnrichmentPolicy::Skip
             } else {

@@ -138,6 +138,10 @@ pub(super) fn build_request(
         return Err(PolicyError::EmptyCommand);
     }
     let permissions = &command.permissions;
+    if permissions.has_inherited_metadata() {
+        return Err(PolicyError::UnsupportedSymbolicPath);
+    }
+
     let cwd = &command.sandbox_policy_cwd;
     if !cwd.is_absolute() {
         return Err(PolicyError::RelativePolicyCwd);
@@ -367,10 +371,11 @@ pub(super) fn build_request(
         .collect::<Result<Vec<_>, PolicyError>>()?;
     #[cfg(windows)]
     crate::windows::log_launch(format_args!(
-        "filesystem grants read={} write={} deny={}",
+        "filesystem grants read={} write={} deny={} argv0_deny_prefix={}",
         read.len(),
         write.len(),
-        deny.len()
+        deny.len(),
+        argv0_deny_prefix(&command.command[0], &deny)
     ));
     Ok(ContainerRequest {
         working_directory: Some(
@@ -464,7 +469,10 @@ pub(super) fn materialize_volume_roots(
             FileSystemPath::Path { .. }
             | FileSystemPath::GlobPattern { .. }
             | FileSystemPath::Special {
-                value: FileSystemSpecialPath::Minimal | FileSystemSpecialPath::Unknown { .. },
+                value:
+                    FileSystemSpecialPath::Minimal
+                    | FileSystemSpecialPath::InheritedMetadata { .. }
+                    | FileSystemSpecialPath::Unknown { .. },
             } => entries.push(entry),
         }
     }
@@ -619,6 +627,20 @@ fn can_generate_link_grant(link: &Path, restricted: &[&Path], writable: &[&Path]
     true
 }
 
+// Diagnostic only. Compare the requested path with the final grants without
+// resolving PATH, following links, or logging the executable or policy paths.
+#[cfg(any(windows, test))]
+pub(super) fn argv0_deny_prefix(program: &str, deny: &NativePaths) -> &'static str {
+    let Ok(path) = PathUri::from_host_native_path(program) else {
+        return "unknown";
+    };
+    if deny.keys().any(|prefix| path.starts_with(prefix)) {
+        "match"
+    } else {
+        "none"
+    }
+}
+
 fn collect_paths(paths: impl IntoIterator<Item = PathBuf>) -> Result<NativePaths, PolicyError> {
     paths
         .into_iter()
@@ -641,11 +663,21 @@ fn inaccessible_volume(error: &std::io::Error) -> bool {
         use windows_sys::Win32::Foundation::ERROR_BAD_NETPATH;
         use windows_sys::Win32::Foundation::ERROR_CONNECTION_UNAVAIL;
         use windows_sys::Win32::Foundation::ERROR_DEVICE_NOT_CONNECTED;
+        use windows_sys::Win32::Foundation::ERROR_NO_MEDIA_IN_DRIVE;
         use windows_sys::Win32::Foundation::ERROR_NOT_READY;
+        use windows_sys::Win32::Foundation::ERROR_UNRECOGNIZED_VOLUME;
+        // Windows assigns drive letters even when the media has no readable filesystem.
         matches!(
             error.raw_os_error().map(|code| code as u32),
-            Some(ERROR_NOT_READY | ERROR_DEVICE_NOT_CONNECTED | ERROR_BAD_NETPATH)
-        ) || error.raw_os_error() == Some(ERROR_CONNECTION_UNAVAIL as i32)
+            Some(
+                ERROR_BAD_NETPATH
+                    | ERROR_CONNECTION_UNAVAIL
+                    | ERROR_DEVICE_NOT_CONNECTED
+                    | ERROR_NOT_READY
+                    | ERROR_NO_MEDIA_IN_DRIVE
+                    | ERROR_UNRECOGNIZED_VOLUME
+            )
+        )
     }
     #[cfg(not(windows))]
     {

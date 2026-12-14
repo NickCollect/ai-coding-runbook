@@ -12,6 +12,7 @@ use std::fmt::Debug;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
+use std::time::Instant;
 use std::time::SystemTime;
 use std::time::UNIX_EPOCH;
 
@@ -27,7 +28,6 @@ use crate::attestation::AttestationProvider;
 use crate::compact;
 use crate::compact::CompactedHistoryMetadata;
 use crate::config::ManagedFeatures;
-use crate::context::AudioTranscriptProvider;
 use crate::context::ContextualUserFragment;
 use crate::context::DeveloperInstructions;
 use crate::context::GuardianPolicy;
@@ -265,8 +265,10 @@ mod config_refresh;
 pub(crate) mod context_window;
 mod daemon_recovery;
 mod environment;
+mod environment_attach;
 mod executor_discovery;
 pub(crate) use executor_discovery::ExecutorDiscovery;
+pub(crate) use executor_discovery::SkipExecutorCapabilityDiscovery;
 mod extension_interruption;
 pub(crate) mod extension_metrics;
 mod guardian_checkpoint;
@@ -288,6 +290,7 @@ mod model_catalog_settings;
 mod model_id_mapping;
 pub(crate) mod multi_agents;
 mod plugin_selection;
+pub(crate) mod prompts;
 mod realtime_handoff;
 mod realtime_history;
 mod retained_context;
@@ -316,6 +319,7 @@ use self::code_mode_warning::unsupported_code_mode_warning;
 use self::compaction_replacement::CompactedHistoryReplacement;
 pub(crate) use self::compaction_replacement::PrefixCompactionInstallation;
 pub(crate) use self::environment::ThreadEnvironmentDefaults;
+use self::handlers::StandaloneCompaction;
 #[cfg(test)]
 use self::handlers::submission_dispatch_span;
 use self::handlers::submission_loop;
@@ -327,7 +331,7 @@ pub(crate) use self::input_queue::TurnInput;
 pub(crate) use self::input_queue::TurnInputQueue;
 pub(crate) use self::input_queue::UserInputMetadata;
 use self::retained_context::AcceptedUserInputResponse;
-pub(crate) use self::retained_context::PendingUserInput;
+use self::retained_context::PendingUserInput;
 use self::review::spawn_review_thread;
 use self::session::AppServerClientMetadata;
 use self::session::Session;
@@ -349,6 +353,7 @@ use self::turn_context::TurnContext;
 #[cfg(test)]
 mod rollout_reconstruction_tests;
 
+use self::prompts::PendingRequestPermissions;
 use crate::exec_policy::ExecPolicyUpdateError;
 use crate::guardian::GuardianReviewSessionManager;
 use crate::mcp::McpEnvironmentScope;
@@ -360,7 +365,6 @@ use crate::shell;
 use crate::state::AutoCompactWindowIds;
 use crate::state::AutoCompactWindowSnapshot;
 use crate::state::PendingApproval;
-use crate::state::PendingRequestPermissions;
 use crate::state::ReasoningEffortPin;
 use crate::state::SessionServices;
 use crate::state::SessionState;
@@ -472,6 +476,13 @@ pub(crate) enum NetworkApprovalTurn {
     AnyActive,
 }
 
+enum HistorySource<'a> {
+    Internal,
+    /// Client messages have already passed the fallible user-audio check.
+    Client,
+    Tool(&'a CancellationToken),
+}
+
 enum RealtimeRecord<'a> {
     Handoff(&'a crate::realtime_history::handoff::PreparedRealtimeInput),
     Chunk,
@@ -526,6 +537,12 @@ pub(crate) struct CompactionPrefix {
 }
 
 pub(crate) enum CompactedHistoryInstallation<'a> {
+    /// Install a local audio-only checkpoint if this exact history is still current.
+    AudioBudget {
+        snapshot: &'a ContextManager,
+        turn_context: &'a TurnContext,
+        started_item: &'a TurnItem,
+    },
     Complete(
         CompactedHistoryMetadata,
         Option<(&'a CompactionTraceContext, &'a ContextManager)>,
@@ -563,6 +580,7 @@ pub(crate) struct SessionSpawnArgs {
     pub(crate) skills_service: Arc<HostSkillsService>,
     pub(crate) plugins_manager: Arc<PluginsManager>,
     pub(crate) mcp_manager: Arc<McpManager>,
+    pub(crate) network_proxy_hosting: crate::NetworkProxyHosting,
     pub(crate) code_mode_session_provider: Arc<dyn codex_code_mode::CodeModeSessionProvider>,
     pub(crate) extensions: Arc<codex_extension_api::ExtensionRegistry<crate::config::Config>>,
     pub(crate) conversation_history: InitialHistory,
@@ -624,6 +642,52 @@ pub(crate) fn resolve_multi_agent_version(
         })
 }
 
+// A resumed thread can reuse an internal turn ID. Identify each capture independently.
+struct PreparationId(Uuid);
+
+impl PreparationId {
+    fn reserve(turn: &TurnContext) -> Option<Uuid> {
+        // Startup and restore prewarm have a separate startup phase and no response turn.
+        (turn.sub_id != INITIAL_SUBMIT_ID).then(Uuid::now_v7)
+    }
+}
+
+// Attach the slot before timing selection so an extension-store lock wait counts as preparation.
+type PendingPreparation = std::sync::OnceLock<DeferredPreparation>;
+
+struct DeferredPreparation {
+    id: Uuid,
+    timing: StepPreparationTiming,
+    available: Instant,
+}
+
+impl DeferredPreparation {
+    fn summary(&self, selected: Instant, finished: Instant) -> (u64, [u64; 4]) {
+        // Include the same retention work as a regular capture, excluding only
+        // the interval during which the prepared candidate was awaiting selection.
+        let deferred = selected.duration_since(self.available);
+        (
+            deferred.as_micros() as u64,
+            self.timing.offsets(finished - deferred),
+        )
+    }
+}
+
+// The two branches overlap. All offsets share one monotonic origin.
+struct StepPreparationTiming {
+    started: Instant,
+    instructions: Instant,
+    tools: Instant,
+    joined: Instant,
+}
+
+impl StepPreparationTiming {
+    fn offsets(&self, end: Instant) -> [u64; 4] {
+        [self.instructions, self.tools, self.joined, end]
+            .map(|at| at.duration_since(self.started).as_micros() as u64)
+    }
+}
+
 pub(crate) const INITIAL_SUBMIT_ID: &str = "";
 pub(crate) const SUBMISSION_CHANNEL_CAPACITY: usize = 512;
 const CYBER_VERIFY_URL: &str = "https://chatgpt.com/cyber";
@@ -645,6 +709,15 @@ impl Session {
         CompactionResumeMetadata {
             next_item_ordinal: None,
             rejected_audio_file_ids: state.history.rejected_audio_file_ids(),
+            spawn_environment_grant: state
+                .session_configuration
+                .original_config_do_not_use
+                .spawn_environment_ids
+                .clone()
+                .map(|environment_ids| codex_history::SpawnEnvironmentGrant {
+                    thread_id: self.thread_id(),
+                    environment_ids,
+                }),
             dynamic_tools: Some(Box::new(DynamicToolsSnapshot {
                 thread_id: self.thread_id(),
                 tools: state.persisted_dynamic_tools.to_vec(),
@@ -766,6 +839,7 @@ impl Session {
             skills_service,
             plugins_manager,
             mcp_manager,
+            network_proxy_hosting,
             code_mode_session_provider,
             extensions,
             conversation_history,
@@ -1185,6 +1259,7 @@ impl Session {
             skills_service,
             plugins_manager,
             mcp_manager.clone(),
+            network_proxy_hosting,
             code_mode_session_provider,
             extensions,
             thread_extension_init,
@@ -1549,12 +1624,13 @@ impl Session {
         spec: &crate::config::NetworkProxySpec,
         exec_policy: &codex_execpolicy::Policy,
         permission_profile: &PermissionProfile,
+        hosting: crate::NetworkProxyHosting,
         windows_sandbox_type: SandboxType,
         network_policy_decider: Option<Arc<dyn codex_network_proxy::NetworkPolicyDecider>>,
         blocked_request_observer: Option<Arc<dyn codex_network_proxy::BlockedRequestObserver>>,
         managed_network_requirements_enabled: bool,
         audit_metadata: NetworkProxyAuditMetadata,
-    ) -> anyhow::Result<(StartedNetworkProxy, SessionNetworkProxyRuntime)> {
+    ) -> anyhow::Result<(StartedNetworkProxy, Option<SessionNetworkProxyRuntime>)> {
         let spec = spec
             .with_exec_policy_network_rules(exec_policy)
             .map_err(|err| {
@@ -1566,6 +1642,7 @@ impl Session {
             .unwrap_or_else(|_| spec.clone());
         let network_proxy = spec
             .start_proxy(
+                hosting,
                 permission_profile,
                 managed_proxy_routing_for_windows_sandbox(windows_sandbox_type),
                 local_binding_policy_for_sandbox(windows_sandbox_type, Some(std::env::consts::OS)),
@@ -1576,13 +1653,14 @@ impl Session {
             )
             .await
             .map_err(|err| anyhow::anyhow!("failed to start managed network proxy: {err}"))?;
-        let session_network_proxy = {
-            let proxy = network_proxy.proxy();
-            SessionNetworkProxyRuntime {
-                http_addr: proxy.http_addr().to_string(),
-                socks_addr: proxy.socks_addr().to_string(),
-            }
-        };
+        let session_network_proxy =
+            network_proxy
+                .proxy()
+                .local_runtime()
+                .map(|local| SessionNetworkProxyRuntime {
+                    http_addr: local.http_addr().to_string(),
+                    socks_addr: local.socks_addr().to_string(),
+                });
         Ok((network_proxy, session_network_proxy))
     }
 
@@ -1639,20 +1717,24 @@ impl Session {
         }
         let managed_proxy_routing =
             managed_proxy_routing_for_windows_sandbox(session_configuration.windows_sandbox_type);
+        let broker_enabled = spec.credential_broker_enabled();
         let started_proxy = self.services.network_proxy.load_full();
         let network_policy_decider = started_proxy
             .as_ref()
             .and_then(|started_proxy| started_proxy.network_policy_decider());
         if let Some(started_proxy) = started_proxy
-            && started_proxy.proxy().managed_proxy_routing() == managed_proxy_routing
+            && started_proxy
+                .proxy()
+                .local_runtime()
+                .is_none_or(|local| local.managed_proxy_routing() == managed_proxy_routing)
         {
             if let Err(err) = spec.apply_to_started_proxy(started_proxy.as_ref()).await {
                 warn!("failed to refresh managed network proxy for sandbox change: {err}");
             } else {
                 self.services
                     .turn_environments
-                    .set_snapshot_credential_broker(if spec.credential_broker_enabled() {
-                        SnapshotCredentialBrokerState::Ready(started_proxy.proxy())
+                    .set_snapshot_credential_broker(if broker_enabled {
+                        SnapshotCredentialBrokerState::for_proxy(started_proxy.proxy())
                     } else {
                         SnapshotCredentialBrokerState::Inactive
                     });
@@ -1664,21 +1746,22 @@ impl Session {
             &spec,
             current_exec_policy.as_ref(),
             &session_configuration.permission_profile(),
+            self.services.network_proxy_hosting,
             session_configuration.windows_sandbox_type,
             network_policy_decider,
-            Some(build_blocked_request_observer(Arc::clone(
-                &self.services.network_approval,
-            ))),
+            (self.services.network_proxy_hosting == crate::NetworkProxyHosting::Local).then(|| {
+                build_blocked_request_observer(Arc::clone(&self.services.network_approval))
+            }),
             self.services.managed_network_requirements_configured,
             self.services.network_proxy_audit_metadata.clone(),
         )
         .await
         {
             Ok((started_proxy, _session_network_proxy)) => {
-                if spec.credential_broker_enabled() {
+                if broker_enabled {
                     self.services
                         .turn_environments
-                        .set_snapshot_credential_broker(SnapshotCredentialBrokerState::Ready(
+                        .set_snapshot_credential_broker(SnapshotCredentialBrokerState::for_proxy(
                             started_proxy.proxy(),
                         ));
                 }
@@ -1689,7 +1772,7 @@ impl Session {
             Err(err) => {
                 self.services
                     .turn_environments
-                    .set_snapshot_credential_broker(if spec.credential_broker_enabled() {
+                    .set_snapshot_credential_broker(if broker_enabled {
                         SnapshotCredentialBrokerState::Unavailable
                     } else {
                         SnapshotCredentialBrokerState::Inactive
@@ -3033,6 +3116,15 @@ impl Session {
         if !is_final(&status) {
             return;
         }
+        // A standalone compaction completes a turn without answering the parent.
+        if matches!(status, AgentStatus::Completed(_))
+            && turn_context
+                .extension_data
+                .get::<StandaloneCompaction>()
+                .is_some()
+        {
+            return;
+        }
 
         let outcome = AgentTurnOutcome {
             thread_id: self.thread_id,
@@ -3553,8 +3645,8 @@ impl Session {
         // throughout the request. A proposed command only needs the prompt's pause.
         let proposing_command = command_approval.is_some();
         let _execution_pause = (!proposing_command).then(pause_timeouts);
-        //  command-level approvals use `call_id`.
-        // `approval_id` identifies subcommand callbacks and stdin writes.
+        // Retries, managed approvals, subcommands and stdin writes use a
+        // separate callback ID while retaining the command's call ID.
         let effective_approval_id = approval_id.clone().unwrap_or_else(|| call_id.clone());
         let parsed_cmd = parse_command(&command);
         let proposed_network_policy_amendments = network_approval_context.as_ref().map(|context| {
@@ -3760,10 +3852,6 @@ impl Session {
             .unwrap_or(ReviewDecision::Abort)
     }
 
-    #[expect(
-        clippy::await_holding_invalid_type,
-        reason = "active turn checks and turn state updates must remain atomic"
-    )]
     pub(crate) async fn request_permissions_for_environment(
         self: &Arc<Self>,
         step_context: &Arc<StepContext>,
@@ -3882,31 +3970,24 @@ impl Session {
         }
 
         let _elicitation = self.services.elicitations.register();
-        let (tx_response, rx_response) = oneshot::channel();
-        let prev_entry = {
-            let mut active = self.active_turn.lock().await;
-            match active.as_mut() {
-                Some(at) => {
-                    let mut ts = at.turn_state.lock().await;
-                    ts.insert_pending_request_permissions(
-                        call_id.clone(),
-                        PendingRequestPermissions {
-                            tx_response,
-                            requested_permissions: requested_permissions.clone(),
-                            environment: environment.clone(),
-                            turn_context: Arc::clone(turn_context),
-                        },
-                    )
-                }
-                None => None,
-            }
-        };
-        if prev_entry.is_some() {
-            warn!("Overwriting existing pending request_permissions for call_id: {call_id}");
-        }
+        let registration = self
+            .active_turn
+            .lock()
+            .await
+            .as_ref()?
+            .prompts
+            .permissions
+            .register(|tx_response| PendingRequestPermissions {
+                tx_response,
+                cancellation: cancellation_token.clone(),
+                requested_permissions: requested_permissions.clone(),
+                environment: environment.clone(),
+                turn_context: Arc::clone(turn_context),
+            });
 
         let event = EventMsg::RequestPermissions(RequestPermissionsEvent {
-            call_id: call_id.clone(),
+            reply_id: Some(registration.id),
+            call_id,
             turn_id: turn_context.sub_id.clone(),
             environment_id: Some(environment.selection.environment_id.clone()),
             started_at_ms: now_unix_timestamp_ms(),
@@ -3915,19 +3996,11 @@ impl Session {
             cwd: Some(cwd.clone().into()),
         });
         let _user_wait = self.start_user_wait_timing(turn_context, user_wait_owner.as_deref());
-        self.send_event(turn_context.as_ref(), event).await;
+        self.send_event(turn_context, event).await;
         tokio::select! {
             biased;
-            _ = cancellation_token.cancelled() => {
-                drop(_user_wait);
-                let mut active = self.active_turn.lock().await;
-                if let Some(at) = active.as_mut() {
-                    let mut ts = at.turn_state.lock().await;
-                    let _ = ts.remove_pending_request_permissions(&call_id);
-                }
-                None
-            }
-            response = rx_response => response.ok(),
+            _ = cancellation_token.cancelled() => None,
+            response = registration.recv(self, |p| &p.permissions) => response,
         }
     }
 
@@ -3941,10 +4014,6 @@ impl Session {
             .await
     }
 
-    #[expect(
-        clippy::await_holding_invalid_type,
-        reason = "active turn checks and turn state updates must remain atomic"
-    )]
     pub(crate) async fn prompt_user(
         &self,
         turn_context: &TurnContext,
@@ -3954,11 +4023,10 @@ impl Session {
     ) -> Option<RequestUserInputResponse> {
         let user_wait_owner = self.user_wait_timing_owner(turn_context, Some(&call_id));
         let elicitation = self.services.elicitations.register();
-        let sub_id = &turn_context.sub_id;
-        let (tx_response, rx_response) = oneshot::channel();
-        let prompt = RequestUserInputEvent {
+        let mut prompt = RequestUserInputEvent {
+            reply_id: None,
             call_id,
-            turn_id: sub_id.clone(),
+            turn_id: turn_context.sub_id.clone(),
             questions: args.questions,
             is_blocking: args.is_blocking,
             auto_resolution_ms: args.auto_resolution_ms,
@@ -3966,33 +4034,26 @@ impl Session {
         // Roots that preserve review evidence verify the answer before the tool resumes.
         let mut verify_on_return = verify.then(|| prompt.clone());
         let verify_on_accept = verify_on_return.take_if(|_| self.preserve_review_writes);
-        let prev_entry = {
-            let mut active = self.active_turn.lock().await;
-            match active.as_mut() {
-                Some(at) => {
-                    let mut ts = at.turn_state.lock().await;
-                    ts.insert_pending_user_input(
-                        sub_id.clone(),
-                        PendingUserInput {
-                            tx_response,
-                            verify_on_accept,
-                        },
-                    )
-                }
-                None => None,
-            }
-        };
-        if prev_entry.is_some() {
-            warn!("Overwriting existing pending user input for sub_id: {sub_id}");
-        }
+        let registration = self
+            .active_turn
+            .lock()
+            .await
+            .as_ref()?
+            .prompts
+            .questions
+            .register(|tx_response| PendingUserInput {
+                tx_response,
+                verify_on_accept,
+            });
 
         turn_context
             .turn_metadata_state
             .mark_user_input_requested_during_turn();
         let user_wait = self.start_user_wait_timing(turn_context, user_wait_owner.as_deref());
+        prompt.reply_id = Some(registration.id);
         self.send_event(turn_context, EventMsg::RequestUserInput(prompt))
             .await;
-        let mut accepted = rx_response.await.ok()?;
+        let mut accepted = registration.recv(self, |p| &p.questions).await?;
         drop(user_wait);
         drop(elicitation);
         if let Some(recording) = accepted.recording.take() {
@@ -4005,91 +4066,53 @@ impl Session {
 
     #[expect(
         clippy::await_holding_invalid_type,
-        reason = "active turn checks and turn state updates must remain atomic"
+        reason = "reserve answer order before releasing admission"
     )]
-    pub async fn notify_user_input_response(
-        &self,
-        sub_id: &str,
-        response: RequestUserInputResponse,
-    ) {
-        let entry = {
-            let mut active = self.active_turn.lock().await;
-            match active.as_mut() {
-                Some(at) => {
-                    let sender = at.turn_state.lock().await.remove_pending_user_input(sub_id);
-                    match sender {
-                        Some(pending)
-                            if pending.verify_on_accept.is_some()
-                                && pending.tx_response.is_closed() =>
-                        {
-                            return;
-                        }
-                        Some(pending) => Some((pending, self.reserve_user_input_order().await)),
-                        None => None,
-                    }
-                }
-                None => None,
-            }
+    pub(crate) async fn answer_question(&self, id: Uuid, response: RequestUserInputResponse) {
+        let (pending, acceptance_order) = {
+            let active = self.active_turn.lock().await;
+            let Some(pending) = active
+                .as_ref()
+                .and_then(|turn| turn.prompts.questions.take(id))
+            else {
+                return;
+            };
+            (pending, self.reserve_user_input_order().await)
         };
-        match entry {
-            Some((pending, acceptance_order)) => {
-                let mut accepted = AcceptedUserInputResponse {
-                    response,
-                    acceptance_order,
-                    recording: None,
-                };
-                // Publish the answer before waking the cancellable tool waiter.
-                if let Some(event) = accepted.verified_answer(pending.verify_on_accept) {
-                    accepted.recording = self.start_retained_context(event).await;
-                }
-                let _ = pending.tx_response.send(accepted);
-            }
-            None => {
-                warn!("No pending user input found for sub_id: {sub_id}");
-            }
+        let mut accepted = AcceptedUserInputResponse {
+            response,
+            acceptance_order,
+            recording: None,
+        };
+        // Publish the answer before waking the cancellable tool waiter.
+        if let Some(event) = accepted.verified_answer(pending.verify_on_accept) {
+            accepted.recording = self.start_retained_context(event).await;
         }
+        let _ = pending.tx_response.send(accepted);
     }
 
-    #[expect(
-        clippy::await_holding_invalid_type,
-        reason = "active turn checks and turn state updates must remain atomic"
-    )]
-    pub async fn notify_request_permissions_response(
-        &self,
-        call_id: &str,
-        response: RequestPermissionsResponse,
-    ) {
-        let entry = {
-            let mut active = self.active_turn.lock().await;
-            match active.as_mut() {
-                Some(at) => {
-                    let mut ts = at.turn_state.lock().await;
-                    ts.remove_pending_request_permissions(call_id)
-                }
-                None => None,
-            }
-        };
-        match entry {
-            Some(entry) => {
-                let sandbox_context = entry
-                    .environment
-                    .sandbox_context(/*additional_permissions*/ None);
-                let response = Self::normalize_request_permissions_response(
-                    entry.requested_permissions,
-                    response,
-                    &sandbox_context.policy_context(),
-                );
-                self.record_granted_request_permissions_for_turn(
-                    &response,
-                    &entry.environment.selection.environment_id,
-                    &entry.turn_context,
-                );
-                entry.tx_response.send(response).ok();
-            }
-            None => {
-                warn!("No pending request_permissions found for call_id: {call_id}");
-            }
-        }
+    async fn answer_permissions(&self, id: Uuid, response: RequestPermissionsResponse) {
+        let entry = self
+            .active_turn
+            .lock()
+            .await
+            .as_ref()
+            .and_then(|turn| turn.prompts.take_permissions(id));
+        let Some(entry) = entry else { return };
+        let sandbox_context = entry
+            .environment
+            .sandbox_context(/*additional_permissions*/ None);
+        let response = Self::normalize_request_permissions_response(
+            entry.requested_permissions,
+            response,
+            &sandbox_context.policy_context(),
+        );
+        self.record_granted_request_permissions_for_turn(
+            &response,
+            &entry.environment.selection.environment_id,
+            &entry.turn_context,
+        );
+        let _ = entry.tx_response.send(response);
     }
 
     fn normalize_request_permissions_response(
@@ -4248,8 +4271,20 @@ impl Session {
         &self,
         turn_context: &TurnContext,
         model_info: &ModelInfo,
-        mut items: Vec<ResponseItemEnvelope>,
+        items: Vec<ResponseItemEnvelope>,
     ) -> (Vec<ResponseItemEnvelope>, Vec<ImagePreparationMetadata>) {
+        self.prepare_history_media(turn_context, model_info, items, HistorySource::Internal)
+            .await
+    }
+
+    async fn prepare_history_media(
+        &self,
+        turn_context: &TurnContext,
+        model_info: &ModelInfo,
+        mut items: Vec<ResponseItemEnvelope>,
+        source: HistorySource<'_>,
+    ) -> (Vec<ResponseItemEnvelope>, Vec<ImagePreparationMetadata>) {
+        let thread_id = self.thread_id.to_string();
         let image_mode = ImagePreparationMode::for_model(&turn_context.config.features, model_info);
         let resize_notices = if turn_context
             .config
@@ -4262,7 +4297,7 @@ impl Session {
         };
         // Keep nested image-upload futures out of every caller's future frame.
         let image_preparations = Box::pin(prepare_image_response_items(
-            &self.thread_id.to_string(),
+            &thread_id,
             turn_context.config.ephemeral,
             &mut items,
             image_mode,
@@ -4270,33 +4305,24 @@ impl Session {
             self.services.image_store.as_ref(),
         ))
         .await;
-        let file_backed = turn_context
-            .config
-            .features
-            .enabled(Feature::FileBackedToolAudio);
-        let transcript_provider = if file_backed {
-            Box::pin(file_audio::prepare_new_items(
-                &mut items,
-                self.services.image_store.as_ref(),
-                &self.thread_id.to_string(),
-                turn_context.config.ephemeral,
-                with_serialization_allowance(model_info.truncation_policy.into()).token_budget(),
-            ))
-            .await;
-            self.services
-                .thread_extension_data
-                .get::<AudioTranscriptProvider>()
-        } else {
-            None
-        };
+        let budget =
+            with_serialization_allowance(model_info.truncation_policy.into()).token_budget();
         for envelope in &mut items {
-            if let Some(provider) = &transcript_provider {
-                audio_transcript_capture::capture_tool_audio(provider, envelope);
+            if matches!(
+                envelope.item,
+                ResponseItem::FunctionCallOutput { .. } | ResponseItem::CustomToolCallOutput { .. }
+            ) && envelope.item.audio_parts().next().is_some()
+            {
+                let cancellation = match source {
+                    HistorySource::Tool(token) => token.clone(),
+                    _ => turn_context.input_audio_cancellation(),
+                };
+                self.prepare_tool_audio(turn_context, envelope, &cancellation, &thread_id, budget)
+                    .await;
+            } else if !matches!(source, HistorySource::Client) || !envelope.item.is_user_message() {
+                prepare_audio_response_items(std::slice::from_mut(&mut envelope.item));
             }
             let item = &mut envelope.item;
-            if !file_backed {
-                prepare_audio_response_items(std::slice::from_mut(item));
-            }
             // Most response items get their passthrough turn ID at the durable history boundary.
             Self::stamp_response_item_for_history(item, &turn_context.sub_id);
             self.assign_missing_response_item_id(item);
@@ -4448,6 +4474,7 @@ impl Session {
             .map(|envelope| envelope.item.clone())
             .collect::<Vec<_>>();
         let mut review_write = None;
+        let mut pending_handoff = None;
         {
             let mut state = self.state.lock().await;
             let pending_orders = turn_context
@@ -4483,7 +4510,7 @@ impl Session {
                         });
                 }
             }
-            if let Some(RealtimeRecord::Handoff(prepared)) = &realtime {
+            if let Some(RealtimeRecord::Handoff(prepared)) = realtime {
                 let envelope = if let Some(cached) = &prepared.cached_envelope {
                     cached.clone()
                 } else {
@@ -4494,7 +4521,7 @@ impl Session {
                     };
                     envelope.clone()
                 };
-                let envelope = self
+                let (envelope, guard) = self
                     .record_realtime_handoff_input(
                         &mut state,
                         &turn_context.sub_id,
@@ -4504,6 +4531,7 @@ impl Session {
                         policy,
                     )
                     .await?;
+                pending_handoff = Some((prepared, guard));
                 response_items = vec![envelope.item.clone()];
                 items = vec![envelope];
             } else if matches!(&realtime, Some(RealtimeRecord::Chunk)) {
@@ -4553,8 +4581,9 @@ impl Session {
                     metadata: image,
                 });
         }
-        if let Some(RealtimeRecord::Handoff(prepared)) = &realtime {
-            self.finish_realtime_handoff(prepared, &items[0]).await;
+        if let Some((prepared, guard)) = pending_handoff {
+            self.finish_realtime_handoff(prepared, &items[0], guard)
+                .await;
         } else if !matches!(&realtime, Some(RealtimeRecord::Chunk)) {
             let settings_guard = if !prepare_before_recording
                 && has_user_turn_boundary
@@ -4645,8 +4674,18 @@ impl Session {
         }
     }
 
-    /// Retains the step captured for execution.
+    /// Retains a selected candidate for the matching active turn, if any.
     pub(crate) async fn set_last_known_step_context(&self, step_context: &Arc<StepContext>) {
+        self.retain_step_context(step_context, /*immediate*/ None)
+            .await;
+    }
+
+    async fn retain_step_context(
+        &self,
+        step_context: &Arc<StepContext>,
+        immediate: Option<(Uuid, &StepPreparationTiming)>,
+    ) {
+        let selected = Instant::now();
         let turn_state = {
             let active_turn = self.active_turn.lock().await;
             active_turn.as_ref().and_then(|active_turn| {
@@ -4657,9 +4696,34 @@ impl Session {
                     .map(|_| Arc::clone(&active_turn.turn_state))
             })
         };
+        let retained = turn_state.is_some();
         if let Some(turn_state) = turn_state {
             turn_state.lock().await.last_known_step_context = Some(Arc::clone(step_context));
         }
+        let finished = Instant::now();
+        let (preparation_id, deferred_us, offsets) = if let Some((id, timing)) = immediate {
+            (id, None, timing.offsets(finished))
+        } else if let Some(slot) = step_context.extension_data.remove::<PendingPreparation>()
+            && let Some(pending) = slot.get()
+        {
+            let (delay, offsets) = pending.summary(selected, finished);
+            (pending.id, Some(delay), offsets)
+        } else {
+            return;
+        };
+        let [instructions_us, tools_us, joined_us, resumed_us] = offsets;
+        info!(
+            thread_id = %self.thread_id,
+            turn_id = %step_context.turn.sub_id,
+            %preparation_id,
+            retained,
+            instructions_us,
+            tools_us,
+            joined_us,
+            resumed_us,
+            deferred_us,
+            "step_preparation_us"
+        );
     }
 
     /// Captures one request-scoped view of dynamic state and retains it for the active turn.
@@ -4689,15 +4753,18 @@ impl Session {
         required_servers: &[String],
         required_plugins: &HashSet<String>,
     ) -> CodexResult<Arc<StepContext>> {
-        let step_context = self
+        let preparation_id = PreparationId::reserve(&turn_context);
+        let (step_context, timing) = self
             .capture_step_context_inner(
                 turn_context,
                 cancellation_token,
                 required_servers,
                 required_plugins,
+                preparation_id,
             )
             .await?;
-        self.set_last_known_step_context(&step_context).await;
+        self.retain_step_context(&step_context, preparation_id.map(|id| (id, &timing)))
+            .await;
         Ok(step_context)
     }
 
@@ -4708,13 +4775,39 @@ impl Session {
         turn_context: Arc<TurnContext>,
         cancellation_token: &CancellationToken,
     ) -> CodexResult<Arc<StepContext>> {
-        self.capture_step_context_inner(
-            turn_context,
-            cancellation_token,
-            /*required_servers*/ &[],
-            /*required_plugins*/ &HashSet::new(),
-        )
-        .await
+        let preparation_id = PreparationId::reserve(&turn_context);
+        let (step, timing) = self
+            .capture_step_context_inner(
+                turn_context,
+                cancellation_token,
+                /*required_servers*/ &[],
+                /*required_plugins*/ &HashSet::new(),
+                preparation_id,
+            )
+            .await?;
+        if let Some(id) = preparation_id {
+            // A window reset can use the candidate without retaining it for a model request.
+            let slot = step.extension_data.get_or_init(PendingPreparation::new);
+            let [instructions_us, tools_us, joined_us, prepared_us] =
+                timing.offsets(Instant::now());
+            info!(
+                thread_id = %self.thread_id,
+                turn_id = %step.turn.sub_id,
+                preparation_id = %id,
+                instructions_us,
+                tools_us,
+                joined_us,
+                prepared_us,
+                "candidate_preparation_us"
+            );
+            slot.get_or_init(|| DeferredPreparation {
+                id,
+                timing,
+                // A synchronous log write is still preparation, not selection delay.
+                available: Instant::now(),
+            });
+        }
+        Ok(step)
     }
 
     fn inherits_root_service_tier(&self, turn_context: &TurnContext) -> bool {
@@ -4740,14 +4833,24 @@ impl Session {
         clippy::await_holding_invalid_type,
         reason = "step settings and environments require active_turn then state; cloud snapshots require the catalog publication lock"
     )]
-    #[tracing::instrument(name = "step_context.capture", level = "info", skip_all)]
+    #[tracing::instrument(
+        name = "step_context.capture",
+        level = "info",
+        skip_all,
+        fields(
+            thread_id = %self.thread_id,
+            turn_id = %turn_context.sub_id,
+            preparation_id = preparation_id.map(tracing::field::display)
+        )
+    )]
     async fn capture_step_context_inner(
         self: &Arc<Self>,
         turn_context: Arc<TurnContext>,
         cancellation_token: &CancellationToken,
         required_servers: &[String],
         required_plugins: &HashSet<String>,
-    ) -> CodexResult<Arc<StepContext>> {
+        preparation_id: Option<Uuid>,
+    ) -> CodexResult<(Arc<StepContext>, StepPreparationTiming)> {
         // Read the step's model and record its environments together so an update cannot split them.
         // Match apply_turn_settings and activate_turn_environments: active_turn before state.
         // Wait for executor startup below, after releasing both locks.
@@ -4799,6 +4902,7 @@ impl Session {
         let environments = environments.or_cancel(cancellation_token).await?;
         let inherited_environments = inherited_environments.unwrap_or_else(|| environments.clone());
         // Keep both preparation futures off caller stacks while they are live together.
+        let started = Instant::now();
         let load_agents_md = Box::pin(async {
             let (loaded_agents_md, warnings) = self
                 .services
@@ -4807,7 +4911,7 @@ impl Session {
                 .or_cancel(cancellation_token)
                 .await?;
             self.emit_instruction_warnings(warnings).await;
-            loaded_agents_md
+            loaded_agents_md.map(|docs| (docs, Instant::now()))
         });
         let prepare_tools = Box::pin(async {
             let selected_capability_roots = self
@@ -4850,6 +4954,12 @@ impl Session {
             extension_data.insert(Arc::clone(&dynamic_tools));
             // Standalone and hosted search must use the same turn-scoped permission mode.
             extension_data.insert(turn_context.config.web_search_mode.value());
+            if let Some(catalog) = turn_context
+                .extension_data
+                .get::<codex_utils_plugins::PluginIndex>()
+            {
+                extension_data.insert_arc(catalog);
+            }
             if turn_context.config.use_search_mcp == Some(true) {
                 extension_data.insert(codex_api::SearchMcpSettings {
                     allowed_domains: turn_context
@@ -4865,11 +4975,20 @@ impl Session {
                 self.host_skills_for_step(&turn_context, &environments)
                     .await,
             );
-            if turn_context
-                .config
-                .features
-                .enabled(Feature::CompressSkillPaths)
+            if crate::skills::pathless_host_skills_enabled(&turn_context, &settings.model_info)
+                || turn_context
+                    .config
+                    .features
+                    .enabled(Feature::HostSkillsRead)
             {
+                extension_data.insert(self.host_skill_reads(&turn_context, &environments));
+            }
+            if settings.model_info.compress_skill_paths.unwrap_or_else(|| {
+                turn_context
+                    .config
+                    .features
+                    .enabled(Feature::CompressSkillPaths)
+            }) {
                 extension_data.insert(codex_skills_extension::CompressSkillPaths);
             }
             // Only skill discovery may use a turn's temporary file access. Plugin servers and
@@ -4880,6 +4999,9 @@ impl Session {
                         .config
                         .features
                         .enabled(Feature::SkillCatalogDeltas)
+                        || turn_context
+                            .config
+                            .uses_grouped_skill_catalog(&settings.model_info)
                     {
                         extension_data.insert(grants);
                     }
@@ -4925,6 +5047,7 @@ impl Session {
                 // MCP refresh can be large; keep it off the sampling request's stack.
                 Box::pin(self.mcp_runtime_for_step(
                     turn_context.as_ref(),
+                    &settings.model_info.slug,
                     &selected_capability_roots,
                     captured_executor_discovery_v2,
                     required_servers,
@@ -5041,17 +5164,26 @@ impl Session {
                 &dynamic_tools,
             )
             .await?;
-            Ok::<_, CodexErr>((executor_hook_sources, mcp, tool_router, extension_data))
+            Ok::<_, CodexErr>((
+                executor_hook_sources,
+                mcp,
+                tool_router,
+                extension_data,
+                Instant::now(),
+            ))
         });
-        // Returned warnings must finish delivery even if tools fail or preparation is cancelled.
-        let (loaded_agents_md, prepared_tools) =
-            tokio::join!(load_agents_md, prepare_tools.or_cancel(cancellation_token));
-        let loaded_agents_md = loaded_agents_md?;
+        // Tool discovery can stall behind the same instruction read. Only instruction errors
+        // can short-circuit so tool failures and cancellation still allow warnings to be delivered.
+        let ((loaded_agents_md, instructions), prepared_tools) = tokio::try_join!(
+            load_agents_md,
+            prepare_tools.or_cancel(cancellation_token).map(Ok),
+        )?;
+        let joined = Instant::now();
         if cancellation_token.is_cancelled() {
             return Err(CodexErr::TurnAborted);
         }
-        let (executor_hook_sources, mcp, tool_router, extension_data) = prepared_tools??;
-        Ok(Arc::new(StepContext {
+        let (executor_hook_sources, mcp, tool_router, extension_data, tools) = prepared_tools??;
+        let step = Arc::new(StepContext {
             active_collaboration_mode,
             sampled_through_sequence: None,
             native_realtime_origin: Default::default(),
@@ -5077,7 +5209,17 @@ impl Session {
             mcp,
             tool_router,
             loaded_agents_md,
-        }))
+        });
+        if let Some(id) = preparation_id {
+            step.extension_data.insert(PreparationId(id));
+        }
+        let timing = StepPreparationTiming {
+            started,
+            instructions,
+            tools,
+            joined,
+        };
+        Ok((step, timing))
     }
 
     /// Builds the same history item whether the recipient is live or has been evicted.
@@ -5284,16 +5426,22 @@ impl Session {
         let installation = installation.into();
         let (compaction_model_hash, trace) = match &installation {
             CompactedHistoryInstallation::Complete(metadata, trace) => {
-                (&metadata.compaction_model_hash, *trace)
+                (Some(&metadata.compaction_model_hash), *trace)
             }
-            CompactedHistoryInstallation::Prefix(prefix) => (&prefix.model_info.comp_hash, None),
+            CompactedHistoryInstallation::Prefix(prefix) => {
+                (Some(&prefix.model_info.comp_hash), None)
+            }
+            // Audio compaction retains existing encrypted summaries and their producer hashes.
+            CompactedHistoryInstallation::AudioBudget { .. } => (None, None),
         };
-        if let Some(checkpoint) = items.iter_mut().rev().find(|envelope| {
-            matches!(
-                envelope.item,
-                ResponseItem::Compaction { .. } | ResponseItem::ContextCompaction { .. }
-            )
-        }) {
+        if let Some(compaction_model_hash) = compaction_model_hash
+            && let Some(checkpoint) = items.iter_mut().rev().find(|envelope| {
+                matches!(
+                    envelope.item,
+                    ResponseItem::Compaction { .. } | ResponseItem::ContextCompaction { .. }
+                )
+            })
+        {
             checkpoint
                 .metadata
                 .get_or_insert_default()
@@ -5311,6 +5459,30 @@ impl Session {
             let complete_replacement =
                 matches!(&installation, CompactedHistoryInstallation::Complete(..));
             let replacement = match installation {
+                CompactedHistoryInstallation::AudioBudget {
+                    snapshot,
+                    turn_context,
+                    started_item,
+                } => {
+                    if !state.history.same_audio_input(snapshot) {
+                        return false;
+                    }
+                    let (window_number, window_ids) = state.advance_auto_compact_window();
+                    CompactedHistoryReplacement {
+                        items,
+                        world_state_baseline,
+                        metadata: CompactedHistoryMetadata {
+                            input_goal_ids: Default::default(),
+                            message: String::new(),
+                            window_number,
+                            window_ids,
+                            compaction_response_id: None,
+                            compaction_model_hash: None,
+                            reviewer_compaction_hash: None,
+                        },
+                        started_item: Some((turn_context, started_item)),
+                    }
+                }
                 CompactedHistoryInstallation::Complete(metadata, _) => {
                     let mut world_state_baseline = world_state_baseline;
                     if let Some(previous) = state.history.world_state_baseline() {
@@ -5611,6 +5783,7 @@ impl Session {
                 .contribute_thread_context(
                     &self.services.session_extension_data,
                     &self.services.thread_extension_data,
+                    &step_context.extension_data,
                 )
                 .await
             {
@@ -5996,23 +6169,31 @@ impl Session {
     /// Compaction also establishes that reference when it installs full initial context
     /// into replacement history. Live world-state changes may
     /// independently advance their in-memory baseline within a turn.
+    ///
+    /// With `with_input`, record AGENTS.md and its grouped environment context
+    /// after the accepted submission's additional context.
     #[instrument(level = "trace", skip_all)]
-    pub(crate) async fn record_context_updates_and_set_reference_context_item(
+    pub(crate) async fn record_step_context(
         &self,
         step_context: &StepContext,
+        with_input: bool,
     ) -> CodexResult<Arc<WorldState>> {
         let previous = loop {
             if let Some(previous) = self.reference_context_item().await {
                 break previous;
             }
-            if let Some(world_state) = self.try_publish_initial_context(step_context).await? {
+            if let Some(world_state) = self
+                .try_publish_initial_context(step_context, with_input)
+                .await?
+            {
                 return Ok(world_state);
             }
             // Another publisher installed the prefix. Render this turn against its baseline.
         };
-        let world_state = self
+        let mut world_state = self
             .build_world_state_for_step(step_context, /*new_window*/ false)
             .await?;
+        world_state.with_input = with_input;
         let (snapshot, mut fragments, world_state_item) = self
             .state
             .lock()
@@ -6020,7 +6201,9 @@ impl Session {
             .history
             .render_step_world_state(&world_state);
         world_state.resolve_host_roster(&mut fragments).await;
+        world_state.prepare_input_roster().await;
         let items = crate::context_manager::updates::merge_world_state_updates(fragments);
+        let world_state = Self::share_step_context(step_context, world_state);
         self.state
             .lock()
             .await
@@ -6028,7 +6211,7 @@ impl Session {
             .set_world_state_baseline(snapshot);
         self.publish_step_context(step_context, items, world_state_item, Some(&previous))
             .await;
-        Ok(Arc::new(world_state))
+        Ok(world_state)
     }
 
     /// Render before acquiring the publication permit so extension and host reads can progress concurrently.
@@ -6036,13 +6219,16 @@ impl Session {
     async fn try_publish_initial_context(
         &self,
         step_context: &StepContext,
+        with_input: bool,
     ) -> CodexResult<Option<Arc<WorldState>>> {
-        let world_state = self
+        let mut world_state = self
             .build_world_state_for_step(step_context, /*new_window*/ true)
             .await?;
+        world_state.with_input = with_input;
         let (updates, snapshot) = self
             .build_initial_context_with_world_state(step_context, &world_state)
             .await;
+        world_state.prepare_input_roster().await;
         let _permit = self
             .initial_context_publication
             .acquire()
@@ -6051,6 +6237,7 @@ impl Session {
         if self.reference_context_item().await.is_some() {
             return Ok(None);
         }
+        let world_state = Self::share_step_context(step_context, world_state);
         let mut items = crate::context_manager::updates::merge_world_state_updates(updates);
         {
             let mut state = self.state.lock().await;
@@ -6067,7 +6254,16 @@ impl Session {
             /*previous*/ None,
         )
         .await;
-        Ok(Some(Arc::new(world_state)))
+        Ok(Some(world_state))
+    }
+
+    fn share_step_context(step: &StepContext, mut state: WorldState) -> Arc<WorldState> {
+        let with_input = std::mem::take(&mut state.with_input);
+        let state = Arc::new(state);
+        if with_input {
+            step.turn.extension_data.insert_arc(Arc::clone(&state));
+        }
+        state
     }
 
     async fn publish_step_context(
@@ -6511,56 +6707,34 @@ impl Session {
                 codex_history::HEARTBEAT_CONTENT_KIND.to_owned(),
             )]);
         }
-        let (mut prepared_items, image_preparations) = self
-            .prepare_conversation_items_for_history(
+        let envelope = ResponseItemEnvelope {
+            item: response_item,
+            metadata: metadata.acceptance_order.map(|order| CodexHarnessMetadata {
+                user_input_order: Some(order),
+                ..Default::default()
+            }),
+        };
+        let record_result = async {
+            let (items, images) = self
+                .prepare_input_items(turn_context, model_info, vec![envelope])
+                .await?;
+            apply_prepared_image_file_ids(
+                &mut user_message_item,
+                &items,
+                &user_image_content_indices,
+            );
+            self.record_prepared_items(
                 turn_context,
                 model_info,
-                vec![ResponseItemEnvelope {
-                    item: response_item,
-                    metadata: metadata.acceptance_order.map(|order| CodexHarnessMetadata {
-                        user_input_order: Some(order),
-                        ..Default::default()
-                    }),
-                }],
+                items,
+                images,
+                realtime.as_ref().map(RealtimeRecord::Handoff),
+                (!input.is_empty())
+                    .then_some(InputOrigin::Accepted(metadata.native_realtime_origin)),
             )
-            .await;
-        apply_prepared_image_file_ids(
-            &mut user_message_item,
-            &prepared_items,
-            &user_image_content_indices,
-        );
-        let capture_result = if let Some(user_envelope) = prepared_items.first_mut()
-            && user_envelope.item.file_audio_ids().next().is_some()
-            && let Some(provider) = self
-                .services
-                .thread_extension_data
-                .get::<AudioTranscriptProvider>()
-        {
-            let rejected_file_ids = self.state.lock().await.history.rejected_audio_file_ids();
-            audio_transcript_capture::capture_user_audio(
-                provider.as_ref(),
-                user_envelope,
-                rejected_file_ids.as_ref(),
-            )
-            .map_err(std::io::Error::other)
-        } else {
-            Ok(())
-        };
-        let record_result = match capture_result {
-            Ok(()) => self
-                .record_prepared_items(
-                    turn_context,
-                    model_info,
-                    prepared_items,
-                    image_preparations,
-                    realtime.as_ref().map(RealtimeRecord::Handoff),
-                    (!input.is_empty())
-                        .then_some(InputOrigin::Accepted(metadata.native_realtime_origin)),
-                )
-                .await
-                .map(|_| ()),
-            Err(error) => Err(error),
-        };
+            .await
+        }
+        .await;
         if let Err(error) = record_result {
             if let Some(prepared) = realtime {
                 self.reject_realtime_handoff(prepared.id).await;
