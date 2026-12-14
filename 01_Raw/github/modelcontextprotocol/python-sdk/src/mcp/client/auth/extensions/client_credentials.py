@@ -15,9 +15,10 @@ from uuid import uuid4
 
 import httpx2
 import jwt
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from mcp.client.auth import OAuthClientProvider, OAuthFlowError, TokenStorage
+from mcp.client.auth._token_request import token_request_headers
 from mcp.client.auth.oauth2 import OAuthContext
 from mcp.client.auth.utils import issuers_match
 from mcp.shared.auth import OAuthClientInformationFull, OAuthClientMetadata
@@ -76,7 +77,7 @@ class ClientCredentialsOAuthProvider(OAuthClientProvider):
     Example:
         ```python
         provider = ClientCredentialsOAuthProvider(
-            server_url="https://api.example.com",
+            server_url="https://api.example.com/mcp",
             storage=my_token_storage,
             client_id="my-client-id",
             client_secret="my-client-secret",
@@ -152,7 +153,7 @@ class ClientCredentialsOAuthProvider(OAuthClientProvider):
             "grant_type": "client_credentials",
         }
 
-        headers: dict[str, str] = {"Content-Type": "application/x-www-form-urlencoded"}
+        headers = token_request_headers()
 
         # Use standard auth methods (client_secret_basic, client_secret_post, none)
         token_data, headers = self.context.prepare_token_auth(token_data, headers)
@@ -176,7 +177,7 @@ def static_assertion_provider(token: str) -> Callable[[str], Awaitable[str]]:
     Example:
         ```python
         provider = PrivateKeyJWTOAuthProvider(
-            server_url="https://api.example.com",
+            server_url="https://api.example.com/mcp",
             storage=my_token_storage,
             client_id="my-client-id",
             assertion_provider=static_assertion_provider(my_prebuilt_jwt),
@@ -211,7 +212,7 @@ class SignedJWTParameters(BaseModel):
             signing_key=private_key_pem,
         )
         provider = PrivateKeyJWTOAuthProvider(
-            server_url="https://api.example.com",
+            server_url="https://api.example.com/mcp",
             storage=my_token_storage,
             client_id="my-client-id",
             assertion_provider=jwt_params.create_assertion_provider(),
@@ -220,12 +221,18 @@ class SignedJWTParameters(BaseModel):
         ```
     """
 
-    issuer: str = Field(description="Issuer for JWT assertions (typically client_id).")
-    subject: str = Field(description="Subject identifier for JWT assertions (typically client_id).")
-    signing_key: str = Field(description="Private key for JWT signing (PEM format).")
-    signing_algorithm: str = Field(default="RS256", description="Algorithm for signing JWT assertions.")
-    lifetime_seconds: int = Field(default=300, description="Lifetime of generated JWT in seconds.")
-    additional_claims: dict[str, Any] | None = Field(default=None, description="Additional claims.")
+    issuer: str
+    """Issuer for JWT assertions (typically client_id)."""
+    subject: str
+    """Subject identifier for JWT assertions (typically client_id)."""
+    signing_key: str
+    """Private key for JWT signing (PEM format)."""
+    signing_algorithm: str = "RS256"
+    """Algorithm for signing JWT assertions."""
+    lifetime_seconds: int = 300
+    """Lifetime of generated JWT in seconds."""
+    additional_claims: dict[str, Any] | None = None
+    """Additional claims."""
 
     def create_assertion_provider(self) -> Callable[[str], Awaitable[str]]:
         """Create an assertion provider callback for use with PrivateKeyJWTOAuthProvider.
@@ -277,7 +284,7 @@ class PrivateKeyJWTOAuthProvider(OAuthClientProvider):
             return await fetch_token_from_identity_provider(audience=audience)
 
         provider = PrivateKeyJWTOAuthProvider(
-            server_url="https://api.example.com",
+            server_url="https://api.example.com/mcp",
             storage=my_token_storage,
             client_id="my-client-id",
             assertion_provider=get_workload_identity_token,
@@ -291,7 +298,7 @@ class PrivateKeyJWTOAuthProvider(OAuthClientProvider):
 
         ```python
         provider = PrivateKeyJWTOAuthProvider(
-            server_url="https://api.example.com",
+            server_url="https://api.example.com/mcp",
             storage=my_token_storage,
             client_id="my-client-id",
             assertion_provider=static_assertion_provider(my_prebuilt_jwt),
@@ -310,7 +317,7 @@ class PrivateKeyJWTOAuthProvider(OAuthClientProvider):
             signing_key=private_key_pem,
         )
         provider = PrivateKeyJWTOAuthProvider(
-            server_url="https://api.example.com",
+            server_url="https://api.example.com/mcp",
             storage=my_token_storage,
             client_id="my-client-id",
             assertion_provider=jwt_params.create_assertion_provider(),
@@ -401,7 +408,7 @@ class PrivateKeyJWTOAuthProvider(OAuthClientProvider):
             "grant_type": "client_credentials",
         }
 
-        headers: dict[str, str] = {"Content-Type": "application/x-www-form-urlencoded"}
+        headers = token_request_headers()
 
         # Add JWT client authentication (RFC 7523 Section 2.2)
         await self._add_client_authentication_jwt(token_data=token_data)

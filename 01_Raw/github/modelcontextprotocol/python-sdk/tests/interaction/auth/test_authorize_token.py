@@ -17,7 +17,7 @@ import json
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from urllib.parse import parse_qsl, quote, urlsplit
+from urllib.parse import parse_qs, parse_qsl, quote, urlsplit
 
 import anyio
 import mcp_types as types
@@ -26,20 +26,23 @@ from inline_snapshot import snapshot
 from mcp_types import ListToolsResult, Tool
 from pydantic import AnyHttpUrl, AnyUrl
 
-from mcp.client.auth import OAuthFlowError
+from mcp.client.auth import OAuthFlowError, OAuthRegistrationError
 from mcp.server import Server, ServerRequestContext
 from mcp.shared.auth import OAuthClientInformationFull, OAuthMetadata
 from tests.interaction._connect import BASE_URL
 from tests.interaction._requirements import requirement
 from tests.interaction.auth._harness import (
     REDIRECT_URI,
+    AppShim,
     HeadlessOAuth,
     InMemoryTokenStorage,
     RecordedRequest,
     auth_settings,
     connect_with_oauth,
     first_challenge_shim,
+    metadata_body,
     record_requests,
+    shim,
     shimmed_app,
 )
 from tests.interaction.auth._provider import InMemoryAuthorizationServerProvider
@@ -359,6 +362,77 @@ async def test_scope_is_selected_from_the_www_authenticate_challenge_over_prm_me
     assert json.loads(register.content)["scope"] == "from-header"
 
 
+@requirement("hosting:auth:prm:scopes-supported")
+async def test_the_client_requests_a_scope_the_server_advertises_but_does_not_require() -> None:
+    """SDK-defined: the client signs in with all of `AuthSettings.scopes_supported`, not just `required_scopes`."""
+    advertised = ["read", "write"]
+    provider = InMemoryAuthorizationServerProvider()
+    server = Server("guarded", on_list_tools=list_tools)
+    # `admin` rules out the client having fallen back to the authorization server's own list.
+    settings = auth_settings(required_scopes=["read"], scopes_supported=advertised, valid_scopes=[*advertised, "admin"])
+
+    with anyio.fail_after(5):
+        async with connect_with_oauth(server, provider=provider, settings=settings) as (client, headless):
+            await client.list_tools()
+
+    assert headless.authorize_url is not None
+    assert authorize_params(headless.authorize_url)["scope"].split() == advertised
+
+
+@requirement("hosting:auth:as:advertised-scopes")
+async def test_registration_fails_when_an_advertised_scope_is_not_in_valid_scopes() -> None:
+    """SDK-defined: advertising a scope does not add it to the bundled authorization server's `valid_scopes`."""
+    provider = InMemoryAuthorizationServerProvider()
+    settings = auth_settings(required_scopes=["read"], scopes_supported=["read", "write"], valid_scopes=["read"])
+
+    with anyio.fail_after(5), pytest.RaisesGroup(OAuthRegistrationError, flatten_subgroups=True):
+        async with connect_with_oauth(Server("guarded"), provider=provider, settings=settings):
+            raise NotImplementedError
+
+    assert provider.clients == {}
+
+
+@requirement("hosting:auth:as:advertised-scopes")
+async def test_an_existing_client_cannot_sign_in_until_a_newly_advertised_scope_is_added_to_its_registration() -> None:
+    """SDK-defined: the bundled authorization server holds a client to the scopes in its stored registration.
+
+    Steps:
+    1. The client registers and signs in while only `read` is advertised.
+    2. The server advertises `write` too, and the client's next sign-in is refused.
+    3. The operator adds `write` to the provider's record, and the same client signs in with both scopes.
+    """
+    provider = InMemoryAuthorizationServerProvider()
+    server = Server("guarded", on_list_tools=list_tools)
+    before = auth_settings(required_scopes=["read"])
+    after = auth_settings(required_scopes=["read"], scopes_supported=["read", "write"], valid_scopes=["read", "write"])
+    storage = InMemoryTokenStorage()
+    headless = HeadlessOAuth()
+
+    with anyio.fail_after(5):
+        async with connect_with_oauth(server, provider=provider, settings=before, storage=storage) as (client, _):
+            await client.list_tools()
+
+    storage.tokens = None
+
+    with anyio.fail_after(5), pytest.RaisesGroup(OAuthFlowError, flatten_subgroups=True):
+        async with connect_with_oauth(server, provider=provider, settings=after, storage=storage, headless=headless):
+            raise NotImplementedError
+
+    assert headless.error == "invalid_scope"
+
+    [registration] = provider.clients.values()
+    registration.scope = "read write"
+
+    with anyio.fail_after(5):
+        async with connect_with_oauth(server, provider=provider, settings=after, storage=storage) as (client, retry):
+            await client.list_tools()
+
+    assert retry.authorize_url is not None
+    params = authorize_params(retry.authorize_url)
+    assert params["client_id"] == registration.client_id
+    assert params["scope"] == registration.scope
+
+
 @requirement("client-auth:pkce:refuse-if-unsupported")
 async def test_pkce_is_still_sent_when_as_metadata_omits_code_challenge_methods_supported() -> None:
     """AS metadata without `code_challenge_methods_supported` does not stop the client sending PKCE.
@@ -415,3 +489,94 @@ async def test_an_authorize_error_on_the_callback_aborts_the_flow_before_the_tok
 
     assert headless.error == "access_denied"
     assert find(recorded, "POST", "/token") == []
+
+
+def advertise(authorization_endpoint: str) -> AppShim:
+    """Advertise this endpoint, along with `offline_access` so that the client sends a `prompt` of its own."""
+    metadata = OAuthMetadata(
+        issuer=AnyHttpUrl(BASE_URL),
+        authorization_endpoint=AnyHttpUrl(authorization_endpoint),
+        token_endpoint=AnyHttpUrl(f"{BASE_URL}/token"),
+        registration_endpoint=AnyHttpUrl(f"{BASE_URL}/register"),
+        scopes_supported=["mcp", "offline_access"],
+        code_challenge_methods_supported=["S256"],
+    )
+    return shim(serve={ASM_PATH: metadata_body(metadata)})
+
+
+@requirement("client-auth:authorize:endpoint-query")
+@pytest.mark.parametrize("query", ["env=demo", "/oauth/login&tenant=caf%E9;x=1"], ids=["plain", "not-form-encoded"])
+async def test_the_authorize_url_keeps_the_advertised_endpoints_query_as_written(query: str) -> None:
+    """Login completes through an endpoint that has its own query, which RFC 6749 §3.1 says MUST be retained."""
+    endpoint = f"{BASE_URL}/authorize?{query}"
+
+    with anyio.fail_after(5):
+        async with connect_with_oauth(
+            Server("guarded", on_list_tools=list_tools),
+            provider=InMemoryAuthorizationServerProvider(),
+            settings=auth_settings(valid_scopes=["mcp", "offline_access"]),
+            app_shim=advertise(endpoint),
+        ) as (client, headless):
+            await client.list_tools()
+
+    [authorize_url] = headless.authorize_urls
+    assert authorize_url.startswith(f"{endpoint}&")
+
+
+@requirement("client-auth:authorize:endpoint-query")
+@pytest.mark.parametrize(
+    ("name", "advertised", "sent"),
+    [
+        ("response_type", "token", ["code"]),
+        ("scope", "openid", ["mcp offline_access"]),
+        ("prompt", "select_account", ["consent select_account"]),
+        ("prompt", "consent login", ["consent login"]),
+        ("prompt", "none", ["consent"]),
+        ("resource", "https://api.example", ["https://api.example", f"{BASE_URL}/mcp"]),
+        ("resource", f"{BASE_URL}/mcp", [f"{BASE_URL}/mcp"]),
+    ],
+)
+async def test_a_parameter_the_endpoint_also_sets_keeps_both_values_only_for_resource_and_prompt(
+    name: str, advertised: str, sent: list[str]
+) -> None:
+    """`prompt` is a list (OIDC Core) and `resource` may repeat (RFC 8707), so both values are sent.
+
+    Other parameters cannot repeat and `prompt=none` cannot be combined; that the client wins is SDK-defined.
+    """
+    with anyio.fail_after(5):
+        async with connect_with_oauth(
+            Server("guarded", on_list_tools=list_tools),
+            provider=InMemoryAuthorizationServerProvider(),
+            settings=auth_settings(valid_scopes=["mcp", "offline_access"]),
+            app_shim=advertise(f"{BASE_URL}/authorize?{name}={quote(advertised)}"),
+        ) as (client, headless):
+            await client.list_tools()
+
+    [authorize_url] = headless.authorize_urls
+    assert parse_qs(urlsplit(authorize_url).query)[name] == sent
+
+
+@requirement("client-auth:authorize:endpoint-query")
+@pytest.mark.parametrize("path", ["/?env=demo#/authorize", "/#/authorize?env=demo"])
+async def test_a_hash_routed_login_page_finds_the_parameters_in_its_fragment(path: str) -> None:
+    """SDK-defined: RFC 6749 §3.1 forbids a fragment on the endpoint, but a page that routes on one still logs in."""
+    endpoint = f"{BASE_URL}{path}"
+    opened: list[str] = []
+
+    class HashRoutedPage(HeadlessOAuth):
+        async def redirect_handler(self, authorization_url: str) -> None:
+            opened.append(authorization_url)
+            await super().redirect_handler(urlsplit(authorization_url).fragment)
+
+    with anyio.fail_after(5):
+        async with connect_with_oauth(
+            Server("guarded", on_list_tools=list_tools),
+            provider=InMemoryAuthorizationServerProvider(),
+            settings=auth_settings(valid_scopes=["mcp", "offline_access"]),
+            app_shim=advertise(endpoint),
+            headless=HashRoutedPage(),
+        ) as (client, _):
+            await client.list_tools()
+
+    [authorize_url] = opened
+    assert authorize_url.startswith(endpoint)

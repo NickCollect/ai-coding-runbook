@@ -19,6 +19,7 @@ from mcp_types import (
     CLIENT_INFO_META_KEY,
     CONNECTION_CLOSED,
     INTERNAL_ERROR,
+    INVALID_PARAMS,
     LOG_LEVEL_META_KEY,
     METHOD_NOT_FOUND,
     PROTOCOL_VERSION_META_KEY,
@@ -43,7 +44,7 @@ from mcp.client.extension import NotificationBinding, ResultClaim, UnexpectedCla
 from mcp.client.subscriptions import ListenRoute
 from mcp.shared._compat import resync_tracer
 from mcp.shared.dispatcher import CallOptions, DispatchContext, Dispatcher, ProgressFnT, as_request_id
-from mcp.shared.exceptions import MCPDeprecationWarning, MCPError
+from mcp.shared.exceptions import ConnectionClosedError, MCPDeprecationWarning, MCPError
 from mcp.shared.inbound import (
     MCP_METHOD_HEADER,
     MCP_NAME_HEADER,
@@ -385,6 +386,13 @@ def _input_required_unexpected(method: str) -> RuntimeError:
     )
 
 
+def _declares_elicitation_mode(capability: types.ElicitationCapability, mode: Literal["form", "url"]) -> bool:
+    if mode == "url":
+        return capability.url is not None
+    # A bare `{}` predates modes, so the spec reads it as form only.
+    return capability.form is not None or capability.url is None
+
+
 class ClientSession:
     """Client half of an MCP connection, running on a `Dispatcher`.
 
@@ -415,6 +423,7 @@ class ClientSession:
         *,
         log_level: types.LoggingLevel | None = None,
         sampling_capabilities: types.SamplingCapability | None = None,
+        elicitation_capabilities: types.ElicitationCapability | None = None,
         extensions: dict[str, dict[str, Any]] | None = None,
         result_claims: Mapping[str, Sequence[ResultClaim[Any]]] | None = None,
         notification_bindings: Sequence[NotificationBinding[Any]] | None = None,
@@ -433,6 +442,7 @@ class ClientSession:
             str, tuple[MemoryObjectSendStream[BaseModel], MemoryObjectReceiveStream[BaseModel]]
         ] = {}
         self._elicitation_callback = elicitation_callback or _default_elicitation_callback
+        self._elicitation_capabilities = elicitation_capabilities if elicitation_callback else None
         self._list_roots_callback = list_roots_callback or _default_list_roots_callback
         self._logging_callback = logging_callback or _default_logging_callback
         self._log_level: types.LoggingLevel | None = log_level
@@ -548,10 +558,19 @@ class ClientSession:
         """Send a request and wait for its typed result.
 
         Args:
+            request: The request to send.
+            result_type: The model class or `TypeAdapter` the result is validated against.
+            request_read_timeout_seconds: How long to wait for the result. Defaults to the
+                session's `read_timeout_seconds`.
             metadata: Streamable HTTP resumption hints.
+            progress_callback: Called with each progress notification the server sends
+                for this request.
 
         Raises:
-            MCPError: Error response, read timeout, or connection closed.
+            MCPError: Error response. Also the base class of the next three.
+            RequestTimeoutError: The read timeout elapsed.
+            ConnectionClosedError: The transport, or this response's SSE stream, closed first.
+            SessionNotFoundError: The Streamable HTTP server no longer has this session.
             RuntimeError: Called before entering the context manager.
             ValueError: The request declares `name_param` but its params carry no string name.
             pydantic.ValidationError: The server returned a result that does not
@@ -631,8 +650,11 @@ class ClientSession:
             if self._sampling_callback is not _default_sampling_callback
             else None
         )
+        all_modes = types.ElicitationCapability(
+            form=types.FormElicitationCapability(), url=types.UrlElicitationCapability()
+        )
         elicitation = (
-            types.ElicitationCapability(form=types.FormElicitationCapability(), url=types.UrlElicitationCapability())
+            (self._elicitation_capabilities or all_modes)
             if self._elicitation_callback is not _default_elicitation_callback
             else None
         )
@@ -942,8 +964,10 @@ class ClientSession:
         """Send a resources/read request.
 
         Args:
+            uri: The URI of the resource to read.
             input_responses: Responses to a prior `InputRequiredResult.input_requests`.
             request_state: Opaque state echoed from a prior `InputRequiredResult`.
+            meta: Additional metadata for the request.
             allow_input_required: When `False` (default), an `InputRequiredResult`
                 from the server raises `RuntimeError`; when `True`, it is returned
                 so the caller can resolve the requests and retry.
@@ -1070,8 +1094,15 @@ class ClientSession:
         the tool before calling it to enable header emission.
 
         Args:
+            name: The name of the tool to call.
+            arguments: Arguments to pass to the tool.
+            read_timeout_seconds: How long to wait for the result. Defaults to the
+                session's `read_timeout_seconds`.
+            progress_callback: Called with each progress notification the server sends
+                for this call.
             input_responses: Responses to a prior `InputRequiredResult.input_requests`.
             request_state: Opaque state echoed from a prior `InputRequiredResult`.
+            meta: Additional metadata for the request.
             allow_input_required: When ``False`` (default), an `InputRequiredResult`
                 from the server raises `RuntimeError`; when ``True``, it is returned
                 so the caller can resolve the requests and retry.
@@ -1176,7 +1207,7 @@ class ClientSession:
         try:
             validator_cls.check_schema(output_schema)
         except SchemaError as e:
-            raise RuntimeError(f"Invalid schema for tool {name}: {e}")
+            raise RuntimeError(f"Invalid schema for tool {name}: {e}") from e
         # An explicit empty registry: `$ref`s resolve within the schema document and the bundled metaschemas.
         validator = validator_cls(output_schema, registry=Registry())
         self._tool_output_validators[name] = validator
@@ -1227,8 +1258,11 @@ class ClientSession:
         """Send a prompts/get request.
 
         Args:
+            name: The name of the prompt.
+            arguments: Arguments to pass to the prompt.
             input_responses: Responses to a prior `InputRequiredResult.input_requests`.
             request_state: Opaque state echoed from a prior `InputRequiredResult`.
+            meta: Additional metadata for the request.
             allow_input_required: When `False` (default), an `InputRequiredResult`
                 from the server raises `RuntimeError`; when `True`, it is returned
                 so the caller can resolve the requests and retry.
@@ -1377,12 +1411,16 @@ class ClientSession:
         2026-07-28 multi-round-trip driver, which dispatches the embedded
         `InputRequiredResult.input_requests` through the same callbacks.
 
-        Returns the callback's `InputResponse`, or `ErrorData` when the callback declines.
+        Returns the callback's `InputResponse`, or `ErrorData` when the callback declines
+        or the request uses an elicitation mode this client did not declare.
         """
         match request:
             case types.CreateMessageRequest(params=p):
                 return await self._sampling_callback(ctx, p)
             case types.ElicitRequest(params=p):
+                capability = self._elicitation_capabilities
+                if capability is not None and not _declares_elicitation_mode(capability, p.mode):
+                    return types.ErrorData(code=INVALID_PARAMS, message=f"Elicitation mode {p.mode!r} not supported")
                 return await self._elicitation_callback(ctx, p)
             case types.ListRootsRequest():  # pragma: no branch
                 return await self._list_roots_callback(ctx)
@@ -1399,7 +1437,7 @@ class ClientSession:
 
     def _settle_listen_routes_closed(self) -> None:
         """Settle all open listen routes as lost on session exit; cancelled driver tasks cannot."""
-        closed = MCPError(code=CONNECTION_CLOSED, message="Connection closed")
+        closed = ConnectionClosedError(code=CONNECTION_CLOSED, message="Connection closed")
         for route in self._listen_routes.values():
             route.settle("lost", error=closed)
         self._listen_routes.clear()

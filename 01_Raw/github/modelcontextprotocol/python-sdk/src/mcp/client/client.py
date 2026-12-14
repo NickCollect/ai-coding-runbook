@@ -297,9 +297,17 @@ class Client:
 
     _: KW_ONLY
 
-    # TODO(Marcelo): When do `raise_exceptions=True` actually raises?
     raise_exceptions: bool = False
-    """Whether to raise exceptions from the server."""
+    """Surface the real error when an in-process server's request handler fails. Meant for tests.
+
+    Has no effect unless `server` is a `Server` or `MCPServer` instance. With `True`, an unexpected
+    exception that escapes a request handler is chained as the `__cause__` of the `MCPError` the
+    client raises. With `mode="legacy"` it is re-raised inside the server instead, so leaving
+    `async with Client(...)` raises an `ExceptionGroup` that contains it.
+
+    Failures the server already turns into a response are unaffected, such as an `MCPError` or an
+    exception in an `MCPServer` tool or resource. See the Testing guide.
+    """
 
     read_timeout_seconds: float | None = None
     """Timeout for read operations."""
@@ -348,6 +356,12 @@ class Client:
 
     elicitation_callback: ElicitationFnT | None = None
     """Callback for handling elicitation requests."""
+
+    elicitation_capabilities: types.ElicitationCapability | None = None
+    """Elicitation modes declared alongside `elicitation_callback`; no effect without it.
+
+    `None` (the default) declares form and URL, and an empty `ElicitationCapability()` means form only.
+    A request in an undeclared mode is refused with `INVALID_PARAMS` and never reaches the callback."""
 
     input_required_max_rounds: int = DEFAULT_INPUT_REQUIRED_MAX_ROUNDS
     """Cap on `InputRequiredResult` retry rounds before `call_tool` / `get_prompt` /
@@ -447,6 +461,7 @@ class Client:
             message_handler=message_handler,
             client_info=self.client_info,
             elicitation_callback=self.elicitation_callback,
+            elicitation_capabilities=self.elicitation_capabilities,
             extensions=self._folded_extensions.ad,
             result_claims=self._folded_extensions.claims,
             notification_bindings=self._folded_extensions.bindings,

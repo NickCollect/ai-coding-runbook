@@ -180,9 +180,11 @@ class HeadlessOAuth:
 def auth_settings(
     *,
     required_scopes: Sequence[str] = ("mcp",),
+    scopes_supported: list[str] | None = None,
     valid_scopes: Sequence[str] | None = None,
     identity_assertion_enabled: bool = False,
     validate_token_resource: bool = False,
+    revocation_enabled: bool = False,
 ) -> AuthSettings:
     """Build `AuthSettings` for the co-hosted authorization + resource server.
 
@@ -190,7 +192,7 @@ def auth_settings(
     accepts in lieu of HTTPS. Dynamic client registration is enabled. `valid_scopes` defaults
     to `required_scopes` so a client requesting exactly those passes registration scope
     validation; tests pass a wider set when they need the protected-resource metadata's
-    `scopes_supported` (which mirrors `required_scopes`) to differ from what the client may
+    `scopes_supported` (which defaults to `required_scopes`) to differ from what the client may
     register or when AS metadata should advertise additional scopes such as `offline_access`.
 
     `identity_assertion_enabled` advertises and accepts the SEP-990 ID-JAG grant (RFC 7523
@@ -204,11 +206,12 @@ def auth_settings(
         issuer_url=AnyHttpUrl(BASE_URL),
         resource_server_url=AnyHttpUrl(f"{BASE_URL}/mcp"),
         required_scopes=required,
+        scopes_supported=scopes_supported,
         validate_token_resource=validate_token_resource,
         client_registration_options=ClientRegistrationOptions(
             enabled=True, valid_scopes=valid, default_scopes=required
         ),
-        revocation_options=RevocationOptions(enabled=False),
+        revocation_options=RevocationOptions(enabled=revocation_enabled),
         identity_assertion_enabled=identity_assertion_enabled,
     )
 
@@ -415,6 +418,7 @@ async def connect_with_oauth(
     client_metadata_url: str | None = None,
     headless: HeadlessOAuth | None = None,
     auth: httpx2.Auth | None = None,
+    headers: httpx2.Headers | None = None,
     verify_tokens: bool = True,
     app_shim: Callable[[ASGIApp], ASGIApp] | None = None,
     on_request: Callable[[httpx2.Request], None] | None = None,
@@ -426,7 +430,8 @@ async def connect_with_oauth(
 
     Yields the connected `Client` and the `HeadlessOAuth` whose `authorize_url` records what the
     SDK put on the authorize request. `on_request` records every HTTP request the underlying
-    `httpx2.AsyncClient` issues, including those yielded from inside the auth flow.
+    `httpx2.AsyncClient` issues, including those yielded from inside the auth flow. `headers` are
+    that client's default headers.
 
     `headless`: supply a pre-configured `HeadlessOAuth` to override the callback behaviour
     (state mismatch, error redirects). `verify_tokens=False` mounts the MCP endpoint without
@@ -480,7 +485,11 @@ async def connect_with_oauth(
         await stack.enter_async_context(server.session_manager.run())
         http_client = await stack.enter_async_context(
             httpx2.AsyncClient(
-                transport=StreamingASGITransport(app), base_url=BASE_URL, auth=oauth, event_hooks=event_hooks
+                transport=StreamingASGITransport(app),
+                base_url=BASE_URL,
+                auth=oauth,
+                headers=headers,
+                event_hooks=event_hooks,
             )
         )
         headless.bind(http_client)

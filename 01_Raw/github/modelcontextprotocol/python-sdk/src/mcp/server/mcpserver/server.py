@@ -472,7 +472,7 @@ class MCPServer(Generic[LifespanResultT]):
             else:
                 logger.info("Resource %r failed: %r", str(params.uri), str(err))
             code = INVALID_PARAMS if isinstance(err, ResourceNotFoundError) else INTERNAL_ERROR
-            raise MCPError(code=code, message=str(err), data={"uri": str(params.uri)})
+            raise MCPError(code=code, message=str(err), data={"uri": str(params.uri)}) from err
         if isinstance(results, InputRequiredResult):
             return results
         contents: list[TextResourceContents | BlobResourceContents] = []
@@ -681,6 +681,20 @@ class MCPServer(Generic[LifespanResultT]):
         Tools can optionally request a Context object by adding a parameter with the
         Context type annotation. The context provides access to MCP capabilities like
         logging, progress reporting, and resource access.
+
+        What the function returns becomes the result's `content`:
+
+        - A `str` becomes a text block.
+        - An `Image` or `Audio` becomes an image or audio block.
+        - A content block is used as it is.
+        - A `list` or `tuple` is flattened, and each item is converted by these rules.
+        - `None` adds no content.
+        - Anything else (a number, `bool`, `dict`, `BaseModel`, dataclass, ...) becomes a
+          text block of JSON, using `str()` for types that have no JSON form.
+
+        A structured tool also sends the value as `structured_content`. Return a
+        `CallToolResult` to build the whole result yourself, or an `InputRequiredResult`
+        to ask the client for more input.
 
         Args:
             name: Optional name for the tool (defaults to function name)
@@ -971,6 +985,7 @@ class MCPServer(Generic[LifespanResultT]):
         title: str | None = None,
         description: str | None = None,
         icons: list[Icon] | None = None,
+        meta: dict[str, Any] | None = None,
     ) -> Callable[[_CallableT], _CallableT]:
         """Decorator to register a prompt.
 
@@ -984,6 +999,7 @@ class MCPServer(Generic[LifespanResultT]):
             title: Optional human-readable title for the prompt
             description: Optional description of what the prompt does
             icons: Optional list of icons for the prompt
+            meta: Optional metadata dictionary for the prompt, sent as `_meta` in `prompts/list`
 
         Example:
             ```python
@@ -1022,7 +1038,7 @@ class MCPServer(Generic[LifespanResultT]):
             )
 
         def decorator(func: _CallableT) -> _CallableT:
-            prompt = Prompt.from_function(func, name=name, title=title, description=description, icons=icons)
+            prompt = Prompt.from_function(func, name=name, title=title, description=description, icons=icons, meta=meta)
             self.add_prompt(prompt)
             return func
 
@@ -1172,7 +1188,7 @@ class MCPServer(Generic[LifespanResultT]):
             message_path, security_settings=transport_security, max_request_body_size=max_request_body_size
         )
 
-        async def handle_sse(scope: Scope, receive: Receive, send: Send):  # pragma: no cover
+        async def handle_sse(scope: Scope, receive: Receive, send: Send):
             # Add client ID from auth context into request context if available
 
             async with sse.connect_sse(scope, receive, send) as streams:
@@ -1187,11 +1203,11 @@ class MCPServer(Generic[LifespanResultT]):
         required_scopes: list[str] = []
 
         # Set up auth if configured
-        if self.settings.auth:  # pragma: no cover
+        if self.settings.auth:
             required_scopes = self.settings.auth.required_scopes or []
 
             # Add auth middleware if token verifier is available
-            if self._token_verifier:
+            if self._token_verifier:  # pragma: no branch
                 middleware = [
                     # extract auth info from request (but do not require it)
                     Middleware(
@@ -1209,7 +1225,7 @@ class MCPServer(Generic[LifespanResultT]):
                 ]
 
             # Add auth endpoints if auth server provider is configured
-            if self._auth_server_provider:
+            if self._auth_server_provider:  # pragma: no cover
                 from mcp.server.auth.routes import create_auth_routes
 
                 routes.extend(
@@ -1224,10 +1240,10 @@ class MCPServer(Generic[LifespanResultT]):
                 )
 
         # When auth is configured, require authentication
-        if self._token_verifier:  # pragma: no cover
+        if self._token_verifier:
             # Determine resource metadata URL
             resource_metadata_url = None
-            if self.settings.auth and self.settings.auth.resource_server_url:
+            if self.settings.auth and self.settings.auth.resource_server_url:  # pragma: no branch
                 from mcp.server.auth.routes import build_resource_metadata_url
 
                 # Build compliant metadata URL for WWW-Authenticate header
@@ -1250,7 +1266,7 @@ class MCPServer(Generic[LifespanResultT]):
         else:
             # Auth is disabled, no need for RequireAuthMiddleware
             # Since handle_sse is an ASGI app, we need to create a compatible endpoint
-            async def sse_endpoint(request: Request) -> Response:  # pragma: no cover
+            async def sse_endpoint(request: Request) -> Response:
                 # Convert the Starlette request to ASGI parameters
                 return await handle_sse(request.scope, request.receive, request._send)  # type: ignore[reportPrivateUsage]
 
@@ -1268,14 +1284,15 @@ class MCPServer(Generic[LifespanResultT]):
                 )
             )
         # Add protected resource metadata endpoint if configured as RS
-        if self.settings.auth and self.settings.auth.resource_server_url:  # pragma: no cover
+        auth = self.settings.auth
+        if auth and auth.resource_server_url:
             from mcp.server.auth.routes import create_protected_resource_routes
 
             routes.extend(
                 create_protected_resource_routes(
-                    resource_url=self.settings.auth.resource_server_url,
-                    authorization_servers=[self.settings.auth.issuer_url],
-                    scopes_supported=self.settings.auth.required_scopes,
+                    resource_url=auth.resource_server_url,
+                    authorization_servers=[auth.issuer_url],
+                    scopes_supported=auth.required_scopes if auth.scopes_supported is None else auth.scopes_supported,
                 )
             )
 
@@ -1335,6 +1352,7 @@ class MCPServer(Generic[LifespanResultT]):
                     for arg in (prompt.arguments or [])
                 ],
                 icons=prompt.icons,
+                _meta=prompt.meta,
             )
             for prompt in prompts
         ]

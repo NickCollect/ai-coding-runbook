@@ -118,7 +118,8 @@ class ArgModelBase(BaseModel):
             kwargs[output_name] = value
         return kwargs
 
-    model_config = ConfigDict(arbitrary_types_allowed=True)
+    # Validation error text is sent to the client, and arguments may be sensitive.
+    model_config = ConfigDict(arbitrary_types_allowed=True, hide_input_in_errors=True)
 
 
 class FuncMetadata(BaseModel):
@@ -642,7 +643,7 @@ def _convert_to_content(result: Any) -> list[ContentBlock]:
     output than the lowlevel server tool call handler, which just serializes structured
     content verbatim. `_returns_content` is the annotation-level mirror of these branches.
     """
-    if result is None:  # pragma: no cover
+    if result is None:
         return []
 
     if isinstance(result, ContentBlock):

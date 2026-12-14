@@ -12,13 +12,14 @@ import time
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol, get_args
-from urllib.parse import quote, urlencode, urljoin, urlparse
+from urllib.parse import quote, unquote_plus, urlencode, urljoin, urlparse
 
 import anyio
 import httpx2
 from mcp_types.version import is_version_at_least
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
+from mcp.client.auth._token_request import token_request_headers
 from mcp.client.auth.exceptions import OAuthFlowError, OAuthRegistrationError, OAuthTokenError
 from mcp.client.auth.utils import (
     build_oauth_authorization_server_metadata_discovery_urls,
@@ -42,7 +43,7 @@ from mcp.client.auth.utils import (
     validate_authorization_response_iss,
     validate_metadata_issuer,
 )
-from mcp.shared._httpx_utils import RedirectAwareAuth, redirect_note
+from mcp.shared._httpx_utils import NO_INTERACTIVE_LOGIN, RedirectAwareAuth, redirect_note
 from mcp.shared._request_clock import waiting_on_a_person
 from mcp.shared.auth import (
     AuthorizationCodeResult,
@@ -110,6 +111,30 @@ def check_registration_usable(client_info: OAuthClientInformationFull) -> None:
         raise OAuthRegistrationError(
             f"Authorization server registered the client for {method!r} but issued no client_secret"
         )
+
+
+def _build_authorization_url(endpoint: str, params: dict[str, str]) -> str:
+    """Add `params` to the endpoint's own query, which is retained as written (RFC 6749 §3.1).
+
+    That section also forbids repeating a parameter, so `params` wins, except for `resource` and `prompt`.
+    """
+    # A hash-routed page reads its parameters from the fragment.
+    page, hash_sign, route = endpoint.rpartition("#")
+    path, _, query = route.partition("?")
+
+    kept: list[str] = []
+    added = dict(params)
+    for pair in filter(None, query.split("&")):
+        name, _, value = map(unquote_plus, pair.partition("="))
+        if name not in params:
+            kept.append(pair)
+        elif name == "resource" and value != params[name]:  # May repeat (RFC 8707 §2).
+            kept.append(pair)
+        elif name == "prompt" and value != "none":  # A list, in which `none` must stand alone (OIDC Core §3.1.2.1).
+            added[name] = " ".join(sorted({*value.split(), params[name]}))
+
+    query = "&".join([*kept, urlencode(added)])
+    return f"{page}{hash_sign}{path}?{query}"
 
 
 class PKCEParameters(BaseModel):
@@ -425,7 +450,7 @@ class OAuthClientProvider(RedirectAwareAuth):
             if "offline_access" in self.context.client_metadata.scope.split():
                 auth_params["prompt"] = "consent"
 
-        authorization_url = f"{auth_endpoint}?{urlencode(auth_params)}"
+        authorization_url = _build_authorization_url(auth_endpoint, auth_params)
         with waiting_on_a_person():
             await self.context.redirect_handler(authorization_url)
             result = await self.context.callback_handler()
@@ -471,7 +496,7 @@ class OAuthClientProvider(RedirectAwareAuth):
             token_data["resource"] = self.context.get_resource_url()  # RFC 8707
 
         # Prepare authentication based on preferred method
-        headers = {"Content-Type": "application/x-www-form-urlencoded"}
+        headers = token_request_headers()
         token_data, headers = self.context.prepare_token_auth(token_data, headers)
 
         return httpx2.Request("POST", token_url, data=token_data, headers=headers)
@@ -525,7 +550,7 @@ class OAuthClientProvider(RedirectAwareAuth):
             refresh_data["resource"] = self.context.get_resource_url()  # RFC 8707
 
         # Prepare authentication based on preferred method
-        headers = {"Content-Type": "application/x-www-form-urlencoded"}
+        headers = token_request_headers()
         refresh_data, headers = self.context.prepare_token_auth(refresh_data, headers)
 
         return httpx2.Request("POST", token_url, data=refresh_data, headers=headers)
@@ -623,6 +648,10 @@ class OAuthClientProvider(RedirectAwareAuth):
                 self._add_auth_header(request)
 
             response = yield request
+
+            # Machine-to-machine providers have no redirect handler, so they can still get a new token.
+            if request.extensions.get(NO_INTERACTIVE_LOGIN) and self.context.redirect_handler is not None:
+                return
 
             step_up = (
                 response.status_code == 403 and extract_field_from_www_auth(response, "error") == "insufficient_scope"

@@ -93,6 +93,7 @@ class Prompt(BaseModel):
     fn: Callable[..., PromptResult | Awaitable[PromptResult]] = Field(exclude=True)
     icons: list[Icon] | None = Field(default=None, description="Optional list of icons for this prompt")
     context_kwarg: str | None = Field(None, description="Name of the kwarg that should receive context", exclude=True)
+    meta: dict[str, Any] | None = Field(default=None, description="Optional metadata for this prompt")
 
     @classmethod
     def from_function(
@@ -103,6 +104,7 @@ class Prompt(BaseModel):
         description: str | None = None,
         icons: list[Icon] | None = None,
         context_kwarg: str | None = None,
+        meta: dict[str, Any] | None = None,
     ) -> Prompt:
         """Create a Prompt from a function.
 
@@ -113,6 +115,8 @@ class Prompt(BaseModel):
         - A sequence of any of the above
         - An InputRequiredResult (passed through unchanged; the 2026-07-28
           multi-round-trip flow — read `ctx.input_responses` on the retry)
+
+        An `async def` function is awaited. An awaitable returned by a plain `def` is not.
         """
         func_name = name or fn.__name__
 
@@ -153,6 +157,7 @@ class Prompt(BaseModel):
             fn=fn,
             icons=icons,
             context_kwarg=context_kwarg,
+            meta=meta,
         )
 
     async def render(
