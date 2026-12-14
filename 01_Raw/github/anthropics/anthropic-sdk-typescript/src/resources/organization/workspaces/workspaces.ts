@@ -40,6 +40,20 @@ import { startApiCallSpan } from '../../../internal/tracing';
 import { path } from '../../../internal/utils/path';
 
 /**
+ * The organization has a Business Associate Agreement (BAA), which does not cover
+ * Enterprise Frontier Safeguards, so the request changed nothing. Make the change
+ * in the Claude Console and confirm that no protected health information (PHI)
+ * will be sent to the Workspace.
+ */
+export class BAAConfirmationRequiredError extends BadRequestError {
+  declare readonly errorCode: 'baa_confirmation_required';
+  declare readonly details: BAAConfirmationRequiredErrorDetails;
+
+  /** @internal */
+  static override readonly _errorName: string = 'BAAConfirmationRequiredError';
+}
+
+/**
  * After this request, the External Key and the Workspace would not have the same
  * user profile. A key and its Workspace must have the same user profile, or both
  * have none.
@@ -65,9 +79,9 @@ export class StorageProfileMismatchError extends BadRequestError {
 }
 
 /**
- * Deleting a user profile removed it from the Workspace, and a user profile can't
- * be attached to that Workspace again. Create a new Workspace for the user
- * profile.
+ * An earlier delete of a user profile removed it from the Workspace, and a user
+ * profile can't be attached to that Workspace again. Create a new Workspace for
+ * the user profile.
  */
 export class UserProfileClearedError extends BadRequestError {
   declare readonly errorCode: 'user_profile_cleared';
@@ -104,7 +118,7 @@ export class WorkspacePolicyViolationError extends BadRequestError {
 /**
  * The Workspace was archived, but External Storage was attached to it during the
  * archive and is still attached. To detach it, archive the Workspace again as a
- * caller with the `org:external-storage:use` permission.
+ * caller with the `data-controls:external-storage:attach` permission.
  */
 export class StorageAttachedDuringArchiveError extends ConflictError {
   declare readonly errorCode: 'storage_attached_during_archive';
@@ -187,6 +201,7 @@ export class Workspaces extends APIResource {
   /**
    * Update Workspace
    *
+   * @throws {BAAConfirmationRequiredError}
    * @throws {ExternalKeyValidationFailedError}
    * @throws {ExternalKeyValidationTimedOutError}
    * @throws {KeyProfileMismatchError}
@@ -238,7 +253,15 @@ export class Workspaces extends APIResource {
       ...options,
       __span: startApiCallSpan(this._client, 'anthropic.organization.workspaces.list', options, {
         route: '/v1/organizations/workspaces',
-        queryParams: ['after_id', 'before_id', 'ids', 'include_archived', 'include_default', 'limit'],
+        queryParams: [
+          'after_id',
+          'before_id',
+          'ids',
+          'include_archived',
+          'include_default',
+          'limit',
+          'user_profile_ids',
+        ],
       }),
     });
   }
@@ -273,6 +296,16 @@ export type WorkspacesPage = Page<Workspace>;
 export type WorkspaceMembersPage = Page<WorkspaceMember>;
 
 export type AllowedInferenceGeo = 'global' | 'us';
+
+/**
+ * The organization has a Business Associate Agreement (BAA), which does not cover
+ * Enterprise Frontier Safeguards, so the request changed nothing. Make the change
+ * in the Claude Console and confirm that no protected health information (PHI)
+ * will be sent to the Workspace.
+ */
+export interface BAAConfirmationRequiredErrorDetails {
+  error_code: 'baa_confirmation_required';
+}
 
 export interface DataResidency {
   /**
@@ -345,7 +378,7 @@ export type NoBillingWorkspaceRole =
 /**
  * The Workspace was archived, but External Storage was attached to it during the
  * archive and is still attached. To detach it, archive the Workspace again as a
- * caller with the `org:external-storage:use` permission.
+ * caller with the `data-controls:external-storage:attach` permission.
  */
 export interface StorageAttachedDuringArchiveErrorDetails {
   error_code: 'storage_attached_during_archive';
@@ -365,9 +398,9 @@ export interface StorageProfileMismatchErrorDetails {
 }
 
 /**
- * Deleting a user profile removed it from the Workspace, and a user profile can't
- * be attached to that Workspace again. Create a new Workspace for the user
- * profile.
+ * An earlier delete of a user profile removed it from the Workspace, and a user
+ * profile can't be attached to that Workspace again. Create a new Workspace for
+ * the user profile.
  */
 export interface UserProfileClearedErrorDetails {
   error_code: 'user_profile_cleared';
@@ -569,7 +602,7 @@ export interface WorkspaceCreateParams {
    * ID of a user profile to attach to the Workspace. Every inference request through
    * the Workspace must then name this user profile; the API rejects a request that
    * names none or a different one. The user profile can't be replaced or removed
-   * later; only deleting the user profile clears it.
+   * later, and it can't be deleted until every Workspace that has it is archived.
    */
   user_profile_id?: string | null;
 }
@@ -616,9 +649,10 @@ export interface WorkspaceUpdateParams {
    * ID of a user profile to attach to the Workspace. Every inference request through
    * the Workspace must then name this user profile; the API rejects a request that
    * names none or a different one. Once set, it can't be replaced or removed
-   * (sending the same ID again changes nothing); only deleting the user profile
-   * clears it. It can't be set on a Workspace whose External Key isn't bound to this
-   * user profile. The default Workspace can't have a user profile.
+   * (sending the same ID again changes nothing), and the user profile can't be
+   * deleted until every Workspace that has it is archived. It can't be set on a
+   * Workspace whose External Key isn't bound to this user profile. The default
+   * Workspace can't have a user profile.
    */
   user_profile_id?: string;
 }
@@ -640,8 +674,16 @@ export interface WorkspaceListParams extends PageParams {
    * Whether to include the organization's default Workspace in the response
    */
   include_default?: boolean;
+
+  /**
+   * Only the Workspaces with one of these user profiles (`uprof_...`) attached. At
+   * most 10 IDs. `before_id` isn't accepted with this filter; page forward with
+   * `after_id`.
+   */
+  user_profile_ids?: Array<string>;
 }
 
+Workspaces.BAAConfirmationRequiredError = BAAConfirmationRequiredError;
 Workspaces.KeyProfileMismatchError = KeyProfileMismatchError;
 Workspaces.StorageProfileMismatchError = StorageProfileMismatchError;
 Workspaces.UserProfileClearedError = UserProfileClearedError;
@@ -655,6 +697,7 @@ Workspaces.ServiceAccounts = ServiceAccounts;
 
 export declare namespace Workspaces {
   export {
+    BAAConfirmationRequiredError as BAAConfirmationRequiredError,
     KeyProfileMismatchError as KeyProfileMismatchError,
     StorageProfileMismatchError as StorageProfileMismatchError,
     UserProfileClearedError as UserProfileClearedError,
@@ -663,6 +706,7 @@ export declare namespace Workspaces {
     StorageAttachedDuringArchiveError as StorageAttachedDuringArchiveError,
     WorkspaceCreatedIncompleteError as WorkspaceCreatedIncompleteError,
     type AllowedInferenceGeo as AllowedInferenceGeo,
+    type BAAConfirmationRequiredErrorDetails as BAAConfirmationRequiredErrorDetails,
     type DataResidency as DataResidency,
     type DataResidencyCreateConfig as DataResidencyCreateConfig,
     type DataResidencyUpdateConfig as DataResidencyUpdateConfig,

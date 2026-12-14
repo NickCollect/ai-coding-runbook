@@ -27,7 +27,7 @@ export class TelemetryDestinations extends APIResource {
    * destinations, including disabled ones.
    *
    * See the
-   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#add-a-destination)
+   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#add-a-destination)
    * to learn more about adding a destination.
    *
    * @example
@@ -70,7 +70,7 @@ export class TelemetryDestinations extends APIResource {
    * Read a destination's configuration, state, and most recent delivery results.
    *
    * See the
-   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
    * to learn how the API delivers spans and when it disables a destination.
    *
    * @example
@@ -120,7 +120,7 @@ export class TelemetryDestinations extends APIResource {
    * update.
    *
    * See the
-   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
    * to learn more about changing a destination.
    *
    * @example
@@ -163,7 +163,7 @@ export class TelemetryDestinations extends APIResource {
    * cover given workspaces.
    *
    * See the
-   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#set-up-api-tracing)
+   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api)
    * to learn more about destinations.
    *
    * @example
@@ -211,7 +211,7 @@ export class TelemetryDestinations extends APIResource {
    * destination can't be read, listed, or restored.
    *
    * See the
-   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
    * to learn more about managing a destination.
    *
    * @example
@@ -397,11 +397,13 @@ export type BetaTelemetryDestinationContentMode = 'metadata_only' | 'content';
  * latest deliveries.
  *
  * See the
- * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+ * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
  * to learn how the API delivers spans and when it disables a destination.
  */
 export interface BetaTelemetryDestinationDeliveryHealth {
   /**
+   * Deprecated: read `delivery_health.traces.last_error` instead.
+   *
    * A message that describes the most recent failed delivery to the destination, or
    * `null` if no delivery has failed yet.
    *
@@ -417,22 +419,31 @@ export interface BetaTelemetryDestinationDeliveryHealth {
    * a delivery has succeeded since this failure.
    *
    * See the
-   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-errors)
+   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors)
    * to learn the likely cause of each error.
    */
   last_error: string | null;
 
   /**
+   * Deprecated: read `delivery_health.traces.last_error_at` instead.
+   *
    * Time of the failure that `last_error` describes. Changes together with
    * `last_error`. Null until a delivery first fails.
    */
   last_error_at: string | null;
 
   /**
+   * Deprecated: read `delivery_health.traces.last_success_at` instead.
+   *
    * Time of the most recent successful delivery to the destination, or `null` if no
    * delivery has succeeded yet.
    */
   last_success_at: string | null;
+
+  /**
+   * The most recent results of the deliveries of spans to this destination.
+   */
+  traces: BetaTelemetryDestinationSignalDeliveryHealth;
 }
 
 /**
@@ -491,6 +502,53 @@ export interface BetaTelemetryDestinationDisabledReasonSustainedFailure {
 }
 
 /**
+ * The most recent delivery results that the API records for one signal of a
+ * telemetry destination.
+ *
+ * Changes to the destination's configuration or state don't reset these fields.
+ * Changes to these fields don't change `updated_at`. The values can lag behind the
+ * latest deliveries.
+ *
+ * See the
+ * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
+ * to learn how the API delivers data and when it disables a destination.
+ */
+export interface BetaTelemetryDestinationSignalDeliveryHealth {
+  /**
+   * A message that describes the most recent failed delivery to the destination, or
+   * `null` if no delivery has failed yet.
+   *
+   * Examples are `temporary DNS failure`, `TLS failure`, `timeout`,
+   * `connection failure`, `invalid address`, `HTTP error (status 503)`, and
+   * `redirect (status 301)`. The message is `invalid address` both for a hostname
+   * that doesn't exist and for an address that isn't publicly routable. It never
+   * contains the endpoint's response body, a header value, a network address, or TLS
+   * details.
+   *
+   * `last_error` and `last_error_at` always change together. A later successful
+   * delivery doesn't clear them. If `last_success_at` is later than `last_error_at`,
+   * a delivery has succeeded since this failure.
+   *
+   * See the
+   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors)
+   * to learn the likely cause of each error.
+   */
+  last_error: string | null;
+
+  /**
+   * Time of the failure that `last_error` describes. Changes together with
+   * `last_error`. Null until a delivery first fails.
+   */
+  last_error_at: string | null;
+
+  /**
+   * Time of the most recent successful delivery to the destination, or `null` if no
+   * delivery has succeeded yet.
+   */
+  last_success_at: string | null;
+}
+
+/**
  * Whether a telemetry destination receives deliveries.
  *
  * A caller can set either state. The API also disables an enabled destination on
@@ -498,7 +556,7 @@ export interface BetaTelemetryDestinationDisabledReasonSustainedFailure {
  * or the API disabled the destination and, when the API did, why.
  *
  * See the
- * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+ * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
  * to learn when the API disables a destination.
  */
 export type BetaTelemetryDestinationState =
@@ -617,8 +675,8 @@ export interface BetaTelemetryDestinationTraces {
    * The full URL that the API posts traces to, exactly as registered, or `null` if
    * the destination doesn't have one.
    *
-   * When it is `null`, the API posts traces to `endpoint_url` with `/v1/traces`
-   * appended.
+   * When it is `null`, the API posts traces to the destination's `endpoint_url` with
+   * `/v1/traces` appended.
    */
   endpoint_url: string | null;
 
@@ -658,13 +716,13 @@ export interface BetaTelemetryDestinationTracesParams {
    * traces on a path other than `/v1/traces`. The API posts traces to it exactly as
    * given and appends nothing.
    *
-   * The same rules as for `endpoint_url` apply, except that any path is allowed. It
-   * must have the same scheme, host, and port as `endpoint_url`. At most 2,048
-   * characters.
+   * The same rules as for the destination's `endpoint_url` apply, except that any
+   * path is allowed. It must have the same scheme, host, and port as the
+   * destination's `endpoint_url`. At most 2,048 characters.
    *
    * On create, `null` is the same as leaving it out. On update, `null` removes it.
-   * The API then posts traces to `endpoint_url` with `/v1/traces` appended. A change
-   * of this URL alone keeps the registered headers.
+   * The API then posts traces to the destination's `endpoint_url` with `/v1/traces`
+   * appended. A change of this URL alone keeps the registered headers.
    */
   endpoint_url?: string | null;
 
@@ -911,8 +969,7 @@ export interface TelemetryDestinationUpdateParams {
    * can't be `null`.
    *
    * The API refuses an update that changes the type or sends `workspace_ids` while
-   * the destination's list has more than 750 workspaces. Remove workspaces one at a
-   * time until 750 or fewer remain, then send the update again.
+   * the destination's list has more than 750 workspaces.
    */
   workspaces?: BetaTelemetryDestinationWorkspacesParams;
 
@@ -972,6 +1029,7 @@ export declare namespace TelemetryDestinations {
     type BetaTelemetryDestinationDisabledReasonInvalidAddress as BetaTelemetryDestinationDisabledReasonInvalidAddress,
     type BetaTelemetryDestinationDisabledReasonRedirect as BetaTelemetryDestinationDisabledReasonRedirect,
     type BetaTelemetryDestinationDisabledReasonSustainedFailure as BetaTelemetryDestinationDisabledReasonSustainedFailure,
+    type BetaTelemetryDestinationSignalDeliveryHealth as BetaTelemetryDestinationSignalDeliveryHealth,
     type BetaTelemetryDestinationState as BetaTelemetryDestinationState,
     type BetaTelemetryDestinationStateDisabled as BetaTelemetryDestinationStateDisabled,
     type BetaTelemetryDestinationStateDisabledParams as BetaTelemetryDestinationStateDisabledParams,

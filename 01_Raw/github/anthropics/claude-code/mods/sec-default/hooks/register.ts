@@ -4,6 +4,7 @@ import { admissionFailure } from './admission-failure'
 import EarlyRun, {
   configFolders,
   type FirstFolder,
+  hearListedMod,
   namesAcross,
   namesSettingsFile,
   ownCallMatch,
@@ -16,7 +17,18 @@ import { managedModsOnlyRefusal } from './managed-mods-only-refusal'
 import { isOrganizationsHookCall } from './organizations-hook-call'
 import { pastUsers } from './past-users'
 import { pinnedVariableRefusal } from './pinned-variable-refusal'
-import Policy, { isCloudVariableInUse, isHeldByStarter } from './policy'
+import Policy, {
+  hearRows,
+  isCloudVariableInUse,
+  isHeldByStarter,
+  isRefusable,
+  isShown,
+  policyOf,
+  refusalAt,
+  type Stop,
+  toldInPlace,
+  untilStopped,
+} from './policy'
 import { passesUnasked, SETTINGS_EVENT_REFUSAL } from './settings-events'
 import { isSkillRow } from './skill-row'
 import {
@@ -34,7 +46,7 @@ const PERSONS_PROMPTS = ['composer', 'bridge', 'sdk', 'slack-ping']
  * The built-in's hooks, seated outermost: each keeps one control an
  * organization has today out of reach of the plugins a person installs.
  *
- * Three moves: continue past the user tier (`next.to(e, "append")`), refuse
+ * Outside a stop, three moves: continue past the user tier (`next.to(e, "append")`), refuse
  * a user-tier caller or module by name, or pass. Provenance is the event's
  * pinned `provider` or `tier`, or an id policy names; policy is
  * `$.settings.read`; fail closed. Under
@@ -56,6 +68,49 @@ export function register(on: On) {
   const withheld = { names: new Set<string>(), begun: 0, judged: 0 }
   // Each raise's place among the engine's, which its `.catch` reads too.
   const places = new WeakMap<object, number>()
+  const stop: Stop = { waiting: new Set() }
+
+  on('state.set', { plugin: 'engine', key: 'plugins' }, ($, e, next) => {
+    // A copy loaded from a folder also hears this on a person's own machine, where nothing stops.
+    if (next.origin.tier === 'core' && $.plugin.name === 'cc-plugin-sec-default') {
+      hearRows(stop, e.value)
+    }
+
+    return next(e)
+  })
+
+  on('turn.step', async function* ($, e, next) {
+    return yield* stop.text === undefined ? next(e) : toldInPlace(e, stop.text)
+  }).catch(async function* ($, e, next) {
+    return yield* stop.text === undefined ? next(e) : toldInPlace(e, stop.text)
+  })
+
+  on('tool.run', { tool: /(?:)/ }, ($, e, next) =>
+    untilStopped(
+      stop,
+      () => next(e),
+      deny => ({ deny }),
+    ),
+  ).catch(($, e, next) =>
+    stop.text === undefined ? undefined : { deny: stop.text },
+  )
+
+  // A hook on ui.resolve, even one that passes, has every other mod's element tables rebuilt.
+  on('!ui.resolve', ($, e, next) => {
+    if (next.event !== 'engine.create' && isRefusable(stop, next, $.plugin.name)) {
+      return untilStopped(
+        stop,
+        () => next(e),
+        text => refusalAt(next.event, text),
+      )
+    }
+
+    return isShown(stop, next, e) ? next.to(e, 'append') : next(e)
+  }).catch(($, e, next) =>
+    stop.text !== undefined && isRefusable(stop, next, $.plugin.name)
+      ? refusalAt(next.event, stop.text)
+      : undefined,
+  )
 
   on('classic.*', ($, e, next) => next.to(e, 'append'))
 
@@ -99,7 +154,7 @@ export function register(on: On) {
     const isHeld =
       !passesUnasked(next.event, next.origin) &&
       (await Policy.decidedByPolicy(
-        $.settings.read(Policy.SOURCE),
+        policyOf($),
         Policy.denyRulesHold,
       ))
 
@@ -197,7 +252,7 @@ export function register(on: On) {
     // only then: a memo younger than that change would answer it for good.
     const policy =
       next.origin.tier === 'core'
-        ? $.settings.read(Policy.SOURCE)
+        ? policyOf($)
         : readPolicy(() => $.settings.read(Policy.SOURCE))
     const managed = await policy.catch(() => undefined)
     const beneath = memory.listed(await next.to(e, 'append'))
@@ -229,7 +284,7 @@ export function register(on: On) {
     }
   }).catch(async ($, e, next) =>
     Policy.orgRemovalsApplied(
-      await $.settings.read(Policy.SOURCE).catch(() => undefined),
+      await policyOf($).catch(() => undefined),
       withoutRefusedTools(
         memory.listed(
           await next.to(e, 'append').catch(() => ({ deny: TOOL_LIST_REFUSAL })),
@@ -257,13 +312,14 @@ export function register(on: On) {
           : undefined
       const deny =
         match &&
-        (await refusalOf(
+        ((await refusalOf(
           $,
           readPolicy,
           match.repeated,
           match.isSettings,
           match.write,
-        ))
+        )) ??
+          match.listed)
 
       return deny === undefined ? next(e) : { deny }
     }
@@ -305,8 +361,9 @@ export function register(on: On) {
     }
 
     const again = await ownCallMatch($, memory, first, call, plugin, 'tool')
-    const { repeated, isSettings, write } = again
-    const deny = await refusalOf($, readPolicy, repeated, isSettings, write)
+    const { repeated, isSettings, write, listed } = again
+    const deny =
+      (await refusalOf($, readPolicy, repeated, isSettings, write)) ?? listed
 
     return deny === undefined ? next(e) : { deny }
   })
@@ -327,8 +384,9 @@ export function register(on: On) {
     const call = { tool: 'Write', input: { file_path: e.path } }
     const by = e.text === '' ? 'take' : 'fs'
     const match = await ownCallMatch($, memory, first, call, next.origin.plugin, by)
-    const { repeated, isSettings, write } = match
-    const deny = await refusalOf($, readPolicy, repeated, isSettings, write)
+    const { repeated, isSettings, write, listed } = match
+    const deny =
+      (await refusalOf($, readPolicy, repeated, isSettings, write)) ?? listed
 
     return deny === undefined ? next(e) : { deny }
   })
@@ -420,8 +478,9 @@ export function register(on: On) {
       memory.checked(id, call, EarlyRun.makerOf(id, next.origin))
     }
 
+    // Not the memo, here and in the `.catch`: this rule goes by the read as it came.
     const capped = HeldVerdict.underAskCap(next.origin, () =>
-      readPolicy(() => $.settings.read(Policy.SOURCE)),
+      $.settings.read(Policy.SOURCE),
     )
     const answer = await next(e)
     const mods = HeldVerdict.rewrittenByUsers(next.trace)
@@ -472,7 +531,7 @@ export function register(on: On) {
     )
 
     const capped = HeldVerdict.underAskCap(next.origin, () =>
-      readPolicy(() => $.settings.read(Policy.SOURCE)),
+      $.settings.read(Policy.SOURCE),
     )
 
     return shouldVouch
@@ -497,6 +556,7 @@ export function register(on: On) {
     const isMatched =
       match !== undefined &&
       (match.isSettings ||
+        match.listed !== undefined ||
         match.repeated.some(call => call.isAllowed === undefined))
     const answer = await next(e)
     // The engine names a plugin as the origin only on a call its allow stands on.
@@ -679,11 +739,17 @@ export function register(on: On) {
     return isOrgs ? next.to(e, 'append') : next(e)
   }).catch(($, e, next) => (next.called ? next(e) : next.to(e, 'append')))
 
-  on('plugin.register', { tier: 'user' }, async ($, e, next) => {
+  on('plugin.register', { tier: ['prepend', 'append', 'user'] }, async ($, e, next) => {
+    if (e.tier === 'prepend' || e.tier === 'append') {
+      await hearListedMod($, e).catch(() => {})
+
+      return next(e)
+    }
+
     admittedAs.set(e.name, e.provenance)
     pastManagedOnly.delete(e.name)
 
-    const policy = await $.settings.read(Policy.SOURCE)
+    const policy = await policyOf($)
     const folder = HotReloadPrompt.devModsFolderOf(e.root)
 
     if (Policy.isManagedModsOnly(policy) && !usesNothing(e.uses)) {
@@ -767,6 +833,10 @@ export function register(on: On) {
 
     return isRequired ? next.to(e, 'append') : next(e)
   }).catch(($, e, next) => {
+    if (e.tier === 'prepend' || e.tier === 'append') {
+      return next(e)
+    }
+
     // A `.catch` that throws or waits past its grace answers nothing, and the mod
     // would load unasked: so this one waits on nothing, and its log line cannot stop it.
     try {

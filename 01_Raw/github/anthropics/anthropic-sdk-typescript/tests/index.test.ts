@@ -3,9 +3,17 @@ import { APIError } from '@anthropic-ai/sdk/core/error';
 
 import util from 'node:util';
 import Anthropic from '@anthropic-ai/sdk';
-import { APIConnectionError, APIUserAbortError, InternalServerError } from '@anthropic-ai/sdk';
+import {
+  APIConnectionError,
+  APIUserAbortError,
+  InternalServerError,
+  RetryableError,
+} from '@anthropic-ai/sdk';
+import type { Middleware } from '@anthropic-ai/sdk';
 import { buildHeaders } from '@anthropic-ai/sdk/internal/headers';
+import { continuedCalls } from '@anthropic-ai/sdk/internal/request-state';
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { getEventListeners } from 'node:events';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import vm from 'node:vm';
@@ -685,6 +693,528 @@ describe('default encoder', () => {
   });
 });
 
+describe('middleware', () => {
+  let requests: { url: string; headers: Headers }[];
+  const testFetch = async (url: string | URL | Request, init: RequestInit = {}): Promise<Response> => {
+    requests.push({ url: String(url), headers: new Headers(init.headers) });
+    return Response.json({ a: 1 });
+  };
+
+  beforeEach(() => {
+    requests = [];
+  });
+
+  test('runs from the client to the request to the backend', async () => {
+    const order: string[] = [];
+    const record =
+      (name: string): Middleware =>
+      async (request, next) => {
+        order.push(name);
+        const response = await next(request);
+        order.push(name);
+        return response;
+      };
+    class BackendClient extends Anthropic {
+      protected override backendMiddleware() {
+        return [record('backend')];
+      }
+    }
+    const client = new BackendClient({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      fetch: testFetch,
+      middleware: [record('client 1'), record('client 2')],
+    });
+
+    await client.get('/foo', { middleware: [record('request')] });
+
+    const names = ['client 1', 'client 2', 'request', 'backend'];
+    expect(order).toEqual([...names, ...names.reverse()]);
+  });
+
+  test('can change the request and replace the response', async () => {
+    const middleware: Middleware = async (request, next) => {
+      request.headers.set('x-my-header', '1');
+      const response = await next({ ...request, url: request.url.replace('/foo', '/bar') });
+      return Response.json({ replaced: await response.json() });
+    };
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      fetch: testFetch,
+      middleware: [middleware],
+    });
+
+    expect(await client.get('/foo')).toEqual({ replaced: { a: 1 } });
+    expect(requests.map(({ url, headers }) => [url, headers.get('x-my-header')])).toEqual([
+      ['http://localhost:5000/bar', '1'],
+    ]);
+  });
+
+  const retryable = new RetryableError('try again');
+
+  test.each([
+    ['an error is not retried', new Error('failed'), 1],
+    ['an error that mentions a timeout is not retried', new Error('timed out'), 1],
+    ['a RetryableError is retried', retryable, 2],
+    ['an error caused by a RetryableError is retried', new Error('failed', { cause: retryable }), 2],
+  ])('%s, and reaches the caller as it is', async (_, thrown, expected) => {
+    let attempts = 0;
+    const middleware: Middleware = async () => {
+      attempts++;
+      throw thrown;
+    };
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      maxRetries: 1,
+      middleware: [middleware],
+    });
+
+    expect(await client.get('/foo').catch((err) => err)).toBe(thrown);
+    expect(attempts).toBe(expected);
+  });
+
+  test('an error of fetch is still retried as a connection error', async () => {
+    const failingFetch = vi.fn(() => Promise.reject(new TypeError('fetch failed')));
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      maxRetries: 1,
+      fetch: failingFetch,
+      middleware: [(request, next) => next(request)],
+    });
+
+    await expect(client.get('/foo')).rejects.toBeInstanceOf(APIConnectionError);
+    expect(failingFetch).toHaveBeenCalledTimes(2);
+  });
+
+  test('the timeout covers fetch alone', async () => {
+    const middleware: Middleware = async (request, next) => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return next(request);
+    };
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      timeout: 100,
+      maxRetries: 0,
+      fetch: testFetch,
+      middleware: [middleware],
+    });
+
+    expect(await client.get('/foo')).toEqual({ a: 1 });
+  });
+
+  test('can call next() again after a timeout', async () => {
+    const hangsOnce = (url: string | URL | Request, init?: RequestInit) =>
+      requests.length ?
+        testFetch(url, init)
+      : new Promise<Response>((_resolve, reject) => {
+          requests.push({ url: String(url), headers: new Headers() });
+          init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason));
+        });
+    const aborted: (boolean | undefined)[] = [];
+    const middleware: Middleware = (request, next) =>
+      next(request).catch(() => {
+        aborted.push(request.signal?.aborted);
+        return next(request);
+      });
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      timeout: 100,
+      maxRetries: 0,
+      fetch: hangsOnce,
+      middleware: [middleware],
+    });
+
+    expect(await client.get('/foo')).toEqual({ a: 1 });
+    expect(aborted).toEqual([false]);
+  });
+
+  test('can send another request through next(), which has a timeout and retries of its own', async () => {
+    const hangsOnSecond = (url: string | URL | Request, init?: RequestInit) =>
+      requests.length !== 1 ?
+        testFetch(url, init)
+      : new Promise<Response>((_resolve, reject) => {
+          requests.push({ url: String(url), headers: new Headers() });
+          init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason));
+        });
+    let calls = 0;
+    const middleware: Middleware = async (request, next, ctx) => {
+      calls++;
+      await next(request);
+      return ctx._request!(request, next).asResponse();
+    };
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      timeout: 100,
+      maxRetries: 1,
+      fetch: hangsOnSecond,
+      middleware: [middleware],
+    });
+
+    expect(await client.get('/foo')).toEqual({ a: 1 });
+    expect(requests).toHaveLength(3);
+    expect(calls).toBe(1);
+  });
+
+  test.each([
+    ['an error', () => Promise.reject(new RetryableError('failed'))],
+    ['an error response', async () => new Response('failed', { status: 503 })],
+  ])('a call that it continues is not started over after %s', async (_, fail) => {
+    let attempts = 0;
+    const middleware: Middleware = async (_request, _next, ctx) => {
+      attempts++;
+      continuedCalls.add(ctx.options!);
+      return fail();
+    };
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      maxRetries: 1,
+      middleware: [middleware],
+    });
+
+    await expect(client.get('/foo')).rejects.toThrow('failed');
+    expect(attempts).toBe(1);
+  });
+
+  test('a later call with the same options as one that it continued is still retried', async () => {
+    let attempts = 0;
+    const middleware: Middleware = async (request, next, ctx) => {
+      attempts++;
+      if (attempts === 1) continuedCalls.add(ctx.options!);
+      if (attempts === 2) throw retryable;
+      return next(request);
+    };
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      maxRetries: 1,
+      fetch: testFetch,
+      middleware: [middleware],
+    });
+    const options = { path: '/foo', method: 'get' } as const;
+
+    await client.request(options);
+
+    expect(await client.request(options)).toEqual({ a: 1 });
+    expect(attempts).toBe(3);
+  });
+
+  test('a call that it continues is not started over after another call with the same options', async () => {
+    const backup = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      maxRetries: 0,
+      fetch: () => Promise.reject(new TypeError('fetch failed')),
+    });
+    let attempts = 0;
+    const middleware: Middleware = async (_request, _next, ctx) => {
+      attempts++;
+      continuedCalls.add(ctx.options!);
+      return backup.request(ctx.options!).asResponse();
+    };
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      maxRetries: 1,
+      middleware: [middleware],
+    });
+
+    await expect(client.get('/foo')).rejects.toBeInstanceOf(APIConnectionError);
+    expect(attempts).toBe(1);
+  });
+
+  test('can give next() a signal of its own, with a reason', async () => {
+    const reason = new Error('too slow');
+    const errors: unknown[] = [];
+    const middleware: Middleware = (request, next) =>
+      next({ ...request, signal: AbortSignal.abort(reason) }).catch((err) => {
+        errors.push(err);
+        throw err;
+      });
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      maxRetries: 0,
+      fetch: (_url, init) => Promise.reject(init!.signal!.reason),
+      middleware: [middleware],
+    });
+
+    await expect(client.get('/foo')).rejects.toBeInstanceOf(APIConnectionError);
+    expect(errors).toEqual([reason]);
+  });
+
+  test('can give every next() the same signal, which keeps no listeners', async () => {
+    const { signal } = new AbortController();
+    let attempts = 0;
+    const failsEveryOther = (url: string | URL | Request, init?: RequestInit) =>
+      ++attempts % 2 ? Promise.reject(new TypeError('fetch failed')) : testFetch(url, init);
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      maxRetries: 1,
+      fetch: failsEveryOther,
+      middleware: [(request, next) => next({ ...request, signal })],
+    });
+
+    for (let i = 0; i < 3; i++) await client.get('/foo');
+
+    expect(attempts).toBe(6);
+    expect(getEventListeners(signal, 'abort')).toEqual([]);
+  });
+
+  test('a response whose body it read is an error', async () => {
+    const middleware: Middleware = async (request, next) => {
+      const response = await next(request);
+      await response.text();
+      return response;
+    };
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      fetch: testFetch,
+      middleware: [middleware],
+    });
+
+    await expect(client.get('/foo')).rejects.toBeInstanceOf(Anthropic.AnthropicError);
+    expect(requests).toHaveLength(1);
+  });
+
+  test('withOptions() keeps it unless it is given another', async () => {
+    const tag =
+      (value: string): Middleware =>
+      (request, next) => {
+        request.headers.append('x-tag', value);
+        return next(request);
+      };
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      fetch: testFetch,
+      middleware: [tag('parent')],
+    });
+
+    await client.withOptions({ maxRetries: 0 }).get('/foo');
+    await client.withOptions({ middleware: [tag('copy')] }).get('/foo');
+    await client.withOptions({ middleware: [] }).get('/foo');
+
+    expect(requests.map(({ headers }) => headers.get('x-tag'))).toEqual(['parent', 'copy', null]);
+  });
+
+  test('prepareRequest() runs for each next(), on the request that is sent', async () => {
+    const prepared: string[] = [];
+    class SigningClient extends Anthropic {
+      protected override async prepareRequest(
+        _request: RequestInit,
+        { url }: { url: string },
+      ): Promise<void> {
+        prepared.push(url);
+      }
+    }
+    const middleware: Middleware = async (request, next) => {
+      await next(request);
+      return next({ ...request, url: request.url.replace('/foo', '/bar') });
+    };
+    const client = new SigningClient({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      fetch: testFetch,
+      middleware: [middleware],
+    });
+
+    await client.get('/foo');
+
+    expect(prepared).toEqual(['http://localhost:5000/foo', 'http://localhost:5000/bar']);
+    expect(requests.map(({ url }) => url)).toEqual(prepared);
+  });
+
+  test.each([
+    ['without middleware', []],
+    ['with middleware', [(request, next) => next(request)]],
+  ] satisfies [string, Middleware[]][])(
+    'an error of prepareRequest() reaches the caller as it is %s',
+    async (_, middleware) => {
+      const thrown = new Error('cannot sign');
+      let attempts = 0;
+      class SigningClient extends Anthropic {
+        protected override async prepareRequest(): Promise<void> {
+          attempts++;
+          throw thrown;
+        }
+      }
+      const client = new SigningClient({
+        apiKey: 'my-anthropic-api-key',
+        baseURL: 'http://localhost:5000/',
+        maxRetries: 1,
+        fetch: testFetch,
+        middleware: middleware,
+      });
+
+      expect(await client.get('/foo').catch((err) => err)).toBe(thrown);
+      expect(attempts).toBe(1);
+    },
+  );
+
+  test('ctx has the logger of the client', async () => {
+    const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const middleware: Middleware = async (request, next, ctx) => {
+      ctx.logger.info('too detailed');
+      ctx.logger.warn('from middleware');
+      return next(request);
+    };
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      logger: logger,
+      logLevel: 'warn',
+      fetch: testFetch,
+      middleware: [middleware],
+    });
+
+    await client.get('/foo');
+
+    expect(logger.info).not.toHaveBeenCalled();
+    expect(logger.warn.mock.calls).toEqual([['from middleware']]);
+  });
+
+  test.each([
+    ['JSON', () => Response.json({ a: 1 }), { a: 1 }],
+    ['text', () => new Response('hello', { headers: { 'content-type': 'text/plain' } }), 'hello'],
+    ['nothing', () => new Response(null, { status: 204 }), null],
+  ])('ctx.parse() reads %s and leaves the response readable', async (_, respond, expected) => {
+    const parsed: unknown[] = [];
+    const middleware: Middleware = async (_request, _next, ctx) => {
+      const response = respond();
+      parsed.push(await ctx.parse(response));
+      return response;
+    };
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      middleware: [middleware],
+    });
+
+    expect(await client.get('/foo')).toEqual(expected);
+    expect(parsed).toEqual([expected]);
+  });
+
+  test('ctx.parse() of a binary response gives the response, even if the request streams', async () => {
+    const parsed: unknown[] = [];
+    const response = new Response('{"n":1}\n', { headers: { 'content-type': 'application/x-jsonl' } });
+    const middleware: Middleware = async (_request, _next, ctx) => {
+      parsed.push(await ctx.parse(response));
+      return response;
+    };
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      middleware: [middleware],
+    });
+
+    await client.get('/foo', { stream: true, __binaryResponse: true }).asResponse();
+
+    expect(parsed[0]).toBe(response);
+  });
+
+  test('ctx.parse() of a stream reads its own copy', async () => {
+    const collect = async (stream: AsyncIterable<unknown>) => {
+      const items = [];
+      for await (const item of stream) items.push(item);
+      return items;
+    };
+    const parsed: unknown[] = [];
+    const middleware: Middleware = async (_request, _next, ctx) => {
+      const response = new Response('event: unhandled\ndata: {"n":1}\n\n', {
+        headers: { 'content-type': 'text/event-stream' },
+      });
+      parsed.push(await collect(await ctx.parse(response)));
+      return response;
+    };
+    const client = new Anthropic({
+      apiKey: 'my-anthropic-api-key',
+      baseURL: 'http://localhost:5000/',
+      middleware: [middleware],
+    });
+
+    const items = await collect(await client.get<AsyncIterable<unknown>>('/foo', { stream: true }));
+
+    expect(items).toHaveLength(1);
+    expect(parsed).toEqual([items]);
+  });
+
+  test.each([
+    ['stops reading', '{"n":1}'],
+    ['fails to read', 'not JSON'],
+  ])(
+    'a call finishes when its middleware %s a parsed stream',
+    async (_, data) => {
+      const body = 'event: unhandled\ndata: ' + data + '\n\n';
+      const middleware: Middleware = async (_request, _next, ctx) => {
+        const response = new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+        const read = async () => {
+          for await (const _item of await ctx.parse<AsyncIterable<unknown>>(response)) break;
+        };
+        await read().catch(() => {});
+        return response;
+      };
+      const client = new Anthropic({
+        apiKey: 'my-anthropic-api-key',
+        baseURL: 'http://localhost:5000/',
+        logLevel: 'off',
+        middleware: [middleware],
+      });
+
+      const response = await client.get('/foo', { stream: true }).asResponse();
+
+      expect(await response.text()).toBe(body);
+    },
+    5000,
+  );
+
+  test.each(['', 'https://example.com:8443/qux?token=my-fake-token'])(
+    'ctx.parse() of a stream throws the same error as the client for a response with the URL %j',
+    async (responseURL) => {
+      const failure = async (stream: AsyncIterable<unknown>) => {
+        const read = (async () => {
+          for await (const _ of stream);
+        })();
+        const { message, request } = await read.catch((err) => err);
+        return { message, request };
+      };
+      const errorFetch = async () => {
+        const response = new Response('event: error\ndata: {"message":"failed"}\n\n');
+        Object.defineProperty(response, 'url', { value: responseURL });
+        return response;
+      };
+      let parsed: Promise<unknown> | undefined;
+      const middleware: Middleware = async (request, next, ctx) => {
+        const response = await next({ ...request, url: request.url.replace('/foo', '/bar') });
+        parsed = failure(await ctx.parse(response));
+        return response;
+      };
+      const client = new Anthropic({
+        apiKey: 'my-anthropic-api-key',
+        baseURL: 'http://localhost:5000/',
+        fetch: errorFetch,
+        middleware: [middleware],
+      });
+
+      const stream = await client.post<AsyncIterable<unknown>>('/foo', {
+        query: { bar: 'baz' },
+        stream: true,
+      });
+      const thrown = await failure(stream);
+
+      expect(await parsed).toEqual(thrown);
+    },
+  );
+});
+
 describe('retries', () => {
   test('maxRetries must be a non-negative integer', async () => {
     expect(() => new Anthropic({ apiKey: 'my-anthropic-api-key', maxRetries: -1 })).toThrow(
@@ -914,9 +1444,10 @@ describe('retries', () => {
       requests = 0;
       server = http.createServer((req, res) => {
         requests++;
-        res.writeHead(200, { 'content-type': req.headers['accept'] });
+        res.writeHead(req.url === '/error' ? 400 : 200, { 'content-type': req.headers['accept'] });
         // The rest of the body never comes.
         res.write('data: 1\n\n');
+        if (req.url === '/ends-when-retried' && requests > 1) res.end();
       });
       await new Promise<void>((resolve) => server.listen(0, resolve));
       baseURL = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -944,6 +1475,88 @@ describe('retries', () => {
         expect(new TextDecoder().decode(value)).toEqual('data: 1\n\n');
       },
     );
+
+    test.each(['text/plain', 'application/json'])('throws once `timeout` is over (%s)', async (accept) => {
+      const client = new Anthropic({
+        apiKey: 'my-anthropic-api-key',
+        baseURL: baseURL,
+        maxRetries: 0,
+      });
+
+      const error = await client.get('/foo', { timeout: 500, headers: { accept } }).catch((err) => err);
+      expect(error).toBeInstanceOf(Anthropic.APIConnectionTimeoutError);
+    });
+
+    test('throws the error for its status once `timeout` is over', async () => {
+      const client = new Anthropic({
+        apiKey: 'my-anthropic-api-key',
+        baseURL: baseURL,
+        maxRetries: 0,
+      });
+
+      const error = await client.get('/error', { timeout: 500 }).catch((err) => err);
+      expect(error).toBeInstanceOf(Anthropic.BadRequestError);
+    });
+
+    test('is requested again once `timeout` is over', async () => {
+      const client = new Anthropic({
+        apiKey: 'my-anthropic-api-key',
+        baseURL: baseURL,
+        maxRetries: 2,
+      });
+
+      const headers = { accept: 'text/plain' };
+      expect(await client.get('/ends-when-retried', { timeout: 500, headers })).toEqual('data: 1\n\n');
+      expect(requests).toEqual(2);
+    });
+
+    test('is not limited by `timeout` when the caller reads it', async () => {
+      const client = new Anthropic({
+        apiKey: 'my-anthropic-api-key',
+        baseURL: baseURL,
+        maxRetries: 0,
+        timeout: 500,
+      });
+
+      const options = { headers: { accept: 'application/octet-stream' } };
+      const responses = await Promise.all([
+        client.get('/foo', options).asResponse(),
+        client.get<Response>('/foo', { ...options, __binaryResponse: true }),
+      ]);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      for (const { body } of responses) {
+        const reader = body!.getReader();
+        await reader.read();
+        const ended = reader.read().catch((err) => err);
+        const pending = new Promise((resolve) => setTimeout(resolve, 100, 'pending'));
+        expect(await Promise.race([ended, pending])).toEqual('pending');
+      }
+    });
+
+    test('has what its headers left of `timeout`', async () => {
+      vi.useFakeTimers();
+      try {
+        const testFetch = async () => {
+          await new Promise((resolve) => setTimeout(resolve, 80));
+          return new Response(new ReadableStream(), { headers: { 'content-type': 'application/json' } });
+        };
+        const client = new Anthropic({
+          apiKey: 'my-anthropic-api-key',
+          fetch: testFetch,
+          maxRetries: 0,
+          timeout: 100,
+        });
+
+        const onError = vi.fn();
+        client.get('/foo').catch(onError);
+        await vi.advanceTimersByTimeAsync(99);
+        expect(onError).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(onError).toHaveBeenCalledWith(expect.any(Anthropic.APIConnectionTimeoutError));
+      } finally {
+        vi.useRealTimers();
+      }
+    });
 
     test('is not requested again when the caller aborts', async () => {
       const controller = new AbortController();
@@ -1352,5 +1965,61 @@ describe('connection errors', () => {
 
     await expect(request).rejects.toBeInstanceOf(Anthropic.APIConnectionTimeoutError);
     await expect(request).rejects.toHaveProperty('message', message);
+  });
+});
+
+describe('sensitive properties of a response', () => {
+  const body = {
+    secret: 'FAKE_secret',
+    unset: null,
+    auth: { type: 'bearer', token: 'FAKE_token' },
+    data: [{ id: 'a', auth: { token: 'FAKE_token_of_a' } }, { id: 'b' }, 'c', null],
+  };
+  const testFetch = async (): Promise<Response> =>
+    new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+  const client = new Anthropic({ apiKey: 'my-anthropic-api-key', fetch: testFetch });
+  const request = () =>
+    client.get<typeof body>('/foo', {
+      __sensitiveProperties: [['secret'], ['unset'], ['none'], ['auth', 'token'], ['data', 'auth', 'token']],
+    });
+  const print = (value: unknown) => util.inspect(value, { breakLength: Infinity, depth: null });
+
+  test('print as REDACTED in the body and in each item of an array in it', async () => {
+    const item = "{ id: 'a', auth: { token: 'REDACTED' } }";
+    const { data: response } = await request().withResponse();
+
+    expect(print(response)).toEqual(
+      "{ secret: 'REDACTED', unset: 'REDACTED', auth: { type: 'bearer', token: 'REDACTED' }, " +
+        `data: [ ${item}, { id: 'b' }, 'c', null ] }`,
+    );
+    expect(print(response.data[0])).toEqual(item);
+  });
+
+  test('show in an object further down that is printed by itself', async () => {
+    expect(print((await request()).auth)).toEqual("{ type: 'bearer', token: 'FAKE_token' }");
+  });
+
+  test('print as REDACTED in an edited copy that keeps the property descriptors', async () => {
+    const copy = Object.defineProperties({}, Object.getOwnPropertyDescriptors(await request()));
+    Object.assign(copy, { auth: null, data: [] });
+
+    expect(print(copy)).toEqual("{ secret: 'REDACTED', unset: 'REDACTED', auth: null, data: [] }");
+  });
+
+  test('keep their values', async () => {
+    const response = await request();
+
+    expect(response).toStrictEqual(body);
+    expect(JSON.stringify(response)).toEqual(JSON.stringify(body));
+  });
+
+  test('print as REDACTED when a stub fetch gives the same object twice', async () => {
+    const stubFetch = async (): Promise<Response> =>
+      Object.assign(await testFetch(), { json: async () => body });
+    const client = new Anthropic({ apiKey: 'my-anthropic-api-key', fetch: stubFetch });
+    const request = () => client.get('/foo', { __sensitiveProperties: [['secret']] });
+
+    await request();
+    expect(print(await request())).toContain("secret: 'REDACTED'");
   });
 });
