@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/compliance-faq
-fetched_at: 2026-12-07T09:17:19.835553+00:00
+fetched_at: 2026-12-14T15:06:00.751717+00:00
 fetch_method: mintlify_md
 ---
 
@@ -18,15 +18,15 @@ description: Answers to common questions about Compliance API access, scopes, re
 
 <AccordionGroup>
   <Accordion title="Who can enable the Compliance API?">
-    For a Claude Enterprise organization, the primary owner enables the Compliance API at [claude.ai > Organization settings > API](https://claude.ai/admin-settings/api-access), and enablement cascades from the parent organization to every linked organization. For an eligible standalone Claude Console organization (one with no parent organization), an organization admin enables it on the [Compliance](https://platform.claude.com/data-controls/compliance) page (`platform.claude.com/data-controls/compliance`) in the Claude Console. A Claude Console organization that is linked to a parent organization does not enable the Compliance API itself; it is enabled from the parent organization. See [Set up the Compliance API](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#set-up-the-compliance-api) for the steps.
+    For Claude Enterprise, the primary owner enables it for every linked organization at once. Under [Centralized Management](https://support.claude.com/en/articles/18232924-get-started-with-centralized-management), a parent organization owner does. For an eligible standalone Claude Console organization, an organization admin enables it. For other organizations, including those with Enterprise Frontier Safeguards, see [Set up the Compliance API](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#set-up-the-compliance-api).
   </Accordion>
 
   <Accordion title="Can I turn the Compliance API off after enabling it in Claude Console?">
-    For a standalone Claude Console organization, an organization admin turns the **Compliance API** toggle off on the [Compliance](https://platform.claude.com/data-controls/compliance) page (`platform.claude.com/data-controls/compliance`) in the Claude Console, the same place it is turned on. If you can’t turn it off, ask your Anthropic account team or [Anthropic support](https://support.claude.com). While the Compliance API is off, no activity events are recorded for your organization, so the [Activity Feed](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed) receives no new events. Activity that is not recorded while the Compliance API is off cannot be recovered later. Turning the Compliance API back on resumes recording from that point forward; activity that was already recorded is not deleted. Access Transparency events are an exception. If your organization is enrolled in [Access Transparency](https://platform.claude.com/docs/en/manage-claude/access-transparency), turning the Compliance API off stops your access to these events, not their recording. They are still recorded while the Compliance API is off, and the Activity Feed returns them after the Compliance API is turned back on.
+    In a standalone Claude Console organization without [Enterprise Frontier Safeguards](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview), an organization admin can turn off the **Compliance API** toggle. Activity that isn’t recorded while the Compliance API is off can’t be recovered later. See [Turn off the Compliance API](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#turn-off-the-compliance-api).
   </Accordion>
 
   <Accordion title="Does turning the Compliance API off delete events that were already captured?">
-    No. Turning the Compliance API off stops new activity events from being recorded, but it does not delete events that were already captured while it was on. Recording resumes from the point the Compliance API is turned back on. Access Transparency events are an exception: they are still recorded while the Compliance API is off.
+    No. Events that were already recorded aren’t deleted, and recording resumes when the Compliance API is turned back on. See [Turn off the Compliance API](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#turn-off-the-compliance-api).
   </Accordion>
 
   <Accordion title="Is turning the Compliance API off in Claude Console recorded anywhere?">
@@ -38,7 +38,7 @@ description: Answers to common questions about Compliance API access, scopes, re
 
     To call the Compliance API, you create one of two key types instead:
 
-    * **For full Compliance API access ([Activity Feed](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed) plus chats, files, projects, sessions, users, organization metadata, and organization settings),** the primary owner of the parent organization (or an organization owner, for a key restricted to their own organization only) creates a [Compliance Access Key](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#set-up-the-compliance-api) in claude.ai.
+    * **For full Compliance API access ([Activity Feed](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed) plus chats, files, projects, sessions, users, organization metadata, and organization settings),** the primary owner or an organization owner creates a [Compliance Access Key](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#set-up-the-compliance-api) in claude.ai.
     * **For Activity Feed and Safety Cases API access,** an organization admin in your Claude Console organization creates an [Admin API key](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#create-an-admin-api-key) in Claude Console. The Compliance API must already be enabled for the organization, and the admin must create the Admin API key while the Compliance API is enabled for it to carry the `read:compliance_activities` scope. A key that the admin creates while the [Safety Cases API](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/safety-cases-api#get-access) is available to your organization also reaches that API. Through that API, the key can read flagged messages and respond to Safety Cases. You can’t leave this access out, so limit who can create and hold a key.
   </Accordion>
 
@@ -60,7 +60,7 @@ description: Answers to common questions about Compliance API access, scopes, re
     }
     ```
 
-    To access content endpoints, the primary owner of your parent organization (or an organization owner, for their own organization only) must [create a Compliance Access Key](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#set-up-the-compliance-api) with `read:compliance_user_data` (and `delete:compliance_user_data` for deletes), or `read:compliance_org_data` for organization, role, group, and effective-settings endpoints. A standalone Claude Console organization (one with no parent organization) cannot create a Compliance Access Key, so the content endpoints are not available to it. See [Handle Compliance API errors](https://platform.claude.com/docs/en/manage-claude/compliance-errors#403-forbidden) for the full per-endpoint catalog.
+    To access content endpoints, [create a Compliance Access Key](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#set-up-the-compliance-api) with `read:compliance_user_data` (and `delete:compliance_user_data` for deletes), or `read:compliance_org_data` for organization, role, group, and effective-settings endpoints. A standalone Claude Console organization (one with no parent organization) cannot create a Compliance Access Key, so the content endpoints are not available to it. See [Handle Compliance API errors](https://platform.claude.com/docs/en/manage-claude/compliance-errors#403-forbidden) for the full per-endpoint catalog.
   </Accordion>
 </AccordionGroup>
 
@@ -94,7 +94,7 @@ description: Answers to common questions about Compliance API access, scopes, re
     It depends on the product:
 
     * **Cowork:** Runs appear as [remote sessions](https://platform.claude.com/docs/en/manage-claude/compliance-sessions#retrieve-remote-sessions) with the same owner as the task. A session’s `scheduled_task_id` field identifies the task whose run started the session.
-    * **Claude Code:** Each run of a [cloud scheduled task](https://code.claude.com/docs/en/routines) is a Claude Code cloud session, so the session endpoints do not return it, unless it takes place in the conversation or a thread of a project in the [new projects experience](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#the-new-projects-experience).
+    * **Claude Code:** Each run of a [cloud scheduled task](https://code.claude.com/docs/en/routines) is a Claude Code cloud session, so the session endpoints usually don’t return it. They can return a run that belongs to a project in the [new projects experience](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#the-new-projects-experience) (see the [`project_ids[]` filter](https://platform.claude.com/docs/en/manage-claude/compliance-sessions#list-a-projects-sessions)).
 
     See [Limits for scheduled tasks](https://platform.claude.com/docs/en/manage-claude/compliance-sessions#limits-for-scheduled-tasks).
   </Accordion>
@@ -127,7 +127,7 @@ description: Answers to common questions about Compliance API access, scopes, re
   </Accordion>
 
   <Accordion title="Is deleted content recoverable through the Compliance API?">
-    No. Deletes performed through the Compliance API are immediate, permanent, and not recoverable. The content of a chat that a user deletes in claude.ai is not recoverable either: the Compliance API still returns the chat and its messages, with `deleted_at` populated, but not their content. A remote session that has been deleted, including a Claude Tag session deleted with its channel or Slack workspace, is likewise not recoverable, and the remote session endpoints no longer return it. Pull any content you need to retain (for legal hold or archival) while it is still available. See [Plan content retention](https://platform.claude.com/docs/en/manage-claude/compliance-integration-patterns#plan-content-retention) for when to export content to your own archive.
+    No. You cannot recover content deleted through the Compliance API, chat content deleted by users in claude.ai, or deleted remote sessions. Export anything you need to retain before it’s deleted. See [Plan content retention](https://platform.claude.com/docs/en/manage-claude/compliance-integration-patterns#plan-content-retention).
   </Accordion>
 
   <Accordion title="What does the Compliance API not capture?">
@@ -147,7 +147,7 @@ description: Answers to common questions about Compliance API access, scopes, re
   </Accordion>
 
   <Accordion title="Can one customer have multiple organizations under one parent?">
-    Yes. A Claude Enterprise parent organization can have many linked organizations, including a mix of claude.ai organizations and Claude Console organizations (for example, separate production and staging Claude Console organizations). Identity, SSO, and SCIM are shared across the parent; billing, members, projects, and API keys remain separate for each organization. Compliance API enablement occurs at the parent organization level and cascades to all linked organizations, and a Compliance Access Key that covers the parent organization and carries `read:compliance_org_data` can enumerate every organization beneath the parent through `GET /v1/compliance/organizations`.
+    Yes. A Claude Enterprise parent organization can have many linked claude.ai and Claude Console organizations, such as separate ones for production and staging. They share identity, SSO, and SCIM, and each one keeps its own billing, members, projects, and API keys. To list them with one key, see [List organizations](https://platform.claude.com/docs/en/manage-claude/compliance-org-data#list-organizations).
   </Accordion>
 
   <Accordion title="Are activities returned in order, and how do I detect when I have caught up to real time?">
@@ -161,7 +161,7 @@ description: Answers to common questions about Compliance API access, scopes, re
 
     1. **Provision the Claude Enterprise organization.** Contact your Anthropic representative to set up a Claude Enterprise sandbox organization. On an existing Claude Enterprise organization, the primary owner can [enable the Compliance API directly in claude.ai](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#set-up-the-compliance-api).
     2. **Create the Claude Console organization.** Create a Claude Console organization yourself at `platform.claude.com` using the same email address.
-    3. **Link the two organizations.** Sign in as the primary owner of the Claude Enterprise organization, go to [claude.ai > Organization settings > Identity and access](https://claude.ai/admin-settings/identity), and use **Merge Organizations** to link the two under a shared parent.
+    3. **Link the two organizations.** Sign in as the primary owner of the Claude Enterprise organization and go to the [Organization and access](https://claude.ai/admin-settings/organization) page under **Organization settings** in claude.ai. Use the **Merge organizations** section to link the two under a shared parent. The section appears only when your organization has a parent organization and a verified domain. To verify a domain, follow the **Verify your domain(s)** step in [Set up single sign-on (SSO)](https://support.claude.com/en/articles/13132885-set-up-single-sign-on-sso). The section is hidden if your organization is a hybrid deployment or your parent organization is enrolled in [Centralized Management](https://support.claude.com/en/articles/18232924-get-started-with-centralized-management).
 
     Once linked, follow [Set up the Compliance API](https://platform.claude.com/docs/en/manage-claude/compliance-api-access) to create keys and start querying. Test organizations use the same enablement process as production organizations.
   </Accordion>

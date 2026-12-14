@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/self-hosted/configuration-reference
-fetched_at: 2026-11-23T08:28:15.934818+00:00
+fetched_at: 2026-12-14T15:05:57.492739+00:00
 fetch_method: mintlify_md
 ---
 
@@ -20,14 +20,33 @@ This page shows where the settings of a self-hosted Claude Managed Agents server
 
 The server reads its settings from one YAML file, and its credentials from its environment.
 
-* **Docker Compose:** The file is `compose.config.yaml`, beside `docker-compose.yml` in the extracted archive. Edit it, then run `docker compose restart cma-server` from that directory.
-* **Kubernetes:** The file is the `server.config` value of the server Helm chart. Edit it in your values file, run `helm upgrade`, and then restart the servers with `kubectl -n cma-server rollout restart deployment -l anthropic.com/role=server`. See [Deploy on Kubernetes](https://platform.claude.com/docs/en/managed-agents/self-hosted/kubernetes).
+* **Docker Compose:** The file is `compose.config.yaml`, beside `docker-compose.yml` in the extracted archive.
+* **Kubernetes:** The file is the `server.config` value of the server Helm chart. Edit it in your values file. See [Deploy on Kubernetes](https://platform.claude.com/docs/en/managed-agents/self-hosted/kubernetes).
 
 If the server rejects a setting that the self-hosted pages show, [upgrade the server](https://platform.claude.com/docs/en/managed-agents/self-hosted/upgrade). `cma-server.example.yaml`, at the top of the archive, annotates the common keys.
 
 Credentials never go in the file. The server reads them from environment variables, or from the identity that your cloud attaches to the host.
 
+### Apply a change to the settings file
+
+After you edit the file, restart your servers and check that they started:
+
+<Tabs>
+  <Tab title="Docker Compose">
+    1. From the directory that holds the file, run `docker compose restart cma-server`.
+    2. Check that `docker compose ps cma-server` shows `healthy`. The restart succeeds even if the server can’t start.
+  </Tab>
+
+  <Tab title="Kubernetes">
+    1. Use the installed release’s archive, not a newer one. Unless your values set `image.tag` or `image.reference`, the chart deploys its own release’s image. A newer archive can therefore upgrade your servers and your database without the backup that [Upgrade self-hosted Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/self-hosted/upgrade) calls for. Helm can also drop any values file or `--set` value that you leave out. From the archive’s top directory, run `helm upgrade cma-server kubernetes/server/chart --namespace cma-server --wait` with every values file and `--set` value that your servers use now.
+    2. Restart the servers with `kubectl -n cma-server rollout restart deployment -l anthropic.com/role=server`.
+    3. Check the result with `kubectl -n cma-server rollout status deployment -l anthropic.com/role=server --timeout=5m`, and fix a failure right away. If the new servers can’t start, the old ones keep the old settings only until they restart.
+  </Tab>
+</Tabs>
+
 ### Pass a credential to the Compose stack
+
+Unless a page says to, don’t set a variable for a setting that belongs in the settings file. If the file depends on that setting, `docker compose up` can fail and leave the server down.
 
 In the Compose stack, the server container receives only the variables in the `environment:` list of the `cma-server` service in `docker-compose.yml`. To pass another one:
 
@@ -213,9 +232,9 @@ To set up agent tokens, see [Agent identity](https://platform.claude.com/docs/en
 | `agent_identity.key_secret`<br />`CMA_AGENT_IDENTITY__KEY_SECRET` | None | The name of the secret that holds the PEM private key in your secret manager, without `secret_store.prefix`. |
 | `agent_identity.kms_key.provider`<br />`CMA_AGENT_IDENTITY__KMS_KEY__PROVIDER` | None | The key management service that holds the signing key, `aws_kms` or `gcp_kms`. |
 | `agent_identity.kms_key.key`<br />`CMA_AGENT_IDENTITY__KMS_KEY__KEY` | None | Required with `kms_key.provider`. The key’s ARN for `aws_kms`, or the resource name of one key version for `gcp_kms`. |
-| `agent_identity.published_key_files`<br />`CMA_AGENT_IDENTITY__PUBLISHED_KEY_FILES` | None | The paths of extra PEM public keys for the key set. The server publishes these keys but never signs with them. Use this setting when you rotate the signing key. |
+| `agent_identity.published_key_files`<br />`CMA_AGENT_IDENTITY__PUBLISHED_KEY_FILES` | None | The paths of extra PEM public keys for the key set. Listing a key doesn’t make the server sign with it. The list reaches your web host only after you give it to `export-issuer` and publish its files again. Use this setting when you [rotate the signing key](https://platform.claude.com/docs/en/managed-agents/self-hosted/agent-identity#set-up-the-issuer). |
 | `agent_identity.token_lifetime`<br />`CMA_AGENT_IDENTITY__TOKEN_LIFETIME` | `5m` | The time from a token’s `iat` claim to its `exp` claim. A token already sent stays valid until its `exp`. The minimum is `limits.mcp_call_timeout` plus `1m`, and the maximum is `15m`. |
-| `agent_identity.jwks_uri`<br />`CMA_AGENT_IDENTITY__JWKS_URI` | `<issuer>/.well-known/jwks.json` | The URL that the issuer’s discovery document gives for the key set. Set it only if you host the key set somewhere other than under the issuer URL. |
+| `agent_identity.jwks_uri`<br />`CMA_AGENT_IDENTITY__JWKS_URI` | `<issuer>/.well-known/jwks.json` | The URL that the issuer’s discovery document gives for the key set. Set it only if you host the key set somewhere other than under the issuer URL. Give it to `export-issuer` too. After each key change, update the key set at every URL that serves your keys. |
 | `agent_identity.direct.audiences`<br />File only | None | The receivers that can get a token. Each entry has an `audience` URL and `urls`, the URL prefixes of that receiver’s MCP servers. |
 | `agent_identity.actor.enabled`<br />`CMA_AGENT_IDENTITY__ACTOR__ENABLED` | `true` | Whether the server adds the `actor_sub` and `actor_iss` claims to the token of a tool call. `actor_sub` is the subject of the caller that created the session. `actor_iss` is the `issuer_url` of the `auth.issuers` entry that the caller signed in through. Neither claim means that the caller approved the call. |
 
@@ -242,6 +261,19 @@ See [MCP servers need an allowlist entry](https://platform.claude.com/docs/en/ma
 | `mcp.allowed_hostnames`<br />`CMA_MCP__ALLOWED_HOSTNAMES` | None | The exact hostnames of the MCP servers that the server can connect to. Without it, the server connects to none. |
 | `mcp.private_hostnames`<br />File only | None | The hostnames from `mcp.allowed_hostnames` that can resolve to a private address. |
 | `mcp.max_result_bytes`<br />`CMA_MCP__MAX_RESULT_BYTES` | `102400` (100 KiB) | The most bytes of one MCP tool result that the model sees. The minimum is `1024`. |
+
+## Workload authorization grant settings
+
+To set up grants, see [Workload authorization grants](https://platform.claude.com/docs/en/managed-agents/self-hosted/workload-authorization-grants). They also need the [agent identity settings](https://platform.claude.com/docs/en/managed-agents/self-hosted/configuration-reference#agent-identity) and entries in [`mcp.allowed_hostnames`](https://platform.claude.com/docs/en/managed-agents/self-hosted/configuration-reference#mcp-servers).
+
+The file-only setting `agent_identity.wag.authorization_servers` lists the OAuth authorization servers to ask for an agent’s access token. Without it, your server accepts no new vault credential of type `wag`, and calls under a stored one fail. Each entry takes these fields:
+
+| Field | Default | Description |
+| ----- | ----- | ----- |
+| `issuer` | None | Required. The exact issuer URL in the authorization server’s metadata. |
+| `urls` | None | Required. The URL prefixes of the MCP servers that it protects. A prefix matches whole path segments on the same scheme, host, and port. A prefix with no path covers every path. |
+| `client_id` | None | The OAuth client ID, if the authorization server needs a registered client. The agent identity signing key authenticates the client, so there’s no client secret. |
+| `allowed_step_up_scopes` | None | A list of the values beyond the credential’s scope that an MCP server can request with an `insufficient_scope` error. If the authorization server allows it, any MCP server under the entry can then add them to any agent’s token with no person’s approval. |
 
 ## Git repositories
 

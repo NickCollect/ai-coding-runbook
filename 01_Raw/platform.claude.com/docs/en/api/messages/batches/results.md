@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/messages/batches/results
-fetched_at: 2026-12-07T09:17:21.483439+00:00
+fetched_at: 2026-12-14T15:06:04.777847+00:00
 fetch_method: mintlify_md
 ---
 
@@ -996,12 +996,6 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
 
           - `"claude-haiku-4-5-20251001"`
 
-          - `"claude-mythos-preview"`
-
-            **Deprecated**: Will reach end-of-life on June 30, 2026. Please migrate to claude-mythos-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
-
-            New class of intelligence, strongest in coding and cybersecurity
-
           - `"claude-opus-4-5"`
 
             **Deprecated**: Will reach end-of-life on January 22, 2027. Please migrate to claude-opus-5-5. Visit https://docs.anthropic.com/en/docs/resources/model-deprecations for more information.
@@ -1034,7 +1028,7 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
 
             default: refusal
 
-          - `category: "cyber" or "bio" or "frontier_llm" or 2 more or null`
+          - `category: "cyber" or "bio" or "frontier_llm" or 3 more or null`
 
             The policy category that triggered the refusal.
 
@@ -1059,6 +1053,10 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
             - `"general_harms"`
 
               The request could be related to an area that was determined as harmful. Benign work might sometimes trigger this category.
+
+            - `"cryptanalysis"`
+
+              The request could help with research aimed at breaking widely used cryptography deployed in real-world systems, including legacy or deprecated schemes, or at solving the math problems that this cryptography relies on. Benign math and cybersecurity work can also trigger this category.
 
           - `explanation: string or null`
 

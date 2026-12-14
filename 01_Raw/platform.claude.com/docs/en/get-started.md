@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/get-started
-fetched_at: 2026-12-07T09:17:16.048087+00:00
+fetched_at: 2026-12-14T15:05:52.096213+00:00
 fetch_method: mintlify_md
 ---
 
@@ -43,7 +43,7 @@ By the end of this quickstart, you’ll have sent Claude a question and gotten i
         For Linux environments, download the release binary directly.
 
         ```bash
-        VERSION=2.16.0
+        VERSION=2.19.0
         OS=$(uname -s | tr '[:upper:]' '[:lower:]')
         case $(uname -m) in
           x86_64) ARCH=amd64 ;;
@@ -57,7 +57,7 @@ By the end of this quickstart, you’ll have sent Claude a question and gotten i
       </Tab>
 
       <Tab title="go install">
-        You can also install the CLI from source with `go install`, which requires Go 1.26.10 or later.
+        You can also install the CLI from source with `go install`, which requires Go 1.26.11 or later.
 
         ```bash
         go install github.com/anthropics/anthropic-cli/v2/cmd/ant@latest
@@ -196,7 +196,7 @@ By the end of this quickstart, you’ll have sent Claude a question and gotten i
             For Linux environments, download the release binary directly.
 
             ```bash
-            VERSION=2.16.0
+            VERSION=2.19.0
             OS=$(uname -s | tr '[:upper:]' '[:lower:]')
             case $(uname -m) in
               x86_64) ARCH=amd64 ;;
@@ -210,7 +210,7 @@ By the end of this quickstart, you’ll have sent Claude a question and gotten i
           </Tab>
 
           <Tab title="go install">
-            You can also install the CLI from source with `go install`, which requires Go 1.26.10 or later.
+            You can also install the CLI from source with `go install`, which requires Go 1.26.11 or later.
 
             ```bash
             go install github.com/anthropics/anthropic-cli/v2/cmd/ant@latest
@@ -523,7 +523,7 @@ By the end of this quickstart, you’ll have sent Claude a question and gotten i
             }
 
             dependencies {
-                implementation("com.anthropic:anthropic-java:3.17.0")
+                implementation("com.anthropic:anthropic-java:3.21.0")
             }
 
             application {
@@ -549,7 +549,7 @@ By the end of this quickstart, you’ll have sent Claude a question and gotten i
                 <dependency>
                   <groupId>com.anthropic</groupId>
                   <artifactId>anthropic-java</artifactId>
-                  <version>3.17.0</version>
+                  <version>3.21.0</version>
                 </dependency>
               </dependencies>
             </project>

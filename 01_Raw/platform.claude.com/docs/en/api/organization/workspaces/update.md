@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/organization/workspaces/update
-fetched_at: 2026-12-07T09:17:22.213450+00:00
+fetched_at: 2026-12-14T15:06:06.841538+00:00
 fetch_method: mintlify_md
 ---
 
@@ -86,7 +86,7 @@ Update Workspace
 
 - `user_profile_id: optional string`
 
-  ID of a user profile to attach to the Workspace. Every inference request through the Workspace must then name this user profile; the API rejects a request that names none or a different one. Once set, it can't be replaced or removed (sending the same ID again changes nothing); only deleting the user profile clears it. It can't be set on a Workspace whose External Key isn't bound to this user profile. The default Workspace can't have a user profile.
+  ID of a user profile to attach to the Workspace. Every inference request through the Workspace must then name this user profile; the API rejects a request that names none or a different one. Once set, it can't be replaced or removed (sending the same ID again changes nothing), and the user profile can't be deleted until every Workspace that has it is archived. It can't be set on a Workspace whose External Key isn't bound to this user profile. The default Workspace can't have a user profile.
 
 ## Returns
 
@@ -195,6 +195,10 @@ Any method can also return the general [HTTP errors](https://platform.claude.com
 
 Each code below is the value of `error.details.error_code` in the response body.
 
+- `baa_confirmation_required` (HTTP status 400)
+
+  The organization has a Business Associate Agreement (BAA), which does not cover Enterprise Frontier Safeguards, so the request changed nothing. Make the change in the Claude Console and confirm that no protected health information (PHI) will be sent to the Workspace.
+
 - `external_key_validation_failed` (HTTP status 400)
 
   The External Key failed Anthropic's validation, so the request was refused. The message gives the reason, if there is one.
@@ -213,7 +217,7 @@ Each code below is the value of `error.details.error_code` in the response body.
 
 - `user_profile_cleared` (HTTP status 400)
 
-  Deleting a user profile removed it from the Workspace, and a user profile can't be attached to that Workspace again. Create a new Workspace for the user profile.
+  An earlier delete of a user profile removed it from the Workspace, and a user profile can't be attached to that Workspace again. Create a new Workspace for the user profile.
 
 - `user_profile_not_found` (HTTP status 400)
 

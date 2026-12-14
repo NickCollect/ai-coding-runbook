@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/enterprise-admin-api-key-scopes
-fetched_at: 2026-12-07T09:17:18.628471+00:00
+fetched_at: 2026-12-14T15:05:57.760739+00:00
 fetch_method: mintlify_md
 ---
 
@@ -33,9 +33,18 @@ For the endpoints these scopes cover, see [User management](https://platform.cla
 * `read:project_tags`: Read your organization’s tags, each tag’s list of values, and the tags set on each project.
 * `write:project_tags`: Add values to a tag’s list; set or remove the tags on each project.
 
-Both scopes act on every project in your organization, private projects included.
+Both scopes act on projects across your organization, private projects included.
 
-Project tags are in beta. The Claude Help Center’s [Track spend by cost code with project tags](https://support.claude.com/en/articles/18251257-track-spend-by-cost-code-with-project-tags) article says which organizations can use them. It also says how to set tags through the Admin API.
+The Admin API for project tags is in beta. The Claude Help Center’s [Track spend by cost code with project tags](https://support.claude.com/en/articles/18251257-track-spend-by-cost-code-with-project-tags) article says which organizations can use project tags.
+
+For the endpoints these scopes cover, see [Classify Claude Enterprise usage and cost with project tags](https://platform.claude.com/docs/en/manage-claude/project-tags).
+
+### Admin API IP allowlist
+
+* `read:ip_allowlist`: Read your organization’s IP allowlist.
+* `write:ip_allowlist`: Read and replace your organization’s IP allowlist.
+
+The [IP allowlist endpoints](https://platform.claude.com/docs/en/manage-claude/ip-allowlist-api) are in beta.
 
 ### Plugins API
 
@@ -43,6 +52,13 @@ Project tags are in beta. The Claude Help Center’s [Track spend by cost code w
 * `write:plugins`: Upload plugins and versions, choose which version members are served, delete plugins (members’ personal plugins included), and change installation settings.
 
 For more on what each scope allows and which organizations it reads, see [Plugins API scopes](https://platform.claude.com/docs/en/manage-claude/plugins-api#scopes).
+
+### Connectors API
+
+* `read:connectors`: Read your organization’s connectors, what each custom role allows on them, members’ connector requests, and blocks.
+* `write:connector_requests`: Approve and deny connector requests; set and remove blocks.
+
+The Connectors API is in beta. For what its read endpoints return, see [Read connectors and connector requests](https://platform.claude.com/docs/en/manage-claude/compliance-org-data#read-connectors-and-connector-requests).
 
 ### Claude Tag API
 
@@ -103,6 +119,7 @@ For the endpoints these scopes cover, see [Spend Limits API](https://platform.cl
   * Effective settings
   * [Security posture](https://platform.claude.com/docs/en/manage-claude/compliance-security-posture/results-reference)
   * Every Plugins API `GET` endpoint
+  * Every [Connectors API](https://platform.claude.com/docs/en/manage-claude/compliance-org-data#read-connectors-and-connector-requests) `GET` endpoint (in beta)
 
 For the endpoints these scopes cover, see [Compliance API](https://platform.claude.com/docs/en/manage-claude/compliance-api).
 
@@ -113,6 +130,8 @@ For the endpoints these scopes cover, see [Compliance API](https://platform.clau
   * Every read endpoint of Admin API user management
   * Every read endpoint of the Compliance API
   * Every Plugins API `GET` endpoint
+  * Every [Connectors API](https://platform.claude.com/docs/en/manage-claude/compliance-org-data#read-connectors-and-connector-requests) `GET` endpoint (in beta)
+  * The [IP allowlist](https://platform.claude.com/docs/en/manage-claude/ip-allowlist-api) read endpoint (in beta)
 
 Where the Compliance API is enabled, this scope reads members’ chats, files, projects, artifacts, and session transcripts.
 
@@ -120,8 +139,8 @@ Where the Compliance API is enabled, this scope reads members’ chats, files, p
 
 ## Scopes that work together or have limits
 
-* **Scopes from several APIs:** One key can hold scopes from several APIs, such as `read:analytics` and `read:spend_limits`. A key set to **All organizations** can hold only Compliance API, group, and audit scopes. See [Key access](https://platform.claude.com/docs/en/manage-claude/admin-api-keys#key-access) on the Admin API keys and tokens page.
-* **Write and delete scopes:** The write and delete scopes on this page don’t cover read endpoints. To call those too, also select the read scope, such as `read:plugins` with `write:plugins`.
+* **Scopes from several APIs:** One key can hold scopes from several APIs, such as `read:analytics` and `read:spend_limits`.
+* **Write and delete scopes:** The write and delete scopes on this page don’t cover read endpoints, except `write:ip_allowlist`. To call those too, also select the read scope, such as `read:plugins` with `write:plugins`.
 * **The `managed` role:** To assign the [`managed` role](https://platform.claude.com/docs/en/manage-claude/user-management#organization-roles) on a role change or an invite, select both `write:members` and `write:rbac_groups`. The same pair assigns groups on an invite.
 * **Security posture attestations:** With `read:org_audit` or with both `read:compliance_user_data` and `read:compliance_org_data`, a key also reads who made a [Security posture attestation](https://platform.claude.com/docs/en/manage-claude/compliance-security-posture/results-reference#who-attested-and-comments) where the endpoint returns it for the organization.
 
@@ -129,6 +148,6 @@ Where the Compliance API is enabled, this scope reads members’ chats, files, p
 
 Most scopes act only on the organization you create the key in. A Claude Enterprise organization normally belongs to a [parent organization](https://platform.claude.com/docs/en/manage-claude/administering-claude#which-organization-you-have), which can hold several linked organizations. Keys with Compliance API, group, or audit scopes can reach further:
 
-* **Compliance API scopes:** These reach all linked organizations when you select **All organizations**, if the key form offers it. The Admin API keys and tokens page describes [Key access](https://platform.claude.com/docs/en/manage-claude/admin-api-keys#key-access).
+* **Compliance API scopes:** On a new key, these reach all linked organizations only if you create it at admin.claude.com. See [Keys under Centralized Management](https://platform.claude.com/docs/en/manage-claude/admin-api-keys#keys-under-centralized-management).
 * **Group scopes (`read:rbac_groups` and `write:rbac_groups`):** These scopes act on groups. Groups belong to the parent organization, and its linked organizations share them. For which keys can hold these scopes, see [Groups and roles](https://platform.claude.com/docs/en/manage-claude/user-management#groups-and-roles) on the User management page.
-* **Audit scope (`read:org_audit`):** Only the primary owner can create a key with this scope. Depending on the parent organization, the key reaches all linked organizations or the organization you create it in, and the key form shows which. A key that reaches all linked organizations can read the Compliance API of every linked organization and the Plugins API of any that has access to it. See [Reading another organization under the same parent](https://platform.claude.com/docs/en/manage-claude/plugins-api#reading-another-organization-under-the-same-parent) on the Plugins API page.
+* **Audit scope (`read:org_audit`):** Only the primary owner can create a key with this scope. A new key reaches only the organization you create it in. A key that reaches all linked organizations can read the Compliance API of every linked organization and the Plugins API of any that has access to it. See [Reading another organization under the same parent](https://platform.claude.com/docs/en/manage-claude/plugins-api#reading-another-organization-under-the-same-parent) on the Plugins API page.

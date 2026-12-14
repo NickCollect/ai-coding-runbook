@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/sessions
-fetched_at: 2026-12-07T09:17:18.093651+00:00
+fetched_at: 2026-12-14T15:05:56.674538+00:00
 fetch_method: mintlify_md
 ---
 
@@ -905,6 +905,12 @@ The following example creates a session with a $1.25 USD budget:
 </CodeGroup>
 
 See [Session budgets](https://platform.claude.com/docs/en/managed-agents/budgets) for how enforcement works, what counts toward list cost, and how budgets behave in multiagent sessions.
+
+### Turn on async tools
+
+Async tools let the agent keep working and respond to messages while its tool calls run. They change how your client answers tool calls, so read [Async tools in Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/async-tools) first.
+
+To turn async tools on, set `async_tools` (java, php: `asyncTools`; csharp, go: `AsyncTools`) to `{"type": "enabled"}` when you create the session.
 
 ## MCP authentication through vaults
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/inference-hooks-endpoint
-fetched_at: 2026-12-07T09:17:19.664211+00:00
+fetched_at: 2026-12-14T15:06:00.471742+00:00
 fetch_method: mintlify_md
 ---
 
@@ -177,7 +177,7 @@ The request body is a JSON object with these fields:
 | `tenant_id` | string or null | Opaque identifier for the organization the request belongs to. |
 | `actor` | object | The principal the request is attributed to, discriminated on `type` (`"user"` is the only value sent today): `id` (a tagged identifier, stable across requests for the same account) and `email_address` (when available). Both `id` and `email_address` can be null. |
 | `source` | object | The originating application: `application` (see [Source values](https://platform.claude.com/docs/en/manage-claude/inference-hooks-endpoint#source-values)). |
-| `messages` | array | The conversation transcript up to the point of inference. See [Content blocks](https://platform.claude.com/docs/en/manage-claude/inference-hooks-endpoint#content-blocks). |
+| `messages` | array | The conversation transcript up to the current model call. See [Content blocks](https://platform.claude.com/docs/en/manage-claude/inference-hooks-endpoint#content-blocks). |
 | `session_id` | string or null | Opaque conversation identifier, when one exists. Don’t parse it. For Claude Code it is a best-effort, client-asserted session identifier. |
 | `model` | string or null | Public model identifier for this request, when available. |
 | `metadata` | object | Reserved extension map of string keys to string values, sent empty today. Require nothing from it, and tolerate its absence, its presence, and any keys that appear. |
@@ -209,9 +209,9 @@ An example request body:
         },
         {
           "type": "attachment",
-          "file_name": "q2-report.pdf",
-          "media_type": "application/pdf",
-          "size_bytes": 48213,
+          "file_name": "q2-report.txt",
+          "media_type": "text/plain",
+          "size_bytes": null,
           "text": "Q2 revenue grew 14% quarter over quarter..."
         }
       ]
@@ -238,9 +238,13 @@ A block whose `type` you don’t recognize is a forward-compatible addition. The
 
 ### What the transcript contains
 
-The transcript is the conversation as the end user sees it, up to the point of inference: transcript text, tool calls and their results, extracted attachment text, and prior turns. It never includes system prompts, tool definitions, Anthropic-internal context, Claude’s hidden reasoning, or raw file bytes. Only a [file frame](https://platform.claude.com/docs/en/manage-claude/inference-hooks-endpoint#the-file-frame) can hold a file’s bytes. If Claude gets only an attachment’s file path, the transcript holds only the text that tools return from the file.
+The transcript is the conversation up to the current model call: message text, tool calls and their results, extracted attachment text, and prior turns. It never includes system prompts, tool definitions, Claude’s hidden reasoning, or raw file bytes. Only a [file frame](https://platform.claude.com/docs/en/manage-claude/inference-hooks-endpoint#the-file-frame) can hold a file’s bytes. If Claude gets only an attachment’s file path, the transcript holds only the text that tools return from the file.
+
+Document text can arrive in an `attachment`, `text`, or `tool_result` block, so check all three. For content that isn’t sent, see [Current limitations of Inference hooks](https://platform.claude.com/docs/en/manage-claude/inference-hooks#current-limitations).
 
 A turn whose every block is excluded is omitted entirely, so don’t assume strict user and assistant alternation.
+
+With [async tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools), an application can answer a tool call right away and send the tool’s output after the conversation has moved on from the call. Each of these arrives as a `tool_result` block, so several blocks can have the same `tool_use_id`. The API can add short text for Claude to the transcript (see [Text that the API adds](https://platform.claude.com/docs/en/agents-and-tools/tool-use/make-tool-calls-async#text-that-the-api-adds)). Examples are a header in a result and a prefix on each line of late output. A rule that depends on the start of a line or that spans lines can miss that output. Match inside a line where you can.
 
 Transcripts are sent untruncated, so a long conversation with large attachments produces a large request body. In practice the model’s context window keeps bodies under about 10 MB, but the protocol allows up to 64 MiB. Several common defaults are much smaller, including nginx `client_max_body_size` at 1 MB and Express `express.json()` at 100 kB, and a rejected body counts as a webhook failure, so under **Allow the request** failure handling an oversized prompt would reach the model uninspected.
 
@@ -536,6 +540,8 @@ The following samples are server implementations, so there is no shell tab: an A
           key = base64.b64decode(secret.removeprefix("whsec_"), validate=True)
       except ValueError:
           return False  # misconfigured secret: reject rather than crash
+      if not key:
+          return False  # empty key: anyone could forge a signature
 
       payload = f"{message_id}.{timestamp}.".encode() + body
       expected = b"v1," + base64.b64encode(
@@ -582,6 +588,10 @@ The following samples are server implementations, so there is no shell tab: an A
     }
 
     const key = Buffer.from(secret.replace(/^whsec_/, ""), "base64");
+    if (key.length === 0) {
+      return false; // empty key: anyone could forge a signature
+    }
+
     const payload = Buffer.concat([Buffer.from(`${messageId}.${timestamp}.`), body]);
     const expected = Buffer.from(
       "v1," + createHmac("sha256", key).update(payload).digest("base64")
@@ -643,6 +653,10 @@ The following samples are server implementations, so there is no shell tab: an A
           {
               return false; // misconfigured secret: reject rather than crash
           }
+          if (key.Length == 0)
+          {
+              return false; // empty key: anyone could forge a signature
+          }
 
           byte[] payload = [.. Encoding.UTF8.GetBytes($"{messageId}.{timestamp}."), .. body];
           var expected = Encoding.UTF8.GetBytes(
@@ -693,6 +707,9 @@ The following samples are server implementations, so there is no shell tab: an A
   	key, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(secret, "whsec_"))
   	if err != nil {
   		return false
+  	}
+  	if len(key) == 0 {
+  		return false // empty key: anyone could forge a signature
   	}
 
   	mac := hmac.New(sha256.New, key)
@@ -812,6 +829,9 @@ The following samples are server implementations, so there is no shell tab: an A
       if ($key === false) {
           return false;
       }
+      if ($key === '') {
+          return false; // empty key: anyone could forge a signature
+      }
 
       $payload = "{$messageId}.{$timestamp}." . $body;
       $expected = 'v1,' . base64_encode(hash_hmac('sha256', $payload, $key, binary: true));
@@ -856,6 +876,7 @@ The following samples are server implementations, so there is no shell tab: an A
     rescue ArgumentError
       return false # misconfigured secret: reject rather than crash
     end
+    return false if key.empty? # empty key: anyone could forge a signature
 
     # Feed the body separately so its encoding never has to match the prefix's.
     hmac = OpenSSL::HMAC.new(key, "SHA256")
@@ -906,7 +927,7 @@ Requests to your AI security server originate from `160.79.106.0/24`, part of An
 
 The protocol grows without breaking correctly written servers. Your server must ignore:
 
-* Unknown fields anywhere in a frame.
+* Unknown fields anywhere in a frame. A tool’s arguments in `input` aren’t protocol fields, so don’t skip them when you scan.
 * Unknown keys in `metadata`.
 * New `source.application` values.
 * New `actor.type` values. `actor` is a union discriminated on `type`, and `"user"` is the only kind sent today; a future kind guarantees only that `type` is present.

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/plugins-api
-fetched_at: 2026-12-07T09:17:18.916963+00:00
+fetched_at: 2026-12-14T15:05:58.040117+00:00
 fetch_method: mintlify_md
 ---
 
@@ -50,10 +50,10 @@ Members and administrators can add plugins in claude.ai, so the inventory might 
 ## Prerequisites
 
 * Your organization must be on a Claude Enterprise plan.
-* Your primary owner creates an Enterprise Admin API key on the [API settings](https://claude.ai/admin-settings/api-access) page in claude.ai (**Organization settings** > **API**). See [Create a key for a Claude Enterprise organization](https://platform.claude.com/docs/en/manage-claude/admin-api-keys#create-a-key-for-a-claude-enterprise-organization). The key needs the `read:plugins` scope, the `write:plugins` scope, or both. Two other scopes also allow reads: see [Scopes](https://platform.claude.com/docs/en/manage-claude/plugins-api#scopes).
-* Every cURL request carries the `x-api-key`, `anthropic-version: 2026-10-21`, and `anthropic-beta: ce-plugins-2026-09-01` headers. A request with a JSON body also carries `content-type: application/json`. For the `anthropic-version` header’s values, see [API versions](https://platform.claude.com/docs/en/api/versioning).
+* Your primary owner creates an Enterprise Admin API key on the [API settings](https://claude.ai/admin-settings/api-access) page in claude.ai (**API** under **Organization settings**). See [Create a key for a Claude Enterprise organization](https://platform.claude.com/docs/en/manage-claude/admin-api-keys#create-a-key-for-a-claude-enterprise-organization). The key needs the `read:plugins` scope, the `write:plugins` scope, or both. Two other scopes also allow reads: see [Scopes](https://platform.claude.com/docs/en/manage-claude/plugins-api#scopes).
+* Without the SDK or the CLI, a request carries the `x-api-key` and `anthropic-version: 2026-10-21` headers and the `anthropic-beta: ce-plugins-2026-09-01` header. A request with a JSON body also carries `content-type: application/json`. For the `anthropic-version` header’s values, see [API versions](https://platform.claude.com/docs/en/api/versioning).
 
-In Python, TypeScript, C#, Go, Java, PHP, and Ruby, the SDK exposes these endpoints under `client.beta.organization` (csharp, go: `client.Beta.Organization`; java: `client.beta().organization()`; php: `$client->beta->organization`), and the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) under `ant beta:organization`; they send the `anthropic-version` and `anthropic-beta` headers for you. The examples on this page read the Admin API key from the `ANTHROPIC_API_KEY` environment variable. Where an SDK or the CLI fetches more pages for you, `limit` sets the page size, not the total (see [Pagination](https://platform.claude.com/docs/en/manage-claude/plugins-api#pagination)).
+The SDK exposes these endpoints under `client.beta.organization` (csharp, go: `client.Beta.Organization`; java: `client.beta().organization()`; php: `$client->beta->organization`), and the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) under `ant beta:organization`; they send the `anthropic-version` header for you. The examples on this page read the Admin API key from the `ANTHROPIC_API_KEY` environment variable. Where the SDK or the CLI fetches more pages for you, `limit` sets the page size, not the total (see [Pagination](https://platform.claude.com/docs/en/manage-claude/plugins-api#pagination)).
 
 API keys belong to the organization and keep working after the person who created them leaves. Do not share them or check them into source control.
 
@@ -229,7 +229,7 @@ Each of these read scopes can download the files of plugins in members’ person
 
 ### Reading another organization under the same parent
 
-`read:plugins` and `write:plugins` keys read and write only the organization they were created in. Some companies have several Claude organizations linked under one parent organization. A `read:org_audit` or `read:compliance_org_data` key created for all linked organizations can also read any linked organization that has access to this API. To create such a key, see [Key access](https://platform.claude.com/docs/en/manage-claude/admin-api-keys#key-access) on the Admin API keys and tokens page.
+`read:plugins` and `write:plugins` keys read and write only the organization they were created in. Some companies have several Claude organizations linked under one parent organization. A `read:org_audit` or `read:compliance_org_data` key created for all linked organizations can also read any linked organization that has access to this API. To create such a key with `read:compliance_org_data`, see [Keys under Centralized Management](https://platform.claude.com/docs/en/manage-claude/admin-api-keys#keys-under-centralized-management) on the Admin API keys and tokens page.
 
 To read a linked organization, pass its ID in the `organization_id` query parameter on any `GET` endpoint on this page. The ID is the organization UUID shown in claude.ai’s settings (its `org_`-prefixed form is accepted too). Without the parameter, the key reads the organization it was created in. A key with no organization of its own must always pass `organization_id`. Writes do not accept `organization_id`.
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/compliance/organizations/user_preferences
-fetched_at: 2026-11-16T07:30:59.901767+00:00
+fetched_at: 2026-12-14T15:06:22.255012+00:00
 fetch_method: mintlify_md
 ---
 
@@ -51,7 +51,7 @@ the work it does per request. Follow `next_page` until it is `null`.
 
   Opaque pagination token from a previous response's `next_page` field. Pass this to retrieve the next page of results. Clients should treat this value as an opaque string and not attempt to parse or interpret its contents, as the format may change without notice.
 
-- `user_ids: optional array of string`
+- `"user_ids[]": optional array of string`
 
   Restrict the list to these users (max 10 per request). An entry that does not name a current member of the organization matches nothing. Omit to list every eligible member. Enumerate IDs via `GET /v1/compliance/organizations/{org_uuid}/users`.
 

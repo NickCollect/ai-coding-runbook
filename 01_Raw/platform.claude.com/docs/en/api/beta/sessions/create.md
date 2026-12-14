@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/sessions/create
-fetched_at: 2026-12-07T09:17:23.319788+00:00
+fetched_at: 2026-12-14T15:06:09.848448+00:00
 fetch_method: mintlify_md
 ---
 
@@ -10,6 +10,8 @@ url: https://platform.claude.com/docs/en/api/beta/sessions/create
 ---
 
 # Create Session
+
+See the [Amazon Bedrock version](/docs/en/api/http/beta/bedrock/sessions/create.md) of this page.
 
 **POST** `/v1/sessions`
 
@@ -121,11 +123,19 @@ Create Session
 
   - `"experimental-claude-tag-2026-10-21"`
 
+  - `"admin-ip-allowlist-2026-10-22"`
+
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"ce-connectors-2026-09-16"`
+
+  - `"ce-project-tags-2026-10-09"`
 
   - `"efs-2026-10-01"`
 
   - `"google-managed-data-controls-2026-09-01"`
+
+  - `"platform-efs-attestation-2026-11-05"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -359,7 +369,7 @@ Create Session
 
             - `type: "high"`
 
-          - `BetaManagedAgentsEffortXhigh object`
+          - `BetaManagedAgentsEffortXHigh object`
 
             Extra-high effort. Not all models accept this level.
 
@@ -931,7 +941,7 @@ Create Session
 
       - `BetaManagedAgentsCustomToolParams object`
 
-        A custom tool that is executed by the API client rather than the agent. When the agent calls this tool, an `agent.custom_tool_use` event is emitted and the session goes idle, waiting for the client to provide the result via a `user.custom_tool_result` event.
+        A custom tool that the API client runs rather than the agent. Calls reach the client as `agent.custom_tool_use` events, and each event says what the client does next. The tool's `permission_policy` sets how the server decides each call: it allows the call (`always_allow`), asks for a `user.tool_confirmation` first (`always_ask`), or judges each call and can allow it, ask or refuse it (`auto`).
 
         - `type: "custom"`
 
@@ -957,6 +967,22 @@ Create Session
 
           minLength: 1, maxLength: 128, pattern: ^[a-zA-Z0-9_-]{1,128}$
 
+        - `permission_policy: optional BetaManagedAgentsAlwaysAllowPolicy or BetaManagedAgentsAlwaysAskPolicy or BetaManagedAgentsAutoPolicy or null`
+
+          Permission policy for this tool, evaluated by the server for each call. The decision is in `evaluated_permission` on the call's `agent.custom_tool_use` event. On allow the client runs the tool and sends `user.custom_tool_result`. On ask the client first answers with `user.tool_confirmation` naming the event id and, if it allowed the call, runs the tool and sends `user.custom_tool_result` for the same id. On deny the client does not run the tool: the server closes the call with an error result itself, any result the client sends for that id has no effect, and the agent continues. Defaults to always_allow.
+
+          - `BetaManagedAgentsAlwaysAllowPolicy object`
+
+            Tool calls are automatically approved without user confirmation.
+
+          - `BetaManagedAgentsAlwaysAskPolicy object`
+
+            Tool calls require user confirmation before execution.
+
+          - `BetaManagedAgentsAutoPolicy object`
+
+            The server decides each tool call individually: it judges, from the tool, its input, and the session content so far, whether the call is safe to execute or high-risk, and evaluates it to allow when judged safe and to deny when judged high-risk. A call the server cannot reach a judgement on evaluates to ask, or for some causes to deny, for example when the organization is out of credits or has reached a spend limit.
+
     - `version: optional number`
 
       The specific `agent` version to use. Omit to use the latest version.
@@ -968,6 +994,22 @@ Create Session
   ID of the `environment` defining the container configuration for this session.
 
   minLength: 1, maxLength: 128
+
+- `async_tools: optional BetaManagedAgentsSessionAsyncToolsParams`
+
+  Whether the agent can keep working and respond to messages while its tool calls run. Defaults to disabled. Supported on select models; with `enabled`, session creation fails with an error if the model does not support async tools.
+
+  - `BetaManagedAgentsSessionAsyncToolsEnabledParams object`
+
+    The agent can keep working while its tool calls run.
+
+    - `type: "enabled"`
+
+  - `BetaManagedAgentsSessionAsyncToolsDisabledParams object`
+
+    The agent waits for the results of its tool calls before resuming work.
+
+    - `type: "disabled"`
 
 - `budget: optional BetaManagedAgentsBudgetLimit`
 
@@ -1447,7 +1489,7 @@ Create Session
 
           - `type: "high"`
 
-        - `BetaManagedAgentsEffortXhigh object`
+        - `BetaManagedAgentsEffortXHigh object`
 
           Extra-high effort. Not all models accept this level.
 
@@ -1971,6 +2013,22 @@ Create Session
 
                 - `name: string`
 
+                - `permission_policy: optional BetaManagedAgentsAlwaysAllowPolicy or BetaManagedAgentsAlwaysAskPolicy or BetaManagedAgentsAutoPolicy`
+
+                  Permission policy for this tool. Can be absent when none was set, which means always_allow.
+
+                  - `BetaManagedAgentsAlwaysAllowPolicy object`
+
+                    Tool calls are automatically approved without user confirmation.
+
+                  - `BetaManagedAgentsAlwaysAskPolicy object`
+
+                    Tool calls require user confirmation before execution.
+
+                  - `BetaManagedAgentsAutoPolicy object`
+
+                    The server decides each tool call individually: it judges, from the tool, its input, and the session content so far, whether the call is safe to execute or high-risk, and evaluates it to allow when judged safe and to deny when judged high-risk. A call the server cannot reach a judgement on evaluates to ask, or for some causes to deny, for example when the organization is out of credits or has reached a spend limit.
+
             - `version: number`
 
               format: int32
@@ -2160,6 +2218,22 @@ Create Session
     When the session was archived. Null if not archived.
 
     format: date-time
+
+  - `async_tools: BetaManagedAgentsSessionAsyncTools`
+
+    Whether the agent can keep working and respond to messages while its tool calls run.
+
+    - `BetaManagedAgentsSessionAsyncToolsEnabled object`
+
+      The agent can keep working while its tool calls run.
+
+      - `type: "enabled"`
+
+    - `BetaManagedAgentsSessionAsyncToolsDisabled object`
+
+      The agent waits for the results of its tool calls before resuming work.
+
+      - `type: "disabled"`
 
   - `budget: BetaManagedAgentsBudgetLimit or null`
 
@@ -2528,6 +2602,9 @@ curl https://api.anthropic.com/v1/sessions \
     "version": 1
   },
   "archived_at": null,
+  "async_tools": {
+    "type": "disabled"
+  },
   "budget": null,
   "created_at": "2026-03-15T10:00:00Z",
   "environment_id": "env_011CZkZ9X2dpNyB7HsEFoRfW",

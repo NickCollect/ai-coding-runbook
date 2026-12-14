@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed
-fetched_at: 2026-12-07T09:17:19.665728+00:00
+fetched_at: 2026-12-14T15:06:00.204162+00:00
 fetch_method: mintlify_md
 ---
 
@@ -66,7 +66,7 @@ On [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.c
 
 Filter by organization, actor, activity type, or a `created_at` time window using the dotted sub-parameters `created_at.gte`, `.gt`, `.lte`, and `.lt`. See the [API reference](https://platform.claude.com/docs/en/api/compliance/activities/list) for each parameter’s type and accepted values.
 
-Repeatable parameters use array-bracket query syntax: pass `activity_types[]=...`, `actor_ids[]=...`, or `organization_ids[]=...` once for each value. A request that filters by `organization_ids[]` does not return [activities that belong to an account](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed#activities-that-belong-to-an-account).
+Repeatable parameters use array-bracket query syntax: pass `activity_types[]=...`, `actor_ids[]=...`, or `organization_ids[]=...` once for each value. A request that filters by `organization_ids[]` does not return [activities that belong to an account](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed#activities-that-belong-to-an-account). To read an organization’s sign-ins and sign-outs, use a key restricted to it; see [Activities copied to each organization](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed#activities-copied-to-each-organization).
 
 ```bash cURL
 curl --fail-with-body -sS -G \
@@ -101,7 +101,7 @@ To page through activities:
 
 * Pass the response’s `last_id` as `after_id` to advance to the next page in result order. With activities sorted newest first, the next page contains older entries.
 * Pass `first_id` as `before_id` to return to the previous page.
-* Stop when `has_more` is `false`.
+* Stop when `has_more` is `false`. A page can hold fewer than `limit` activities while `has_more` is `true`.
 
 The cursor parameter sets the page direction; the endpoint’s sort order sets the time direction. The same `after_id` parameter reaches older activities here. Chats sort oldest first; see [Retrieve and delete chats, files, and projects](https://platform.claude.com/docs/en/manage-claude/compliance-content-data) for the cursor semantics there.
 
@@ -155,7 +155,7 @@ Every entry in `data` is an Activity with this top-level shape:
 | ----- | ----- | ----- |
 | `id` | string | Unique identifier for the activity. |
 | `created_at` | RFC 3339 string | When the activity occurred. |
-| `organization_id` | string or null | Organization where the activity occurred, or `null` for events not tied to an organization, such as [activities that belong to an account](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed#activities-that-belong-to-an-account). |
+| `organization_id` | string or null | Organization where the activity occurred, or `null` for events not tied to an organization, such as [activities that belong to an account](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed#activities-that-belong-to-an-account). On a [copy of an activity](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed#activities-copied-to-each-organization), the organization it was copied to. |
 | `organization_uuid` | string or null | Same scoping as `organization_id`, expressed as a UUID. |
 | `actor` | Actor union | Who or what performed the activity. See the following actor table. |
 | `type` | string | The activity type, for example `claude_chat_created`. |
@@ -173,7 +173,9 @@ The `actor` field is a discriminated union. The `type` discriminator tells you w
 | `system_actor` | Automated background processing performed by Anthropic systems, acting without a user or customer credential. | `service` (nullable; the name of the automated process that performed the action, when known) |
 | `scim_directory_sync_actor` | An identity provider (such as Okta, Microsoft Entra ID, or JumpCloud) pushed a change through SCIM directory sync. | `workos_event_id`, `directory_id`, `idp_connection_type` (nullable; for example `OktaSCIMV2`, `AzureSCIMV2`) |
 
-A `user_actor` activity does not always mean the user took the action. Processes that Anthropic runs on a user’s behalf, such as a memory migration, can currently appear as `user_actor` for that user rather than as `system_actor`. An `ip_address` of `0.0.0.0` does not tell these apart: `platform_memory_store_created`, `platform_memory_created`, `platform_memory_updated`, and `platform_memory_deleted` currently show that value whoever performed them.
+A `user_actor` activity does not always mean the user took the action. Processes that Anthropic runs on a user’s behalf can appear as `user_actor` for that user rather than as `system_actor`.
+
+On the memory activities `platform_memory_store_created`, `platform_memory_created`, `platform_memory_updated`, and `platform_memory_deleted`, an `ip_address` of `0.0.0.0` means that no client address was recorded. That value does not show whether the user or Anthropic acted.
 
 A `claude_*_viewed` activity means a Claude app loaded content, not that a person viewed it. Types such as `claude_chat_viewed`, `claude_file_viewed`, and `claude_project_viewed` are recorded each time a Claude app loads the chat, file, or project from Anthropic’s servers. Repeated loads are not deduplicated. The web, desktop, and mobile apps load content at different moments, sometimes in the background, and can display a cached copy without loading it. Counts of these activities vary by platform as a result, and they do not correspond to messages sent or screens viewed.
 
@@ -188,6 +190,29 @@ Activities about a file, project document, or artifact do not include its name o
 <Note>
   **Build forward-compatible handlers.** Pass through unrecognized `type` and `actor.type` values, and ignore fields your handler does not expect, so your integration keeps working when new activity types ship.
 </Note>
+
+## Activities copied to each organization
+
+Sign-ins, sign-outs, and some setting changes are recorded once for your [parent organization](https://platform.claude.com/docs/en/manage-claude/compliance-api#how-the-compliance-api-works). The feed also records a copy for each linked organization that the activity applies to. A [key restricted to one organization](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#set-up-the-compliance-api) reads its organization’s copies.
+
+The feed copies these activity types only:
+
+| Activity | Types | Linked organizations that get a copy |
+| ----- | ----- | ----- |
+| Sign-in or sign-out | `sso_login_succeeded`, `magic_link_login_succeeded`, `social_login_succeeded`, `user_logged_out` | The member’s organizations |
+| Failed sign-in | `sso_login_failed`, `magic_link_login_failed` | The organizations of the member with that email address |
+| Security setting change | `org_sso_toggled`, `org_domain_sso_enforcement_updated`, `org_connector_domain_guard_updated`, `org_compliance_api_settings_updated` | Every organization that the setting applies to |
+
+If a setting was changed from one organization’s settings page, that organization has the original activity instead of a copy.
+
+Which key you use decides whether a request returns copies:
+
+* **Key for one organization:** The request returns that organization’s copies.
+* **Key for the parent organization:** The request never returns copies, even when it filters by `organization_ids[]`. To read the original activities, leave out that filter.
+
+A copy has its own `id`, and its `organization_id` is the organization it was copied to.
+
+The feed doesn’t backfill copies. Activities from before December 2026 have none.
 
 ## Activities that belong to an account
 
@@ -205,7 +230,7 @@ Some `user_consent_recorded` and `claude_user_settings_updated` activities have 
 
 Until about 17:00 UTC on November 13, 2026, the feed could also record these activities for members on other domains. Those activities stay in the feed.
 
-Only a [key for the parent organization](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#set-up-the-compliance-api) returns these activities. An organization with no parent organization does not receive them.
+Only a [key for the parent organization](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#set-up-the-compliance-api) returns these activities. An organization with no parent organization does not receive them. A key for one linked organization returns [copies of sign-ins and sign-outs](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed#activities-copied-to-each-organization) instead.
 
 To record these activities for members on other domains, verify those domains.
 
@@ -214,6 +239,10 @@ To record these activities for members on other domains, verify those domains.
 </Warning>
 
 To verify a domain, follow the **Verify your domain(s)** step in [Set up single sign-on (SSO)](https://support.claude.com/en/articles/13132885-set-up-single-sign-on-sso). Each subdomain counts separately: verifying `example.com` does not cover `eu.example.com`. Recording starts when you verify a domain, and the feed does not backfill earlier activity. The feed does not record these activities for members whose domain you cannot verify, such as `gmail.com`.
+
+## Microsoft Purview sensitivity labels (MIP labels)
+
+The Activity Feed shows the sensitivity labels of files that members upload to a chat or project. See [Microsoft Purview sensitivity labels (MIP labels)](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#sensitivity-labels).
 
 ## Next steps
 

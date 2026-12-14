@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/external_keys/list
-fetched_at: 2026-11-23T08:28:28.518751+00:00
+fetched_at: 2026-12-14T15:06:13.559600+00:00
 fetch_method: mintlify_md
 ---
 
@@ -98,9 +98,9 @@ Results are ordered by creation time (newest first). Use the
 
       - `role_arn: optional string or null`
 
-        **Deprecated**
+        **Deprecated**: Leave this field out.
 
-        IAM role ARN. Deprecated; this field is ignored.
+        IAM role ARN. This field is ignored.
 
     - `BetaGCPExternalKeyConfig object`
 

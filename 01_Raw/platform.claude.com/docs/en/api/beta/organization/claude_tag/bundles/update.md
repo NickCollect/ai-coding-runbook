@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/claude_tag/bundles/update
-fetched_at: 2026-12-07T09:17:27.026614+00:00
+fetched_at: 2026-12-14T15:06:20.477741+00:00
 fetch_method: mintlify_md
 ---
 
@@ -127,11 +127,19 @@ Change a Bundle's instructions. The update is partial: a field left out is uncha
 
   - `"experimental-claude-tag-2026-10-21"`
 
+  - `"admin-ip-allowlist-2026-10-22"`
+
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"ce-connectors-2026-09-16"`
+
+  - `"ce-project-tags-2026-10-09"`
 
   - `"efs-2026-10-01"`
 
   - `"google-managed-data-controls-2026-09-01"`
+
+  - `"platform-efs-attestation-2026-11-05"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -185,7 +193,7 @@ Change a Bundle's instructions. The update is partial: a field left out is uncha
 
 - `BetaClaudeTagBundle object`
 
-  A named set of access that Claude can use in a Slack channel or a Slack workspace: connectors, repositories and credentials. Created and edited in claude.ai; Update Bundle also changes its instructions.
+  A named set of access that Claude can use in a Slack channel or a Slack workspace: connectors, Plugins, repositories and credentials. Created and edited in claude.ai; this API also changes its instructions, Plugins and repositories.
 
   - `type: "bundle"`
 
@@ -225,11 +233,11 @@ Each code below is the value of `error.details.error_code` in the response body.
 
 - `bundle_attachment_not_supported` (HTTP status 400)
 
-  The Bundle has an attachment this API does not support editing, so its instructions can be changed only in claude.ai.
+  The Bundle has an attachment this API does not support editing, so the Bundle can be changed only in claude.ai.
 
 - `bundle_on_call` (HTTP status 400)
 
-  This Bundle's instructions are managed in claude.ai and can't be changed through the API.
+  This Bundle is managed in claude.ai and can't be changed through the API.
 
 - `api_key_scope_missing` (HTTP status 403)
 

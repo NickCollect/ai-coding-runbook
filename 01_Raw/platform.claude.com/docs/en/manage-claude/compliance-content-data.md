@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/compliance-content-data
-fetched_at: 2026-12-07T09:17:19.705995+00:00
+fetched_at: 2026-12-14T15:06:00.269343+00:00
 fetch_method: mintlify_md
 ---
 
@@ -32,7 +32,7 @@ Use [List chats](https://platform.claude.com/docs/en/api/compliance/apps/chats/l
 
 These endpoints return chats in the unified Claude experience like any other chat: a chat that continues in a session in the cloud comes back as one chat. The work Claude does there appears in each message’s `content` as `tool_use` blocks (the tool’s `name` and `input`) and `tool_result` blocks (its output, matched by `tool_use_id`). For exceptions, see [What chat messages do not return](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#what-chat-messages-do-not-return).
 
-The chat list endpoint defaults to organization-wide scope: leave off `user_ids[]` to include every chat under your parent organization. Add `order_by=updated_at` to sort by last update time. This combination is the recommended way to export chats and keep an export current, because one paginated loop picks up new chats, chats with new messages, and chats deleted in claude.ai for every user without enumerating users first. The following request lists chats updated since a given date.
+The chat list endpoint defaults to organization-wide scope: leave off `user_ids[]` to include every chat that your key covers. Add `order_by=updated_at` to sort by last update time. This combination is the recommended way to export chats and keep an export current, because one paginated loop picks up new chats, chats with new messages, and chats deleted in claude.ai for every user without enumerating users first. The following request lists chats updated since a given date.
 
 ```bash cURL
 curl --fail-with-body -sS -G \
@@ -233,6 +233,58 @@ Unlike the file content endpoint, the artifact content endpoint returns a JSON o
 
 Claude Docs documents are listed separately, by [List code artifacts](https://platform.claude.com/docs/en/api/compliance/apps/code/artifacts/list), with `artifact_type` set to `claude_docs`. A document’s `versions` list is empty and its `published_version_id` is `null`. To download a document’s current text, call `GET /v1/compliance/apps/code/artifacts/{artifact_id}/content?multi_file_format=zip`. It returns a ZIP archive with one Word (.docx) file for each tab that holds text. Comments, uploaded files, and edit history aren’t included. Downloading Claude Docs through the Compliance API is in beta.
 
+### Microsoft Purview sensitivity labels (MIP labels)
+
+These places in the Compliance API can return the sensitivity labels that a file had at upload:
+
+* [Get file metadata](https://platform.claude.com/docs/en/api/compliance/apps/chats/files/retrieve), for files in chats
+* The `files` entries of [Get chat messages](https://platform.claude.com/docs/en/api/compliance/apps/chats/messages/list)
+* `claude_file_uploaded`, `claude_project_file_uploaded`, and `claude_project_document_uploaded` activities in the [Activity Feed](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed)
+
+Organizations use Microsoft Purview Information Protection to classify files with [sensitivity labels](https://learn.microsoft.com/purview/sensitivity-labels) (MIP labels), such as Confidential. The Compliance API shows the sensitivity labels of Word, Excel, PowerPoint, and PDF files that members upload to a chat or project. Anthropic reads them from the file, so Microsoft Purview needs no setup.
+
+Labels are in beta for Claude Enterprise organizations, with nothing to turn on. Some organizations, such as those on a HIPAA-ready Enterprise plan or with zero data retention, don’t get them.
+
+Some content that reaches Claude only as text has no labels in these places. Examples are connector text, and Word and PowerPoint files in a project on claude.ai or a chat with code execution off.
+
+Each place can have this field:
+
+```json
+{
+  "purview_sensitivity_labels": {
+    "type": "found",
+    "labels": [
+      {
+        "label_id": "1e5447a7-0548-4856-b1af-4c253c3ad016",
+        "entra_tenant_id": "f44a5b26-9898-45b5-9cf1-e62a1a758d3c",
+        "set_at": "2026-09-30T14:02:11Z",
+        "has_protection": false
+      }
+    ]
+  }
+}
+```
+
+The `type` field says whether Anthropic read the labels:
+
+| `type` | What it means |
+| ----- | ----- |
+| `found` | `labels` lists up to 16 labels that Anthropic found. The list can be empty or incomplete. |
+| `unreadable` | Anthropic couldn’t read a label, for example from a damaged, password-protected, or older-format Office file. |
+| `not_applicable` | Anthropic doesn’t read labels from this kind of file, such as an image. |
+| `not_checked` | Anthropic didn’t read the labels, as with files over 30 MiB, or the read didn’t finish. |
+| No field, or `null` | Anthropic recorded no answer. Causes include an organization that doesn’t get labels, an upload from before labels were on, and some ways of adding a file. |
+
+Treat a `type` that isn’t in this table as `not_checked`.
+
+In file metadata and chat messages, the field is always absent or `null` for project files. A file without the field can still have a label, and the Activity Feed might show it.
+
+`label_id`, the label’s GUID, is always present. The other fields can be null or absent. Anyone who can edit the file can change or remove these values.
+
+The Compliance API returns no label names. To map GUIDs to names, [list your labels in Microsoft Purview](https://learn.microsoft.com/purview/create-sensitivity-labels).
+
+To allow or deny uploads by label, see [label checks in Inference hooks](https://platform.claude.com/docs/en/manage-claude/inference-hooks-configuration#check-labels-only).
+
 ## Retrieve projects and attachments
 
 Projects bundle related chats together with custom instructions, knowledge base content, and attached files or text documents. The Compliance API exposes project metadata, project details, and the list of attachments belonging to a project.
@@ -301,20 +353,20 @@ A project in the new projects experience differs from a classic project as follo
 * **Conversations:** It holds remote sessions instead of chats. Its `chats_count` counts those sessions, up to 5,000. To retrieve them, see [List a project’s sessions](https://platform.claude.com/docs/en/manage-claude/compliance-sessions#list-a-projects-sessions).
 * **Files:** Each save of a file gives it a new ID, and the previous ID then returns 404. That 404 does not mean the file is gone. To get the current ID, call [List project attachments](https://platform.claude.com/docs/en/api/compliance/apps/projects/attachments/list) again.
 * **Deleted projects:** When a user deletes a project in the new projects experience, the API stops returning the project and its files, and its sessions are deleted with it. See [Retention and deletion](https://platform.claude.com/docs/en/manage-claude/compliance-sessions#retention-and-deletion). A classic project that a user deletes stays listed, with `deleted_at` set.
-* **Delete requests:** [Delete project](https://platform.claude.com/docs/en/api/compliance/apps/projects/delete) and [Delete file](https://platform.claude.com/docs/en/api/compliance/apps/chats/files/delete) cannot delete a project in the new projects experience or its files. See [Delete not run](https://platform.claude.com/docs/en/manage-claude/compliance-errors#delete-not-run).
+* **Delete requests:** See [Delete a project or file in the new projects experience](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#delete-a-project-or-file-in-the-new-projects-experience).
 
 ## Delete content
 
 <Warning>
-  Every successful delete is permanent and immediate. There is no recovery window. A delete does not always remove all related content. See [Content that remains after a delete](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#content-that-remains-after-a-delete).
+  Every successful delete is permanent. There is no recovery window. A delete does not always remove all related content. See [Content that remains after a delete](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#content-that-remains-after-a-delete).
 </Warning>
 
-The Compliance API exposes hard-delete endpoints for chats, files, project documents, and entire projects. A hard-deleted chat cannot be restored, and it stops appearing in list responses afterward. These endpoints cannot delete a project in the [new projects experience](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#the-new-projects-experience) or its files.
+The Compliance API has delete endpoints for chats, files, project documents, and entire projects. A chat deleted with Delete chat cannot be restored, and it stops appearing in list responses afterward.
 
 * [Delete chat](https://platform.claude.com/docs/en/api/compliance/apps/chats/delete): also deletes the chat’s messages and any files attached to those messages.
 * [Delete file](https://platform.claude.com/docs/en/api/compliance/apps/chats/files/delete): handles both chat files and project files.
 * [Delete project document](https://platform.claude.com/docs/en/api/compliance/apps/projects/documents/delete): deletes a single project document by ID.
-* [Delete project](https://platform.claude.com/docs/en/api/compliance/apps/projects/delete): see [Detach chats before deleting a project](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#detach-chats-before-deleting-a-project).
+* [Delete project](https://platform.claude.com/docs/en/api/compliance/apps/projects/delete): for a classic project, see [Detach chats before deleting a project](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#detach-chats-before-deleting-a-project). For a project in the new projects experience, see [Delete a project or file in the new projects experience](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#delete-a-project-or-file-in-the-new-projects-experience).
 
 For a chat in the unified Claude experience, [Delete chat](https://platform.claude.com/docs/en/api/compliance/apps/chats/delete) also deletes the sessions in the cloud that were started for the chat. It does not delete sessions that those sessions started.
 
@@ -324,8 +376,8 @@ The following request deletes one chat. The same pattern applies to the other de
 
 ```bash cURL
 # WARNING: This operation PERMANENTLY deletes the chat, all of its messages,
-# and any attached files. Deletion is immediate and cannot be undone. It
-# requires the `delete:compliance_user_data` scope, which is granted separately
+# and any attached files. Deletion cannot be undone. It requires the
+# `delete:compliance_user_data` scope, which is granted separately
 # from `read:compliance_user_data` when the Compliance Access Key is created.
 # Ensure you have explicit authorization before running this.
 
@@ -352,7 +404,8 @@ Some content can remain after a delete:
 * **Code artifacts:** Deleting a chat does not delete the code artifacts that Claude created in it. Delete them with [Delete code artifact](https://platform.claude.com/docs/en/api/compliance/apps/code/artifacts/delete).
 * **File copies in the cloud:** [Delete file](https://platform.claude.com/docs/en/api/compliance/apps/chats/files/delete) does not delete a copy of the file in a chat’s session in the cloud. Deleting the chat deletes the sessions that were started for it, but not sessions that those sessions started.
 * **File copies for code execution:** For a file uploaded to a chat with code execution on, [Delete file](https://platform.claude.com/docs/en/api/compliance/apps/chats/files/delete) does not delete the copy that the chat keeps for running code. To delete that copy, delete each chat that uses the file.
-* **Scheduled tasks:** [Delete project](https://platform.claude.com/docs/en/api/compliance/apps/projects/delete) does not delete the Cowork scheduled tasks in the project, and no Compliance API endpoint deletes them. The user who owns a task can delete it in claude.ai.
+* **Scheduled tasks:** [Delete project](https://platform.claude.com/docs/en/api/compliance/apps/projects/delete) does not delete the Cowork scheduled tasks in a classic project, and no Compliance API endpoint deletes them. The user who owns a task can delete it in claude.ai.
+* **Projects in the new projects experience:** Deleting one of these projects or its files can leave some content. See [Content the delete can leave](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#content-the-delete-can-leave).
 
 After a chat is deleted, no endpoint lists the remaining files by chat. To delete files that Claude gave a user:
 
@@ -361,7 +414,7 @@ After a chat is deleted, no endpoint lists the remaining files by chat. To delet
 
 ### Detach chats before deleting a project
 
-A project cannot be deleted while any chats remain attached to it. The API returns 409 with this body:
+A classic project cannot be deleted while any chats remain attached to it. The API returns 409 with this body:
 
 ```json
 {
@@ -373,6 +426,82 @@ A project cannot be deleted while any chats remain attached to it. The API retur
 ```
 
 To resolve, list the project’s chats with `GET /v1/compliance/apps/chats?user_ids[]={user_id}&project_ids[]={project_id}` (the `project_ids[]` filter requires at least one `user_ids[]` value; enumerate IDs through [List organization users](https://platform.claude.com/docs/en/manage-claude/compliance-org-data#list-organization-users)), delete each one with `DELETE /v1/compliance/apps/chats/{claude_chat_id}` (or move it out of the project from claude.ai), and then retry the project delete.
+
+### Delete a project or file in the new projects experience
+
+These endpoints delete a project in the new projects experience or one of its attachments:
+
+* [Delete project](https://platform.claude.com/docs/en/api/compliance/apps/projects/delete) deletes a project together with its remote sessions, its attachments, and the memory that Claude keeps for it. A session that is running stops.
+* [Delete file](https://platform.claude.com/docs/en/api/compliance/apps/chats/files/delete) deletes one of the project’s attachments, given the file’s current ID. Export the file first if you must keep it.
+
+Once either call succeeds, the Compliance API no longer returns what it deleted. The stored content is then erased. For what can remain, see [Content the delete can leave](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#content-the-delete-can-leave).
+
+To delete a project:
+
+<Steps>
+  <Step title="Export what you must keep">
+    Export from these sources:
+
+    * The [project’s sessions](https://platform.claude.com/docs/en/manage-claude/compliance-sessions#list-a-projects-sessions). The session list can leave out some older sessions, and the delete can still remove them.
+    * The [project’s attachments](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#retrieve-projects-and-attachments).
+    * The chats of the project’s owner. To find them, call [List chats](https://platform.claude.com/docs/en/api/compliance/apps/chats/list) with the owner’s ID in `user_ids[]` and no `project_ids[]`. See [Chats the delete can affect](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#chats-the-delete-can-affect).
+  </Step>
+
+  <Step title="Delete the project">
+    Call Delete project. If the call fails, see the section for its response:
+
+    * **403:** [Delete refused by organization settings](https://platform.claude.com/docs/en/manage-claude/compliance-errors#delete-refused-by-organization-settings)
+    * **409:** [Sessions that block the delete](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#sessions-that-block-the-delete)
+    * **Timeout, 429, or 5xx:** [Partial deletes and retries](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#partial-deletes-and-retries)
+  </Step>
+
+  <Step title="Confirm the delete">
+    A 200 from the delete means the project is gone. If your last delete call didn’t return 200, call [Get project details](https://platform.claude.com/docs/en/api/compliance/apps/projects/retrieve). Use a key that has the read scope and covers the project’s organization.
+
+    | Get project details returns | Meaning |
+    | ----- | ----- |
+    | The project | The project is not deleted yet. |
+    | 404, if a read such as [List projects](https://platform.claude.com/docs/en/api/compliance/apps/projects/list) returned the project just before the delete | The project is usually gone. |
+    | 403 or any other 404 | The response doesn’t show whether the project is gone. |
+  </Step>
+</Steps>
+
+#### Chats the delete can affect
+
+Delete project can affect two kinds of chats. They can be in any project or none, and the delete response does not name them.
+
+* **Chats of an upgraded classic project:** These chats can continue in sessions in the cloud. [Upgrading a classic project](https://code.claude.com/docs/en/claude-projects#members-keep-classic-projects) moves most of the owner’s sessions in it to the new project. Delete project can delete some of those sessions.
+
+  A chat whose session is deleted stays, and [Get chat messages](https://platform.claude.com/docs/en/api/compliance/apps/chats/messages/list) still returns its messages. It can stop taking new messages and lose [content that only its session held](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#what-chat-messages-do-not-return). To delete it, use [Delete chat](https://platform.claude.com/docs/en/api/compliance/apps/chats/delete).
+
+* **Chats opened from a Cowork session:** If the project’s owner opened a chat from a Cowork session that the delete removes, the chat can stop taking messages. Don’t rely on such a chat remaining after the call.
+
+#### Content the delete can leave
+
+Delete project can leave the following content:
+
+* **Remote sessions:** Some of the project’s remote sessions can remain.
+* **Sessions from before an upgrade:** Sessions from before [an upgrade from a classic project](https://code.claude.com/docs/en/claude-projects#members-keep-classic-projects) can remain. Until the delete, the API lists these sessions under the new project.
+* **Scheduled tasks:** The delete ends some of the project’s scheduled tasks, and others can keep running. The user who owns a task can delete it in claude.ai.
+* **Published artifacts and local files:** Artifacts that the sessions published remain. So do files that the sessions left on users’ computers or on self-hosted runners.
+* **Uploads:** When a user attaches a file to a message in a project, the project holds its own copy. Deleting the project or that copy can leave the file that the user uploaded.
+* **Chats:** Some chats can remain. See [Chats the delete can affect](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#chats-the-delete-can-affect).
+
+#### Partial deletes and retries
+
+Deleting a project with many sessions can take several calls. A 503 with no error code or a 429 can come after some of its sessions are deleted. Those sessions stay deleted.
+
+After a call that doesn’t return 200, use the first row that matches:
+
+| Result | What to do |
+| ----- | ----- |
+| `x-should-retry: false` header | Don’t repeat the call. |
+| A timeout or a 5xx response | Repeat the call with backoff. |
+| 429 | Wait at least `retry-after` seconds, then repeat the call. Back off if the 429 repeats. |
+
+#### Sessions that block the delete
+
+Delete project returns 409 Conflict and deletes nothing when the project has a session that blocks the delete. One example is the session of a thread connected to the owner’s computer. A project with more than 5,000 sessions can also be refused this way. See [Project has sessions this API cannot delete](https://platform.claude.com/docs/en/manage-claude/compliance-errors#project-has-sessions-this-api-cannot-delete).
 
 ## Next steps
 

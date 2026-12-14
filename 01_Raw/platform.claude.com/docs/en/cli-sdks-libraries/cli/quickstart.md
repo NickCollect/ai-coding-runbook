@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-fetched_at: 2026-12-07T09:17:20.879225+00:00
+fetched_at: 2026-12-14T15:06:03.349529+00:00
 fetch_method: mintlify_md
 ---
 
@@ -38,7 +38,7 @@ Compared to `curl`, `ant` builds request bodies from typed flags or piped YAML i
     For Linux environments, download the release binary directly.
 
     ```bash
-    VERSION=2.16.0
+    VERSION=2.19.0
     OS=$(uname -s | tr '[:upper:]' '[:lower:]')
     case $(uname -m) in
       x86_64) ARCH=amd64 ;;
@@ -52,7 +52,7 @@ Compared to `curl`, `ant` builds request bodies from typed flags or piped YAML i
   </Tab>
 
   <Tab title="go install">
-    You can also install the CLI from source with `go install`, which requires Go 1.26.10 or later.
+    You can also install the CLI from source with `go install`, which requires Go 1.26.11 or later.
 
     ```bash
     go install github.com/anthropics/anthropic-cli/v2/cmd/ant@latest
@@ -112,7 +112,7 @@ ant messages create \
 }
 ```
 
-The response is the full API object, pretty-printed because stdout is a terminal.
+The response is the full API object.
 
 ## Shell completion
 
@@ -140,9 +140,9 @@ The CLI ships completion scripts for bash, zsh, fish, and PowerShell. Generate a
 
   <Tab title="PowerShell">
     ```powershell
-    ant @completion powershell | Out-String | Invoke-Expression
+    ant '@completion' pwsh | Out-String | Invoke-Expression
     # To persist across sessions:
-    # ant @completion powershell >> $PROFILE
+    # ant '@completion' pwsh >> $PROFILE
     ```
   </Tab>
 </Tabs>

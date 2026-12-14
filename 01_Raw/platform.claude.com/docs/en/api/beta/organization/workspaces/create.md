@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/workspaces/create
-fetched_at: 2026-12-07T09:17:25.395405+00:00
+fetched_at: 2026-12-14T15:06:15.173904+00:00
 fetch_method: mintlify_md
 ---
 
@@ -121,11 +121,19 @@ Create Workspace
 
   - `"experimental-claude-tag-2026-10-21"`
 
+  - `"admin-ip-allowlist-2026-10-22"`
+
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"ce-connectors-2026-09-16"`
+
+  - `"ce-project-tags-2026-10-09"`
 
   - `"efs-2026-10-01"`
 
   - `"google-managed-data-controls-2026-09-01"`
+
+  - `"platform-efs-attestation-2026-11-05"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -270,7 +278,7 @@ Create Workspace
 
 - `user_profile_id: optional string or null`
 
-  ID of a user profile to attach to the Workspace. Every inference request through the Workspace must then name this user profile; the API rejects a request that names none or a different one. The user profile can't be replaced or removed later; only deleting the user profile clears it.
+  ID of a user profile to attach to the Workspace. Every inference request through the Workspace must then name this user profile; the API rejects a request that names none or a different one. The user profile can't be replaced or removed later, and it can't be deleted until every Workspace that has it is archived.
 
 ## Returns
 
@@ -425,6 +433,10 @@ Each code below is the value of `error.details.error_code` in the response body.
 
   Turning human review off needs Anthropic's approval for the organization, and the organization doesn't have it. Contact Anthropic support to request approval.
 
+- `baa_confirmation_required` (HTTP status 400)
+
+  The organization has a Business Associate Agreement (BAA), which does not cover Enterprise Frontier Safeguards, so the request changed nothing. Make the change in the Claude Console and confirm that no protected health information (PHI) will be sent to the Workspace.
+
 - `external_key_validation_failed` (HTTP status 400)
 
   The External Key failed Anthropic's validation, so the request was refused. The message gives the reason, if there is one.
@@ -499,7 +511,7 @@ Each code below is the value of `error.details.error_code` in the response body.
 
 - `authorization_check_unavailable` (HTTP status 503)
 
-  One of the organization's approvals from Anthropic could not be read right now, so nothing was done. Retry after the `Retry-After` delay.
+  One of the organization's approvals from Anthropic could not be read right now, so nothing was done. Retry, after the `Retry-After` delay if the response gives one.
 
 - `workspace_created_incomplete` (HTTP status 503)
 

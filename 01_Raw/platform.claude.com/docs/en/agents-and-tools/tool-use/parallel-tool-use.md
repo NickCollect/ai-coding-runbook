@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use
-fetched_at: 2026-12-07T09:17:16.744918+00:00
+fetched_at: 2026-12-14T15:05:53.690566+00:00
 fetch_method: mintlify_md
 ---
 
@@ -58,6 +58,8 @@ Whichever strategy you use, return one `tool_result` for each `tool_use` block, 
 ```
 
 The [computer use tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool#batch-actions) and the [browser use tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/browser-use-tool#batch-actions) are stricter. When Claude returns several of their member tool calls in one turn (a batch action), run them sequentially in the order they appear and stop at the first failure; each tool defines the exact text to return for the calls you skip.
+
+With [async tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools), an optional feature for slow custom tools, a call’s `tool_result` block in the next user message can have `status: "running"`. Send the tool’s output in later messages.
 
 ## Test parallel tool calls
 
@@ -1457,6 +1459,8 @@ Specifically for parallel tool use:
 
 * **Wrong:** a separate user message for each tool result
 * **Correct:** all tool results together in a single user message
+
+With [async tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools), this rule applies to each call’s first `tool_result` block. The later blocks of a running call go in later messages.
 
 ```json
 // Wrong: separate user messages reduce parallel tool use

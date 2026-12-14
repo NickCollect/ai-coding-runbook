@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/spend_limits/set
-fetched_at: 2026-12-07T09:17:26.106030+00:00
+fetched_at: 2026-12-14T15:06:17.299659+00:00
 fetch_method: mintlify_md
 ---
 
@@ -129,11 +129,19 @@ Anthropic account team.
 
   - `"experimental-claude-tag-2026-10-21"`
 
+  - `"admin-ip-allowlist-2026-10-22"`
+
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"ce-connectors-2026-09-16"`
+
+  - `"ce-project-tags-2026-10-09"`
 
   - `"efs-2026-10-01"`
 
   - `"google-managed-data-controls-2026-09-01"`
+
+  - `"platform-efs-attestation-2026-11-05"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -248,6 +256,50 @@ Anthropic account team.
   - `amount: string or null`
 
     Limit amount as a non-negative integer decimal string in the minor unit of `currency` (cents for USD): "50000" is $500.00. `null` means no numeric cap is configured at this scope — see the effective report for whether a limit applies.
+
+  - `auto_raise: BetaSpendLimitAutoRaise or null`
+
+    Read-only. The automatic raise on this limit, or `null` if it has none. Only a Claude Enterprise member's per-user limit can have one. The raise is set when the member's spend-limit increase request is approved automatically, and Anthropic reverts the limit some time after the raise's `expires_at`. Setting the limit to a different amount before the revert, through this API or in claude.ai, ends the raise for good: this field becomes `null` and the limit is not reverted, even if a later write sets the raised amount again. Setting the same amount leaves the raise in place, and the limit still reverts. A later period's automatic approval can start a new raise on the same limit.
+
+    - `expires_at: string`
+
+      RFC 3339 datetime at which the raise expires: the start of the limit's next period. The limit keeps the raised amount until Anthropic reverts it some time later, so this can be in the past.
+
+      format: date-time
+
+    - `reverts_to: BetaSpendLimitAutoRaiseRevertsTo`
+
+      What the revert does: restore the member's earlier per-user amount, or remove this limit so an inherited one applies again.
+
+      - `BetaSpendLimitAutoRaiseRevertsToAmount object`
+
+        The member had a per-user limit before the raise. The revert restores
+        this amount.
+
+        - `type: "amount"`
+
+          Always `amount` for this variant.
+
+          default: amount
+
+        - `amount: string`
+
+          The per-user limit the member had before the raise, as a non-negative integer decimal string in the minor unit of the limit's `currency`.
+
+      - `BetaSpendLimitAutoRaiseRevertsToInherited object`
+
+        The member had no per-user limit for this period before the raise. The
+        revert removes this limit, and any inherited limit applies again.
+
+        - `type: "inherited"`
+
+          Always `inherited` for this variant.
+
+          default: inherited
+
+    - `spend_limit_increase_request_id: string`
+
+      Tagged ID (`slir_...`) of the spend-limit increase request whose automatic approval set this limit.
 
   - `created_at: string`
 
@@ -392,6 +444,14 @@ curl https://api.anthropic.com/v1/organizations/spend_limits \
 {
   "id": "id",
   "amount": "50000",
+  "auto_raise": {
+    "expires_at": "2019-12-27T18:11:19.117Z",
+    "reverts_to": {
+      "amount": "50000",
+      "type": "amount"
+    },
+    "spend_limit_increase_request_id": "spend_limit_increase_request_id"
+  },
   "created_at": "2019-12-27T18:11:19.117Z",
   "currency": "USD",
   "is_enabled": true,

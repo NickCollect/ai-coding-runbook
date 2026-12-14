@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/compliance/review/cases/retrieve
-fetched_at: 2026-12-07T09:17:24.560059+00:00
+fetched_at: 2026-12-14T15:06:13.163165+00:00
 fetch_method: mintlify_md
 ---
 
@@ -131,11 +131,19 @@ An Admin API key with the `read:compliance_review_cases` scope can call this end
 
   - `"experimental-claude-tag-2026-10-21"`
 
+  - `"admin-ip-allowlist-2026-10-22"`
+
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"ce-connectors-2026-09-16"`
+
+  - `"ce-project-tags-2026-10-09"`
 
   - `"efs-2026-10-01"`
 
   - `"google-managed-data-controls-2026-09-01"`
+
+  - `"platform-efs-attestation-2026-11-05"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -201,11 +209,13 @@ An Admin API key with the `read:compliance_review_cases` scope can call this end
 
   - `enforcement_action: BetaComplianceReviewEnforcementAction or null`
 
-    The action that Anthropic took before it sent the case. Null when it took none.
+    The action that Anthropic took before it sent the case. Null when none of this field's types applied to the case at that time.
 
-    - `type: string`
+    - `BetaComplianceReviewRefusalAction object`
 
-      The kind of action. New values can appear, so accept a value that you don't know.
+      At least one listed message ended in a refusal.
+
+      - `type: "refusal"`
 
   - `organization_id: string`
 
@@ -320,7 +330,7 @@ curl https://api.anthropic.com/v1/compliance/review/cases/$CASE_ID \
   "id": "id",
   "created_at": "2019-12-27T18:11:19.117Z",
   "enforcement_action": {
-    "type": "type"
+    "type": "refusal"
   },
   "organization_id": "organization_id",
   "policy_categories": [

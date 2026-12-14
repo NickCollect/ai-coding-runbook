@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/authentication
-fetched_at: 2026-12-07T09:17:16.045861+00:00
+fetched_at: 2026-12-14T15:05:52.112733+00:00
 fetch_method: mintlify_md
 ---
 
@@ -75,7 +75,7 @@ On your own computer, you can sign in with the `ant` CLI instead of creating a k
         For Linux environments, download the release binary directly.
 
         ```bash
-        VERSION=2.16.0
+        VERSION=2.19.0
         OS=$(uname -s | tr '[:upper:]' '[:lower:]')
         case $(uname -m) in
           x86_64) ARCH=amd64 ;;
@@ -89,7 +89,7 @@ On your own computer, you can sign in with the `ant` CLI instead of creating a k
       </Tab>
 
       <Tab title="go install">
-        You can also install the CLI from source with `go install`, which requires Go 1.26.10 or later.
+        You can also install the CLI from source with `go install`, which requires Go 1.26.11 or later.
 
         ```bash
         go install github.com/anthropics/anthropic-cli/v2/cmd/ant@latest

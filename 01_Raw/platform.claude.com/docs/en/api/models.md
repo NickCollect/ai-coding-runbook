@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/models
-fetched_at: 2026-11-23T08:28:21.543029+00:00
+fetched_at: 2026-12-14T15:06:04.761715+00:00
 fetch_method: mintlify_md
 ---
 
@@ -29,7 +29,7 @@ The Models API response can be used to determine which models are available for 
 
   ID of the object to use as a cursor for pagination. When provided, returns the page of results immediately before this object.
 
-- `lifecycle: optional array of "active" or "deprecated" or "retired"`
+- `"lifecycle[]": optional array of "active" or "deprecated" or "retired"`
 
   Filter the list to models in any of the given lifecycle stages (`active`, `deprecated`, or `retired`). Up to 3 values. When omitted, the list contains the `active` and `deprecated` models; `retired` models appear only when `retired` is requested explicitly.
 
@@ -83,13 +83,17 @@ The Models API response can be used to determine which models are available for 
 
     Object mapping capability names to their support details. Keys are always present for all known capabilities.
 
-    - `batch: CapabilitySupport`
+    - `async_tools: CapabilitySupport`
 
-      Whether the model supports the Batch API.
+      Whether the model accepts async tools: the `wait_20261101` tool, a `tool_result` whose `status` is `running`, and later results for the same tool call. When `supported` is false, a request that uses any of them gets a 400 from this model.
 
       - `supported: boolean`
 
         Whether this capability is supported by the model.
+
+    - `batch: CapabilitySupport`
+
+      Whether the model supports the Batch API.
 
     - `citations: CapabilitySupport`
 
@@ -305,6 +309,9 @@ curl https://api.anthropic.com/v1/models \
     {
       "id": "claude-opus-5-5",
       "capabilities": {
+        "async_tools": {
+          "supported": true
+        },
         "batch": {
           "supported": true
         },
@@ -445,13 +452,17 @@ The Models API response can be used to determine information about a specific mo
 
     Object mapping capability names to their support details. Keys are always present for all known capabilities.
 
-    - `batch: CapabilitySupport`
+    - `async_tools: CapabilitySupport`
 
-      Whether the model supports the Batch API.
+      Whether the model accepts async tools: the `wait_20261101` tool, a `tool_result` whose `status` is `running`, and later results for the same tool call. When `supported` is false, a request that uses any of them gets a 400 from this model.
 
       - `supported: boolean`
 
         Whether this capability is supported by the model.
+
+    - `batch: CapabilitySupport`
+
+      Whether the model supports the Batch API.
 
     - `citations: CapabilitySupport`
 
@@ -653,6 +664,9 @@ curl https://api.anthropic.com/v1/models/$MODEL_ID \
 {
   "id": "claude-opus-5-5",
   "capabilities": {
+    "async_tools": {
+      "supported": true
+    },
     "batch": {
       "supported": true
     },
@@ -818,13 +832,17 @@ curl https://api.anthropic.com/v1/models/$MODEL_ID \
 
   Model capability information.
 
-  - `batch: CapabilitySupport`
+  - `async_tools: CapabilitySupport`
 
-    Whether the model supports the Batch API.
+    Whether the model accepts async tools: the `wait_20261101` tool, a `tool_result` whose `status` is `running`, and later results for the same tool call. When `supported` is false, a request that uses any of them gets a 400 from this model.
 
     - `supported: boolean`
 
       Whether this capability is supported by the model.
+
+  - `batch: CapabilitySupport`
+
+    Whether the model supports the Batch API.
 
   - `citations: CapabilitySupport`
 
@@ -958,13 +976,17 @@ curl https://api.anthropic.com/v1/models/$MODEL_ID \
 
     Object mapping capability names to their support details. Keys are always present for all known capabilities.
 
-    - `batch: CapabilitySupport`
+    - `async_tools: CapabilitySupport`
 
-      Whether the model supports the Batch API.
+      Whether the model accepts async tools: the `wait_20261101` tool, a `tool_result` whose `status` is `running`, and later results for the same tool call. When `supported` is false, a request that uses any of them gets a 400 from this model.
 
       - `supported: boolean`
 
         Whether this capability is supported by the model.
+
+    - `batch: CapabilitySupport`
+
+      Whether the model supports the Batch API.
 
     - `citations: CapabilitySupport`
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python
-fetched_at: 2026-12-07T09:17:20.981356+00:00
+fetched_at: 2026-12-14T15:06:03.588648+00:00
 fetch_method: mintlify_md
 ---
 
@@ -13,7 +13,7 @@ description: Install and configure the Anthropic Python SDK with sync and async 
 The Anthropic Python SDK provides convenient access to the Claude API from Python applications. It supports both synchronous and asynchronous operations, streaming, and integrations with Amazon Bedrock, Claude Platform on AWS, Claude Models on Google Cloud (Anthropic managed), Claude Models on Google Cloud (Google managed), and Microsoft Foundry.
 
 <Info>
-  For API feature documentation with code examples, see the [API reference](https://platform.claude.com/docs/en/api/overview). This page covers Python-specific SDK features and configuration.
+  This page covers what’s specific to the Python SDK. To use Claude’s features, such as tools and structured outputs, see the guides in the [Features overview](https://platform.claude.com/docs/en/build-with-claude/overview). For every API method and parameter, see the [Python API Reference](https://platform.claude.com/docs/en/api/python).
 </Info>
 
 ## Installation
@@ -407,7 +407,7 @@ client.with_options(max_retries=5).messages.create(
 
 ## Timeouts
 
-By default requests time out after 10 minutes. You can configure this with a `timeout` option, which accepts a float or an `httpx2.Timeout` object:
+By default, non-streaming requests time out after 10 minutes. You can configure this with a `timeout` option, which accepts a float or an `httpx2.Timeout` object:
 
 ```python
 import httpx2
@@ -434,6 +434,8 @@ client.with_options(timeout=5.0).messages.create(
 On timeout, the SDK raises an `APITimeoutError`.
 
 Note that requests that time out are [retried twice by default](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python#retries).
+
+By default, a stream that has started fails after 5 minutes with no data. To change that limit, pass `timeout` to `with_options()` for the streaming request (`None` for no limit). A `timeout` set on the client also changes the limit for non-streaming requests.
 
 ## Long requests
 
@@ -613,7 +615,9 @@ The context manager is required so that the response is reliably closed.
 
 The SDK uses the standard library `logging` module.
 
-You can enable logging by setting the environment variable `ANTHROPIC_LOG` to `debug` or `info`:
+You can enable logging by setting the environment variable `ANTHROPIC_LOG` to `debug` or `info`. At `info`, the SDK logs a line for each request. At `debug`, it also logs request bodies, so your prompts appear in your logs. Debug logs can include credentials, so keep those logs private.
+
+The following command sets the level to `debug`:
 
 ```bash
 export ANTHROPIC_LOG=debug
@@ -684,6 +688,8 @@ client.with_options(http_client=DefaultHttpxClient(...))
 </Note>
 
 Tracing and mocking tools that patch `httpx` itself, such as OpenTelemetry’s `HTTPXClientInstrumentor`, Sentry’s `httpx` integration, `respx`, or `pytest-httpx`, do not see the SDK’s requests by default. To use them, call `httpx2.alias_httpx()` once at startup, before anything imports `httpx`. This makes `import httpx` resolve to `httpx2` for the whole process.
+
+In `pytest`, a call in `conftest.py` runs too late for `respx` and `pytest-httpx` because their plugins import `httpx` first. Call `httpx2.alias_httpx()` in a module of your own, and run `python -m pytest -p <module>` to load that module first.
 
 ### Managing HTTP resources
 
@@ -765,6 +771,6 @@ print(anthropic.__version__)
 ## Additional resources
 
 * [GitHub repository](https://github.com/anthropics/anthropic-sdk-python)
-* [API reference](https://platform.claude.com/docs/en/api/overview)
+* [Python API Reference](https://platform.claude.com/docs/en/api/python)
 * [Streaming messages](https://platform.claude.com/docs/en/build-with-claude/streaming)
 * [Tool use with Claude](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview)

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/increase-consistency
-fetched_at: 2026-11-02T07:00:33.285144+00:00
+fetched_at: 2026-12-14T15:06:01.475403+00:00
 fetch_method: mintlify_md
 ---
 
@@ -64,15 +64,7 @@ Precisely define the output format you want using JSON, XML, or custom templates
 ## Prefill Claude’s response
 
 <Note>
-  Prefilling is not supported on Claude 4.6 and later models and 
-
-  [Claude Mythos Preview](https://anthropic.com/glasswing)
-
-  . Use 
-
-  [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
-
-   on models that support it, or system prompt instructions, instead.
+  Prefilling is not supported on Claude 4.6 and later models and [Claude Mythos Preview](https://anthropic.com/glasswing). Use [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) on models that support it, or system prompt instructions, instead.
 </Note>
 
 Prefill the `Assistant` turn with the format you want. This trick bypasses Claude’s friendly preamble and enforces your structure.

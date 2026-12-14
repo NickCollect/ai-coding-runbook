@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing
-fetched_at: 2026-12-07T09:17:18.867243+00:00
+fetched_at: 2026-12-14T15:05:58.257894+00:00
 fetch_method: mintlify_md
 ---
 
@@ -66,6 +66,8 @@ Each request that your operator service account sends for a linked customer name
 * **You pay** when `bill_to` is `self` or when the body has no `billing_policy`.
 
 You can therefore bill some of a customer’s usage to them and pay for the rest yourself. A request sent with the customer’s own access token instead bills only that customer: see [Use a separate credential for each customer](https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing/credential-for-each-customer).
+
+If Anthropic has [limited your organization to billing customers](https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing#limited-to-billing-customers), you can’t pay for requests yourself.
 
 ### When a request is refused
 
@@ -149,6 +151,17 @@ You support your customers for everything about your app, including the Claude u
 ## Rules and special cases
 
 Some features can’t bill a customer, and some treat `billing_policy` in their own way.
+
+### If Anthropic limits your organization to billing customers
+
+An organization that is *limited to billing customers* must bill every model request to a linked user profile. Anthropic sets this limit on some organizations that pass Claude API access on to their customers. The limit has these effects:
+
+* **Model requests that don’t bill a user profile:** The Claude API refuses them with [`linked_billing_required`](https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing/errors#linked-billing-required). Advice to pay for a request yourself doesn’t apply to your organization.
+* **Access type:** You can bill only user profiles whose `access_type` is `passthrough`. Requests that bill an `application` profile get `linked_billing_required`.
+* **Features that can’t bill a customer:** You can’t use anything that the [endpoint table](https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing#which-endpoints-can-bill-a-customer) lists as unable to bill a customer.
+* **Testing:** While your app’s status is **Testing**, you can bill a user profile that is linked to the organization that owns the app. With any other status, those requests get `linked_billing_required`.
+
+To ask about the limit, contact [Anthropic support](https://support.claude.com/en/articles/9015913-how-to-get-support) or your Anthropic account team if you have one.
 
 ### If you use Message Batches
 

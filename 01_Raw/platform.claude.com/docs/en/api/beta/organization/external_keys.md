@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/external_keys
-fetched_at: 2026-11-23T08:28:28.479814+00:00
+fetched_at: 2026-12-14T15:06:13.499027+00:00
 fetch_method: mintlify_md
 ---
 
@@ -47,9 +47,9 @@ Create an external key config owned by the caller's organization.
 
     - `role_arn: optional string or null`
 
-      **Deprecated**
+      **Deprecated**: Leave this field out.
 
-      IAM role ARN. Deprecated; this field is ignored.
+      IAM role ARN. This field is ignored.
 
   - `BetaGCPExternalKeyConfig object`
 
@@ -161,9 +161,9 @@ Create an external key config owned by the caller's organization.
 
       - `role_arn: optional string or null`
 
-        **Deprecated**
+        **Deprecated**: Leave this field out.
 
-        IAM role ARN. Deprecated; this field is ignored.
+        IAM role ARN. This field is ignored.
 
     - `BetaGCPExternalKeyConfig object`
 
@@ -343,9 +343,9 @@ Results are ordered by creation time (newest first). Use the
 
       - `role_arn: optional string or null`
 
-        **Deprecated**
+        **Deprecated**: Leave this field out.
 
-        IAM role ARN. Deprecated; this field is ignored.
+        IAM role ARN. This field is ignored.
 
     - `BetaGCPExternalKeyConfig object`
 
@@ -511,9 +511,9 @@ Retrieve a single external key config in the caller's organization by ID.
 
       - `role_arn: optional string or null`
 
-        **Deprecated**
+        **Deprecated**: Leave this field out.
 
-        IAM role ARN. Deprecated; this field is ignored.
+        IAM role ARN. This field is ignored.
 
     - `BetaGCPExternalKeyConfig object`
 
@@ -640,9 +640,9 @@ key's provider and `key_name` cannot be changed at all.
 
     - `role_arn: optional string or null`
 
-      **Deprecated**
+      **Deprecated**: Leave this field out.
 
-      IAM role ARN. Deprecated; this field is ignored.
+      IAM role ARN. This field is ignored.
 
   - `BetaGCPExternalKeyConfig object`
 
@@ -740,9 +740,9 @@ key's provider and `key_name` cannot be changed at all.
 
       - `role_arn: optional string or null`
 
-        **Deprecated**
+        **Deprecated**: Leave this field out.
 
-        IAM role ARN. Deprecated; this field is ignored.
+        IAM role ARN. This field is ignored.
 
     - `BetaGCPExternalKeyConfig object`
 
@@ -987,9 +987,9 @@ curl https://api.anthropic.com/v1/organizations/external_keys/$EXTERNAL_KEY_ID/v
 
   - `role_arn: optional string or null`
 
-    **Deprecated**
+    **Deprecated**: Leave this field out.
 
-    IAM role ARN. Deprecated; this field is ignored.
+    IAM role ARN. This field is ignored.
 
 ### Beta Azure External Key Config
 
@@ -1103,9 +1103,9 @@ curl https://api.anthropic.com/v1/organizations/external_keys/$EXTERNAL_KEY_ID/v
 
       - `role_arn: optional string or null`
 
-        **Deprecated**
+        **Deprecated**: Leave this field out.
 
-        IAM role ARN. Deprecated; this field is ignored.
+        IAM role ARN. This field is ignored.
 
     - `BetaGCPExternalKeyConfig object`
 

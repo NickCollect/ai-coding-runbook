@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/users/list
-fetched_at: 2026-12-07T09:17:25.333605+00:00
+fetched_at: 2026-12-14T15:06:14.991360+00:00
 fetch_method: mintlify_md
 ---
 
@@ -39,7 +39,7 @@ List the organization's members.
 
   default: 20, minimum: 1, maximum: 1000
 
-- `roles: optional array of string`
+- `"roles[]": optional array of string`
 
   Filter to items whose `role` equals one of the supplied values. Repeatable; values are OR'ed together.
 

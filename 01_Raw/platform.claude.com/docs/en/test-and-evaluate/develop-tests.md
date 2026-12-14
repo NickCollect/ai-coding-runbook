@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/test-and-evaluate/develop-tests
-fetched_at: 2026-12-07T09:17:20.104990+00:00
+fetched_at: 2026-12-14T15:06:01.387874+00:00
 fetch_method: mintlify_md
 ---
 
@@ -14,6 +14,18 @@ Building a successful LLM-based application starts with clearly defining your su
 
 <Frame>
   ![Flowchart of prompt engineering: test cases, preliminary prompt, iterative testing and refinement, final validation, ship](https://platform.claude.com/docs/images/how-to-prompt-eng.svg)
+
+  * Steps, in order
+    * Develop test cases
+      * Note
+        * Don’t forget edge cases!
+    * Engineer preliminary prompt
+    * Test prompt against cases
+    * Refine prompt
+      * This step and the one before it repeat in a loop
+      * EVALS!
+    * Test against held-out evals
+    * Ship polished prompt
 </Frame>
 
 ## Define your success criteria

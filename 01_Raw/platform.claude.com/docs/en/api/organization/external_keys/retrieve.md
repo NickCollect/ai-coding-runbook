@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/organization/external_keys/retrieve
-fetched_at: 2026-11-23T08:28:22.258191+00:00
+fetched_at: 2026-12-14T15:06:05.667247+00:00
 fetch_method: mintlify_md
 ---
 
@@ -97,9 +97,9 @@ Retrieve a single external key config in the caller's organization by ID.
 
       - `role_arn: optional string or null`
 
-        **Deprecated**
+        **Deprecated**: Leave this field out.
 
-        IAM role ARN. Deprecated; this field is ignored.
+        IAM role ARN. This field is ignored.
 
     - `GCPExternalKeyConfig object`
 

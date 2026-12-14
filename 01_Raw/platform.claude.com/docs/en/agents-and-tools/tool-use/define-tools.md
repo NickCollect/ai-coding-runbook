@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
-fetched_at: 2026-12-07T09:17:16.761462+00:00
+fetched_at: 2026-12-14T15:05:53.567747+00:00
 fetch_method: mintlify_md
 ---
 
@@ -889,6 +889,29 @@ This diagram shows how the `auto`, `any`, and `tool` options work:
 
 <Frame>
   ![Diagram of three tool\_choice options: auto (a tool or a plain response), any (one of the tools), and tool (the named tool)](https://platform.claude.com/docs/images/tool_choice.svg)
+
+  * Tool choice
+  * tool\_choice options
+    * \{"type": "auto"}
+      * Claude picks one of these
+        * get\_order\_info
+        * send\_email
+        * create\_invoice
+        * respond without calling a tool
+    * \{"type": "any"}
+      * Claude must call one of these tools
+        * get\_order\_info
+        * send\_email
+        * create\_invoice
+      * Not allowed
+        * respond without calling a tool
+    * \{"type": "tool", "name": "send\_email"}
+      * Claude must call this tool
+        * send\_email
+      * Not allowed
+        * get\_order\_info
+        * create\_invoice
+        * respond without calling a tool
 </Frame>
 
 When `tool_choice` is `any` or `tool`, the API makes Claude’s response start with a tool call. As a result, Claude doesn’t emit a natural-language response or explanation before `tool_use` content blocks, even if you ask it to.
@@ -965,7 +988,7 @@ Custom tools are available on every model.
 #### [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview)
 
 * Availability: Available
-* Usage: Declare them on the agent with `type` `"custom"`. Calls arrive as `agent.custom_tool_use` events, and you reply with `user.custom_tool_result` events.
+* Usage: Declare them on the agent with `type` `"custom"`. Calls arrive as `agent.custom_tool_use` events, and you reply to an allowed call with a `user.custom_tool_result` event.
 
 | Status | Cloud platforms |
 | ----- | ----- |

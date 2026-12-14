@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/compliance/apps/sessions/remote/list
-fetched_at: 2026-12-07T09:17:27.749136+00:00
+fetched_at: 2026-12-14T15:06:23.591714+00:00
 fetch_method: mintlify_md
 ---
 
@@ -45,13 +45,13 @@ returned, and the error does not say which organization it is.
 
   - `gt: optional string`
 
-    Filter remote sessions created after this time (RFC 3339 format)
+    Filter remote sessions created after this time (RFC 3339 format). See `created_at.gte` for polling advice.
 
     format: date-time
 
   - `gte: optional string`
 
-    Filter remote sessions created at or after this time (RFC 3339 format)
+    Filter remote sessions created at or after this time (RFC 3339 format). A session can join the list some time after its `created_at`, behind sessions already returned, so when polling, start each window well before the previous poll began and deduplicate by `id`. An overlap does not cover every such session; omit the time filters to list those too.
 
     format: date-time
 
@@ -83,7 +83,7 @@ returned, and the error does not say which organization it is.
 
   - `"updated_at"`
 
-- `organization_ids: optional array of string`
+- `"organization_ids[]": optional array of string`
 
   Filter to specific child organization identifiers. Omit to enumerate every child organization the key may read.
 
@@ -93,7 +93,7 @@ returned, and the error does not say which organization it is.
 
   Opaque pagination token from a previous response's `next_page` field. Pass this to retrieve the next page of results. Clients should treat this value as an opaque string and not attempt to parse or interpret its contents, as the format may change without notice.
 
-- `project_ids: optional array of string`
+- `"project_ids[]": optional array of string`
 
   Filter to the sessions of up to 10 projects. Takes only the ID of a project whose `is_coordinated` is true; any other project's ID is a 400. Also a 400 when the projects hold more than 5,000 sessions between them. Requires exactly one organization; cannot be combined with `user_ids[]`.
 
@@ -113,7 +113,7 @@ returned, and the error does not say which organization it is.
 
     format: date-time
 
-- `user_ids: optional array of string`
+- `"user_ids[]": optional array of string`
 
   Filter to sessions owned by specific users (max 10 per request). Agent-owned sessions are excluded when this filter is set.
 
@@ -162,6 +162,22 @@ returned, and the error does not say which organization it is.
   - `scheduled_task_id: string or null`
 
     ID of the scheduled task whose run started the session, prefixed `trig_`. The task may no longer exist. Null when no task is recorded, even if a task started or ran in the session.
+
+  - `slack: object or null`
+
+    A Claude Tag session's Slack conversation: the thread, channel or direct message that the session serves now, or null while that is a thread with no first message yet; otherwise the most recent thread that it served; otherwise the whole channel that it was created for. A whole direct message is not named once its session stops serving it. Null for a session whose `product_surface` is not `claude_tag`, for every session while the list is not narrowed to the products that it serves, and where no conversation is recorded, so null does not show that the session served none. It can change, or become null, while the session exists, and that alone does not move `updated_at`. Always null on the messages endpoint.
+
+    - `channel_id: string`
+
+      Slack's identifier of the channel, e.g. `C0456EFGH`, or of the direct message, e.g. `D0789JKLM`.
+
+    - `thread_id: string or null`
+
+      Slack's identifier of the thread: the `ts` of its first message, e.g. `1700000000.000100`, which Slack and the Activity Feed name `thread_ts`. It is unique only within `channel_id`. Null when the conversation is a whole channel or direct message.
+
+    - `workspace_id: string or null`
+
+      Slack's identifier of the workspace, e.g. `T0123ABCD`, or of the Slack Enterprise Grid, e.g. `E0123ABCD`, where the conversation is recorded under the Grid and not one of its workspaces. Some older workspace identifiers also begin with `E`. Null when neither is recorded.
 
   - `started_by_user: object or null`
 

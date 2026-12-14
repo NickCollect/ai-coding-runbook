@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/telemetry_destinations/list
-fetched_at: 2026-12-07T09:17:26.586558+00:00
+fetched_at: 2026-12-14T15:06:18.908313+00:00
 fetch_method: mintlify_md
 ---
 
@@ -15,7 +15,7 @@ url: https://platform.claude.com/docs/en/api/beta/organization/telemetry_destina
 
 List the organization's destinations, newest first, optionally only those that cover given workspaces.
 
-See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry?sdk_languages=http#set-up-api-tracing) to learn more about destinations.
+See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api?sdk_languages=http) to learn more about destinations.
 
 ## Query parameters
 
@@ -29,7 +29,7 @@ See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-
 
   Opaque cursor from a previous response's `next_page`. Leave it out to get the first page.
 
-- `workspace_ids: optional array of string`
+- `"workspace_ids[]": optional array of string`
 
   Return only the destinations that cover at least one of these workspaces (`wrkspc_...`).
 
@@ -141,11 +141,19 @@ See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-
 
   - `"experimental-claude-tag-2026-10-21"`
 
+  - `"admin-ip-allowlist-2026-10-22"`
+
   - `"ce-claude-code-managed-settings-2026-10-06"`
+
+  - `"ce-connectors-2026-09-16"`
+
+  - `"ce-project-tags-2026-10-09"`
 
   - `"efs-2026-10-01"`
 
   - `"google-managed-data-controls-2026-09-01"`
+
+  - `"platform-efs-attestation-2026-11-05"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -211,7 +219,35 @@ See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-
 
     The most recent delivery results for this destination.
 
+    - `traces: BetaTelemetryDestinationSignalDeliveryHealth`
+
+      The most recent results of the deliveries of spans to this destination.
+
+      - `last_error: string or null`
+
+        A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.
+
+        Examples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.
+
+        `last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.
+
+        See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api?sdk_languages=http#delivery-errors) to learn the likely cause of each error.
+
+      - `last_error_at: string or null`
+
+        Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.
+
+        format: date-time
+
+      - `last_success_at: string or null`
+
+        Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.
+
+        format: date-time
+
     - `last_error: string or null`
+
+      **Deprecated**: Read `delivery_health.traces.last_error` instead.
 
       A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.
 
@@ -219,15 +255,19 @@ See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-
 
       `last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.
 
-      See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry?sdk_languages=http#delivery-errors) to learn the likely cause of each error.
+      See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api?sdk_languages=http#delivery-errors) to learn the likely cause of each error.
 
     - `last_error_at: string or null`
+
+      **Deprecated**: Read `delivery_health.traces.last_error_at` instead.
 
       Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.
 
       format: date-time
 
     - `last_success_at: string or null`
+
+      **Deprecated**: Read `delivery_health.traces.last_success_at` instead.
 
       Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.
 
@@ -319,7 +359,7 @@ See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-
 
       The full URL that the API posts traces to, exactly as registered, or `null` if the destination doesn't have one.
 
-      When it is `null`, the API posts traces to `endpoint_url` with `/v1/traces` appended.
+      When it is `null`, the API posts traces to the destination's `endpoint_url` with `/v1/traces` appended.
 
     - `max_content_bytes: number or null`
 
@@ -383,7 +423,12 @@ curl https://api.anthropic.com/v1/organizations/telemetry_destinations \
       "delivery_health": {
         "last_error": "last_error",
         "last_error_at": "2019-12-27T18:11:19.117Z",
-        "last_success_at": "2019-12-27T18:11:19.117Z"
+        "last_success_at": "2019-12-27T18:11:19.117Z",
+        "traces": {
+          "last_error": "last_error",
+          "last_error_at": "2019-12-27T18:11:19.117Z",
+          "last_success_at": "2019-12-27T18:11:19.117Z"
+        }
       },
       "display_name": "display_name",
       "endpoint_url": "endpoint_url",

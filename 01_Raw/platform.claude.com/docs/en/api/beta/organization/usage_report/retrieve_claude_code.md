@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/usage_report/retrieve_claude_code
-fetched_at: 2026-12-07T09:17:25.638045+00:00
+fetched_at: 2026-12-14T15:06:16.025923+00:00
 fetch_method: mintlify_md
 ---
 
@@ -201,9 +201,10 @@ Enables organizations to analyze developer productivity and build custom dashboa
 ## Example
 
 ```bash
-curl https://api.anthropic.com/v1/organizations/usage_report/claude_code \
+curl -G https://api.anthropic.com/v1/organizations/usage_report/claude_code \
     -H 'anthropic-version: 2026-10-21' \
-    -H "Authorization: Bearer $ANTHROPIC_API_KEY"
+    -H "Authorization: Bearer $ANTHROPIC_API_KEY" \
+    -d 'starting_at=2026-07-01'
 ```
 
 ### Response (200)

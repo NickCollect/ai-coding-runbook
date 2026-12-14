@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/analytics-api
-fetched_at: 2026-12-07T09:17:19.100872+00:00
+fetched_at: 2026-12-14T15:05:58.611163+00:00
 fetch_method: mintlify_md
 ---
 
@@ -22,7 +22,7 @@ The two APIs use different key types, created in different places by different r
 | API | Key type | Created in | Who can create it | What it covers |
 | ----- | ----- | ----- | ----- | ----- |
 | **Claude Code Analytics API** | Console Admin API key | [Admin keys](https://platform.claude.com/keys/admin-keys) page in the Claude Console | Organization admin | Daily Claude Code metrics for each user: sessions, lines of code, commits, pull requests, tool acceptance, and estimated cost by model |
-| **Claude Enterprise Analytics API** | Analytics API key | [API settings](https://claude.ai/admin-settings/api-access) page in claude.ai (**Organization settings** > **API**) | Primary owner | Organization-wide engagement and adoption (user activity, active-user summaries, project, skill, and connector usage), plus cost and usage reports |
+| **Claude Enterprise Analytics API** | Analytics API key | [API settings](https://claude.ai/admin-settings/api-access) page in claude.ai (**API** under **Organization settings**) | Primary owner | Organization-wide engagement and adoption (user activity, active-user summaries, project, skill, and connector usage), plus cost and usage reports |
 
 The two key types differ in what they can call:
 
@@ -69,7 +69,7 @@ The Claude Enterprise Analytics API is available to Claude Enterprise organizati
   </Step>
 
   <Step title="Turn on the Analytics API and create a key">
-    Go to the [API settings](https://claude.ai/admin-settings/api-access) page in claude.ai (**Organization settings** > **API**) and turn on the **Analytics API** toggle. Then, in the **Keys** section, click **Create key**, name the key, select the `read:analytics` scope, and click **Create**. Copy the displayed secret and store it in your secrets manager.
+    Go to the [API settings](https://claude.ai/admin-settings/api-access) page in claude.ai (**API** under **Organization settings**) and turn on the **Analytics API** toggle. Then, in the **Keys** section, click **Create key**, name the key, select the `read:analytics` scope, and click **Create**. Copy the displayed secret and store it in your secrets manager.
   </Step>
 
   <Step title="Call the API">

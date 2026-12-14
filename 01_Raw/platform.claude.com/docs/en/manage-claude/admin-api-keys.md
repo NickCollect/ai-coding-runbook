@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/admin-api-keys
-fetched_at: 2026-12-07T09:17:18.610461+00:00
+fetched_at: 2026-12-14T15:05:57.771415+00:00
 fetch_method: mintlify_md
 ---
 
@@ -82,6 +82,8 @@ A Console Admin API key manages the Claude Console organization it was created i
 | [Claude Code Analytics API](https://platform.claude.com/docs/en/manage-claude/claude-code-analytics-api) | Report on Claude Code productivity |
 | [Compliance API Activity Feed](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed) | Read organization-wide activity events |
 
+A Console Admin API key can also read and replace the IP allowlist through endpoints that are in beta. See [Manage the IP allowlist with the Admin API](https://platform.claude.com/docs/en/manage-claude/ip-allowlist-api).
+
 A key that you create while the [Safety Cases API](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/safety-cases-api#get-access) is available to your organization also reaches that API.
 
 ## Get an access token with the `org:admin` scope
@@ -106,7 +108,7 @@ You need the latest version of the `ant` CLI. To check yours, compare the output
     For Linux environments, download the release binary directly.
 
     ```bash
-    VERSION=2.16.0
+    VERSION=2.19.0
     OS=$(uname -s | tr '[:upper:]' '[:lower:]')
     case $(uname -m) in
       x86_64) ARCH=amd64 ;;
@@ -120,7 +122,7 @@ You need the latest version of the `ant` CLI. To check yours, compare the output
   </Tab>
 
   <Tab title="go install">
-    You can also install the CLI from source with `go install`, which requires Go 1.26.10 or later.
+    You can also install the CLI from source with `go install`, which requires Go 1.26.11 or later.
 
     ```bash
     go install github.com/anthropics/anthropic-cli/v2/cmd/ant@latest
@@ -205,10 +207,7 @@ Before you start:
 
 ### Key access
 
-When you select a Compliance API scope in claude.ai, the key form can show **Key access** options:
-
-* **Only this organization:** The key is for your organization. This option is selected by default.
-* **All organizations:** The key’s Compliance API scopes reach all linked organizations. Only the primary owner can select this option. The key can then hold only Compliance API, group, and audit scopes.
+A key that you create in claude.ai is for your organization only. For a key that works across all organizations under your parent organization, see [Keys under Centralized Management](https://platform.claude.com/docs/en/manage-claude/admin-api-keys#keys-under-centralized-management).
 
 ### Create the key in claude.ai
 
@@ -218,15 +217,11 @@ When you select a Compliance API scope in claude.ai, the key form can show **Key
   </Step>
 
   <Step title="Open API settings">
-    Sign in to claude.ai and open your organization’s [API settings](https://claude.ai/admin-settings/api-access), at **Organization settings** > **API**. Find the **Keys** section.
+    Sign in to claude.ai and open the [API settings](https://claude.ai/admin-settings/api-access) page (**API** under **Organization settings**). Find the **Keys** section.
   </Step>
 
   <Step title="Name the key and select its scopes">
-    Click **Create key** and name the key. If the key needs Compliance API scopes, select them first.
-
-    If **Key access** appears, choose which organizations the key reaches. See [Key access](https://platform.claude.com/docs/en/manage-claude/admin-api-keys#key-access).
-
-    Then, select any other scopes.
+    Click **Create key**, name the key, and select its scopes.
   </Step>
 
   <Step title="Create the key">
@@ -238,9 +233,20 @@ When you select a Compliance API scope in claude.ai, the key form can show **Key
   </Step>
 </Steps>
 
+## Keys under Centralized Management
+
+To create a key that works across all organizations under your parent organization, your parent organization must be enrolled in [Centralized Management](https://support.claude.com/en/articles/18232924-get-started-with-centralized-management) and include a Claude Enterprise organization. Otherwise, create a key in each organization. Existing keys from claude.ai or the Claude Console that work across all organizations keep that access.
+
+Create and delete these keys on the [API keys page of admin.claude.com](https://admin.claude.com/api-keys), under **Identity and access**. The role you need depends on the key’s scopes:
+
+* **Compliance API scopes:** parent organization owner
+* **Group scopes only:** parent organization owner or admin
+
+If the key replaces one with the `read:org_audit` scope, select `read:compliance_activities`, `read:compliance_user_data`, `read:compliance_org_data`, and `read:rbac_groups` instead. To read members, invites, or custom roles, also create a `read:members` key in each organization.
+
 ## Create a key for a parent organization
 
-A `read:analytics` key at the parent organization level is only available with Centralized Management, which is in beta. The parent organization also needs at least one organization on the Claude Enterprise plan.
+A `read:analytics` key at the parent organization level is only available with Centralized Management. The parent organization also needs at least one organization on the Claude Enterprise plan.
 
 A parent organization owner or admin creates the key under **Identity and access** on the [API keys](https://admin.claude.com/api-keys) page of admin.claude.com. Click **Create key**, name the key, and select the `read:analytics` scope to [report usage and cost across the parent organization](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api#report-across-a-parent-organization).
 
@@ -254,11 +260,11 @@ If a key lacks a scope that an endpoint needs, the call fails with `403 Forbidde
 
 An Enterprise Admin API key doesn’t expire. To replace a key of either kind, follow these steps:
 
-1. **Create a new key.** Follow this page’s steps for your kind of organization.
+1. **Create a new key.** Follow this page’s steps for your kind of organization. To replace a key that reads other organizations too, see [Keys under Centralized Management](https://platform.claude.com/docs/en/manage-claude/admin-api-keys#keys-under-centralized-management).
 
 2. **Switch your program to the new key.** Check that its calls succeed.
 
 3. **Delete the old key.** Where you delete it depends on its kind:
 
    * **Console Admin API key:** Delete it on the [Admin keys](https://platform.claude.com/keys/admin-keys) page in the Claude Console.
-   * **Enterprise Admin API key:** Delete it in your organization’s [API settings](https://claude.ai/admin-settings/api-access) in claude.ai, at **Organization settings** > **API**.
+   * **Enterprise Admin API key:** Delete it on the [API settings](https://claude.ai/admin-settings/api-access) page in claude.ai (**API** under **Organization settings**).

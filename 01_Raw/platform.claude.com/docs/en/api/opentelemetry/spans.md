@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/opentelemetry/spans
-fetched_at: 2026-12-07T09:17:21.208349+00:00
+fetched_at: 2026-12-14T15:06:04.141529+00:00
 fetch_method: mintlify_md
 ---
 
@@ -194,6 +194,23 @@ The span has the [token usage attributes](https://platform.claude.com/docs/en/ap
 
 A request’s spans don’t have the response’s server tool usage counts, such as `web_search_requests`. Instead, the API emits a [tool span](https://platform.claude.com/docs/en/api/opentelemetry/spans#anthropic-tool-use-anthropic-mcp-tool-use-and-anthropic-custom-tool-use) for each use of a server tool.
 
+### `anthropic.messages.create` for a request in a Message Batch
+
+The same as the API’s [`anthropic.messages.create`](https://platform.claude.com/docs/en/api/opentelemetry/spans#anthropic-messages-create) span, except for the following:
+
+* **Source:** The API, when it processes a request in a [Message Batch](https://platform.claude.com/docs/en/build-with-claude/batch-processing).
+* **Parent:** None.
+
+The span doesn’t have the [request span attributes](https://platform.claude.com/docs/en/api/opentelemetry/spans#request-span-attributes) or `user.id`. It doesn’t have `anthropic.request.service_tier` either, because a batch ignores a request’s `service_tier`. It has the following attribute too:
+
+| Attribute | Type | Description |
+| ----- | ----- | ----- |
+| `anthropic.message.batch.id` | `string` | The ID of the batch that the request is in. |
+
+The API can process a request more than once, so a request can have more than one span, each in its own trace. If an attempt fails and the API retries it, that attempt’s span can have the status `ERROR` even though the request succeeds later. The batch’s results have each request’s outcome. In [content mode](https://platform.claude.com/docs/en/manage-claude/opentelemetry#choose-a-content-mode), only the trace for the attempt that produces the result has the reply and the content on tool spans.
+
+A large batch can send many spans. If your destination can’t keep up, the API drops these spans before the spans for your other requests. To turn off these spans for a batch, send its create request with a [`traceparent` header](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#connect-api-spans-to-your-own-traces) with the sampled flag off, for example `traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00`. In the SDK, the flag follows your sampler.
+
 ### `anthropic.messages.count_tokens`
 
 * **Source:** The SDK. The API doesn’t emit a span for [`POST /v1/messages/count_tokens`](https://platform.claude.com/docs/en/api/messages/count_tokens).
@@ -258,6 +275,8 @@ The same as [`anthropic.sessions.<method>`](https://platform.claude.com/docs/en/
 
 A turn starts when its thread enters the `running` state and ends when the thread leaves it.
 
+The API emits the span for a turn that starts because a workflow run ended, and the spans under it, even when the session’s requests had the [sampled flag](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#connect-api-spans-to-your-own-traces) off.
+
 | Attribute | Type | Description |
 | ----- | ----- | ----- |
 | `gen_ai.operation.name` | `string` | `invoke_agent` |
@@ -308,7 +327,8 @@ The span has the [token usage attributes](https://platform.claude.com/docs/en/ap
 * **Parent of the API span:**
 
   * **Messages API:** The [`anthropic.messages.create`](https://platform.claude.com/docs/en/api/opentelemetry/spans#anthropic-messages-create) span for the request in which the API runs the tool.
-  * **Managed Agents:** The [`anthropic.session.turn`](https://platform.claude.com/docs/en/api/opentelemetry/spans#anthropic-session-turn) span for the turn in which the tool runs. For a tool use that waits for a [`user.tool_confirmation`](https://platform.claude.com/docs/en/api/beta/sessions/events#beta_managed_agents_user_tool_confirmation_event) event, that is the turn that starts because of the confirmation.
+  * **Managed Agents without async tools:** The [`anthropic.session.turn`](https://platform.claude.com/docs/en/api/opentelemetry/spans#anthropic-session-turn) span for the turn in which the tool runs. For a tool use that waits for a [`user.tool_confirmation`](https://platform.claude.com/docs/en/api/beta/sessions/events#beta_managed_agents_user_tool_confirmation_event) event, that is the turn that starts because of the confirmation.
+  * **Managed Agents with [async tools](https://platform.claude.com/docs/en/managed-agents/async-tools):** The `anthropic.session.turn` span for the turn in which the tool runs. The script that the agent writes to call its tools has no span. If the thread is `running` when it reads a `user.tool_confirmation`, no turn span starts. The tool use and its confirmation can then be in one turn span. If the confirmation takes an idle thread to `running`, it starts a turn span, even when other calls still wait on the application.
   * For a tool use from code that another tool runs, the tool span for that tool. On the Messages API, that tool is the [code execution tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool).
 
 * **Children of the SDK span:** The spans that the tool’s code starts.

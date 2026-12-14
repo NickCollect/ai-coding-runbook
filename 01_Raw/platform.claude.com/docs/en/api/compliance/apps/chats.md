@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/compliance/apps/chats
-fetched_at: 2026-12-07T09:17:27.461026+00:00
+fetched_at: 2026-12-14T15:06:22.751988+00:00
 fetch_method: mintlify_md
 ---
 
@@ -85,11 +85,11 @@ no time filter) with the default `order_by`. `user_ids[]` with
 
   - `"updated_at"`
 
-- `organization_ids: optional array of string`
+- `"organization_ids[]": optional array of string`
 
   Filter by organization IDs (accepts `org_...` or organization UUID). Enumerate IDs via `GET /v1/compliance/organizations`.
 
-- `project_ids: optional array of string`
+- `"project_ids[]": optional array of string`
 
   Filter by project IDs. Enumerate IDs via `GET /v1/compliance/apps/projects`. A project whose `is_coordinated` is true holds no chats, so its ID adds none. Requires user_ids[]; not supported for org-wide queries.
 
@@ -119,7 +119,7 @@ no time filter) with the default `order_by`. `user_ids[]` with
 
     format: date-time
 
-- `user_ids: optional array of string`
+- `"user_ids[]": optional array of string`
 
   Filter to chats created by specific users (max 10 per request). Omit for an org-wide query. Enumerate IDs via `GET /v1/compliance/organizations/{org_uuid}/users`. Deprecated combination: passing `user_ids[]` together with any `updated_at.*` filter is deprecated and will be rejected after 2026-09-22. For `updated_at`-windowed polling, omit `user_ids[]` and use `order_by=updated_at` with `after_id` pagination.
 
@@ -139,7 +139,7 @@ no time filter) with the default `order_by`. `user_ids[]` with
 
 - `data: array of object`
 
-  List of chat metadata sorted chronologically by the request's `order_by` key (default `created_at`), tie break by id
+  List of chat metadata sorted chronologically by the request's `order_by` key (default `created_at`), tie break by id. A page can hold fewer than `limit` chats, even none, while `has_more` is true.
 
   - `id: string`
 
@@ -203,15 +203,15 @@ no time filter) with the default `order_by`. `user_ids[]` with
 
 - `first_id: string or null`
 
-  Opaque pagination cursor for the first chat in the current result set. Pass as `before_id` on the next request to page backwards. Backward pagination is only supported for per-user queries (`user_ids[]` set); org-wide queries do not accept `before_id`. Clients should treat this value as an opaque string and not attempt to parse or interpret its contents, as the format may change without notice.
+  Opaque pagination cursor for the start of the current result set. Pass as `before_id` on the next request to page backwards. Backward pagination is only supported for per-user queries (`user_ids[]` set); org-wide queries do not accept `before_id`. Clients should treat this value as an opaque string and not attempt to parse or interpret its contents, as the format may change without notice. Set whenever `has_more` is true, even on an empty page.
 
 - `has_more: boolean`
 
-  Whether more records exist beyond the current result set
+  Whether more records may exist beyond the current result set
 
 - `last_id: string or null`
 
-  Opaque pagination cursor for the last chat in the current result set. Pass as `after_id` on the next request to page forwards. Clients should treat this value as an opaque string and not attempt to parse or interpret its contents, as the format may change without notice.
+  Opaque pagination cursor for the end of the current result set. Pass as `after_id` on the next request to page forwards. Clients should treat this value as an opaque string and not attempt to parse or interpret its contents, as the format may change without notice. Set whenever `has_more` is true, even on an empty page.
 
 ### Example
 
@@ -684,6 +684,68 @@ Retrieves message history and file metadata for a specific chat.
 
       MIME type of the file's preferred downloadable variant (e.g. 'application/pdf')
 
+    - `purview_sensitivity_labels: Found or NotApplicable or Unreadable or NotChecked or null`
+
+      The Microsoft Purview sensitivity labels that the file had when it was uploaded. Null when no answer is available, for example because Anthropic had not enabled this field for the organization when the file was uploaded, and always for a project file. Only `found` with an empty `labels` means that the file had no label. `found` alone does not mean that the file had one, so a rule that looks for labeled files must test the entries of `labels` and not only `type`. Treat a `type` that you do not recognize as an answer that is not known. The values come from unsigned text inside the file, so they are a signal to alert on and not proof of how the file is classified.
+
+      - `Found object`
+
+        The file's labels were read. If `labels` is empty, every place where a file of this type can store a label was read, and the file has no label other than ones marked disabled or removed.
+
+        - `type: optional "found"`
+
+          default: found
+
+        - `labels: optional array of object`
+
+          The labels that the file applies, in no particular order: at most 16, and no two with the same `label_id` and `entra_tenant_id`. If there is at least one, others may exist, because part of the file could not be read, the file names more than 16, or an ID in it is not a GUID.
+
+          - `label_id: string`
+
+            ID of the label in Microsoft Purview, a lowercase GUID.
+
+          - `entra_tenant_id: optional string or null`
+
+            Directory (tenant) ID of the Microsoft Entra tenant that the label belongs to, a lowercase GUID. Null or absent when the file does not name exactly one tenant for the label, or names something that is not a GUID.
+
+          - `has_protection: optional boolean or null`
+
+            Whether the file says that the label encrypts it. Null or absent when the file does not say.
+
+          - `label_name: optional string or null`
+
+            The name that the file gives the label, at most 256 characters. Returned only in file metadata and on the files of chat messages, not in the Activity Feed. It can differ from the label's display name in Microsoft Purview, so use `label_id` to look that up. Null or absent when no name was recorded, for example because the file stores no usable name or was uploaded before Anthropic began recording names.
+
+          - `set_at: optional string or null`
+
+            When the file says the label was applied, in UTC and whole seconds. Null or absent when it gives no time that can be read.
+
+            format: date-time
+
+      - `NotApplicable object`
+
+        Labels are not read from files of this type, whether or not such a file could hold one.
+
+        - `type: optional "not_applicable"`
+
+          default: not_applicable
+
+      - `Unreadable object`
+
+        No label could be read because of the file itself, for example because it is damaged or in an older Office format such as .doc.
+
+        - `type: optional "unreadable"`
+
+          default: unreadable
+
+      - `NotChecked object`
+
+        The read was not made or not completed for a reason that has nothing to do with the file's content, such as a timeout.
+
+        - `type: optional "not_checked"`
+
+          default: not_checked
+
     - `size_bytes: number or null`
 
       Size in bytes of the file's preferred downloadable variant, if known. Null for older files uploaded before size was recorded.
@@ -979,6 +1041,68 @@ download the bytes.
 
   MIME type of the file's preferred downloadable variant (e.g. 'application/pdf'). May be null for files with no downloadable content (e.g. code-interpreter outputs).
 
+- `purview_sensitivity_labels: Found or NotApplicable or Unreadable or NotChecked or null`
+
+  The Microsoft Purview sensitivity labels that the file had when it was uploaded. Null when no answer is available, for example because Anthropic had not enabled this field for the organization when the file was uploaded, and always for a project file. Only `found` with an empty `labels` means that the file had no label. `found` alone does not mean that the file had one, so a rule that looks for labeled files must test the entries of `labels` and not only `type`. Treat a `type` that you do not recognize as an answer that is not known. The values come from unsigned text inside the file, so they are a signal to alert on and not proof of how the file is classified.
+
+  - `Found object`
+
+    The file's labels were read. If `labels` is empty, every place where a file of this type can store a label was read, and the file has no label other than ones marked disabled or removed.
+
+    - `type: optional "found"`
+
+      default: found
+
+    - `labels: optional array of object`
+
+      The labels that the file applies, in no particular order: at most 16, and no two with the same `label_id` and `entra_tenant_id`. If there is at least one, others may exist, because part of the file could not be read, the file names more than 16, or an ID in it is not a GUID.
+
+      - `label_id: string`
+
+        ID of the label in Microsoft Purview, a lowercase GUID.
+
+      - `entra_tenant_id: optional string or null`
+
+        Directory (tenant) ID of the Microsoft Entra tenant that the label belongs to, a lowercase GUID. Null or absent when the file does not name exactly one tenant for the label, or names something that is not a GUID.
+
+      - `has_protection: optional boolean or null`
+
+        Whether the file says that the label encrypts it. Null or absent when the file does not say.
+
+      - `label_name: optional string or null`
+
+        The name that the file gives the label, at most 256 characters. Returned only in file metadata and on the files of chat messages, not in the Activity Feed. It can differ from the label's display name in Microsoft Purview, so use `label_id` to look that up. Null or absent when no name was recorded, for example because the file stores no usable name or was uploaded before Anthropic began recording names.
+
+      - `set_at: optional string or null`
+
+        When the file says the label was applied, in UTC and whole seconds. Null or absent when it gives no time that can be read.
+
+        format: date-time
+
+  - `NotApplicable object`
+
+    Labels are not read from files of this type, whether or not such a file could hold one.
+
+    - `type: optional "not_applicable"`
+
+      default: not_applicable
+
+  - `Unreadable object`
+
+    No label could be read because of the file itself, for example because it is damaged or in an older Office format such as .doc.
+
+    - `type: optional "unreadable"`
+
+      default: unreadable
+
+  - `NotChecked object`
+
+    The read was not made or not completed for a reason that has nothing to do with the file's content, such as a timeout.
+
+    - `type: optional "not_checked"`
+
+      default: not_checked
+
 - `size_bytes: number or null`
 
   Size in bytes of the file's preferred downloadable variant, if known
@@ -1068,6 +1192,11 @@ curl https://api.anthropic.com/v1/compliance/apps/chats/files/$CLAUDE_FILE_ID \
 **GET** `/v1/compliance/apps/chats/files/{claude_file_id}/content`
 
 Downloads the binary content of a file referenced in chat messages.
+
+An image file created on or after December 15, 2026 (UTC) downloads as the original
+file, in its own format, with any embedded metadata such as location or Content
+Credentials. An older image file, or one whose original is unavailable, usually
+downloads as a JPEG copy, which may be resized and has no such metadata.
 
 #### Path parameters
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/behavior
-fetched_at: 2026-12-07T09:17:27.907360+00:00
+fetched_at: 2026-12-14T15:06:24.170311+00:00
 fetch_method: mintlify_md
 ---
 
@@ -60,7 +60,9 @@ Which workspace a credential acts in depends on its type and its [OAuth scopes](
 | Federation or login token whose only scope is `org:admin` | None. |
 | Admin API key | None. |
 
-The last two rows are organization-level credentials. A block that uses one can’t set `workspace_id`. Some [personal keys and service account keys](https://platform.claude.com/docs/en/manage-claude/api-keys#key-types) are scoped to the organization, not to one workspace. The provider treats such a key as an organization-level credential.
+The credentials in the last two rows are organization-level. A block that uses one can’t set `workspace_id`.
+
+Some [personal keys and service account keys](https://platform.claude.com/docs/en/manage-claude/api-keys#key-types) are scoped to the organization, not to one workspace. The provider treats such a key as an organization-level credential.
 
 A login with only `org:admin` isn’t tied to a workspace. A federation token with only that scope is tied to one, but you can’t pin it with `workspace_id`. For such a token to manage [organization webhooks](https://platform.claude.com/docs/en/manage-claude/organization-webhooks#before-you-begin), that workspace must be your organization’s [default workspace](https://platform.claude.com/docs/en/manage-claude/workspaces#how-workspaces-work). The table’s first row says how a federation token gets its workspace.
 
@@ -83,6 +85,8 @@ The organization resources manage your organization’s [workspaces](https://pla
 | `anthropic_federation_rule_workspace` | Disables the rule in that workspace. A rule with `applies_to_all_workspaces` set to `true` stays enabled there, as [Federation rules](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/behavior#federation-rules) describes. |
 | `anthropic_external_key` | Deletes the key configuration, but only while no workspace, archived or not, uses the key. Attaching the key to a workspace is one-way. To stop managing the key, use a `removed` block with `lifecycle { destroy = false }`. |
 | `anthropic_beta_telemetry_destination` | Deletes the destination. |
+
+The `anthropic_beta_claude_tag_*` resources manage Claude Tag in Slack for a Claude Enterprise organization. They take an Enterprise Admin API key, not the credentials under [Credentials for each resource](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/behavior#credentials-for-each-resource). Give them a configuration or a provider block of their own, pinned to the Claude Enterprise organization. If other provider blocks share the configuration, set `profile` in each, so that they don’t pick up that key from `ANTHROPIC_API_KEY` (see [Multiple identities](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#multiple-identities)). See [Manage settings with Terraform](https://platform.claude.com/docs/en/manage-claude/claude-tag-api#manage-settings-with-terraform).
 
 Use `anthropic_workspace_member` for people with an organization role such as user or developer. Organization admins and billing members already hold a role in every workspace. The API rejects adding them to a workspace or removing them from one.
 
@@ -110,7 +114,7 @@ This table shows which credentials the resources on this page accept on the Clau
 | Resources | Federation profile | Login | Workspace-scoped [Developer API key](https://platform.claude.com/docs/en/manage-claude/api-keys#key-types) | [Admin API key](https://platform.claude.com/docs/en/manage-claude/admin-api-keys) |
 | ----- | ----- | ----- | ----- | ----- |
 | [Managed Agents resources](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/behavior#managed-agents-resources) | [Rule with `workspace:developer`](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#run-terraform-from-a-pipeline). No other scope works. | With the default scopes, as [Run Terraform at a terminal](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#run-terraform-at-a-terminal) describes.<br />`--scope org:admin` replaces them. | Yes | No |
-| [Organization resources](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/behavior#organization-resources): workspaces, workspace members, external keys, OpenTelemetry destinations, and organization user data sources | [Rule with `org:admin`](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#organization-credentials) | [`--scope org:admin`](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#organization-credentials) | No | Yes |
+| [Organization resources](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/behavior#organization-resources): workspaces, workspace members, external keys, OpenTelemetry destinations, and organization user data sources | [Rule with `org:admin`](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#organization-credentials) | [`--scope org:admin`](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#organization-credentials) | No | Yes, except for changes to OpenTelemetry destinations. |
 | [Organization resources](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/behavior#organization-resources): service accounts, workspace service accounts, federation issuers, federation rules, and federation rule workspaces | [Rule with `org:admin`](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#organization-credentials) | [`--scope org:admin`](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#organization-credentials) | No | No. These endpoints need an `org:admin` token. |
 
 In this table, a token from the [federation environment variables](https://platform.claude.com/docs/en/manage-claude/wif-reference#environment-variables) counts as a federation profile. A token in `ANTHROPIC_AUTH_TOKEN` or the block’s `auth_token` counts as the credential that it came from.
@@ -125,7 +129,7 @@ If Terraform already manages any of these resources, it can’t tell whether the
 
 To fix the error, give the provider block that manages the resources a credential with `org:admin`, and then run the command again. The credential’s user or service account needs the admin organization role. For instructions, see [Organization credentials](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#organization-credentials).
 
-A [personal or service account key](https://platform.claude.com/docs/en/manage-claude/api-keys#key-types) scoped to the organization can’t manage Managed Agents resources through the provider. It also can’t manage service accounts, workspace service accounts, or federation resources. To manage workspaces, workspace members, external keys, and OpenTelemetry destinations, its user or service account needs the admin organization role.
+A [personal or service account key](https://platform.claude.com/docs/en/manage-claude/api-keys#key-types) scoped to the organization can’t manage Managed Agents resources through the provider. It also can’t manage service accounts, workspace service accounts, or federation resources. To manage workspaces, workspace members, and external keys, its user or service account needs the admin organization role. The key can read OpenTelemetry destinations but can’t create, change, or destroy them. If an apply revokes the credentials that a destination uses at your observability platform, the key can’t give the destination new ones. The destination’s exports then stop.
 
 ## Resources on each cloud platform
 

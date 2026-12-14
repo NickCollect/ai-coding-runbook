@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/opentelemetry
-fetched_at: 2026-12-07T09:17:19.185376+00:00
+fetched_at: 2026-12-14T15:05:58.942993+00:00
 fetch_method: mintlify_md
 ---
 
@@ -71,7 +71,7 @@ Set up OpenTelemetry tracing with the Claude API and Anthropic SDK
   </Card>
 
   <Card title="Set up API tracing" icon="cloud" href="https://platform.claude.com/docs/en/manage-claude/opentelemetry/api" layout="horizontal">
-    Add a destination in the Claude Console.
+    Add a destination in the Claude Console or with the Admin API.
   </Card>
 
   <Card title="Span reference" icon="book" href="https://platform.claude.com/docs/en/api/opentelemetry/spans" layout="horizontal">
@@ -90,7 +90,7 @@ Set up OpenTelemetry tracing with the Claude API and Anthropic SDK
 | Client tools, run by the [tool runner](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner) | ✅ | — | ✅ |
 | Tools in a [self-hosted sandbox](https://platform.claude.com/docs/en/manage-claude/opentelemetry/sdk#trace-a-self-hosted-sandbox) | ✅ | — | ✅ |
 | Other API requests, such as uploading files | ✅ | — | ✅ |
-| Setup | [Code](https://platform.claude.com/docs/en/manage-claude/opentelemetry/sdk) | [Console](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api) | Both |
+| Setup | [SDK setup in code](https://platform.claude.com/docs/en/manage-claude/opentelemetry/sdk) | [Console or Admin API](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api) | Both |
 | Required permission | None | [Admin](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#what-you-need) | [Admin](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#what-you-need) |
 | Coverage | Clients using the SDK | Any client | Any client |
 | Cloud platform support | See [Availability of SDK tracing](https://platform.claude.com/docs/en/manage-claude/opentelemetry/sdk#feature-availability) | Claude API<br />Claude Platform on AWS | Claude API<br />Claude Platform on AWS |
@@ -195,7 +195,7 @@ Change the limit in these cases:
 * **Your observability platform accepts larger payloads:** Raise or remove the limit to keep long prompts and responses whole. A full 1M-token context window needs about 4 MB.
 * **Your observability platform or a proxy in front of it rejects large requests:** Lower the limit.
 
-In the SDK, set `traces.max_content_bytes` (typescript, java, php: `traces.maxContentBytes`; csharp: `Traces.MaxContentBytes`; go: `option.WithOpenTelemetryTracesMaxContentBytes()`). In the Console, set **Content mode** to **Full content** when you [add a destination](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#add-a-destination), then set **Maximum content size in MB** under **Advanced settings**.
+In the SDK, set `traces.max_content_bytes` (typescript, java, php: `traces.maxContentBytes`; csharp: `Traces.MaxContentBytes`; go: `option.WithOpenTelemetryTracesMaxContentBytes()`). In the Console, set **Span content** to **Full content** when you [add a destination](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#add-a-destination), then set **Maximum content size in MB** under **Advanced** in the **Traces** section.
 
 ## Example traces and how to read them
 
@@ -213,6 +213,8 @@ In this example, your application calls the [tool runner](https://platform.claud
 6. In the second request, the model gives the final answer.
 
 ![Example Messages tool runner trace: two requests with client and server spans, model requests, web\_search, and get\_weather](https://platform.claude.com/docs/images/opentelemetry-sdk-trace-shape.svg)
+
+A timeline with one row per span, indented under its parent span. The root span answer\_question, from your code, lasts the whole trace. Under it, anthropic.messages.tool\_runner from the SDK runs for most of that time and holds three spans, one after another. The first is an anthropic.messages.create CLIENT span from the SDK, which asks to use a tool. It holds a SERVER span of the same name from the API, and that holds, in order, an anthropic.model\_request, an anthropic.tool\_use web\_search where the API runs the tool, and a second anthropic.model\_request. The second is a short anthropic.custom\_tool\_use get\_weather span from the SDK, which runs your tool. The third is another anthropic.messages.create CLIENT span, for the final answer, holding a SERVER span with one anthropic.model\_request. The third span ends just before tool\_runner does.
 
 The SDK in your application emits the [`anthropic.messages.tool_runner`](https://platform.claude.com/docs/en/api/opentelemetry/spans#anthropic-messages-tool-runner) span, the [`anthropic.custom_tool_use`](https://platform.claude.com/docs/en/api/opentelemetry/spans#anthropic-tool-use-anthropic-mcp-tool-use-and-anthropic-custom-tool-use) span, and each request’s client span. To get these spans, [set up SDK tracing](https://platform.claude.com/docs/en/manage-claude/opentelemetry/sdk).
 
@@ -238,9 +240,11 @@ This example follows one chat request, in which your application sends a message
 
 ![Example Managed Agents session trace: POST /chat, four session event requests, three turns, a bash tool use, and list\_issues](https://platform.claude.com/docs/images/opentelemetry-trace-shape.svg)
 
+A timeline with one row per span, indented under its parent span. POST /chat, a SERVER span from your code, lasts the whole trace. Under it are SDK CLIENT spans for four requests, each with an API SERVER span of the same name as its child, and one SDK tool span. anthropic.sessions.events.stream runs nearly the whole trace, and anthropic.sessions.events.list runs briefly at the start. Then anthropic.sessions.events.send sends a user message. Its server span starts an anthropic.session.turn that runs on after that span ends, and stops with stop reason requires\_action. The turn holds, in order, an anthropic.model\_request, an anthropic.tool\_use bash with gen\_ai.tool.name = bash, an anthropic.session.turn on another thread with its own anthropic.model\_request, and a last anthropic.model\_request. After the turn, the SDK span anthropic.custom\_tool\_use list\_issues runs your tool, with a list\_issues span from your code inside it. Last, a second anthropic.sessions.events.send sends the tool result. Its server span starts a second anthropic.session.turn, which also runs on after that span ends and holds one long anthropic.model\_request that runs almost to the end of the trace.
+
 The SDK in your application emits the [`anthropic.custom_tool_use`](https://platform.claude.com/docs/en/api/opentelemetry/spans#anthropic-tool-use-anthropic-mcp-tool-use-and-anthropic-custom-tool-use) span and each request’s client span. To get these spans, [set up SDK tracing](https://platform.claude.com/docs/en/manage-claude/opentelemetry/sdk).
 
-A session’s spans can be in several traces, for example when you send a later request from a new root trace. With [multiagent](https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration) on, a session can also have several threads. To find the spans you need, group them by an ID.
+A session’s spans can be in several traces, for example when you send a later request from a new root trace. With [multiagent orchestration](https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration) on, a session can also have several threads. To find the spans you need, group them by an ID.
 
 * **One thread:** Group spans by `gen_ai.conversation.id`, which holds the session thread ID. Sort them by start time to read the thread as a transcript.
 * **A whole session, with all its threads:** Group spans by `anthropic.session.id`, across traces.

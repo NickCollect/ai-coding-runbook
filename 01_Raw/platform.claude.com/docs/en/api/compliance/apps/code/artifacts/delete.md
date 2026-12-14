@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/compliance/apps/code/artifacts/delete
-fetched_at: 2026-11-16T07:31:01.138906+00:00
+fetched_at: 2026-12-14T15:06:23.838276+00:00
 fetch_method: mintlify_md
 ---
 
@@ -20,7 +20,8 @@ completes asynchronously.
 
 Returns 404 for Artifacts that don't exist or belong to another parent
 organization. Returns 404 on a repeated delete of an already-deleted
-Artifact.
+Artifact. Returns 403 with error code `deletion_not_allowed` in place of the 404
+when the server cannot delete in every organization that the key reaches.
 
 ## Path parameters
 

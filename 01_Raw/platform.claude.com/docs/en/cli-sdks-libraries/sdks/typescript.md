@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/typescript
-fetched_at: 2026-12-07T09:17:20.998597+00:00
+fetched_at: 2026-12-14T15:06:03.674362+00:00
 fetch_method: mintlify_md
 ---
 
@@ -13,7 +13,7 @@ description: Install and configure the Anthropic TypeScript SDK for Node.js, Den
 This library provides convenient access to the Claude API from TypeScript or JavaScript.
 
 <Info>
-  For API feature documentation with code examples, see the [API reference](https://platform.claude.com/docs/en/api/overview). This page covers TypeScript-specific SDK features and configuration.
+  This page covers what’s specific to the TypeScript SDK. To use Claude’s features, such as tools and structured outputs, see the guides in the [Features overview](https://platform.claude.com/docs/en/build-with-claude/overview). For every API method and parameter, see the [TypeScript API Reference](https://platform.claude.com/docs/en/api/typescript).
 </Info>
 
 ## Installation
@@ -181,7 +181,7 @@ console.log(finalMessage.content);
 
 ### Tool errors
 
-To report an error from a tool back to the model, throw a `ToolError` from the `run` function. Unlike a plain `Error`, `ToolError` accepts content blocks, allowing you to include images or other structured content in the error response:
+To report an error from a tool back to the model, throw a `ToolError` from the `run` function. Pass it a string or text blocks because the API rejects an error result with any other content:
 
 ```typescript
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
@@ -198,14 +198,7 @@ const screenshotTool = betaZodTool({
     }
     const result = await takeScreenshot(input.url);
     if (result.error) {
-      // Include the error screenshot so the model can see what went wrong
-      throw new ToolError([
-        { type: "text", text: `Failed to load page: ${result.error}` },
-        {
-          type: "image",
-          source: { type: "base64", data: result.screenshot, media_type: "image/png" }
-        }
-      ]);
+      throw new ToolError(`Failed to load page: ${result.error}`);
     }
     return [
       {
@@ -218,6 +211,8 @@ const screenshotTool = betaZodTool({
 ```
 
 If a plain `Error` is thrown, the message will be converted to a text content block.
+
+To show the model an image of a failure, return the image from `run` instead of throwing an error.
 
 ## Tool use
 
@@ -290,7 +285,7 @@ await anthropic.files.upload({ file: mcpResourceToFile(fileResource) });
 
 ### MCP error handling
 
-The conversion functions throw `UnsupportedMCPValueError` if an MCP value isn’t supported by the Claude API (for example, unsupported content type, unsupported MIME type, non-HTTP/HTTPS resource link).
+`mcpMessages()` and `mcpResourceToContent()` throw `UnsupportedMCPValueError` if the Claude API doesn’t support a value, such as a resource link or an unsupported MIME type. If a tool from `mcpTools()` returns such a value, `toolRunner()` sends Claude a tool result with `is_error: true` instead. `mcpResourceToFile()` accepts any MIME type.
 
 ## Message batches
 
@@ -431,17 +426,7 @@ await client.messages.create(
 
 ## Timeouts
 
-By default requests time out after 10 minutes. However, if you have specified a large `max_tokens` value and are *not* streaming, the default timeout will be calculated dynamically using the formula:
-
-```typescript
-const minimum = 10 * 60;
-const calculated = (60 * 60 * maxTokens) / 128_000;
-return calculated < minimum ? minimum * 1000 : calculated * 1000;
-```
-
-which will result in a timeout up to 60 minutes, scaled by the `max_tokens` parameter, unless overridden at the request or client level.
-
-You can configure this with a `timeout` option:
+By default, requests time out after 10 minutes. You can configure this with a `timeout` option:
 
 ```typescript
 // Configure the default for all requests:
@@ -463,6 +448,19 @@ await client.messages.create(
 On timeout, an `APIConnectionTimeoutError` is thrown.
 
 Note that requests that time out are [retried twice by default](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/typescript#retries).
+
+By default, a stream that has started fails after 5 minutes with no data. To change that limit, set `streamIdleTimeout` (in milliseconds, or `null` for no limit) on the client or a request.
+
+On Node.js, `fetch` has its own 5-minute limit, so this raises both:
+
+```typescript
+import { Agent } from "undici"; // version 7
+
+const client = new Anthropic({
+  streamIdleTimeout: 15 * 60 * 1000, // 15 minutes
+  fetchOptions: { dispatcher: new Agent({ bodyTimeout: 15 * 60 * 1000 }) } // Node's own limit
+});
+```
 
 ## Long requests
 
@@ -628,7 +626,7 @@ await client.post("/some/path", {
 
 #### Undocumented request parameters
 
-To make requests using undocumented parameters, you can use `// @ts-expect-error` on the undocumented parameter. This library doesn’t validate at runtime that the request matches the type, so any extra values you send are sent as-is.
+To make requests using undocumented parameters, you can use `// @ts-expect-error` on the undocumented parameter. This library doesn’t validate at runtime that the request matches the type.
 
 ```typescript
 client.messages.create({
@@ -638,13 +636,13 @@ client.messages.create({
 });
 ```
 
-For requests with the `GET` verb, any extra parameters are in the query; all other requests send the extra parameter in the body.
+Extra parameters usually go in the query of a `GET` request or in the body of a `POST` request. The SDK silently drops them on `DELETE` requests and on calls with no query or body parameters of their own, such as `client.messages.batches.retrieve()`.
 
-If you want to explicitly send an extra argument, you can do so with the `query`, `body`, and `headers` request options.
+For those calls, pass the `query` or `body` request option as the last argument, as in `client.messages.batches.retrieve(id, {}, { query: { baz: "value" } })`. `query` replaces any query parameters that the method sends, so include them too. `body` replaces the whole body, so on `client.messages.create()` it drops `model` and `messages`. To add headers, use the `headers` option.
 
 #### Undocumented response properties
 
-To access undocumented response properties, you can access the response object with `// @ts-expect-error` on the response object, or cast the response object to the requisite type. Like the request parameters, the SDK does not validate or strip extra properties from the response from the API.
+To access undocumented response properties, use `// @ts-expect-error` on the response object or cast it to the required type. The SDK doesn’t validate or strip extra properties from the API’s response.
 
 ### Customizing the fetch client
 
@@ -684,6 +682,12 @@ To modify proxy behavior, you can provide custom `fetchOptions` that add runtime
 
 <Tabs>
   <Tab title="Node.js">
+    Install `undici` 7, which provides `ProxyAgent`:
+
+    ```bash
+    npm install undici@7
+    ```
+
     ```typescript
     import * as undici from "undici";
 
@@ -694,6 +698,8 @@ To modify proxy behavior, you can provide custom `fetchOptions` that add runtime
       }
     });
     ```
+
+    On Node.js 22 and 24, `ProxyAgent` from `undici` 8 doesn’t work with the built-in `fetch`, which the SDK uses.
   </Tab>
 
   <Tab title="Bun">
@@ -797,6 +803,6 @@ See the [GitHub repository](https://github.com/anthropics/anthropic-sdk-typescri
 ## Additional resources
 
 * [GitHub repository](https://github.com/anthropics/anthropic-sdk-typescript)
-* [API reference](https://platform.claude.com/docs/en/api/overview)
+* [TypeScript API Reference](https://platform.claude.com/docs/en/api/typescript)
 * [Streaming Messages](https://platform.claude.com/docs/en/build-with-claude/streaming)
 * [Tool use with Claude](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview)

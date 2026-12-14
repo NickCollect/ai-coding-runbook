@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/compliance/apps/chats/files/download
-fetched_at: 2026-12-07T09:17:27.521063+00:00
+fetched_at: 2026-12-14T15:06:22.937987+00:00
 fetch_method: mintlify_md
 ---
 
@@ -14,6 +14,11 @@ url: https://platform.claude.com/docs/en/api/compliance/apps/chats/files/downloa
 **GET** `/v1/compliance/apps/chats/files/{claude_file_id}/content`
 
 Downloads the binary content of a file referenced in chat messages.
+
+An image file created on or after December 15, 2026 (UTC) downloads as the original
+file, in its own format, with any embedded metadata such as location or Content
+Credentials. An older image file, or one whose original is unavailable, usually
+downloads as a JPEG copy, which may be resized and has no such metadata.
 
 ## Path parameters
 

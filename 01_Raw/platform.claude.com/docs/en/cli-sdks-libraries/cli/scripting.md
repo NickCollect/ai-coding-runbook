@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/scripting
-fetched_at: 2026-12-07T09:17:20.891490+00:00
+fetched_at: 2026-12-14T15:06:03.434107+00:00
 fetch_method: mintlify_md
 ---
 
@@ -22,7 +22,7 @@ Once an agent and environment exist, you can drive a session from the shell:
 
 <Steps>
   <Step title="Start a session">
-    Pass the agent and environment IDs to the session create command. After `ant apply`, read them from `claude-lock.json`: each entry under `resources` has an `id`, and for the project in [Manage resources as code with ant apply](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/apply) the entries are `./agents/summarizer.md` and `./environments/cloud.yaml`.
+    Pass the agent and environment IDs to the session create command. After `ant apply`, read them from `claude-lock.json`. Each entry under `resources` takes its name from its file, such as `./agents/summarizer.md`, and has an `id`.
 
     ```bash
     ant beta:sessions create \
@@ -51,11 +51,13 @@ Once an agent and environment exist, you can drive a session from the shell:
   </Step>
 
   <Step title="Read the conversation">
-    Once the agent has replied, list the events. `--transform` runs against each listed event, so this prints the text of every message in order. `--format auto` overrides the interactive explorer that list commands open by default in a terminal:
+    Once the agent has replied, list the session’s messages. Each `--type` names an event type to list. `--transform` picks the text of each message’s first block, and `--raw-output` prints it without quotes. `--format auto` overrides the interactive explorer that list commands open by default in a terminal:
 
     ```bash
     ant beta:sessions:events list \
       --session-id session_01JZCh78XvmxJjiXVy3oSi7K \
+      --type user.message \
+      --type agent.message \
       --transform 'content.0.text' \
       --raw-output \
       --format auto
@@ -67,7 +69,7 @@ Once an agent and environment exist, you can drive a session from the shell:
     ```
 
     <Tip>
-      To watch a session as it runs, use `ant beta:sessions:events stream --session-id session_01JZCh78XvmxJjiXVy3oSi7K --format jsonl`, which writes each event to stdout as it arrives. Without `--format`, a terminal opens the interactive explorer instead.
+      To watch a session as it runs, use `ant beta:sessions:events stream --session-id session_01JZCh78XvmxJjiXVy3oSi7K --format jsonl`, which writes each event to stdout as it arrives.
     </Tip>
   </Step>
 </Steps>
@@ -88,17 +90,22 @@ ant beta:agents:versions list --agent-id "$FIRST_AGENT" --format jsonl
 
 ### Inspect errors
 
-The `--transform-error` and `--format-error` flags apply the same filtering to error responses. `--raw-output` does not apply to errors, so use `--format-error yaml` for an unquoted scalar. Extract only the error message:
+When the API returns an error, the CLI prints the method, URL, and response status, then the response body. All of it goes to stderr, and the command exits with code 1.
+
+The `--transform-error` and `--format-error` flags work like `--transform` and `--format`, but on error responses. In this example, `--transform-error` cuts the response down to its `error.message` field, and `--raw-output` prints that field without quotes:
 
 ```bash
-ant beta:agents retrieve --agent-id bogus \
-  --transform-error error.message --format-error yaml 2>&1
+# No agent has this ID, so the API returns an error
+ant beta:agents retrieve --agent-id agent_011CZZVDfwpymJkThABEftc3 \
+  --transform-error error.message --raw-output
 ```
 
 ```text Output wrap
-GET "https://api.anthropic.com/v1/agents/bogus": 404 Not Found
+GET "https://api.anthropic.com/v1/agents/agent_011CZZVDfwpymJkThABEftc3": 404 Not Found
 Agent not found.
 ```
+
+If `--transform-error` matches nothing, the CLI prints the whole response body.
 
 ## Use the CLI from Claude Code
 

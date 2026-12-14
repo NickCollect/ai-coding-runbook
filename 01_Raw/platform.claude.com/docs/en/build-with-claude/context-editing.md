@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/context-editing
-fetched_at: 2026-12-07T09:17:17.178366+00:00
+fetched_at: 2026-12-14T15:05:54.483448+00:00
 fetch_method: mintlify_md
 ---
 
@@ -73,6 +73,8 @@ Context editing allows you to selectively clear specific content from conversati
 The `clear_tool_uses_20250919` strategy clears tool results when conversation context grows beyond your configured threshold. This is particularly useful for agentic workflows with heavy tool use. Older tool results (such as file contents or search results) are no longer needed once Claude has processed them.
 
 When activated, the API automatically clears the oldest tool results in chronological order. The API replaces each cleared result with placeholder text indicating to Claude that it was removed. By default, only tool results are cleared. You can optionally clear both tool results and tool calls (the tool use parameters) by setting `clear_tool_inputs` to `true`.
+
+With [async tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools), you can answer a tool call with `status: "running"`. The strategy never clears such a call. It also never clears any of that call’s results even after the call has ended. The strategy doesn’t count such a call for `keep` or for a `trigger` in `tool_uses`, and the call’s tokens stay in the prompt.
 
 ### Thinking block clearing
 
@@ -1761,6 +1763,8 @@ You can use both thinking block clearing and tool result clearing together:
 </CodeGroup>
 
 ## Configuration options for tool result clearing
+
+None of these options clears a tool call that you answered with `status: "running"`. None clears that call’s results either: see [Tool result clearing](https://platform.claude.com/docs/en/build-with-claude/context-editing#tool-result-clearing).
 
 | Configuration option | Default | Description |
 | ----- | ----- | ----- |

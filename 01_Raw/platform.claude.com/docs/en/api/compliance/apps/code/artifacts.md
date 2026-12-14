@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/compliance/apps/code/artifacts
-fetched_at: 2026-11-23T08:28:34.813576+00:00
+fetched_at: 2026-12-14T15:06:23.769721+00:00
 fetch_method: mintlify_md
 ---
 
@@ -36,7 +36,7 @@ returned.
 
   default: 20, minimum: 1, maximum: 100
 
-- `organization_ids: optional array of string`
+- `"organization_ids[]": optional array of string`
 
   Filter by organization IDs (accepts `org_...` or organization UUID, up to 500). Enumerate IDs via `GET /v1/compliance/organizations`.
 
@@ -72,7 +72,7 @@ returned.
 
     format: date-time
 
-- `user_ids: optional array of string`
+- `"user_ids[]": optional array of string`
 
   Filter by owner user IDs (up to 200). Enumerate IDs via `GET /v1/compliance/organizations/{org_uuid}/users`.
 
@@ -119,6 +119,10 @@ returned.
     - `"code"`
 
     - `"other"`
+
+  - `name: string or null`
+
+    The Artifact's current title, or null if none is recorded. Unlike `versions[].name`, it never falls back to a version identifier. It holds the title even when `versions` is empty, which is the case for a Claude Doc or a Claude Sheet. If nobody has named the Artifact, it can be a default title. It can differ from the title of the version that `published_version_id` names, and a Doc's title can differ from the first heading in its export.
 
   - `organization_uuid: string`
 
@@ -204,6 +208,7 @@ curl https://api.anthropic.com/v1/compliance/apps/code/artifacts \
     {
       "id": "cart_01Tu9VwXyZaBcDeFgHiJkLmN",
       "artifact_type": "code",
+      "name": "Team dashboard",
       "organization_uuid": "a1b2c3d4-e5f6-4789-a012-3456789abcde",
       "owner_user_id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
       "published_version_id": "1741803761-9f3a",
@@ -378,7 +383,8 @@ completes asynchronously.
 
 Returns 404 for Artifacts that don't exist or belong to another parent
 organization. Returns 404 on a repeated delete of an already-deleted
-Artifact.
+Artifact. Returns 403 with error code `deletion_not_allowed` in place of the 404
+when the server cannot delete in every organization that the key reaches.
 
 ### Path parameters
 
@@ -461,6 +467,10 @@ curl https://api.anthropic.com/v1/compliance/apps/code/artifacts/$ARTIFACT_ID \
     - `"code"`
 
     - `"other"`
+
+  - `name: string or null`
+
+    The Artifact's current title, or null if none is recorded. Unlike `versions[].name`, it never falls back to a version identifier. It holds the title even when `versions` is empty, which is the case for a Claude Doc or a Claude Sheet. If nobody has named the Artifact, it can be a default title. It can differ from the title of the version that `published_version_id` names, and a Doc's title can differ from the first heading in its export.
 
   - `organization_uuid: string`
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/budgets
-fetched_at: 2026-12-07T09:17:18.163764+00:00
+fetched_at: 2026-12-14T15:05:56.810629+00:00
 fetch_method: mintlify_md
 ---
 
@@ -200,6 +200,8 @@ A session that reaches its budget goes idle with a `stop_reason` (java, php: `st
 If [workflow runs](https://platform.claude.com/docs/en/managed-agents/workflow-runs#budgets-and-limits) are open, each one that isn’t already idle also gets a `workflow_run.status_idle` event.
 
 A thread whose final request both crosses the cap and completes its turn reports `end_turn` on its own `session.thread_status_idle` event while the session still reports `budget_reached`; treat the session-level `stop_reason` (java, php: `stopReason`; csharp, go: `StopReason`) as the signal that the session paused at its budget.
+
+In a session with [async tools](https://platform.claude.com/docs/en/managed-agents/async-tools), the platform also checks the cap before each tool call. New calls don’t run once the session reaches the cap. Open work, including a call that you allow at the cap, can add to list cost until it ends. An idle event with `requires_action` can come before `budget_reached`. After your confirmation or tool result, the session can go `running` again with no model request before it goes idle with `budget_reached`. See the [budget rules for async tools](https://platform.claude.com/docs/en/managed-agents/async-tools-features#session-budgets).
 
 ### Events accepted at the cap
 

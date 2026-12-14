@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/compliance/apps/projects/list
-fetched_at: 2026-12-07T09:17:27.562369+00:00
+fetched_at: 2026-12-14T15:06:23.063723+00:00
 fetch_method: mintlify_md
 ---
 
@@ -22,13 +22,13 @@ are sorted chronologically (time ascending) by created_at.
 
   - `gt: optional string`
 
-    Filter projects created after this time (RFC 3339 format)
+    Filter projects created after this time (RFC 3339 format). See `created_at.gte` for polling advice.
 
     format: date-time
 
   - `gte: optional string`
 
-    Filter projects created at or after this time (RFC 3339 format)
+    Filter projects created at or after this time (RFC 3339 format). A newly created project can appear behind projects already returned, so when polling, start each window well before the previous poll began and deduplicate by `id`. A project can also join the list with earlier timestamps; omit the time filters to list those too.
 
     format: date-time
 
@@ -50,7 +50,7 @@ are sorted chronologically (time ascending) by created_at.
 
   default: 20, minimum: 1, maximum: 100
 
-- `organization_ids: optional array of string`
+- `"organization_ids[]": optional array of string`
 
   Filter by organization IDs (accepts `org_...` or organization UUID). Enumerate IDs via `GET /v1/compliance/organizations`.
 
@@ -84,7 +84,7 @@ are sorted chronologically (time ascending) by created_at.
 
     format: date-time
 
-- `user_ids: optional array of string`
+- `"user_ids[]": optional array of string`
 
   Filter by user IDs. Enumerate IDs via `GET /v1/compliance/organizations/{org_uuid}/users`.
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks
-fetched_at: 2026-11-02T07:00:33.500711+00:00
+fetched_at: 2026-12-14T15:06:01.537692+00:00
 fetch_method: mintlify_md
 ---
 
@@ -161,15 +161,7 @@ Structure your application so that Claude can reliably distinguish untrusted con
 * **Red-team your own agent.** Before deploying, test your workflow with documents, emails, and tool outputs that deliberately contain injection attempts, and confirm that Claude ignores them and that your screening and confirmation steps catch the rest.
 
 <Note>
-  If you’re using the 
-
-  [computer use tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool)
-
-   or the 
-
-  [browser use tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/browser-use-tool)
-
-  , Anthropic runs additional classifiers on what the tools return, such as screenshots or page text. The classifiers scan this content for potential prompt injections and steer Claude to check whether the instruction really came from you before acting. See those pages for details and opt-out information.
+  If you’re using the [computer use tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool) or the [browser use tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/browser-use-tool), Anthropic runs additional classifiers on what the tools return, such as screenshots or page text. The classifiers scan this content for potential prompt injections and steer Claude to check whether the instruction really came from you before acting. See those pages for details and opt-out information.
 </Note>
 
 ## Continuous monitoring

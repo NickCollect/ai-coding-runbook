@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/files/list
-fetched_at: 2026-11-23T08:28:21.585847+00:00
+fetched_at: 2026-12-14T15:06:04.904625+00:00
 fetch_method: mintlify_md
 ---
 
@@ -17,7 +17,7 @@ List Files
 
 ## Query parameters
 
-- `ids: optional array of string`
+- `"ids[]": optional array of string`
 
   Restrict the result set to Files whose `id` is in this list. At most 100 entries (after de-duplication). Mutually exclusive with `page` and `limit`. When supplied, the response is always a single page (`next_page` is null). IDs that do not resolve to a visible File — including deleted Files — are silently omitted.
 

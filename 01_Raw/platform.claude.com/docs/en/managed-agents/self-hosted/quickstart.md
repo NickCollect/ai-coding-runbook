@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/self-hosted/quickstart
-fetched_at: 2026-12-07T09:17:18.360306+00:00
+fetched_at: 2026-12-14T15:05:57.240847+00:00
 fetch_method: mintlify_md
 ---
 
@@ -64,6 +64,7 @@ If you’re an agent that runs these steps for a person:
 
     ```bash
     cat > .env <<EOF
+    CMA_PG_USER=cma_server
     CMA_PG_PASSWORD=$(openssl rand -hex 32)
     ANTHROPIC_API_KEY=sk-ant-...
     CMA_SERVER__API_KEY=$(openssl rand -hex 32)
@@ -72,7 +73,7 @@ If you’re an agent that runs these steps for a person:
     chmod 600 .env
     ```
 
-    Open `.env` in an editor and replace `sk-ant-...` with your Claude API key. The block generates the rest: the database password, the server API key that your applications send, and the key that encrypts the server’s stored secrets.
+    Open `.env` in an editor and replace `sk-ant-...` with your Developer API key. `CMA_PG_USER` names the database’s role, and the stack doesn’t start without it. The block generates the rest: the database password, the server API key that your applications send, and the key that encrypts the server’s stored secrets.
   </Step>
 
   <Step title="Start the containers">

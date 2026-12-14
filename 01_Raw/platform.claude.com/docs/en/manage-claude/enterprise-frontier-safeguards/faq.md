@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/faq
-fetched_at: 2026-12-07T09:17:19.267739+00:00
+fetched_at: 2026-12-14T15:05:59.211849+00:00
 fetch_method: mintlify_md
 ---
 
@@ -14,7 +14,7 @@ description: Short answers to common questions about Enterprise Frontier Safegua
   Enterprise Frontier Safeguards is in beta. It’s available under your agreement with Anthropic, such as the Internal use only terms, [Commercial Terms of Service](https://www.anthropic.com/legal/commercial-terms) and the [Service Specific Terms](https://www.anthropic.com/legal/service-specific-terms). Settings and behavior can change during the beta.
 </Warning>
 
-To set up [Enterprise Frontier Safeguards](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview) (EFS), see [Setup guide](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-console).
+To set up [Enterprise Frontier Safeguards](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview) (EFS), follow the [EFS setup guide for your platform](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-console).
 
 ## Data and retention
 
@@ -40,7 +40,7 @@ To set up [Enterprise Frontier Safeguards](https://platform.claude.com/docs/en/m
   </Accordion>
 
   <Accordion title="Do I have to turn on EFS for my whole organization?">
-    No. On Claude Platform, getting access to EFS doesn’t turn EFS on for any workspace. Selecting EFS for one workspace doesn’t change your other workspaces. Access Transparency is an exception: once it’s on, it’s on for your whole organization, and you can’t turn it off. See [Check Access Transparency](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/human-review-and-access-transparency#check-access-transparency). If your organization has a Legacy ZDR arrangement, workspaces on **Legacy ZDR** stay there until you move them, as [Turn on EFS for a workspace](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-console#turn-on-efs-for-a-workspace) describes. On Claude Models on Google Cloud (Anthropic managed) or Claude Platform on AWS, create a new workspace instead, and select **Enterprise Frontier Safeguards** as you create it.
+    No. On Claude Platform, getting access to EFS doesn’t turn EFS on for any workspace. Selecting EFS for one workspace doesn’t change your other workspaces. Access Transparency is an exception on Claude Platform and Claude Models on Google Cloud (Anthropic managed): it turns on for your whole organization. You can’t turn it off. See [Check Access Transparency](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/human-review-and-access-transparency#check-access-transparency). If your organization has a Legacy ZDR arrangement, workspaces on **Legacy ZDR** stay there until you move them, as [Turn on EFS for a workspace](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-console#turn-on-efs-for-a-workspace) describes. On Claude Models on Google Cloud (Anthropic managed) or Claude Platform on AWS, create a new workspace instead, and select **Enterprise Frontier Safeguards** as you create it.
 
     A request from a workspace on **Legacy ZDR** to a model that [requires 30-day data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements) fails with a 400 error unless Anthropic has authorized your organization to use it under Legacy ZDR. Send those requests from a workspace that uses EFS or Anthropic-managed storage instead.
   </Accordion>
@@ -49,6 +49,14 @@ To set up [Enterprise Frontier Safeguards](https://platform.claude.com/docs/en/m
     EFS covers requests to the Messages API in a workspace configured for EFS regardless of model. It does not cover data that is stored by Claude Platform features for their own use, even within a Messages API request, such as code execution containers, Files API uploads, Batch API results, and Claude Managed Agents sessions. See [API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#feature-eligibility) for each feature.
 
     EFS applies from the time the configuration takes effect. Data written earlier remains where it was written until it expires.
+  </Accordion>
+
+  <Accordion title="Can I send protected health information (PHI) to a workspace that uses EFS?">
+    No.
+
+    EFS is not a [HIPAA-eligible service](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#hipaa-readiness) and is not covered under your Business Associate Agreement (BAA). Do not send protected health information (PHI) to a workspace that uses EFS.
+
+    For where to run workloads with PHI, see [Plan your setup](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-console#plan-your-setup).
   </Accordion>
 
   <Accordion title="Does EFS support the Batch API?">
@@ -132,7 +140,7 @@ To set up [Enterprise Frontier Safeguards](https://platform.claude.com/docs/en/m
 
 ## EFS on Claude Platform on AWS
 
-To set up EFS on Claude Platform on AWS, follow [Set up Enterprise Frontier Safeguards on Claude Platform on AWS](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-claude-platform-on-aws). Customer-managed encryption keys are available there with AWS KMS.
+To set up EFS on Claude Platform on AWS, follow [Set up Enterprise Frontier Safeguards on Claude Platform on AWS](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-claude-platform-on-aws). Customer-managed encryption keys are available there with AWS KMS. Access Transparency turns on for one workspace at a time. See [Check Access Transparency](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/human-review-and-access-transparency#check-access-transparency).
 
 ## EFS on Claude Models on Google Cloud (Anthropic managed)
 
@@ -170,7 +178,7 @@ Plan your checks and your move to production around these times:
 | Legacy ZDR | [ZDR](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) with real-time safeguards but without automated safety monitoring. Anthropic doesn’t store prompts or responses after the API response is returned, except where needed to comply with law or combat misuse. |
 | Anthropic-managed storage | Storage that Anthropic runs, used by workspaces on the **Anthropic managed** card. |
 | Anthropic managed | A card in the Claude Console for workspaces that use Anthropic-managed storage. It’s the default for the Claude models that [require 30-day data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements). |
-| Enterprise Data Controls | A set of features for EFS eligible workspaces that use Anthropic-managed storage instead of EFS. You can use a customer-managed key (CMEK) and, on Claude Platform, turn off Anthropic Human Review. Anthropic still stores your Sealed Safety Data, so this setup isn’t EFS and isn’t ZDR. See [Enterprise Data Controls](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview#enterprise-data-controls). |
+| Enterprise Data Controls | A set of features for EFS-eligible workspaces that use Anthropic-managed storage instead of EFS. You can use a customer-managed key (CMEK) and, on Claude Platform, turn off Anthropic Human Review. Anthropic still stores your Sealed Safety Data, so this setup isn’t EFS and isn’t ZDR. See [Enterprise Data Controls](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview#enterprise-data-controls). |
 | Customer-owned storage | Storing your Sealed Safety Data in a bucket in your own cloud account. See [Set up customer-owned storage](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/external-storage) or [Set up customer-owned storage on Google Cloud Storage](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/external-storage#google-cloud-storage). |
 | Customer-managed key | An encryption key in your own key management service that encrypts your data. Also called CMEK. See [Use a customer-managed key](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/customer-managed-keys). |
 | Human Review | Also called Anthropic Human Review. On Claude Platform with Anthropic-managed storage, if the Claude Console shows **Who reviews flagged cases?**, **Anthropic** turns it on and **My organization** turns it off. With it on, a small, specialized team at Anthropic can review what automated safety monitoring finds. With EFS, it’s always off. See [where you can turn off Anthropic Human Review](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/human-review-and-access-transparency#turn-off-anthropic-human-review). |

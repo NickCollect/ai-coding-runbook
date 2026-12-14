@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
-fetched_at: 2026-12-07T09:17:17.199289+00:00
+fetched_at: 2026-12-14T15:05:54.559037+00:00
 fetch_method: mintlify_md
 ---
 
@@ -258,11 +258,11 @@ Prompt caching has its own pricing. The following table shows the price per mill
 | Model | Base input tokens | 5m cache writes | 1h cache writes | Cache hits and refreshes | Output tokens |
 | :---- | :---- | :---- | :---- | :---- | :---- |
 | Claude Fable 5.2 | $8 / MTok | $10 / MTok | $16 / MTok | $0.20 / MTok<sup>1</sup> | $40 / MTok |
-| Claude Mythos 5.2 ([limited availability](https://support.claude.com/en/articles/14604842)) | $8 / MTok | $10 / MTok | $16 / MTok | $0.20 / MTok<sup>1</sup> | $40 / MTok |
+| Claude Mythos 5.2 ([limited availability](https://support.claude.com/articles/14604842)) | $8 / MTok | $10 / MTok | $16 / MTok | $0.20 / MTok<sup>1</sup> | $40 / MTok |
 | Claude Fable 5.1 | $10 / MTok | $12.50 / MTok | $20 / MTok | $0.25 / MTok<sup>1</sup> | $50 / MTok |
-| Claude Mythos 5.1 ([limited availability](https://support.claude.com/en/articles/14604842)) | $10 / MTok | $12.50 / MTok | $20 / MTok | $0.25 / MTok<sup>1</sup> | $50 / MTok |
+| Claude Mythos 5.1 ([limited availability](https://support.claude.com/articles/14604842)) | $10 / MTok | $12.50 / MTok | $20 / MTok | $0.25 / MTok<sup>1</sup> | $50 / MTok |
 | Claude Fable 5 | $10 / MTok | $12.50 / MTok | $20 / MTok | $1 / MTok | $50 / MTok |
-| Claude Mythos 5 ([limited availability](https://support.claude.com/en/articles/14604842)) | $10 / MTok | $12.50 / MTok | $20 / MTok | $1 / MTok | $50 / MTok |
+| Claude Mythos 5 ([limited availability](https://support.claude.com/articles/14604842)) | $10 / MTok | $12.50 / MTok | $20 / MTok | $1 / MTok | $50 / MTok |
 | Claude Opus 5.5 | $4 / MTok | $5 / MTok | $8 / MTok | $0.20 / MTok<sup>2</sup> | $20 / MTok |
 | Claude Opus 5 | $5 / MTok | $6.25 / MTok | $10 / MTok | $0.50 / MTok | $25 / MTok |
 | Claude Opus 4.8 | $5 / MTok | $6.25 / MTok | $10 / MTok | $0.50 / MTok | $25 / MTok |
@@ -903,6 +903,54 @@ Here are three example requests, each with different cache hits and cache misses
 
 <Frame>
   ![Three requests with different cache hits and misses: A, B, and C mark where reads, 1-hour writes, and 5-minute writes end](https://platform.claude.com/docs/images/prompt-cache-mixed-ttl.svg)
+
+  * Three example requests
+    * Input tokens of the first request, in order
+      * Cache Read
+      * 1h Cache Write
+      * 5m Cache Write
+      * Rest of the prompt
+    * Cache breakpoints of the first request, in order
+      * 1h hit
+        * (A)
+        * Breakpoint where Cache Read ends
+      * 1h miss
+        * Breakpoint inside 1h Cache Write
+      * 1h miss
+        * Breakpoint inside 1h Cache Write
+      * 1h miss
+        * (B)
+        * Breakpoint where 1h Cache Write ends
+      * 5m miss
+        * (C)
+        * Breakpoint where 5m Cache Write ends
+    * Input tokens of the second request, in order
+      * 1h Cache Write
+      * 5m Cache Write
+      * Rest of the prompt
+    * (A is zero)
+    * Cache breakpoints of the second request, in order
+      * 1h miss
+        * Breakpoint inside 1h Cache Write
+      * 1h miss
+        * Breakpoint inside 1h Cache Write
+      * 1h miss
+        * Breakpoint inside 1h Cache Write
+      * 1h miss
+        * (B)
+        * Breakpoint where 1h Cache Write ends
+      * 5m miss
+        * (C)
+        * Breakpoint where 5m Cache Write ends
+    * Input tokens of the third request, in order
+      * Cache Read
+      * Rest of the prompt
+    * Cache breakpoints of the third request, in order
+      * 1h miss
+        * Breakpoint inside Cache Read
+      * 5m hit
+        * (A, B, C)
+        * Breakpoint where Cache Read ends
 </Frame>
 
 ***
