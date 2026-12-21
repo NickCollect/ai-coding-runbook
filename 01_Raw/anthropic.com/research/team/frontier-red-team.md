@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/team/frontier-red-team
-fetched_at: 2026-12-14T15:05:52.550286+00:00
+fetched_at: 2026-12-21T06:41:51.357221+00:00
 title: "Frontier Red Team \\ Anthropic"
 ---
 
@@ -49,7 +49,7 @@ We identify a few examples of behavioral tendencies in current frontier models a
 
 04
 
-41
+40
 
 ARTICLES
 
@@ -77,17 +77,13 @@ Most recentGrid view
 
 ![](https://assets.claude.com/1879aff529b423d8e3a8a29640a64f5d63a42504.png?w=2560&q=70&fm=webp&fit=max)
 
-### [Progress on provable inference for large language models](https://www.anthropic.com/research/provable-inference)
-
-![](https://assets.claude.com/1b4d87d01867d24567662c6b34f53768edb54e79.png?w=2560&q=70&fm=webp&fit=max)
-
 ### [Discovering and exploiting vulnerabilities in critical, real-world software with Claude](https://www.anthropic.com/research/discovering-vulnerabilities-with-claude)
 
 ![](https://assets.claude.com/0527d779c530eef166457ec5145f51395af53fe7.jpg?w=2560&q=70&fm=webp&fit=max)
 
 ### [LLMs are making formal software verification feasible at a much larger scale](https://www.anthropic.com/research/formal-verification)
 
-![](https://assets.claude.com/1e83e15306efe0db8aba4930fc8ade41708bc4fb.png?w=2560&q=70&fm=webp&fit=max)
+![](https://assets.claude.com/1d9f3784dcadcfc2cec58f73b98e2a91e8431974.png?w=2560&q=70&fm=webp&fit=max)
 
 ### [Using Claude to reduce the attack surface of code](https://www.anthropic.com/research/attack-surface-reduction)
 
@@ -151,6 +147,10 @@ Most recentGrid view
 
 ### [Assessing Claude Mythos Preview’s cybersecurity capabilities](https://www.anthropic.com/research/mythos-preview)
 
+![](https://assets.claude.com/2de98bd3a82b7e3f0ccd07b98947bd8a19eda8fa.jpg?w=2560&q=70&fm=webp&fit=max)
+
+### [Reverse engineering Claude's CVE-2026-2796 exploit](https://www.anthropic.com/research/exploit)
+
 See more
 
 ## Explore work from other teams
@@ -163,7 +163,7 @@ Works to understand the risks of AI models and develops ways to ensure future on
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-30 posts
+32 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
@@ -187,13 +187,13 @@ Studies how AI affects people, both individually and collectively.
 
 [### Science](https://www.anthropic.com/science)
 
-22 posts
+23 posts
 
 Explores how AI can increase the pace of scientific progress through both research and collaborations.
 
 [### Frontier Red Team](https://www.anthropic.com/research/team/frontier-red-team)
 
-41 posts
+40 posts
 
 Stress-tests AI systems to understand the full extent of their current capabilities and anticipate what comes next.
 
@@ -205,7 +205,7 @@ Works to understand the risks of AI models and develops ways to ensure future on
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-30 posts
+32 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
@@ -229,12 +229,12 @@ Studies how AI affects people, both individually and collectively.
 
 [### Science](https://www.anthropic.com/science)
 
-22 posts
+23 posts
 
 Explores how AI can increase the pace of scientific progress through both research and collaborations.
 
 [### Frontier Red Team](https://www.anthropic.com/research/team/frontier-red-team)
 
-41 posts
+40 posts
 
 Stress-tests AI systems to understand the full extent of their current capabilities and anticipate what comes next.

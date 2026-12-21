@@ -1,12 +1,12 @@
 ---
 source_url: https://www.anthropic.com/research/measuring-capabilities-pacing-frontier
-fetched_at: 2026-12-07T09:17:18.155501+00:00
+fetched_at: 2026-12-21T06:41:48.511648+00:00
 title: "Measuring model capabilities for pacing the frontier \\ Anthropic"
 ---
 
 ### 01Loss and ECI trends over time
 
-*By Jared Kaplan, Co-founder and Chief Science Officer, Anthropic*.
+*By Jared Kaplan, Co-Founder and Chief Science Officer, Anthropic*.
 
 Last month Jakub Pachocki, OpenAI’s Chief Scientist, [published OpenAI’s pretraining loss trend over time](https://openai.com/index/perplexity-and-intelligence/), going back to GPT-3.5. He proposed that labs could individually use this measure to help pace the frontier: they could each adopt “common limits” based on loss and other measurements, and commit not to cross each limit until their ability to understand and monitor AI behavior has reached a particular milestone.
 
@@ -47,7 +47,7 @@ OpenAIPretraining loss over time
 
 Figure 1. Pretraining loss over time. The datasets and units differ, so heights are not comparable between OpenAI and Anthropic. The lowest-loss internal Anthropic model on this plot is our most capable internally deployed model. Note that we measured the losses for Claude 1, Claude 3 Opus, and Claude 3.7 Sonnet on a near-final checkpoint (not the one released). Claude models are dated at internal release, except for Claude 1 and Claude 2, which are dated at public release. Fable 5.1 is dated at an earlier internal version of that model.
 
-Compare this to a measure of total model capability, like the Epoch Capability Index (ECI) or Anthropic’s internal version of the same (AECI), which combines many different capability benchmarks into one scale. The AECI captures progress from pretraining, RL, and whatever else may be invented next. This kind of measure has issues too—in particular, many of the key benchmarks it includes are becoming saturated (that is, they’re too easy for today’s models). But with more effort, it may be feasible to create an appropriate aggregate capability metric.
+Compare this to a measure of total model capability, like the Epoch Capabilities Index (ECI) or Anthropic’s internal version of the same (AECI), which combines many different capability benchmarks into one scale. The AECI captures progress from pretraining, RL, and whatever else may be invented next. This kind of measure has issues too—in particular, many of the key benchmarks it includes are becoming saturated (that is, they’re too easy for today’s models). But with more effort, it may be feasible to create an appropriate aggregate capability metric.
 
 The two labs’ pretraining loss curves have rather different shapes, but, as can be seen below, the labs’ best released models have stayed within about 10 points of each other on the AECI. That is an early sign that loss alone does not determine capability. Claude 3.5, 3.6, and 3.7 Sonnet follow the same pattern: they have near-identical pretraining losses, but their AECI scores differ (130, 133, and 140, respectively).
 

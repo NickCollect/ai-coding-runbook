@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/team/interpretability
-fetched_at: 2026-12-14T15:05:52.489061+00:00
+fetched_at: 2026-12-21T06:41:51.526720+00:00
 title: "Interpretability \\ Anthropic"
 ---
 
@@ -159,7 +159,7 @@ Works to understand the risks of AI models and develops ways to ensure future on
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-30 posts
+32 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
@@ -171,7 +171,7 @@ Builds the infrastructure and systems that make Claude reliable and trustworthy.
 
 [### Frontier Red Team](https://www.anthropic.com/research/team/frontier-red-team)
 
-41 posts
+40 posts
 
 Stress-tests AI systems to understand the full extent of their current capabilities and anticipate what comes next.
 
@@ -183,7 +183,7 @@ Studies how AI affects people, both individually and collectively.
 
 [### Science](https://www.anthropic.com/science)
 
-22 posts
+23 posts
 
 Explores how AI can increase the pace of scientific progress through both research and collaborations.
 
@@ -201,7 +201,7 @@ Works to understand the risks of AI models and develops ways to ensure future on
 
 [### Economics](https://www.anthropic.com/research/team/economics)
 
-30 posts
+32 posts
 
 Studies and monitors the impact of AI systems on individuals, firms, and economies.
 
@@ -213,7 +213,7 @@ Builds the infrastructure and systems that make Claude reliable and trustworthy.
 
 [### Frontier Red Team](https://www.anthropic.com/research/team/frontier-red-team)
 
-41 posts
+40 posts
 
 Stress-tests AI systems to understand the full extent of their current capabilities and anticipate what comes next.
 
@@ -225,7 +225,7 @@ Studies how AI affects people, both individually and collectively.
 
 [### Science](https://www.anthropic.com/science)
 
-22 posts
+23 posts
 
 Explores how AI can increase the pace of scientific progress through both research and collaborations.
 
