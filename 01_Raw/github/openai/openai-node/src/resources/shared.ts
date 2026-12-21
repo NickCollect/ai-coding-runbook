@@ -26,6 +26,7 @@ export type AllModels =
   | 'gpt-rosalind-research'
   | 'gpt-6-rosalind'
   | 'gpt-6.2-astra-law'
+  | 'gpt-6.3-astra-law'
   | 'gpt-6-astra-healthcare'
   | 'gpt-6.1-sol-healthcare'
   | 'gpt-6.2-astra-healthcare'
@@ -492,8 +493,8 @@ export interface Reasoning {
    * debugging and understanding the model's reasoning process. One of `auto`,
    * `concise`, or `detailed`.
    *
-   * `concise` is supported for `computer-use-preview` models and all reasoning
-   * models after `gpt-5`.
+   * Summary formats vary by model. Use `auto` to select the most detailed supported
+   * summary.
    */
   summary?: 'auto' | 'concise' | 'detailed' | null;
 }
@@ -666,6 +667,7 @@ export type ResponsesModel =
   | 'gpt-rosalind-research'
   | 'gpt-6-rosalind'
   | 'gpt-6.2-astra-law'
+  | 'gpt-6.3-astra-law'
   | 'gpt-6-astra-healthcare'
   | 'gpt-6.1-sol-healthcare'
   | 'gpt-6.2-astra-healthcare'

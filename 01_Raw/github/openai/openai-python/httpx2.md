@@ -128,6 +128,19 @@ from openai import OpenAI
 client = OpenAI(timeout=httpx2.Timeout(60.0, connect=5.0, read=20.0))
 ```
 
+If your code supports both v2 and v3 of the SDK, use `openai.Timeout`. It
+aliases `httpx.Timeout` in v2 and `httpx2.Timeout` in v3. Passing
+`httpx.Timeout` directly in v3 can raise `TypeError` when the SDK constructs
+its default HTTP client.
+
+```python
+import openai
+
+timeout = openai.Timeout(connect=5.0, read=60.0, write=20.0, pool=10.0)
+client = openai.OpenAI(timeout=timeout)
+async_client = openai.AsyncOpenAI(timeout=timeout)
+```
+
 Numeric timeout values do not change. Existing string URLs do not change.
 Custom transport subclasses, mounted transports, proxy integrations, and
 connection-pool instrumentation must target HTTPX2's transport interfaces.
@@ -152,6 +165,12 @@ client = OpenAI(http_client=DefaultHttpx2Client(event_hooks={"request": [log_req
 If you subclass an HTTP authentication or transport interface, subclass the
 matching `httpx2` class. Third-party instrumentation, tracing middleware, and
 auth integrations must explicitly support HTTPX2.
+
+With the standard HTTP client, the SDK checks retry headers even if a
+buffered read fails. If your `send()` override or response hook raises
+before the SDK gets the response, the SDK can't check those headers.
+Set `max_retries=0` to disable SDK retries. The transport or authentication
+flow may still resend a request.
 
 ## Raw responses, streaming, and exceptions
 

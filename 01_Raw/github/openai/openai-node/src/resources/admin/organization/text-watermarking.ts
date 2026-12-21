@@ -4,13 +4,6 @@ import { APIResource } from '../../../core/resource';
 import { APIPromise } from '../../../core/api-promise';
 import { RequestOptions } from '../../../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class TextWatermarking extends APIResource {
   /**
    * Get the organization's default text watermarking model selection. Available only
@@ -26,7 +19,7 @@ export class TextWatermarking extends APIResource {
   retrieve(options?: RequestOptions): APIPromise<OrganizationTextWatermarking> {
     return this._client.get(
       '/organization/text_watermarking',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -34,9 +27,15 @@ export class TextWatermarking extends APIResource {
   }
 
   /**
-   * Replace the organization's default text watermarking model selection. Available
-   * only to organizations enabled for text watermarking. Otherwise, returns HTTP 403
-   * with code text_watermarking_unavailable, even with a valid Admin API key.
+   * Replace the organization's default text watermarking model selection. The bare
+   * model ID covers every `service_tier` except `ultrafast`, including `default`,
+   * `flex`, `fast`, and `priority`. For `auto`, the resolved tier determines the
+   * selection. To enable both regular and ultrafast requests where supported, send
+   * `{"enabled_model_ids": ["gpt-6.2-sol", "gpt-6.2-sol (ultrafast)"]}`. Use the
+   * suffix only in watermarking settings. Keep the bare model ID in generation
+   * requests. Available only to organizations enabled for text watermarking.
+   * Otherwise, returns HTTP 403 with code text_watermarking_unavailable, even with a
+   * valid Admin API key.
    *
    * @example
    * ```ts
@@ -50,7 +49,7 @@ export class TextWatermarking extends APIResource {
   ): APIPromise<OrganizationTextWatermarking> {
     return this._client.post(
       '/organization/text_watermarking',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },

@@ -113,12 +113,21 @@ impl WorldStateSection for TokenBudgetContext {
     const ID: &'static str = "context_window";
     type Snapshot = AgentPath;
 
+    fn can_defer(&self) -> bool {
+        false
+    }
+
     fn render_diff(
         &self,
         previous: PreviousSectionState<'_, Self::Snapshot>,
     ) -> SectionTransition<Self::Snapshot> {
         let mut updates = Vec::new();
-        if matches!(previous, PreviousSectionState::Known(path) if path != &self.agent_path) {
+        let needs_window = match previous {
+            PreviousSectionState::Absent => true,
+            PreviousSectionState::Known(path) => path != &self.agent_path,
+            PreviousSectionState::Unknown => false,
+        };
+        if needs_window {
             updates.push(if self.as_tool_output {
                 WorldStateUpdate {
                     placement: Placement::Standalone,

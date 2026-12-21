@@ -4,6 +4,7 @@
 use super::Session;
 use super::TurnContext;
 use crate::state::PendingApproval;
+use crate::unified_exec::ProcessIdReservation;
 use codex_protocol::approvals::NetworkPolicyRuleAction;
 use codex_protocol::items::CommandExecutionItem;
 use codex_protocol::items::CommandExecutionStatus;
@@ -22,6 +23,8 @@ use tracing::Instrument;
 pub(super) struct ApprovalRequestFailed;
 
 struct PendingCommand {
+    // A cancelled retry can still publish the denied attempt after dispatch drops.
+    reservation: Option<Arc<ProcessIdReservation>>,
     publication: TaskTrackerToken,
     interrupted_status: CommandExecutionStatus,
     session: Arc<Session>,
@@ -55,6 +58,7 @@ impl CommandApproval {
             id: request.call_id.clone(),
             model_context: request.model_context.clone(),
             sandbox_type: None,
+            executor_environment_id: None,
             plugin_id: request.plugin_id.clone(),
             script_path: request.script_path.clone(),
             command: request.command.clone(),
@@ -74,6 +78,7 @@ impl CommandApproval {
             item,
             request.started_at_ms,
             publication,
+            /*reservation*/ None,
         )
         .await;
         Ok(())
@@ -86,11 +91,13 @@ impl CommandApproval {
         turn: &Arc<TurnContext>,
         mut item: CommandExecutionItem,
         started_at_ms: i64,
+        reservation: Arc<ProcessIdReservation>,
     ) {
         if let Some(command) = &mut self.0 {
             item.plugin_id = command.item.plugin_id.take();
             item.script_path = command.item.script_path.take();
             command.item = item;
+            command.reservation = Some(reservation);
             return;
         }
 
@@ -107,6 +114,7 @@ impl CommandApproval {
             item,
             started_at_ms,
             publication,
+            Some(reservation),
         );
         match tokio::spawn(start.in_current_span()).await {
             Ok(command) => *self = command,
@@ -126,10 +134,12 @@ impl CommandApproval {
         mut item: CommandExecutionItem,
         started_at_ms: i64,
         publication: TaskTrackerToken,
+        reservation: Option<Arc<ProcessIdReservation>>,
     ) -> Self {
         // Start events carry no result. Avoid cloning potentially large output.
         let output = item.aggregated_output.take();
         let start = CommandExecutionItem {
+            executor_environment_id: None,
             exit_code: None,
             duration: None,
             ..item.clone()
@@ -148,6 +158,7 @@ impl CommandApproval {
             })
             .await;
         Self(Some(Box::new(PendingCommand {
+            reservation,
             publication,
             interrupted_status: CommandExecutionStatus::Declined,
             session,

@@ -50,25 +50,30 @@ test('parsing-run-tools produces its expected live result', async () => {
   await runExample(directory, 'parsing-run-tools', [/parsed function arguments:/u]);
 });
 
-test('ui-generation produces its expected live result', async () => {
-  await runExample(directory, 'ui-generation', [/type:/u, /children:/u, /attributes:/u]);
+test('ui-generation produces a single form with two fields and a button', async () => {
+  const example = startExample(directory, 'ui-generation');
+  example.child.stdin.end();
+  const output = await example.wait();
+  assert.equal(output.match(/type: 'form'/gu)?.length, 1);
+  assert.equal(output.match(/type: 'field'/gu)?.length, 2);
+  assert.equal(output.match(/type: 'button'/gu)?.length, 1);
+  assert.equal(output.match(/children:/gu)?.length, 1, 'Only the form should have children');
+  assert.ok(output.includes('attributes:'));
 });
 
-test('function-call produces its expected live result', async () => {
-  await runExample(directory, 'function-call', [/(?:Mockingbird|Light We Cannot See|Crawdads)/u]);
-});
-
-test('function-call-diy produces its expected live result', async () => {
-  await runExample(directory, 'function-call-diy', [/(?:Mockingbird|Light We Cannot See|Crawdads)/u]);
-});
-
-test('function-call-stream produces its expected live result', async () => {
-  await runExample(directory, 'function-call-stream', [/(?:Mockingbird|Light We Cannot See|Crawdads)/u]);
-});
-
-test('function-call-stream-raw produces its expected live result', async () => {
-  await runExample(directory, 'function-call-stream-raw', [/(?:Mockingbird|Light We Cannot See|Crawdads)/u]);
-});
+for (const script of [
+  'function-call',
+  'function-call-diy',
+  'function-call-stream',
+  'function-call-stream-raw',
+]) {
+  test(`${script} calls a catalog tool and recommends a different book`, async () => {
+    await runExample(directory, script, [
+      /Calling (?:search|list|get)\b/u,
+      /(?:All the Light We Cannot See|Where the Crawdads Sing)/iu,
+    ]);
+  });
+}
 
 test('tool-calls-stream produces its expected live result', async () => {
   await runExample(directory, 'tool-calls-stream', [/(?:Mockingbird|Light We Cannot See|Crawdads)/u]);

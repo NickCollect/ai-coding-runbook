@@ -254,6 +254,7 @@ class Responses(SyncAPIResource):
                 "gpt-rosalind-research",
                 "gpt-6-rosalind",
                 "gpt-6.2-astra-law",
+                "gpt-6.3-astra-law",
                 "gpt-6-astra-healthcare",
                 "gpt-6.1-sol-healthcare",
                 "gpt-6.2-astra-healthcare",
@@ -348,8 +349,8 @@ class Responses(SyncAPIResource):
                 the `store` parameter is set to `false`, or when an organization is enrolled
                 in the zero data retention program).
 
-          input: Text, image, file, audio, or video inputs used to generate a response. Audio
-              parts are accepted only in a user message's content array. For each
+          input: Text, image, file, audio, or video inputs used to generate a response. You can
+              include audio in user messages and in function and custom tool outputs. For each
               `input_audio` part, supply exactly one of `audio_url` (a base64 data URL) or
               `file_id` (an uploaded audio file). Remote audio URLs are not supported. For
               video, set the same `execution` on `video_read` and each new
@@ -382,6 +383,10 @@ class Responses(SyncAPIResource):
               and price points. Refer to the
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
+
+              For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+              explicit model ID approved for your project. Set `access_programs.cyber` to
+              match your approved access.
 
               Deprecated values:
 
@@ -459,6 +464,11 @@ class Responses(SyncAPIResource):
               - "gpt-3.5-turbo-1106": Announced shutdown date: 2026-09-28. See
                 https://developers.openai.com/api/docs/deprecations for details and
                 recommended replacements.
+              - "gpt-daybreak-blue-latest", "gpt-daybreak-red-latest": This alias retired on
+                December 14, 2026 for organizations with an approved exception. Use an
+                explicit model ID approved for your project. For response creation requests,
+                choose an `access_programs.cyber` value compatible with the model and your
+                access. See https://developers.openai.com/api/docs/guides/daybreak.
 
           moderation: Configuration for running moderation on the input and output of this response.
 
@@ -536,9 +546,10 @@ class Responses(SyncAPIResource):
                 `service_tier=priority` regardless of if you specify `service_tier=fast` or
                 `priority` in your request.
               - If set to 'ultrafast', then the request will be processed with the
-                access-controlled Ultrafast Processing service tier. This tier is currently
-                available for `gpt-5.6-sol`; a response served through it will show
-                `service_tier=ultrafast`.
+                access-controlled Ultrafast Processing service tier. Check
+                [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+                for eligible models and access requirements. A response served through this
+                tier shows `service_tier=ultrafast`.
               - When not set, the default behavior is 'auto'.
 
               When the `service_tier` parameter is set, the response body will include the
@@ -769,6 +780,7 @@ class Responses(SyncAPIResource):
                 "gpt-rosalind-research",
                 "gpt-6-rosalind",
                 "gpt-6.2-astra-law",
+                "gpt-6.3-astra-law",
                 "gpt-6-astra-healthcare",
                 "gpt-6.1-sol-healthcare",
                 "gpt-6.2-astra-healthcare",
@@ -869,8 +881,8 @@ class Responses(SyncAPIResource):
                 the `store` parameter is set to `false`, or when an organization is enrolled
                 in the zero data retention program).
 
-          input: Text, image, file, audio, or video inputs used to generate a response. Audio
-              parts are accepted only in a user message's content array. For each
+          input: Text, image, file, audio, or video inputs used to generate a response. You can
+              include audio in user messages and in function and custom tool outputs. For each
               `input_audio` part, supply exactly one of `audio_url` (a base64 data URL) or
               `file_id` (an uploaded audio file). Remote audio URLs are not supported. For
               video, set the same `execution` on `video_read` and each new
@@ -903,6 +915,10 @@ class Responses(SyncAPIResource):
               and price points. Refer to the
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
+
+              For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+              explicit model ID approved for your project. Set `access_programs.cyber` to
+              match your approved access.
 
               Deprecated values:
 
@@ -980,6 +996,11 @@ class Responses(SyncAPIResource):
               - "gpt-3.5-turbo-1106": Announced shutdown date: 2026-09-28. See
                 https://developers.openai.com/api/docs/deprecations for details and
                 recommended replacements.
+              - "gpt-daybreak-blue-latest", "gpt-daybreak-red-latest": This alias retired on
+                December 14, 2026 for organizations with an approved exception. Use an
+                explicit model ID approved for your project. For response creation requests,
+                choose an `access_programs.cyber` value compatible with the model and your
+                access. See https://developers.openai.com/api/docs/guides/daybreak.
 
           moderation: Configuration for running moderation on the input and output of this response.
 
@@ -1057,9 +1078,10 @@ class Responses(SyncAPIResource):
                 `service_tier=priority` regardless of if you specify `service_tier=fast` or
                 `priority` in your request.
               - If set to 'ultrafast', then the request will be processed with the
-                access-controlled Ultrafast Processing service tier. This tier is currently
-                available for `gpt-5.6-sol`; a response served through it will show
-                `service_tier=ultrafast`.
+                access-controlled Ultrafast Processing service tier. Check
+                [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+                for eligible models and access requirements. A response served through this
+                tier shows `service_tier=ultrafast`.
               - When not set, the default behavior is 'auto'.
 
               When the `service_tier` parameter is set, the response body will include the
@@ -1283,6 +1305,7 @@ class Responses(SyncAPIResource):
                 "gpt-rosalind-research",
                 "gpt-6-rosalind",
                 "gpt-6.2-astra-law",
+                "gpt-6.3-astra-law",
                 "gpt-6-astra-healthcare",
                 "gpt-6.1-sol-healthcare",
                 "gpt-6.2-astra-healthcare",
@@ -1383,8 +1406,8 @@ class Responses(SyncAPIResource):
                 the `store` parameter is set to `false`, or when an organization is enrolled
                 in the zero data retention program).
 
-          input: Text, image, file, audio, or video inputs used to generate a response. Audio
-              parts are accepted only in a user message's content array. For each
+          input: Text, image, file, audio, or video inputs used to generate a response. You can
+              include audio in user messages and in function and custom tool outputs. For each
               `input_audio` part, supply exactly one of `audio_url` (a base64 data URL) or
               `file_id` (an uploaded audio file). Remote audio URLs are not supported. For
               video, set the same `execution` on `video_read` and each new
@@ -1417,6 +1440,10 @@ class Responses(SyncAPIResource):
               and price points. Refer to the
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
+
+              For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+              explicit model ID approved for your project. Set `access_programs.cyber` to
+              match your approved access.
 
               Deprecated values:
 
@@ -1494,6 +1521,11 @@ class Responses(SyncAPIResource):
               - "gpt-3.5-turbo-1106": Announced shutdown date: 2026-09-28. See
                 https://developers.openai.com/api/docs/deprecations for details and
                 recommended replacements.
+              - "gpt-daybreak-blue-latest", "gpt-daybreak-red-latest": This alias retired on
+                December 14, 2026 for organizations with an approved exception. Use an
+                explicit model ID approved for your project. For response creation requests,
+                choose an `access_programs.cyber` value compatible with the model and your
+                access. See https://developers.openai.com/api/docs/guides/daybreak.
 
           moderation: Configuration for running moderation on the input and output of this response.
 
@@ -1571,9 +1603,10 @@ class Responses(SyncAPIResource):
                 `service_tier=priority` regardless of if you specify `service_tier=fast` or
                 `priority` in your request.
               - If set to 'ultrafast', then the request will be processed with the
-                access-controlled Ultrafast Processing service tier. This tier is currently
-                available for `gpt-5.6-sol`; a response served through it will show
-                `service_tier=ultrafast`.
+                access-controlled Ultrafast Processing service tier. Check
+                [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+                for eligible models and access requirements. A response served through this
+                tier shows `service_tier=ultrafast`.
               - When not set, the default behavior is 'auto'.
 
               When the `service_tier` parameter is set, the response body will include the
@@ -1795,6 +1828,7 @@ class Responses(SyncAPIResource):
                 "gpt-rosalind-research",
                 "gpt-6-rosalind",
                 "gpt-6.2-astra-law",
+                "gpt-6.3-astra-law",
                 "gpt-6-astra-healthcare",
                 "gpt-6.1-sol-healthcare",
                 "gpt-6.2-astra-healthcare",
@@ -2302,6 +2336,7 @@ class Responses(SyncAPIResource):
                 "gpt-rosalind-research",
                 "gpt-6-rosalind",
                 "gpt-6.2-astra-law",
+                "gpt-6.3-astra-law",
                 "gpt-6-astra-healthcare",
                 "gpt-6.1-sol-healthcare",
                 "gpt-6.2-astra-healthcare",
@@ -2347,6 +2382,9 @@ class Responses(SyncAPIResource):
               and price points. Refer to the
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
+
+              For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+              explicit model ID approved for your project.
 
               Deprecated values:
 
@@ -2424,11 +2462,16 @@ class Responses(SyncAPIResource):
               - "gpt-3.5-turbo-1106": Announced shutdown date: 2026-09-28. See
                 https://developers.openai.com/api/docs/deprecations for details and
                 recommended replacements.
+              - "gpt-daybreak-blue-latest", "gpt-daybreak-red-latest": This alias retired on
+                December 14, 2026 for organizations with an approved exception. Use an
+                explicit model ID approved for your project. For response creation requests,
+                choose an `access_programs.cyber` value compatible with the model and your
+                access. See https://developers.openai.com/api/docs/guides/daybreak.
 
           image: Request level image options.
 
-          input: Text, image, file, audio, or video inputs used to generate a response. Audio
-              parts are accepted only in a user message's content array. For each
+          input: Text, image, file, audio, or video inputs used to generate a response. You can
+              include audio in user messages and in function and custom tool outputs. For each
               `input_audio` part, supply exactly one of `audio_url` (a base64 data URL) or
               `file_id` (an uploaded audio file). Remote audio URLs are not supported. For
               video, set the same `execution` on `video_read` and each new
@@ -2717,6 +2760,7 @@ class AsyncResponses(AsyncAPIResource):
                 "gpt-rosalind-research",
                 "gpt-6-rosalind",
                 "gpt-6.2-astra-law",
+                "gpt-6.3-astra-law",
                 "gpt-6-astra-healthcare",
                 "gpt-6.1-sol-healthcare",
                 "gpt-6.2-astra-healthcare",
@@ -2811,8 +2855,8 @@ class AsyncResponses(AsyncAPIResource):
                 the `store` parameter is set to `false`, or when an organization is enrolled
                 in the zero data retention program).
 
-          input: Text, image, file, audio, or video inputs used to generate a response. Audio
-              parts are accepted only in a user message's content array. For each
+          input: Text, image, file, audio, or video inputs used to generate a response. You can
+              include audio in user messages and in function and custom tool outputs. For each
               `input_audio` part, supply exactly one of `audio_url` (a base64 data URL) or
               `file_id` (an uploaded audio file). Remote audio URLs are not supported. For
               video, set the same `execution` on `video_read` and each new
@@ -2845,6 +2889,10 @@ class AsyncResponses(AsyncAPIResource):
               and price points. Refer to the
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
+
+              For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+              explicit model ID approved for your project. Set `access_programs.cyber` to
+              match your approved access.
 
               Deprecated values:
 
@@ -2922,6 +2970,11 @@ class AsyncResponses(AsyncAPIResource):
               - "gpt-3.5-turbo-1106": Announced shutdown date: 2026-09-28. See
                 https://developers.openai.com/api/docs/deprecations for details and
                 recommended replacements.
+              - "gpt-daybreak-blue-latest", "gpt-daybreak-red-latest": This alias retired on
+                December 14, 2026 for organizations with an approved exception. Use an
+                explicit model ID approved for your project. For response creation requests,
+                choose an `access_programs.cyber` value compatible with the model and your
+                access. See https://developers.openai.com/api/docs/guides/daybreak.
 
           moderation: Configuration for running moderation on the input and output of this response.
 
@@ -2999,9 +3052,10 @@ class AsyncResponses(AsyncAPIResource):
                 `service_tier=priority` regardless of if you specify `service_tier=fast` or
                 `priority` in your request.
               - If set to 'ultrafast', then the request will be processed with the
-                access-controlled Ultrafast Processing service tier. This tier is currently
-                available for `gpt-5.6-sol`; a response served through it will show
-                `service_tier=ultrafast`.
+                access-controlled Ultrafast Processing service tier. Check
+                [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+                for eligible models and access requirements. A response served through this
+                tier shows `service_tier=ultrafast`.
               - When not set, the default behavior is 'auto'.
 
               When the `service_tier` parameter is set, the response body will include the
@@ -3232,6 +3286,7 @@ class AsyncResponses(AsyncAPIResource):
                 "gpt-rosalind-research",
                 "gpt-6-rosalind",
                 "gpt-6.2-astra-law",
+                "gpt-6.3-astra-law",
                 "gpt-6-astra-healthcare",
                 "gpt-6.1-sol-healthcare",
                 "gpt-6.2-astra-healthcare",
@@ -3332,8 +3387,8 @@ class AsyncResponses(AsyncAPIResource):
                 the `store` parameter is set to `false`, or when an organization is enrolled
                 in the zero data retention program).
 
-          input: Text, image, file, audio, or video inputs used to generate a response. Audio
-              parts are accepted only in a user message's content array. For each
+          input: Text, image, file, audio, or video inputs used to generate a response. You can
+              include audio in user messages and in function and custom tool outputs. For each
               `input_audio` part, supply exactly one of `audio_url` (a base64 data URL) or
               `file_id` (an uploaded audio file). Remote audio URLs are not supported. For
               video, set the same `execution` on `video_read` and each new
@@ -3366,6 +3421,10 @@ class AsyncResponses(AsyncAPIResource):
               and price points. Refer to the
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
+
+              For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+              explicit model ID approved for your project. Set `access_programs.cyber` to
+              match your approved access.
 
               Deprecated values:
 
@@ -3443,6 +3502,11 @@ class AsyncResponses(AsyncAPIResource):
               - "gpt-3.5-turbo-1106": Announced shutdown date: 2026-09-28. See
                 https://developers.openai.com/api/docs/deprecations for details and
                 recommended replacements.
+              - "gpt-daybreak-blue-latest", "gpt-daybreak-red-latest": This alias retired on
+                December 14, 2026 for organizations with an approved exception. Use an
+                explicit model ID approved for your project. For response creation requests,
+                choose an `access_programs.cyber` value compatible with the model and your
+                access. See https://developers.openai.com/api/docs/guides/daybreak.
 
           moderation: Configuration for running moderation on the input and output of this response.
 
@@ -3520,9 +3584,10 @@ class AsyncResponses(AsyncAPIResource):
                 `service_tier=priority` regardless of if you specify `service_tier=fast` or
                 `priority` in your request.
               - If set to 'ultrafast', then the request will be processed with the
-                access-controlled Ultrafast Processing service tier. This tier is currently
-                available for `gpt-5.6-sol`; a response served through it will show
-                `service_tier=ultrafast`.
+                access-controlled Ultrafast Processing service tier. Check
+                [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+                for eligible models and access requirements. A response served through this
+                tier shows `service_tier=ultrafast`.
               - When not set, the default behavior is 'auto'.
 
               When the `service_tier` parameter is set, the response body will include the
@@ -3746,6 +3811,7 @@ class AsyncResponses(AsyncAPIResource):
                 "gpt-rosalind-research",
                 "gpt-6-rosalind",
                 "gpt-6.2-astra-law",
+                "gpt-6.3-astra-law",
                 "gpt-6-astra-healthcare",
                 "gpt-6.1-sol-healthcare",
                 "gpt-6.2-astra-healthcare",
@@ -3846,8 +3912,8 @@ class AsyncResponses(AsyncAPIResource):
                 the `store` parameter is set to `false`, or when an organization is enrolled
                 in the zero data retention program).
 
-          input: Text, image, file, audio, or video inputs used to generate a response. Audio
-              parts are accepted only in a user message's content array. For each
+          input: Text, image, file, audio, or video inputs used to generate a response. You can
+              include audio in user messages and in function and custom tool outputs. For each
               `input_audio` part, supply exactly one of `audio_url` (a base64 data URL) or
               `file_id` (an uploaded audio file). Remote audio URLs are not supported. For
               video, set the same `execution` on `video_read` and each new
@@ -3880,6 +3946,10 @@ class AsyncResponses(AsyncAPIResource):
               and price points. Refer to the
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
+
+              For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+              explicit model ID approved for your project. Set `access_programs.cyber` to
+              match your approved access.
 
               Deprecated values:
 
@@ -3957,6 +4027,11 @@ class AsyncResponses(AsyncAPIResource):
               - "gpt-3.5-turbo-1106": Announced shutdown date: 2026-09-28. See
                 https://developers.openai.com/api/docs/deprecations for details and
                 recommended replacements.
+              - "gpt-daybreak-blue-latest", "gpt-daybreak-red-latest": This alias retired on
+                December 14, 2026 for organizations with an approved exception. Use an
+                explicit model ID approved for your project. For response creation requests,
+                choose an `access_programs.cyber` value compatible with the model and your
+                access. See https://developers.openai.com/api/docs/guides/daybreak.
 
           moderation: Configuration for running moderation on the input and output of this response.
 
@@ -4034,9 +4109,10 @@ class AsyncResponses(AsyncAPIResource):
                 `service_tier=priority` regardless of if you specify `service_tier=fast` or
                 `priority` in your request.
               - If set to 'ultrafast', then the request will be processed with the
-                access-controlled Ultrafast Processing service tier. This tier is currently
-                available for `gpt-5.6-sol`; a response served through it will show
-                `service_tier=ultrafast`.
+                access-controlled Ultrafast Processing service tier. Check
+                [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+                for eligible models and access requirements. A response served through this
+                tier shows `service_tier=ultrafast`.
               - When not set, the default behavior is 'auto'.
 
               When the `service_tier` parameter is set, the response body will include the
@@ -4258,6 +4334,7 @@ class AsyncResponses(AsyncAPIResource):
                 "gpt-rosalind-research",
                 "gpt-6-rosalind",
                 "gpt-6.2-astra-law",
+                "gpt-6.3-astra-law",
                 "gpt-6-astra-healthcare",
                 "gpt-6.1-sol-healthcare",
                 "gpt-6.2-astra-healthcare",
@@ -4765,6 +4842,7 @@ class AsyncResponses(AsyncAPIResource):
                 "gpt-rosalind-research",
                 "gpt-6-rosalind",
                 "gpt-6.2-astra-law",
+                "gpt-6.3-astra-law",
                 "gpt-6-astra-healthcare",
                 "gpt-6.1-sol-healthcare",
                 "gpt-6.2-astra-healthcare",
@@ -4810,6 +4888,9 @@ class AsyncResponses(AsyncAPIResource):
               and price points. Refer to the
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
+
+              For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+              explicit model ID approved for your project.
 
               Deprecated values:
 
@@ -4887,11 +4968,16 @@ class AsyncResponses(AsyncAPIResource):
               - "gpt-3.5-turbo-1106": Announced shutdown date: 2026-09-28. See
                 https://developers.openai.com/api/docs/deprecations for details and
                 recommended replacements.
+              - "gpt-daybreak-blue-latest", "gpt-daybreak-red-latest": This alias retired on
+                December 14, 2026 for organizations with an approved exception. Use an
+                explicit model ID approved for your project. For response creation requests,
+                choose an `access_programs.cyber` value compatible with the model and your
+                access. See https://developers.openai.com/api/docs/guides/daybreak.
 
           image: Request level image options.
 
-          input: Text, image, file, audio, or video inputs used to generate a response. Audio
-              parts are accepted only in a user message's content array. For each
+          input: Text, image, file, audio, or video inputs used to generate a response. You can
+              include audio in user messages and in function and custom tool outputs. For each
               `input_audio` part, supply exactly one of `audio_url` (a base64 data URL) or
               `file_id` (an uploaded audio file). Remote audio URLs are not supported. For
               video, set the same `execution` on `video_read` and each new
@@ -5937,6 +6023,7 @@ class ResponsesResponseResource(BaseResponsesConnectionResource):
                 "gpt-rosalind-research",
                 "gpt-6-rosalind",
                 "gpt-6.2-astra-law",
+                "gpt-6.3-astra-law",
                 "gpt-6-astra-healthcare",
                 "gpt-6.1-sol-healthcare",
                 "gpt-6.2-astra-healthcare",
@@ -6040,7 +6127,8 @@ class ResponsesResponseResource(BaseResponsesConnectionResource):
         """
         Injects input items into an active response over a WebSocket connection.
         The items are validated and committed atomically. Currently, the server
-        accepts client-owned tool outputs that resume a waiting agent.
+        accepts client-owned tool outputs that resume a waiting agent. Function and
+        custom tool outputs can include audio.
         """
         self._connection.send({"type": "response.inject", "input": input, "response_id": response_id})
 
@@ -6277,6 +6365,7 @@ class AsyncResponsesResponseResource(BaseAsyncResponsesConnectionResource):
                 "gpt-rosalind-research",
                 "gpt-6-rosalind",
                 "gpt-6.2-astra-law",
+                "gpt-6.3-astra-law",
                 "gpt-6-astra-healthcare",
                 "gpt-6.1-sol-healthcare",
                 "gpt-6.2-astra-healthcare",
@@ -6380,7 +6469,8 @@ class AsyncResponsesResponseResource(BaseAsyncResponsesConnectionResource):
         """
         Injects input items into an active response over a WebSocket connection.
         The items are validated and committed atomically. Currently, the server
-        accepts client-owned tool outputs that resume a waiting agent.
+        accepts client-owned tool outputs that resume a waiting agent. Function and
+        custom tool outputs can include audio.
         """
         await self._connection.send({"type": "response.inject", "input": input, "response_id": response_id})
 

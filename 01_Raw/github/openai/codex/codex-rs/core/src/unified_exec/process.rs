@@ -22,9 +22,8 @@ use codex_exec_server::WriteStatus;
 use codex_protocol::exec_output::ExecToolCallOutput;
 use codex_protocol::exec_output::StreamOutput;
 use codex_protocol::protocol::TruncationPolicy;
+use codex_sandboxing::SandboxDenial;
 use codex_sandboxing::SandboxType;
-use codex_sandboxing::is_likely_sandbox_denied;
-use codex_sandboxing::record_filesystem_sandbox_violation;
 use codex_utils_head_tail_buffer::HeadTailBuffer;
 use codex_utils_output_truncation::formatted_truncate_text;
 use codex_utils_pty::ExecCommandSession;
@@ -103,6 +102,7 @@ pub(crate) struct UnifiedExecProcess {
     state_rx: watch::Receiver<ProcessState>,
     output_task: Option<JoinHandle<()>>,
     sandbox_type: Option<SandboxType>,
+    pub(crate) executor_environment_id: Option<String>,
     timed_out: AtomicBool,
     /// Explicit termination overrides retention of remote output after exit.
     pub(super) termination_requested: AtomicBool,
@@ -149,6 +149,7 @@ impl UnifiedExecProcess {
             state_rx,
             output_task: None,
             sandbox_type,
+            executor_environment_id: None,
             timed_out: AtomicBool::new(false),
             termination_requested: AtomicBool::new(false),
             _shell_snapshot: None,
@@ -413,10 +414,9 @@ impl UnifiedExecProcess {
             aggregated_output: StreamOutput::new(text.to_string()),
             ..Default::default()
         };
-        let likely_sandbox_denial = is_likely_sandbox_denied(sandbox_type, &exec_output);
-        if likely_sandbox_denial {
-            record_filesystem_sandbox_violation(sandbox_type, &exec_output);
-        }
+        let likely_sandbox_denial = SandboxDenial::detect(sandbox_type, &exec_output)
+            .inspect(SandboxDenial::record)
+            .is_some();
         if executor_reported_denial || likely_sandbox_denial {
             let snippet = formatted_truncate_text(
                 text,

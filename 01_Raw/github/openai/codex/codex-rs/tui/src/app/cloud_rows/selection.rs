@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::app::thread_views::ThreadView;
+use crate::app_event::CloudTaskFocus;
 
 impl App {
     pub(super) fn prompt_cloud_retry(&mut self, key: ThreadKey) {
@@ -30,8 +31,7 @@ impl App {
     pub(in crate::app) fn retry_cloud_task(&mut self, key: ThreadKey) {
         let selected = self.thread_views.current_key() == Some(key)
             && self.chat_widget.cloud_connection_pending();
-        let rows = &mut self.agents_overview.cloud_rows;
-        if selected && rows.check_access(key.backend_id).is_ok() {
+        if selected && self.check_cloud_access(key.backend_id).is_ok() {
             self.accept_cloud_row(key);
         }
     }
@@ -46,6 +46,33 @@ impl App {
     }
 
     pub(in crate::app) async fn focus_cloud(
+        &mut self,
+        tui: &mut tui::Tui,
+        backends: &mut BackendSessions,
+        focus: &CloudTaskFocus,
+        verify: impl AsyncFnOnce(&CloudRequestHandle) -> bool,
+    ) -> Result<(), AppRunControl> {
+        let target = &focus.target;
+        let key = target.backend_id.thread(target.thread_id);
+        let close_dock_id = focus.close_dock_id.filter(|_| {
+            self.workspace_center_owns_input() && self.thread_views.current_key() != Some(key)
+        });
+        self.focus_cloud_editor(tui, backends, target, verify)
+            .await?;
+        // A blocked switch also returns Ok. Check the displayed key because
+        // the editor accepts input while its Cloud subscription is still pending.
+        if let Some(id) = close_dock_id
+            && self.agents_overview.workspace.dock_id() == Some(id)
+            && self.thread_views.current_key() == Some(key)
+            && let Some(server) = backends.session(key.backend_id)
+        {
+            self.close_command_center(tui, server).await;
+            tui.frame_requester().schedule_frame();
+        }
+        Ok(())
+    }
+
+    async fn focus_cloud_editor(
         &mut self,
         tui: &mut tui::Tui,
         backends: &mut BackendSessions,
@@ -72,7 +99,7 @@ impl App {
             self.add_session_picker_error("The Cloud task is no longer available.".into());
             return Ok(());
         };
-        if let Err(reason) = self.agents_overview.cloud_rows.check_access(owner) {
+        if let Err(reason) = self.check_cloud_access(owner) {
             self.add_session_picker_error(reason.into());
             return Ok(());
         }
@@ -104,6 +131,7 @@ impl App {
         let rows = &mut self.agents_overview.cloud_rows;
         if saved && !matches!(&rows.handle, Some(h) if Box::pin(verify(h)).await) {
             rows.reset();
+            self.cloud_account_access_lost(owner);
             self.add_session_picker_error("Check your Cloud sign-in and reopen Codex.".into());
             return Ok(());
         }
@@ -137,7 +165,7 @@ impl App {
             self.capture_root_for_navigation().await;
             self.capture_session_inputs().await;
             self.save_active_thread_state().await;
-            // The Cloud worker releases offscreen idle subscriptions on promotion.
+            // The Cloud worker releases idle subscriptions outside Command Center on promotion.
             self.retain_thread_subscriptions();
             server.task_search.cancel();
             self.reconnect.cloud_resume = None;
@@ -264,6 +292,7 @@ impl App {
             self.chat_widget.archive_cloud_connection();
             view.apply(self, id);
         } else {
+            self.cloud_account_access_lost(key.backend_id);
             // Don't offer unarchive against an unverified account.
             self.chat_widget.cloud_task_login = std::sync::Weak::new();
             self.chat_widget.fail_cloud_connection();

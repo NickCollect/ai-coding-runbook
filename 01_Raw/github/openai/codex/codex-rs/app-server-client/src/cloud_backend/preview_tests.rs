@@ -54,9 +54,9 @@ pub(in crate::cloud_backend) async fn saved_preview_catalog(
 async fn preview_reads_recent_items_while_the_conversation_worker_is_busy() -> color_eyre::Result<()>
 {
     let server = wiremock::MockServer::start().await;
-    // Two newest-first agent messages in the native history protobuf envelope.
+    // The newer reply has a saved computer and roots but no working directory.
     let entries: [&[u8]; 2] = [
-        b"\x0a\x01u\x12\x08\x1a\x06\x12\x01b\x32\x01B\x18\x65\x20\x67",
+        b"\x0a\x01u\x12\x15\x1a\x13\x12\x01b\x32\x01B\x4a\x0b\x0a\x02vm\x12\x05\x0a\x03/ws\x18\x65\x20\x67",
         b"\x0a\x01u\x12\x08\x1a\x06\x12\x01a\x32\x01A\x18\x61\x20\x63",
     ];
     let mut rows = Vec::new();
@@ -95,6 +95,7 @@ async fn preview_reads_recent_items_while_the_conversation_worker_is_busy() -> c
     let (client, mut commands, _events) = CloudClient::channel_with_native(
         /*capacity*/ 1,
         Some(native),
+        /*viewer*/ None,
         /*title_client*/ None,
         Some(plugins),
     );
@@ -118,7 +119,10 @@ async fn preview_reads_recent_items_while_the_conversation_worker_is_busy() -> c
         items,
         serde_json::from_value::<Vec<codex_app_server_protocol::ThreadItem>>(serde_json::json!([
             {"type":"agentMessage", "id":"a", "text":"A", "startedAtMs":97, "completedAtMs":99},
-            {"type":"agentMessage", "id":"b", "text":"B", "startedAtMs":101, "completedAtMs":103}
+            {
+                "type":"agentMessage", "id":"b", "text":"B", "startedAtMs":101, "completedAtMs":103,
+                "fileEnvironment": {"environmentId":"vm", "workspaceRoots":["/ws"]}
+            }
         ]))?
     );
     assert!(commands.try_recv().is_err());
@@ -173,6 +177,7 @@ async fn saved_login_changes_while_loading_do_not_publish_history() -> color_eyr
     let (client, _commands, _events) = CloudClient::channel_with_native(
         /*capacity*/ 1,
         Some(native),
+        /*viewer*/ None,
         /*title_client*/ None,
         Some(plugins),
     );
@@ -239,6 +244,7 @@ async fn preview_scans_past_items_that_cannot_be_displayed() -> color_eyre::Resu
     let (transport, _commands, _events) = CloudClient::channel_with_native(
         /*capacity*/ 1,
         Some(client.clone()),
+        /*viewer*/ None,
         /*title_client*/ None,
         Some(plugins),
     );
@@ -284,6 +290,7 @@ async fn preview_scan_is_bounded_when_every_page_is_unrenderable() -> color_eyre
     let (transport, _commands, _events) = CloudClient::channel_with_native(
         /*capacity*/ 1,
         Some(client.clone()),
+        /*viewer*/ None,
         /*title_client*/ None,
         Some(plugins),
     );

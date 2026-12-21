@@ -44,6 +44,7 @@ use codex_app_server_protocol::NetworkUnixSocketPermission;
 use codex_app_server_protocol::NewThreadModelDefaults;
 use codex_app_server_protocol::SandboxMode;
 use codex_app_server_protocol::WindowsSandboxImplementation;
+use codex_app_server_protocol::WorkspaceAnnouncement;
 use codex_config::ConfigRequirementsToml;
 use codex_config::HookEventsToml;
 use codex_config::HookHandlerConfig as CoreHookHandlerConfig;
@@ -123,9 +124,8 @@ impl ConfigRequestProcessor {
                 return Err(err);
             }
         };
-        let mut response =
-            ConfigManager::config_read_response(&config.config_layer_stack, params.include_layers)
-                .map_err(map_error)?;
+        let mut response = ConfigManager::config_read_response(&config.config_layer_stack, &params)
+            .map_err(map_error)?;
         for feature_key in SUPPORTED_EXPERIMENTAL_FEATURE_ENABLEMENT {
             let Some(feature) = feature_for_key(feature_key) else {
                 continue;
@@ -662,6 +662,17 @@ pub(crate) fn map_requirements_to_api(
         ),
         chatgpt_base_url: requirements.chatgpt_base_url,
         additional_developer_instructions: requirements.additional_developer_instructions,
+        workspace_announcements: requirements.workspace_announcements.map(|announcements| {
+            announcements
+                .into_iter()
+                .map(|announcement| WorkspaceAnnouncement {
+                    id: announcement.id,
+                    message: announcement.message,
+                    title: announcement.title,
+                    button_label: announcement.button_label,
+                })
+                .collect()
+        }),
         allowed_approval_policies: requirements.allowed_approval_policies.map(|policies| {
             policies
                 .into_iter()

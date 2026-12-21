@@ -27,6 +27,76 @@ fn approval_request(thread_id: ThreadId, request_id: i64) -> ServerRequest {
 }
 
 #[tokio::test]
+async fn late_cloud_discovery_preserves_the_local_draft_and_owns_shutdown() -> Result<()> {
+    let mut app = make_test_app().await;
+    let (local, _, proxy) =
+        session_lifecycle_requests::start_recording_remote_app_server(&app.config).await?;
+    let local_id = local.backend_id();
+    app.bind_test_backend(local_id);
+    app.backend_registry.connect(&local);
+    app.chat_widget
+        .handle_paste("unfinished local draft".into());
+    let mut backends = BackendSessions::new(local);
+    let (client, mut commands, _events) = CloudClient::channel(/*capacity*/ 1);
+    let mut cloud_config = app.config.clone();
+    cloud_config.model_reasoning_effort = Some(ReasoningEffortConfig::High);
+    let owner = BackendId::new();
+    app.register_discovered_cloud(
+        &mut backends,
+        owner,
+        AppServerClient::Cloud(client),
+        cloud_config,
+    );
+    let tui = crate::tui::test_support::make_test_tui()?;
+    app.update_cloud_rows(&tui, &backends);
+    assert!(app.agents_overview.cloud_rows.manages(owner));
+    // Daemon recovery replaces the revoked client without adding a second Cloud host.
+    let (replacement, mut new_commands, _new_events) = CloudClient::channel(/*capacity*/ 1);
+    app.register_discovered_cloud(
+        &mut backends,
+        owner,
+        AppServerClient::Cloud(replacement),
+        app.config.clone(),
+    );
+    assert!(!app.agents_overview.cloud_rows.manages(owner));
+    assert_eq!(backends.next_listening_backend(local_id), Some(owner));
+    assert_eq!(backends.next_listening_backend(owner), Some(local_id));
+    assert_eq!(app.selected_backend_id(), local_id);
+    assert_eq!(
+        app.chat_widget.composer_text_with_pending(),
+        "unfinished local draft"
+    );
+    assert_eq!(app.backend_registry.connected_cloud_owner(), Some(owner));
+    assert!(app.backend_registry.is_cloud(owner));
+    assert_eq!(
+        backends.preferred_listening_backend(Some("cloud")),
+        Some(owner)
+    );
+    let settings = &backends.settings[&owner];
+    assert_eq!(settings.target, AppServerTarget::Cloud);
+    assert_eq!(
+        settings.config.model_reasoning_effort,
+        Some(ReasoningEffortConfig::High)
+    );
+    let (shutdown, ()) = tokio::join!(backends.shutdown(), async {
+        for commands in [&mut commands, &mut new_commands] {
+            let command = commands.recv().await.expect("Cloud shutdown");
+            assert!(matches!(
+                command.operation,
+                codex_app_server_client::CloudOperation::Shutdown
+            ));
+            command
+                .response
+                .send(Ok(Ok(serde_json::Value::Null)))
+                .unwrap();
+        }
+    });
+    shutdown?;
+    proxy.await??;
+    Ok(())
+}
+
+#[tokio::test]
 async fn backend_sessions_parked_request_does_not_hide_disconnect() -> Result<()> {
     let [
         (displayed, _displayed_events),
@@ -54,6 +124,7 @@ async fn backend_sessions_parked_request_does_not_hide_disconnect() -> Result<()
     let mut app = make_test_app().await;
     app.bind_test_backend(displayed_id);
     app.sidebar_mut().creation = Some(sidebar::SideCreation {
+        saved: None,
         owner: background_id,
         state: sidebar::CreationState::Waiting {
             request: uuid::Uuid::new_v4(),
@@ -359,7 +430,6 @@ async fn backend_sessions_poll_three_sources_and_isolate_closed_or_paused_stream
         &AppServerTarget::Embedded,
         Vec::new(),
         LoaderOverrides::without_managed_config_for_tests(),
-        /*state_db*/ None,
         Arc::clone(&app.environment_manager),
     )
     .await?;

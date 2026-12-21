@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import typing_extensions
+
 import httpx2
 
 from .... import _legacy_response
@@ -40,6 +42,7 @@ class Checkpoints(SyncAPIResource):
         """
         return CheckpointsWithStreamingResponse(self)
 
+    @typing_extensions.deprecated("deprecated")
     def list(
         self,
         fine_tuning_job_id: str,
@@ -54,6 +57,11 @@ class Checkpoints(SyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> SyncCursorPage[FineTuningJobCheckpoint]:
         """
+        This operation shut down for self-serve fine-tuning on December 15, 2026.
+        Existing fine-tuned models can serve requests until their base model shuts down.
+        See the
+        [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+
         List checkpoints for a fine-tuning job.
 
         Args:
@@ -114,6 +122,7 @@ class AsyncCheckpoints(AsyncAPIResource):
         """
         return AsyncCheckpointsWithStreamingResponse(self)
 
+    @typing_extensions.deprecated("deprecated")
     def list(
         self,
         fine_tuning_job_id: str,
@@ -128,6 +137,11 @@ class AsyncCheckpoints(AsyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> AsyncPaginator[FineTuningJobCheckpoint, AsyncCursorPage[FineTuningJobCheckpoint]]:
         """
+        This operation shut down for self-serve fine-tuning on December 15, 2026.
+        Existing fine-tuned models can serve requests until their base model shuts down.
+        See the
+        [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+
         List checkpoints for a fine-tuning job.
 
         Args:

@@ -176,7 +176,7 @@ impl App {
             || self.voice_owner_thread_id().is_some()
             || self.windows_sandbox_blocks_thread_switch()
             || self.pending_thread_switch_resets != 0
-            || overview.pending_archives.contains_key(&key.thread_id)
+            || overview.blocks_open(&key.thread_id)
         {
             return Ok(None);
         }
@@ -276,6 +276,10 @@ impl App {
                 &cwd,
                 crate::onboarding::DirectoryTrustOptions {
                     resumed_thread: resumed.as_ref(),
+                    defer_resume: (picker
+                        && same_backend
+                        && self.chat_widget.is_agent_turn_running())
+                    .then_some(id),
                     ..Default::default()
                 },
                 /*startup_draft*/ None,
@@ -325,6 +329,8 @@ impl App {
                 tui.frame_requester().schedule_frame();
                 return None;
             }
+            self.revalidate_cloud_account_skills(server).await;
+            self.preload_cloud_account_skills(server);
         }
         if !self.docked_task_opening(tui) {
             tui.defer_thread_switch_clear();
@@ -391,6 +397,28 @@ impl App {
         if !same_backend {
             view.chat_widget.statusline_blocked_by_policy =
                 server.loaded_statusline_blocked(enabled_at_startup).await;
+            // Another thread may have bootstrapped this backend while this root was parked.
+            let widget = &mut view.chat_widget;
+            let retained = widget.model_catalog();
+            let mut current = ModelCatalog::from_catalogs(server.catalogs.clone());
+            // An empty, unscoped session has no replacement catalog for the parked task.
+            if !retained.shares_cache(&current)
+                && (current.provider().is_some() || !current.models().is_empty())
+            {
+                widget.dismiss_stale_model_picker();
+                if current.provider().is_some() {
+                    current.select_provider(prepared.session.model_provider_id.clone());
+                }
+                let refresh = current.models().is_empty() || widget.daybreak_uses_api_key_auth();
+                widget.refresh_retained_model_catalog(Arc::new(
+                    current
+                        .for_backend(key.backend_id, &mut self.provider_writes)
+                        .with_collaboration_modes(retained.collaboration_modes.clone()),
+                ));
+                if refresh {
+                    widget.refresh_account_scoped_models();
+                }
+            }
         }
         self.feedback_audience = root.feedback_audience;
         self.threads.overview.hidden_threads.remove(&id);

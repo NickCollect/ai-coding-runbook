@@ -6,13 +6,6 @@ import * as ResponsesAPI from './responses';
 import { APIPromise } from '../../core/api-promise';
 import { RequestOptions } from '../../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Create and manage model responses.
  */
@@ -34,7 +27,7 @@ export class InputTokens extends APIResource {
   ): APIPromise<InputTokenCountResponse> {
     return this._client.post(
       '/responses/input_tokens',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -72,9 +65,9 @@ export interface InputTokenCountParams {
   instructions?: string | null;
 
   /**
-   * Model ID used to generate the response, like `gpt-4o` or `o3`. OpenAI offers a
-   * wide range of models with different capabilities, performance characteristics,
-   * and price points. Refer to the
+   * Use the same model ID as in your Responses request. OpenAI offers a wide range
+   * of models with different capabilities, performance characteristics, and price
+   * points. Refer to the
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
    * compare available models.
    */
@@ -101,7 +94,7 @@ export interface InputTokenCountParams {
   previous_response_id?: string | null;
 
   /**
-   * **gpt-5 and o-series models only** Configuration options for
+   * Configuration options for
    * [reasoning models](https://developers.openai.com/api/docs/guides/reasoning).
    */
   reasoning?: Shared.Reasoning | null;
@@ -167,8 +160,6 @@ export namespace InputTokenCountParams {
      * [Structured Outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs).
      *
      * The default format is `{ "type": "text" }` with no additional options.
-     *
-     * **Not recommended for gpt-4o and newer models:**
      *
      * Setting to `{ "type": "json_object" }` enables the older JSON mode, which
      * ensures the message the model generates is valid JSON. Using `json_schema` is

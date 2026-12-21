@@ -54,6 +54,7 @@ use crate::render::line_utils::line_to_static;
 use crate::style::accent_color;
 use crate::style::table_separator_style;
 use crate::terminal_hyperlinks::HyperlinkLine;
+use crate::terminal_hyperlinks::LinkSource;
 use crate::terminal_hyperlinks::TerminalHyperlink;
 use crate::terminal_hyperlinks::markdown_destination;
 use crate::terminal_hyperlinks::remap_wrapped_line;
@@ -78,6 +79,8 @@ use ratatui::text::Text;
 use std::ops::Range;
 use std::path::Path;
 use std::path::PathBuf;
+use unicode_bidi::Direction;
+use unicode_bidi::get_base_direction;
 use unicode_segmentation::UnicodeSegmentation;
 
 mod inline_directives;
@@ -88,6 +91,8 @@ pub(crate) use local_links::SourceLocation;
 pub(crate) use local_links::is_markdown_file;
 pub(crate) use local_links::sidebar_file_link;
 mod math;
+mod question_preview;
+pub(crate) use question_preview::question_preview;
 mod mermaid;
 pub(crate) mod preferences;
 mod source_tables;
@@ -389,7 +394,7 @@ impl TableState {
 struct RenderedTableLines {
     table_lines: Vec<HyperlinkLine>,
     table_lines_prewrapped: bool,
-    spillover_lines: Vec<HyperlinkLine>,
+    spillover_lines: Vec<(HyperlinkLine, crate::markdown_copy::CopyLine)>,
 }
 
 /// Classification of a table column for width-allocation priority.
@@ -520,7 +525,7 @@ pub(crate) fn render_markdown_lines_with_list_spacing(
 #[derive(Clone, Debug)]
 struct LinkState {
     destination: String,
-    source: usize,
+    source: LinkSource,
     verbatim_destination: bool,
     style_label: bool,
     has_visible_label: bool,
@@ -1399,8 +1404,9 @@ impl<'a, 'policy> Writer<'a, 'policy> {
             pending_marker_line = false;
         }
         self.pending_marker_line = false;
-        for spillover_line in spillover_lines {
-            self.push_hyperlink_line(spillover_line);
+        for (line, copy) in spillover_lines {
+            self.push_hyperlink_line(line);
+            self.copy_line.take_inline_from(copy);
             self.flush_current_line();
         }
         self.needs_newline = true;
@@ -1508,8 +1514,10 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                 span,
                 self.link.as_ref().map(|link| link.destination.as_str()),
             );
-            if let Some(link) = annotated.hyperlinks.last_mut() {
-                link.markdown_source = self.link.as_ref().map(|link| link.source);
+            if let Some(link) = annotated.hyperlinks.last_mut()
+                && let Some(state) = &self.link
+            {
+                link.source = state.source.clone();
             }
             annotated
         };
@@ -1612,9 +1620,9 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         let metrics = Self::collect_table_column_metrics(&header, &rows, column_count);
         let available_width = self.available_table_width(column_count);
         let widths = Self::compute_column_widths(&metrics, available_width);
-        let spillover_lines: Vec<HyperlinkLine> = spillover_rows
+        let spillover_lines = spillover_rows
             .into_iter()
-            .flat_map(|spillover| spillover.lines)
+            .flat_map(|cell| cell.lines.into_iter().zip(cell.copies))
             .collect();
         let header_style =
             foreground_style_for_scopes(&["entity.name.type", "support.type", "variable"])
@@ -1699,7 +1707,24 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                 end - TABLE_COLUMN_GAP / 2
             })
             .collect();
+        // Keep the grid in Markdown order. Only the terminal bidi pass needs
+        // its direction and the width of any omitted trailing cell padding.
+        let rtl = header
+            .iter()
+            .chain(rows.iter().flatten())
+            .flat_map(|cell| &cell.lines)
+            .filter_map(|line| line.source.as_ref())
+            .map(|source| get_base_direction(source.text.as_ref()))
+            .find(|direction| *direction != Direction::Mixed)
+            == Some(Direction::Rtl);
         for line in &mut out {
+            if rtl && line.source.is_none() {
+                // The rules between rows follow the same column order as the cells.
+                crate::markdown_copy::table::attach(
+                    line,
+                    Some(crate::markdown_copy::table::TableLine::empty(table)),
+                );
+            }
             if let Some(table) = line
                 .source
                 .as_mut()
@@ -1707,6 +1732,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                 .and_then(|copy| std::sync::Arc::make_mut(copy).table.as_mut())
             {
                 table.grid_columns = Some(std::sync::Arc::clone(&edges));
+                table.rtl_width = rtl.then_some(end - TABLE_COLUMN_GAP);
             }
         }
         RenderedTableLines {
@@ -2399,7 +2425,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         // style while comparing the same visible text as for formatted local paths.
         let verbatim_destination = !style_label && !is_local_path_like_link(&dest_url);
         self.link = Some(LinkState {
-            source,
+            source: LinkSource::markdown(source),
             verbatim_destination,
             style_label,
             has_visible_label: false,
@@ -2497,7 +2523,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
     }
 
     // Annotate the full target once, even when its label contains multiple styled spans.
-    fn annotate_document_target(&mut self, path: FileLink, source: usize, width: usize) {
+    fn annotate_document_target(&mut self, path: FileLink, source: LinkSource, width: usize) {
         let (line, columns) = if let Some(cell) = self
             .table_state
             .as_mut()
@@ -2513,7 +2539,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         if let Some(line) = line {
             let end = columns.measure(line, span_width);
             let mut link = TerminalHyperlink::document(end - width..end, path);
-            link.markdown_source = Some(source);
+            link.source = source;
             line.hyperlinks.push(link);
         }
     }
@@ -2527,12 +2553,14 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         let width = span_width(&span);
         let mut line = HyperlinkLine::new(Line::from(span));
         let mut link = TerminalHyperlink::document(0..width, path);
-        link.markdown_source = self.link.as_ref().map(|link| link.source);
+        if let Some(state) = &self.link {
+            link.source = state.source.clone();
+        }
         line.hyperlinks.push(link);
         line
     }
 
-    fn push_link_target(&mut self, span: Span<'static>, destination: &str, source: usize) {
+    fn push_link_target(&mut self, span: Span<'static>, destination: &str, source: LinkSource) {
         if let Some(link) = sidebar_file_link(destination) {
             let width = span_width(&span);
             self.push_inline_span(span);
@@ -2542,7 +2570,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         let mut target = HyperlinkLine::default();
         target.push_span(span, Some(destination));
         if let Some(link) = target.hyperlinks.last_mut() {
-            link.markdown_source = Some(source);
+            link.source = source;
         }
         if let Some(cell) = self
             .table_state
@@ -2574,6 +2602,8 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                 span.style = span.style.patch(style);
                 if plain_target {
                     inline.push(crate::markdown_copy::Inline::Literal);
+                } else {
+                    inline.push(crate::markdown_copy::Inline::FormattedPath);
                 }
             }
             let previous = std::mem::replace(&mut self.copy_inline, inline);
@@ -2605,15 +2635,17 @@ impl<'a, 'policy> Writer<'a, 'policy> {
     }
 
     fn push_local_link_label_span(&mut self, span: Span<'static>) {
+        use crate::markdown_copy::Inline;
+        use crate::markdown_copy::MAX_COPY_DEPTH;
+
         if let Some(link) = self.link.as_mut() {
-            link.local_label.push((
-                span,
-                self.copy_inline[..self
-                    .copy_inline
-                    .len()
-                    .min(crate::markdown_copy::MAX_COPY_DEPTH)]
-                    .to_vec(),
-            ));
+            let marks = &self.copy_inline;
+            let mut inline = marks[..marks.len().min(MAX_COPY_DEPTH)].to_vec();
+            // CopyLine needs the code leaf even when a file label exceeds the depth limit.
+            if marks.len() > MAX_COPY_DEPTH && marks.last() == Some(&Inline::Code) {
+                inline[MAX_COPY_DEPTH - 1] = Inline::Code;
+            }
+            link.local_label.push((span, inline));
         }
     }
 
@@ -2790,8 +2822,10 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                 let start = self.source_columns.measure(line, source_span_width);
                 let previous = line.hyperlinks.len();
                 line.push_linked_span(span, start, destination);
-                if let Some(link) = line.hyperlinks.get_mut(previous) {
-                    link.markdown_source = self.link.as_ref().map(|link| link.source);
+                if let Some(link) = line.hyperlinks.get_mut(previous)
+                    && let Some(state) = &self.link
+                {
+                    link.source = state.source.clone();
                 }
             } else {
                 line.line.push_span(span);
@@ -2828,8 +2862,10 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         } else if let Some(destination) = destination {
             let mut annotated = HyperlinkLine::new(Line::default());
             annotated.push_span(span, Some(&destination));
-            if let Some(link) = annotated.hyperlinks.last_mut() {
-                link.markdown_source = self.link.as_ref().map(|link| link.source);
+            if let Some(link) = annotated.hyperlinks.last_mut()
+                && let Some(state) = &self.link
+            {
+                link.source = state.source.clone();
             }
             annotated
         } else if self.link.is_some() || self.in_code_block {

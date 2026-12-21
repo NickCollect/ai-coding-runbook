@@ -1009,6 +1009,7 @@ pub(crate) async fn apply_bespoke_event_handling(
             // App-server v2 receives the canonical TurnItem::McpToolCall lifecycle instead.
         }
         msg @ (EventMsg::AgentMessageContentDelta(_)
+        | EventMsg::McpToolCallProgress(_)
         | EventMsg::PlanDelta(_)
         | EventMsg::ReasoningContentDelta(_)
         | EventMsg::ReasoningRawContentDelta(_)
@@ -1343,7 +1344,7 @@ pub(crate) async fn apply_bespoke_event_handling(
     }
 }
 
-async fn track_and_send_thread_notification(
+pub(crate) async fn track_and_send_thread_notification(
     thread_state: &Arc<Mutex<ThreadState>>,
     outgoing: &ThreadScopedOutgoingMessageSender,
     notification: ServerNotification,
@@ -1521,6 +1522,7 @@ async fn start_command_execution_item(
                 id: item_id,
                 model_context: details.model_context.clone(),
                 sandbox_type: None,
+                executor_environment_id: None,
                 plugin_id: details.plugin_id.clone(),
                 script_path: details.script_path.clone(),
                 command: details.command.clone(),
@@ -1569,6 +1571,7 @@ async fn complete_command_execution_item(
         id: item_id,
         model_context: completion_item.model_context,
         sandbox_type: None,
+        executor_environment_id: None,
         plugin_id: completion_item.plugin_id,
         script_path: completion_item.script_path,
         command: completion_item.command,
@@ -1608,7 +1611,14 @@ async fn handle_turn_complete(
 
     let (status, error, last_agent_message) = match turn_summary.last_error {
         Some(error) => (TurnStatus::Failed, Some(error), None),
-        None => (TurnStatus::Completed, None, turn_summary.last_agent_message),
+        None => (
+            TurnStatus::Completed,
+            None,
+            turn_summary
+                .last_agent_message
+                .as_ref()
+                .map(ThreadItem::from),
+        ),
     };
 
     let notification = turn_completed_notification(
@@ -2579,6 +2589,7 @@ mod tests {
                     ThreadItemPayload::CommandExecution {
                         model_context: None,
                         sandbox_type: None,
+                        executor_environment_id: None,
                         id: "cmd-1".to_string(),
                         plugin_id: completion_item.plugin_id.clone(),
                         script_path: completion_item.script_path.clone(),
@@ -3569,6 +3580,7 @@ mod tests {
                     thread_id: conversation_id,
                     turn_id: event_turn_id.clone(),
                     item: CoreTurnItem::AgentMessage(CoreAgentMessageItem {
+                        file_environment: None,
                         moderation: None,
                         id: "msg-1".to_string(),
                         content: vec![
@@ -3583,6 +3595,8 @@ mod tests {
                         memory_citation: None,
                         delivery: None,
                         questions: None,
+                        content_format: None,
+                        rendering: None,
                     }),
                     started_at_ms: Some(42_123),
                     completed_at_ms: 42_200,
@@ -3595,6 +3609,7 @@ mod tests {
                     thread_id: conversation_id,
                     turn_id: event_turn_id.clone(),
                     item: CoreTurnItem::AgentMessage(CoreAgentMessageItem {
+                        file_environment: None,
                         moderation: None,
                         id: "msg-2".to_string(),
                         content: vec![CoreAgentMessageContent::Text {
@@ -3604,6 +3619,8 @@ mod tests {
                         memory_citation: None,
                         delivery: None,
                         questions: None,
+                        content_format: None,
+                        rendering: None,
                     }),
                     started_at_ms: Some(42_321),
                     completed_at_ms: 42_400,

@@ -25,6 +25,22 @@ use codex_protocol_test_support::ContentItemTestExt;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
+async fn shared_review_requires_the_same_workspace_even_when_the_reuse_key_matches() {
+    let (mut reviewer, _, _) = test_review_session().await;
+    for changed_cwd in [false, true] {
+        let mut params = test_review_params().await;
+        reviewer.session = Arc::clone(&params.parent_session);
+        if changed_cwd {
+            let env = params.parent_context.environments.ready_mut(/*index*/ 0);
+            env.selection.cwd = env.selection.cwd.join("other").unwrap();
+        }
+        let setup = setup::prepare_review(params).await.unwrap().setup();
+        reviewer.reuse_key = setup.reuse_key(/*previous*/ None);
+        assert_eq!(setup.can_share_session(&reviewer).await, !changed_cwd);
+    }
+}
+
+#[tokio::test]
 async fn run_review_preserves_evidence_during_parent_compaction() {
     const EVIDENCE: &str = "The inspected repository is public.";
     let (parent, turn, _events) =
@@ -210,14 +226,14 @@ async fn test_review_session() -> (
             },
             cancel_token: CancellationToken::new(),
             reuse_key,
-            state: Mutex::new(GuardianReviewState {
+            state: Arc::new(Mutex::new(GuardianReviewState {
                 conversation: ConversationState::default(),
                 fresh_parent_checkpoint: false,
                 transcript_history_version: 0,
                 transcript_source: None,
                 last_admitted_node_repl_response_sequence: 0,
                 pending_node_repl_evidence_admission: None,
-            }),
+            })),
         },
         tx_event,
         rx_sub,

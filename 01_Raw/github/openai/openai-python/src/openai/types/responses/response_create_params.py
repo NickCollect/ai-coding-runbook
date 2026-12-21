@@ -101,10 +101,10 @@ class ResponseCreateParamsBase(TypedDict, total=False):
     input: Union[str, ResponseInputParam]
     """Text, image, file, audio, or video inputs used to generate a response.
 
-    Audio parts are accepted only in a user message's content array. For each
-    `input_audio` part, supply exactly one of `audio_url` (a base64 data URL) or
-    `file_id` (an uploaded audio file). Remote audio URLs are not supported. For
-    video, set the same `execution` on `video_read` and each new
+    You can include audio in user messages and in function and custom tool outputs.
+    For each `input_audio` part, supply exactly one of `audio_url` (a base64 data
+    URL) or `file_id` (an uploaded audio file). Remote audio URLs are not supported.
+    For video, set the same `execution` on `video_read` and each new
     `input_video_reference`. Use `file_id` for server execution or `video_id` for
     client execution.
     """
@@ -149,6 +149,10 @@ class ResponseCreateParamsBase(TypedDict, total=False):
     characteristics, and price points. Refer to the
     [model guide](https://developers.openai.com/api/docs/models) to browse and
     compare available models.
+
+    For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+    explicit model ID approved for your project. Set `access_programs.cyber` to
+    match your approved access.
     """
 
     moderation: Optional[Moderation]
@@ -248,9 +252,10 @@ class ResponseCreateParamsBase(TypedDict, total=False):
       `service_tier=priority` regardless of if you specify `service_tier=fast` or
       `priority` in your request.
     - If set to 'ultrafast', then the request will be processed with the
-      access-controlled Ultrafast Processing service tier. This tier is currently
-      available for `gpt-5.6-sol`; a response served through it will show
-      `service_tier=ultrafast`.
+      access-controlled Ultrafast Processing service tier. Check
+      [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+      for eligible models and access requirements. A response served through this
+      tier shows `service_tier=ultrafast`.
     - When not set, the default behavior is 'auto'.
 
     When the `service_tier` parameter is set, the response body will include the

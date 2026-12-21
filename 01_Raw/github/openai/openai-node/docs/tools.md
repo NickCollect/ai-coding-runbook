@@ -201,7 +201,8 @@ const GetWeather = z.object({ city: z.string() });
 const client = new OpenAI();
 
 const runner = client.chat.completions.runTools({
-  model: 'gpt-5.5',
+  model: 'gpt-6-luna',
+  reasoning_effort: 'none',
   messages: [{ role: 'user', content: 'What is the weather in Paris?' }],
   tools: [
     zodFunction({
@@ -242,7 +243,7 @@ const tool = zodRealtimeFunction({
   parameters: WeatherArguments,
 });
 
-const rt = new OpenAIRealtimeWebSocket({ model: 'gpt-realtime' });
+const rt = new OpenAIRealtimeWebSocket({ model: 'gpt-realtime-2.1' });
 
 rt.socket.addEventListener('open', () => {
   rt.send({

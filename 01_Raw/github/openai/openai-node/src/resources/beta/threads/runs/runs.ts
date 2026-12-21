@@ -49,13 +49,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
@@ -72,7 +65,10 @@ export class Runs extends APIResource {
   steps: StepsAPI.Steps = new StepsAPI.Steps(this._client);
 
   /**
-   * Create a run.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Create a run.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -95,7 +91,7 @@ export class Runs extends APIResource {
     const { include, ...body } = params;
     return this._client.post(
       path`/threads/${threadID}/runs`,
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         withBodyFinalization(
           {
             query: { include },
@@ -138,7 +134,10 @@ export class Runs extends APIResource {
   }
 
   /**
-   * Retrieves a run.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Retrieves a run.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -146,7 +145,7 @@ export class Runs extends APIResource {
     const { thread_id } = params;
     return this._client.get(
       path`/threads/${thread_id}/runs/${runID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -155,7 +154,10 @@ export class Runs extends APIResource {
   }
 
   /**
-   * Modifies a run.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Modifies a run.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -163,7 +165,7 @@ export class Runs extends APIResource {
     const { thread_id, ...body } = params;
     return this._client.post(
       path`/threads/${thread_id}/runs/${runID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
@@ -173,7 +175,10 @@ export class Runs extends APIResource {
   }
 
   /**
-   * Returns a list of runs belonging to a thread.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Returns a list of runs belonging to a thread.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -201,7 +206,7 @@ export class Runs extends APIResource {
     return this._client.getAPIList(
       path`/threads/${threadID}/runs`,
       CursorPage<Run>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
@@ -211,7 +216,10 @@ export class Runs extends APIResource {
   }
 
   /**
-   * Cancels a run that is `in_progress`.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Cancels a run that is `in_progress`.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -219,7 +227,7 @@ export class Runs extends APIResource {
     const { thread_id } = params;
     return this._client.post(
       path`/threads/${thread_id}/runs/${runID}/cancel`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -248,10 +256,13 @@ export class Runs extends APIResource {
   }
 
   /**
-   * When a run has the `status: "requires_action"` and `required_action.type` is
-   * `submit_tool_outputs`, this endpoint can be used to submit the outputs from the
-   * tool calls once they're all completed. All outputs must be submitted in a single
-   * request.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — When a run has the `status: "requires_action"` and
+   * `required_action.type` is `submit_tool_outputs`, this endpoint can be used to
+   * submit the outputs from the tool calls once they're all completed. All outputs
+   * must be submitted in a single request.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -278,7 +289,7 @@ export class Runs extends APIResource {
     const { thread_id, ...body } = params;
     return this._client.post(
       path`/threads/${thread_id}/runs/${runID}/submit_tool_outputs`,
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         withBodyFinalization(
           {
             body,

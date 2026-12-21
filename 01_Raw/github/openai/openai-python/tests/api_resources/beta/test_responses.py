@@ -22,7 +22,10 @@ class TestResponses:
 
     @parametrize
     def test_method_create_overload_1(self, client: OpenAI) -> None:
-        response = client.beta.responses.create()
+        response = client.beta.responses.create(
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
+        )
         assert_matches_type(BetaResponse, response, path=["response"])
 
     @parametrize
@@ -48,7 +51,7 @@ class TestResponses:
             max_output_tokens=16,
             max_tool_calls=0,
             metadata={"foo": "string"},
-            model="gpt-6.3-astra",
+            model="gpt-6.2-sol",
             moderation={
                 "model": "model",
                 "policy": {
@@ -118,7 +121,10 @@ class TestResponses:
 
     @parametrize
     def test_raw_response_create_overload_1(self, client: OpenAI) -> None:
-        http_response = client.beta.responses.with_raw_response.create()
+        http_response = client.beta.responses.with_raw_response.create(
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
+        )
 
         assert http_response.is_closed is True
         assert http_response.http_request.headers.get("X-Stainless-Lang") == "python"
@@ -127,7 +133,10 @@ class TestResponses:
 
     @parametrize
     def test_streaming_response_create_overload_1(self, client: OpenAI) -> None:
-        with client.beta.responses.with_streaming_response.create() as http_response:
+        with client.beta.responses.with_streaming_response.create(
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
+        ) as http_response:
             assert not http_response.is_closed
             assert http_response.http_request.headers.get("X-Stainless-Lang") == "python"
 
@@ -140,6 +149,8 @@ class TestResponses:
     def test_method_create_overload_2(self, client: OpenAI) -> None:
         response_stream = client.beta.responses.create(
             stream=True,
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
         )
         response_stream.response.close()
 
@@ -147,6 +158,8 @@ class TestResponses:
     def test_method_create_with_all_params_overload_2(self, client: OpenAI) -> None:
         response_stream = client.beta.responses.create(
             stream=True,
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
             access_programs={"cyber": "standard"},
             background=True,
             background_options={
@@ -162,12 +175,10 @@ class TestResponses:
             conversation="string",
             image={"context_compression": "auto"},
             include=["file_search_call.results"],
-            input="Write a one-sentence bedtime story about a unicorn.",
             instructions="instructions",
             max_output_tokens=16,
             max_tool_calls=0,
             metadata={"foo": "string"},
-            model="gpt-6.3-astra",
             moderation={
                 "model": "model",
                 "policy": {
@@ -238,6 +249,8 @@ class TestResponses:
     def test_raw_response_create_overload_2(self, client: OpenAI) -> None:
         response = client.beta.responses.with_raw_response.create(
             stream=True,
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
         )
 
         assert response.http_request.headers.get("X-Stainless-Lang") == "python"
@@ -249,6 +262,8 @@ class TestResponses:
     def test_streaming_response_create_overload_2(self, client: OpenAI) -> None:
         with client.beta.responses.with_streaming_response.create(
             stream=True,
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
         ) as response:
             assert not response.is_closed
             assert response.http_request.headers.get("X-Stainless-Lang") == "python"
@@ -459,14 +474,14 @@ class TestResponses:
     @parametrize
     def test_method_compact(self, client: OpenAI) -> None:
         response = client.beta.responses.compact(
-            model="gpt-6-astra",
+            model="gpt-6.3-astra",
         )
         assert_matches_type(BetaCompactedResponse, response, path=["response"])
 
     @parametrize
     def test_method_compact_with_all_params(self, client: OpenAI) -> None:
         response = client.beta.responses.compact(
-            model="gpt-6-astra",
+            model="gpt-6.3-astra",
             image={"context_compression": "auto"},
             input="string",
             instructions="instructions",
@@ -507,7 +522,7 @@ class TestResponses:
     @parametrize
     def test_raw_response_compact(self, client: OpenAI) -> None:
         http_response = client.beta.responses.with_raw_response.compact(
-            model="gpt-6-astra",
+            model="gpt-6.3-astra",
         )
 
         assert http_response.is_closed is True
@@ -518,7 +533,7 @@ class TestResponses:
     @parametrize
     def test_streaming_response_compact(self, client: OpenAI) -> None:
         with client.beta.responses.with_streaming_response.compact(
-            model="gpt-6-astra",
+            model="gpt-6.3-astra",
         ) as http_response:
             assert not http_response.is_closed
             assert http_response.http_request.headers.get("X-Stainless-Lang") == "python"
@@ -536,7 +551,10 @@ class TestAsyncResponses:
 
     @parametrize
     async def test_method_create_overload_1(self, async_client: AsyncOpenAI) -> None:
-        response = await async_client.beta.responses.create()
+        response = await async_client.beta.responses.create(
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
+        )
         assert_matches_type(BetaResponse, response, path=["response"])
 
     @parametrize
@@ -562,7 +580,7 @@ class TestAsyncResponses:
             max_output_tokens=16,
             max_tool_calls=0,
             metadata={"foo": "string"},
-            model="gpt-6.3-astra",
+            model="gpt-6.2-sol",
             moderation={
                 "model": "model",
                 "policy": {
@@ -632,7 +650,10 @@ class TestAsyncResponses:
 
     @parametrize
     async def test_raw_response_create_overload_1(self, async_client: AsyncOpenAI) -> None:
-        http_response = await async_client.beta.responses.with_raw_response.create()
+        http_response = await async_client.beta.responses.with_raw_response.create(
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
+        )
 
         assert http_response.is_closed is True
         assert http_response.http_request.headers.get("X-Stainless-Lang") == "python"
@@ -641,7 +662,10 @@ class TestAsyncResponses:
 
     @parametrize
     async def test_streaming_response_create_overload_1(self, async_client: AsyncOpenAI) -> None:
-        async with async_client.beta.responses.with_streaming_response.create() as http_response:
+        async with async_client.beta.responses.with_streaming_response.create(
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
+        ) as http_response:
             assert not http_response.is_closed
             assert http_response.http_request.headers.get("X-Stainless-Lang") == "python"
 
@@ -654,6 +678,8 @@ class TestAsyncResponses:
     async def test_method_create_overload_2(self, async_client: AsyncOpenAI) -> None:
         response_stream = await async_client.beta.responses.create(
             stream=True,
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
         )
         await response_stream.response.aclose()
 
@@ -661,6 +687,8 @@ class TestAsyncResponses:
     async def test_method_create_with_all_params_overload_2(self, async_client: AsyncOpenAI) -> None:
         response_stream = await async_client.beta.responses.create(
             stream=True,
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
             access_programs={"cyber": "standard"},
             background=True,
             background_options={
@@ -676,12 +704,10 @@ class TestAsyncResponses:
             conversation="string",
             image={"context_compression": "auto"},
             include=["file_search_call.results"],
-            input="Write a one-sentence bedtime story about a unicorn.",
             instructions="instructions",
             max_output_tokens=16,
             max_tool_calls=0,
             metadata={"foo": "string"},
-            model="gpt-6.3-astra",
             moderation={
                 "model": "model",
                 "policy": {
@@ -752,6 +778,8 @@ class TestAsyncResponses:
     async def test_raw_response_create_overload_2(self, async_client: AsyncOpenAI) -> None:
         response = await async_client.beta.responses.with_raw_response.create(
             stream=True,
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
         )
 
         assert response.http_request.headers.get("X-Stainless-Lang") == "python"
@@ -763,6 +791,8 @@ class TestAsyncResponses:
     async def test_streaming_response_create_overload_2(self, async_client: AsyncOpenAI) -> None:
         async with async_client.beta.responses.with_streaming_response.create(
             stream=True,
+            model="gpt-6.2-sol",
+            input="Write a one-sentence bedtime story about a unicorn.",
         ) as response:
             assert not response.is_closed
             assert response.http_request.headers.get("X-Stainless-Lang") == "python"
@@ -973,14 +1003,14 @@ class TestAsyncResponses:
     @parametrize
     async def test_method_compact(self, async_client: AsyncOpenAI) -> None:
         response = await async_client.beta.responses.compact(
-            model="gpt-6-astra",
+            model="gpt-6.3-astra",
         )
         assert_matches_type(BetaCompactedResponse, response, path=["response"])
 
     @parametrize
     async def test_method_compact_with_all_params(self, async_client: AsyncOpenAI) -> None:
         response = await async_client.beta.responses.compact(
-            model="gpt-6-astra",
+            model="gpt-6.3-astra",
             image={"context_compression": "auto"},
             input="string",
             instructions="instructions",
@@ -1021,7 +1051,7 @@ class TestAsyncResponses:
     @parametrize
     async def test_raw_response_compact(self, async_client: AsyncOpenAI) -> None:
         http_response = await async_client.beta.responses.with_raw_response.compact(
-            model="gpt-6-astra",
+            model="gpt-6.3-astra",
         )
 
         assert http_response.is_closed is True
@@ -1032,7 +1062,7 @@ class TestAsyncResponses:
     @parametrize
     async def test_streaming_response_compact(self, async_client: AsyncOpenAI) -> None:
         async with async_client.beta.responses.with_streaming_response.compact(
-            model="gpt-6-astra",
+            model="gpt-6.3-astra",
         ) as http_response:
             assert not http_response.is_closed
             assert http_response.http_request.headers.get("X-Stainless-Lang") == "python"

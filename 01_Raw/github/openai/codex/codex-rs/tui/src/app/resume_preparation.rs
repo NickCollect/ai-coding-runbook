@@ -45,13 +45,15 @@ pub(super) fn needs_remote_provider_config(mode: crate::ThreadParamsMode, provid
 #[derive(Clone, Copy)]
 pub(super) enum ResumeSource<'a> {
     Active,
+    /// A direct switch may proceed only if it does not take over the terminal.
+    DuringTurn,
     Backend(&'a BackendSettings),
 }
 
 impl ResumeSource<'_> {
     pub(super) fn runtime_overrides(self, app: &App) -> RuntimeOverrides {
         match self {
-            Self::Active => app.runtime_overrides(),
+            Self::Active | Self::DuringTurn => app.runtime_overrides(),
             Self::Backend(settings) => settings.runtime.clone(),
         }
     }
@@ -111,6 +113,8 @@ const REOPEN_CLOUD_THREAD: &str = "Cloud stream ended. Reopen the conversation t
 
 #[derive(Debug, thiserror::Error)]
 enum CloudHistoryCheck {
+    #[error("Cloud history is still catching up to a live reply.")]
+    PendingReply,
     #[error("Cloud could not restore the reply stream in time. Your draft is still here.")]
     LockTimedOut,
     #[error(
@@ -225,6 +229,7 @@ fn restore_visible_reply(
     } else {
         let mut row = started.cloned().unwrap_or_else(|| {
             ThreadItem::untimed(ThreadItemPayload::AgentMessage {
+                file_environment: None,
                 id: id.to_owned(),
                 text: String::new(),
                 moderation: None,
@@ -232,6 +237,7 @@ fn restore_visible_reply(
                 delivery: None,
                 memory_citation: None,
                 questions: None,
+                intelligent_ui: None,
             })
         });
         if !running && let ThreadItemPayload::AgentMessage { questions, .. } = &mut row.payload {
@@ -391,6 +397,7 @@ impl App {
         let scan_for_receipt = self.chat_widget.needs_cloud_receipt_scan();
         let admitted = self.chat_widget.admitted_turn_id().map(str::to_owned);
         let confirmed = channel.confirmed_cloud_turn.clone();
+        let prior_gap = channel.history_may_be_incomplete;
         let streaming = self.chat_widget.streamed_answers();
         let local_order = self.chat_widget.interrupted_cloud_order().clone();
         let flushed: HashMap<_, _> = self
@@ -536,6 +543,16 @@ impl App {
                         buffered,
                     )
                 };
+                let live_replies = evidence
+                    .values()
+                    .flatten()
+                    .filter_map(|reply| {
+                        let (rank, owner, retained, _) = order.get(reply.id())?;
+                        (!retained && active.as_ref() == Some(owner)).then_some((reply, *rank))
+                    })
+                    .collect::<Vec<_>>();
+                let can_retry =
+                    !scan_for_receipt && active != confirmed && !live_replies.is_empty();
                 let (response, release) = handle
                     .resume_disconnected_thread(
                         thread_id.to_string(),
@@ -567,7 +584,9 @@ impl App {
                 let require_complete = !local_settings.transcript_mode.is_owned()
                     && !view.pages_on_demand(Some(thread_id));
                 let mut scan_beyond_viewport = scan_for_receipt;
-                for delay_ms in [0, 500, LAST_SAMPLE_MS] {
+                let mut samples = [0, 500, LAST_SAMPLE_MS].iter();
+                let mut settling = Some([500, LAST_SAMPLE_MS].iter());
+                while let Some(&delay_ms) = samples.next() {
                     if delay_ms != 0 {
                         tokio::time::sleep(Duration::from_millis(delay_ms)).await;
                     }
@@ -595,6 +614,18 @@ impl App {
                         },
                     )
                     .await?;
+                    // A final answer sent between attachments can trail its completed header.
+                    if delay_ms == LAST_SAMPLE_MS
+                        && thread.turns.iter().any(|t| {
+                            active.as_ref() == Some(&t.id) && t.status == TurnStatus::Completed
+                        })
+                        && let Some(tail) = settling.take()
+                    {
+                        samples = tail;
+                        if prior_gap && can_retry {
+                            continue;
+                        }
+                    }
                     // An exhausted page can still predate the interrupted steer receipt.
                     if scan_for_receipt && delay_ms != LAST_SAMPLE_MS {
                         continue;
@@ -688,6 +719,31 @@ impl App {
                         {
                             complete_turns.insert(turn.id.clone());
                         }
+                    }
+                    // A missing completion can also make a later delta impossible to place.
+                    if delay_ms == LAST_SAMPLE_MS
+                        && can_retry
+                        && let Some(turn) = turns.last()
+                        && turn.status == TurnStatus::InProgress
+                        && active.as_ref() == Some(&turn.id)
+                        && live_replies.iter().any(|&(reply, rank)| {
+                            let Some(item) = turn.items.iter().find(|row| row.id() == reply.id())
+                            else {
+                                // Older turns can interleave. Require overlap within this turn.
+                                return exhausted
+                                    || complete_turns.contains(&turn.id)
+                                    || turn.items.iter().any(|row| {
+                                        order.get(row.id()).is_some_and(|r| r.0 < rank)
+                                    });
+                            };
+                            (item.started_at_ms.is_none() || item.completed_at_ms.is_some())
+                                && matches!((&reply.payload, &item.payload),
+                                    (ThreadItemPayload::AgentMessage { text: prior, .. },
+                                     ThreadItemPayload::AgentMessage { text, .. })
+                                    if prior != text && prior.starts_with(text.as_str()))
+                        })
+                    {
+                        return Err(CloudHistoryCheck::PendingReply.into());
                     }
                     if streaming.iter().chain(&flushed).any(|(id, (turn, text))| {
                         let reply = VisibleReply {
@@ -898,11 +954,14 @@ impl App {
             }),
         };
         let channel = self.ensure_thread_channel(thread_id);
-        channel.history_may_be_incomplete = true;
+        channel.mark_history_gap();
         if let Err(error) = result {
             if matches!(
                 error.kind(),
                 io::ErrorKind::ConnectionAborted | io::ErrorKind::TimedOut
+            ) || matches!(
+                error.get_ref().and_then(|reason| reason.downcast_ref()),
+                Some(CloudHistoryCheck::PendingReply)
             ) || (attempt.phase == ResumePhase::InstallInterruptedByNavigation
                 && error.kind() == io::ErrorKind::BrokenPipe)
             {
@@ -911,6 +970,8 @@ impl App {
             } else {
                 channel.mark_replay_only();
                 self.chat_widget.pause_unavailable_thread();
+                self.chat_widget.pending_cloud_status =
+                    Some(crate::chatwidget::PendingCloudStatus::RecoveryFailed);
                 self.chat_widget.add_error_message(error.to_string());
             }
             return Ok(AppRunControl::Continue);
@@ -1021,7 +1082,6 @@ impl App {
                 self.chat_widget.set_parent_owned_thread();
             }
             self.chat_widget.reconcile_cloud_input(&confirmed);
-            self.chat_widget.prepare_automatic_question_recovery(&turns);
             (latest, active, turns, corrected)
         };
         self.chat_widget.replay_cloud_recovery(
@@ -1055,14 +1115,18 @@ impl App {
         thread: &codex_app_server_protocol::Thread,
     ) -> Option<AppServerStartedThread> {
         // Admission can precede the first turn notification and history page.
-        // A parked turn needs a live resume even if readback still looks blank.
-        if !matches!(thread.status, codex_app_server_protocol::ThreadStatus::Idle) {
+        // A parked turn or an in-flight unsubscribe needs a live resume. A queued
+        // release still has its subscription and may have no rollout to resume.
+        let key = app_server.backend_id().thread(thread_id);
+        if !matches!(thread.status, codex_app_server_protocol::ThreadStatus::Idle)
+            || matches!(
+                self.threads.overview.pending_blank_releases.get(&key),
+                Some(agents_overview::BlankRelease::Unsubscribing(_))
+            )
+        {
             return None;
         }
-        if let Some(parked) = self
-            .threads
-            .parked_stores
-            .get(&app_server.backend_id().thread(thread_id))
+        if let Some(parked) = self.threads.parked_stores.get(&key)
             && parked.store.lock().await.has_parked_turn()
         {
             return None;
@@ -1116,6 +1180,7 @@ impl App {
         }
         // An untouched task may have no rollout to resume yet.
         blank.session.thread_name.clone_from(&thread.name);
+        self.revalidate_cloud_account_skills(app_server).await;
         Some(blank)
     }
 
@@ -1139,6 +1204,7 @@ impl App {
             thread_id,
             model,
             crate::app_server_session::HistoryHydrationScope::PreparedCloud,
+            /*fork_parent*/ None,
         ));
         let prepared = self.wait_for_opening_task(tui, resume).await;
         let resumed = match prepared {
@@ -1152,8 +1218,10 @@ impl App {
                 self.wait_for_opening_task(tui, app_server.commit_cloud_navigation(*candidate))
                     .await
             }
+            Err(error) if error.is::<super::cloud_open::Canceled>() => return Err(error),
             Err(error) => Err(error),
         };
+        self.revalidate_cloud_account_skills(app_server).await;
         let resumed = match resumed {
             Ok(resumed) => resumed,
             Err(error) => {
@@ -1196,12 +1264,7 @@ impl App {
         target_session: &SessionTarget,
         source: ResumeSource<'_>,
     ) -> std::result::Result<PreparedResume, AppRunControl> {
-        if self
-            .threads
-            .overview
-            .pending_archives
-            .contains_key(&target_session.thread_id)
-        {
+        if self.threads.overview.blocks_open(&target_session.thread_id) {
             self.add_session_picker_error("This task is still being archived.".into());
             return Err(AppRunControl::Continue);
         }

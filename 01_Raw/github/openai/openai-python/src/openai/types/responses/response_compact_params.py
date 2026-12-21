@@ -132,6 +132,7 @@ class ResponseCompactParams(TypedDict, total=False):
                 "gpt-rosalind-research",
                 "gpt-6-rosalind",
                 "gpt-6.2-astra-law",
+                "gpt-6.3-astra-law",
                 "gpt-6-astra-healthcare",
                 "gpt-6.1-sol-healthcare",
                 "gpt-6.2-astra-healthcare",
@@ -150,6 +151,9 @@ class ResponseCompactParams(TypedDict, total=False):
     characteristics, and price points. Refer to the
     [model guide](https://developers.openai.com/api/docs/models) to browse and
     compare available models.
+
+    For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+    explicit model ID approved for your project.
 
     Deprecated values:
 
@@ -227,6 +231,11 @@ class ResponseCompactParams(TypedDict, total=False):
     - "gpt-3.5-turbo-1106": Announced shutdown date: 2026-09-28. See
       https://developers.openai.com/api/docs/deprecations for details and
       recommended replacements.
+    - "gpt-daybreak-blue-latest", "gpt-daybreak-red-latest": This alias retired on
+      December 14, 2026 for organizations with an approved exception. Use an
+      explicit model ID approved for your project. For response creation requests,
+      choose an `access_programs.cyber` value compatible with the model and your
+      access. See https://developers.openai.com/api/docs/guides/daybreak.
     """
 
     image: Image
@@ -235,10 +244,10 @@ class ResponseCompactParams(TypedDict, total=False):
     input: Union[str, Iterable[ResponseInputItemParam], None]
     """Text, image, file, audio, or video inputs used to generate a response.
 
-    Audio parts are accepted only in a user message's content array. For each
-    `input_audio` part, supply exactly one of `audio_url` (a base64 data URL) or
-    `file_id` (an uploaded audio file). Remote audio URLs are not supported. For
-    video, set the same `execution` on `video_read` and each new
+    You can include audio in user messages and in function and custom tool outputs.
+    For each `input_audio` part, supply exactly one of `audio_url` (a base64 data
+    URL) or `file_id` (an uploaded audio file). Remote audio URLs are not supported.
+    For video, set the same `execution` on `video_read` and each new
     `input_video_reference`. Use `file_id` for server execution or `video_id` for
     client execution.
     """

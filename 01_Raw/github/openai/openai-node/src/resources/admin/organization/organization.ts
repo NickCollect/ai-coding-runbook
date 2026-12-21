@@ -173,6 +173,21 @@ import {
   UserUpdateParams,
   Users,
 } from './users/users';
+import * as WebhooksAPI from './webhooks/webhooks';
+import {
+  OrganizationWebhookDeletion,
+  OrganizationWebhookEndpoint,
+  OrganizationWebhookEndpointWithSecret,
+  OrganizationWebhookEndpointsPage,
+  OrganizationWebhookEventTypeList,
+  OrganizationWebhookTestResult,
+  WebhookCreateParams,
+  WebhookListParams,
+  WebhookRotateSecretParams,
+  WebhookTestParams,
+  WebhookUpdateParams,
+  Webhooks,
+} from './webhooks/webhooks';
 import * as WorkloadIdentityProvidersAPI from './workload-identity-providers/workload-identity-providers';
 import {
   WorkloadIdentityProvider,
@@ -185,13 +200,6 @@ import {
 } from './workload-identity-providers/workload-identity-providers';
 import { APIPromise } from '../../../core/api-promise';
 import { RequestOptions } from '../../../internal/request-options';
-
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
 
 export class Organization extends APIResource {
   auditLogs: AuditLogsAPI.AuditLogs = new AuditLogsAPI.AuditLogs(this._client);
@@ -217,6 +225,7 @@ export class Organization extends APIResource {
   textWatermarking: TextWatermarkingAPI.TextWatermarking = new TextWatermarkingAPI.TextWatermarking(
     this._client,
   );
+  webhooks: WebhooksAPI.Webhooks = new WebhooksAPI.Webhooks(this._client);
 
   /**
    * Retrieve the organization bound to the Admin API key. Requires
@@ -231,7 +240,7 @@ export class Organization extends APIResource {
   retrieve(options?: RequestOptions): APIPromise<OrganizationProfile> {
     return this._client.get(
       '/organization',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -250,7 +259,7 @@ export class Organization extends APIResource {
   update(body: OrganizationUpdateParams, options?: RequestOptions): APIPromise<OrganizationProfile> {
     return this._client.post(
       '/organization',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -333,6 +342,7 @@ Organization.Health = Health;
 Organization.ServiceTierSettings = ServiceTierSettings;
 Organization.APIKeySettings = APIKeySettings;
 Organization.TextWatermarking = TextWatermarking;
+Organization.Webhooks = Webhooks;
 
 export declare namespace Organization {
   export {
@@ -529,5 +539,20 @@ export declare namespace Organization {
     TextWatermarking as TextWatermarking,
     type OrganizationTextWatermarking as OrganizationTextWatermarking,
     type TextWatermarkingUpdateParams as TextWatermarkingUpdateParams,
+  };
+
+  export {
+    Webhooks as Webhooks,
+    type OrganizationWebhookDeletion as OrganizationWebhookDeletion,
+    type OrganizationWebhookEndpoint as OrganizationWebhookEndpoint,
+    type OrganizationWebhookEndpointWithSecret as OrganizationWebhookEndpointWithSecret,
+    type OrganizationWebhookEventTypeList as OrganizationWebhookEventTypeList,
+    type OrganizationWebhookTestResult as OrganizationWebhookTestResult,
+    type OrganizationWebhookEndpointsPage as OrganizationWebhookEndpointsPage,
+    type WebhookCreateParams as WebhookCreateParams,
+    type WebhookUpdateParams as WebhookUpdateParams,
+    type WebhookListParams as WebhookListParams,
+    type WebhookRotateSecretParams as WebhookRotateSecretParams,
+    type WebhookTestParams as WebhookTestParams,
   };
 }

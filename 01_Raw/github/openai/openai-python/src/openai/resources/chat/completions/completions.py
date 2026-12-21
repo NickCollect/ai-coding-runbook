@@ -410,6 +410,10 @@ class Completions(SyncAPIResource):
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
 
+              For
+              [audio input or output](https://developers.openai.com/api/docs/guides/audio),
+              use `gpt-audio-1.5` with Chat Completions.
+
               Deprecated values:
 
               - "gpt-5.4-nano", "gpt-5.4-nano-2026-03-17", "gpt-5.1", "gpt-5.1-2025-11-13":
@@ -545,7 +549,7 @@ class Completions(SyncAPIResource):
 
               `["text"]`
 
-              The `gpt-4o-audio-preview` model can also be used to
+              The `gpt-audio-1.5` model can also be used to
               [generate audio](https://developers.openai.com/api/docs/guides/audio). To
               request that this model generate both text and audio responses, you can use:
 
@@ -658,15 +662,22 @@ class Completions(SyncAPIResource):
               request. This response value may be different from the value set in the
               parameter.
 
-          stop: Not supported with reasoning models `o3` and `o4-mini`.
+          stop: Omit `stop` for models that do not support stop sequences, including
+              `gpt-6.3-astra` and `gpt-6-luna`.
 
               Up to 4 sequences where the API will stop generating further tokens. The
               returned text will not contain the stop sequence.
 
-          store: Whether or not to store the output of this chat completion request for use in
-              our
-              [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model)
-              or [evals](https://developers.openai.com/api/docs/guides/evals) products.
+          store: Whether to store this chat completion for later retrieval,
+              [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model),
+              or [evals](https://developers.openai.com/api/docs/guides/evals).
+
+              If you omit `store`, the API uses your project's
+              [API call logging setting](https://developers.openai.com/api/docs/guides/your-data#v1chatcompletions).
+              New organizations start with **Enabled per call**, so omitting `store` has the
+              same effect as setting it to `false`. If logging is enabled by default for your
+              project, omitting `store` has the same effect as setting it to `true`. Set
+              `store` to `false` to opt out for this request.
 
               Supports text and image inputs. Note: image inputs over 8MB will be dropped.
 
@@ -821,6 +832,10 @@ class Completions(SyncAPIResource):
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
 
+              For
+              [audio input or output](https://developers.openai.com/api/docs/guides/audio),
+              use `gpt-audio-1.5` with Chat Completions.
+
               Deprecated values:
 
               - "gpt-5.4-nano", "gpt-5.4-nano-2026-03-17", "gpt-5.1", "gpt-5.1-2025-11-13":
@@ -965,7 +980,7 @@ class Completions(SyncAPIResource):
 
               `["text"]`
 
-              The `gpt-4o-audio-preview` model can also be used to
+              The `gpt-audio-1.5` model can also be used to
               [generate audio](https://developers.openai.com/api/docs/guides/audio). To
               request that this model generate both text and audio responses, you can use:
 
@@ -1078,15 +1093,22 @@ class Completions(SyncAPIResource):
               request. This response value may be different from the value set in the
               parameter.
 
-          stop: Not supported with reasoning models `o3` and `o4-mini`.
+          stop: Omit `stop` for models that do not support stop sequences, including
+              `gpt-6.3-astra` and `gpt-6-luna`.
 
               Up to 4 sequences where the API will stop generating further tokens. The
               returned text will not contain the stop sequence.
 
-          store: Whether or not to store the output of this chat completion request for use in
-              our
-              [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model)
-              or [evals](https://developers.openai.com/api/docs/guides/evals) products.
+          store: Whether to store this chat completion for later retrieval,
+              [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model),
+              or [evals](https://developers.openai.com/api/docs/guides/evals).
+
+              If you omit `store`, the API uses your project's
+              [API call logging setting](https://developers.openai.com/api/docs/guides/your-data#v1chatcompletions).
+              New organizations start with **Enabled per call**, so omitting `store` has the
+              same effect as setting it to `false`. If logging is enabled by default for your
+              project, omitting `store` has the same effect as setting it to `true`. Set
+              `store` to `false` to opt out for this request.
 
               Supports text and image inputs. Note: image inputs over 8MB will be dropped.
 
@@ -1232,6 +1254,10 @@ class Completions(SyncAPIResource):
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
 
+              For
+              [audio input or output](https://developers.openai.com/api/docs/guides/audio),
+              use `gpt-audio-1.5` with Chat Completions.
+
               Deprecated values:
 
               - "gpt-5.4-nano", "gpt-5.4-nano-2026-03-17", "gpt-5.1", "gpt-5.1-2025-11-13":
@@ -1376,7 +1402,7 @@ class Completions(SyncAPIResource):
 
               `["text"]`
 
-              The `gpt-4o-audio-preview` model can also be used to
+              The `gpt-audio-1.5` model can also be used to
               [generate audio](https://developers.openai.com/api/docs/guides/audio). To
               request that this model generate both text and audio responses, you can use:
 
@@ -1489,15 +1515,22 @@ class Completions(SyncAPIResource):
               request. This response value may be different from the value set in the
               parameter.
 
-          stop: Not supported with reasoning models `o3` and `o4-mini`.
+          stop: Omit `stop` for models that do not support stop sequences, including
+              `gpt-6.3-astra` and `gpt-6-luna`.
 
               Up to 4 sequences where the API will stop generating further tokens. The
               returned text will not contain the stop sequence.
 
-          store: Whether or not to store the output of this chat completion request for use in
-              our
-              [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model)
-              or [evals](https://developers.openai.com/api/docs/guides/evals) products.
+          store: Whether to store this chat completion for later retrieval,
+              [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model),
+              or [evals](https://developers.openai.com/api/docs/guides/evals).
+
+              If you omit `store`, the API uses your project's
+              [API call logging setting](https://developers.openai.com/api/docs/guides/your-data#v1chatcompletions).
+              New organizations start with **Enabled per call**, so omitting `store` has the
+              same effect as setting it to `false`. If logging is enabled by default for your
+              project, omitting `store` has the same effect as setting it to `true`. Set
+              `store` to `false` to opt out for this request.
 
               Supports text and image inputs. Note: image inputs over 8MB will be dropped.
 
@@ -1677,10 +1710,10 @@ class Completions(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> ChatCompletion:
-        """Get a stored chat completion.
-
-        Only Chat Completions that have been created with
-        the `store` parameter set to `true` will be returned.
+        """
+        Get a chat completion stored with `store: true` or by default through your
+        project's
+        [API call logging setting](https://developers.openai.com/api/docs/guides/your-data#v1chatcompletions).
 
         Args:
           extra_headers: Send extra headers
@@ -1717,11 +1750,10 @@ class Completions(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> ChatCompletion:
-        """Modify a stored chat completion.
+        """Update the `metadata` field of a stored chat completion.
 
-        Only Chat Completions that have been created
-        with the `store` parameter set to `true` can be modified. Currently, the only
-        supported modification is to update the `metadata` field.
+        This is the only field
+        you can modify.
 
         Args:
           metadata: Set of 16 key-value pairs that can be attached to an object. This can be useful
@@ -1768,10 +1800,10 @@ class Completions(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> SyncCursorPage[ChatCompletion]:
-        """List stored Chat Completions.
-
-        Only Chat Completions that have been stored with
-        the `store` parameter set to `true` will be returned.
+        """
+        List chat completions stored with `store: true` or by default through your
+        project's
+        [API call logging setting](https://developers.openai.com/api/docs/guides/your-data#v1chatcompletions).
 
         Args:
           after: Identifier for the last chat completion from the previous pagination request.
@@ -1830,10 +1862,8 @@ class Completions(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> ChatCompletionDeleted:
-        """Delete a stored chat completion.
-
-        Only Chat Completions that have been created
-        with the `store` parameter set to `true` can be deleted.
+        """
+        Delete a stored chat completion.
 
         Args:
           extra_headers: Send extra headers
@@ -2212,6 +2242,10 @@ class AsyncCompletions(AsyncAPIResource):
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
 
+              For
+              [audio input or output](https://developers.openai.com/api/docs/guides/audio),
+              use `gpt-audio-1.5` with Chat Completions.
+
               Deprecated values:
 
               - "gpt-5.4-nano", "gpt-5.4-nano-2026-03-17", "gpt-5.1", "gpt-5.1-2025-11-13":
@@ -2347,7 +2381,7 @@ class AsyncCompletions(AsyncAPIResource):
 
               `["text"]`
 
-              The `gpt-4o-audio-preview` model can also be used to
+              The `gpt-audio-1.5` model can also be used to
               [generate audio](https://developers.openai.com/api/docs/guides/audio). To
               request that this model generate both text and audio responses, you can use:
 
@@ -2460,15 +2494,22 @@ class AsyncCompletions(AsyncAPIResource):
               request. This response value may be different from the value set in the
               parameter.
 
-          stop: Not supported with reasoning models `o3` and `o4-mini`.
+          stop: Omit `stop` for models that do not support stop sequences, including
+              `gpt-6.3-astra` and `gpt-6-luna`.
 
               Up to 4 sequences where the API will stop generating further tokens. The
               returned text will not contain the stop sequence.
 
-          store: Whether or not to store the output of this chat completion request for use in
-              our
-              [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model)
-              or [evals](https://developers.openai.com/api/docs/guides/evals) products.
+          store: Whether to store this chat completion for later retrieval,
+              [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model),
+              or [evals](https://developers.openai.com/api/docs/guides/evals).
+
+              If you omit `store`, the API uses your project's
+              [API call logging setting](https://developers.openai.com/api/docs/guides/your-data#v1chatcompletions).
+              New organizations start with **Enabled per call**, so omitting `store` has the
+              same effect as setting it to `false`. If logging is enabled by default for your
+              project, omitting `store` has the same effect as setting it to `true`. Set
+              `store` to `false` to opt out for this request.
 
               Supports text and image inputs. Note: image inputs over 8MB will be dropped.
 
@@ -2623,6 +2664,10 @@ class AsyncCompletions(AsyncAPIResource):
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
 
+              For
+              [audio input or output](https://developers.openai.com/api/docs/guides/audio),
+              use `gpt-audio-1.5` with Chat Completions.
+
               Deprecated values:
 
               - "gpt-5.4-nano", "gpt-5.4-nano-2026-03-17", "gpt-5.1", "gpt-5.1-2025-11-13":
@@ -2767,7 +2812,7 @@ class AsyncCompletions(AsyncAPIResource):
 
               `["text"]`
 
-              The `gpt-4o-audio-preview` model can also be used to
+              The `gpt-audio-1.5` model can also be used to
               [generate audio](https://developers.openai.com/api/docs/guides/audio). To
               request that this model generate both text and audio responses, you can use:
 
@@ -2880,15 +2925,22 @@ class AsyncCompletions(AsyncAPIResource):
               request. This response value may be different from the value set in the
               parameter.
 
-          stop: Not supported with reasoning models `o3` and `o4-mini`.
+          stop: Omit `stop` for models that do not support stop sequences, including
+              `gpt-6.3-astra` and `gpt-6-luna`.
 
               Up to 4 sequences where the API will stop generating further tokens. The
               returned text will not contain the stop sequence.
 
-          store: Whether or not to store the output of this chat completion request for use in
-              our
-              [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model)
-              or [evals](https://developers.openai.com/api/docs/guides/evals) products.
+          store: Whether to store this chat completion for later retrieval,
+              [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model),
+              or [evals](https://developers.openai.com/api/docs/guides/evals).
+
+              If you omit `store`, the API uses your project's
+              [API call logging setting](https://developers.openai.com/api/docs/guides/your-data#v1chatcompletions).
+              New organizations start with **Enabled per call**, so omitting `store` has the
+              same effect as setting it to `false`. If logging is enabled by default for your
+              project, omitting `store` has the same effect as setting it to `true`. Set
+              `store` to `false` to opt out for this request.
 
               Supports text and image inputs. Note: image inputs over 8MB will be dropped.
 
@@ -3034,6 +3086,10 @@ class AsyncCompletions(AsyncAPIResource):
               [model guide](https://developers.openai.com/api/docs/models) to browse and
               compare available models.
 
+              For
+              [audio input or output](https://developers.openai.com/api/docs/guides/audio),
+              use `gpt-audio-1.5` with Chat Completions.
+
               Deprecated values:
 
               - "gpt-5.4-nano", "gpt-5.4-nano-2026-03-17", "gpt-5.1", "gpt-5.1-2025-11-13":
@@ -3178,7 +3234,7 @@ class AsyncCompletions(AsyncAPIResource):
 
               `["text"]`
 
-              The `gpt-4o-audio-preview` model can also be used to
+              The `gpt-audio-1.5` model can also be used to
               [generate audio](https://developers.openai.com/api/docs/guides/audio). To
               request that this model generate both text and audio responses, you can use:
 
@@ -3291,15 +3347,22 @@ class AsyncCompletions(AsyncAPIResource):
               request. This response value may be different from the value set in the
               parameter.
 
-          stop: Not supported with reasoning models `o3` and `o4-mini`.
+          stop: Omit `stop` for models that do not support stop sequences, including
+              `gpt-6.3-astra` and `gpt-6-luna`.
 
               Up to 4 sequences where the API will stop generating further tokens. The
               returned text will not contain the stop sequence.
 
-          store: Whether or not to store the output of this chat completion request for use in
-              our
-              [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model)
-              or [evals](https://developers.openai.com/api/docs/guides/evals) products.
+          store: Whether to store this chat completion for later retrieval,
+              [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model),
+              or [evals](https://developers.openai.com/api/docs/guides/evals).
+
+              If you omit `store`, the API uses your project's
+              [API call logging setting](https://developers.openai.com/api/docs/guides/your-data#v1chatcompletions).
+              New organizations start with **Enabled per call**, so omitting `store` has the
+              same effect as setting it to `false`. If logging is enabled by default for your
+              project, omitting `store` has the same effect as setting it to `true`. Set
+              `store` to `false` to opt out for this request.
 
               Supports text and image inputs. Note: image inputs over 8MB will be dropped.
 
@@ -3479,10 +3542,10 @@ class AsyncCompletions(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> ChatCompletion:
-        """Get a stored chat completion.
-
-        Only Chat Completions that have been created with
-        the `store` parameter set to `true` will be returned.
+        """
+        Get a chat completion stored with `store: true` or by default through your
+        project's
+        [API call logging setting](https://developers.openai.com/api/docs/guides/your-data#v1chatcompletions).
 
         Args:
           extra_headers: Send extra headers
@@ -3519,11 +3582,10 @@ class AsyncCompletions(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> ChatCompletion:
-        """Modify a stored chat completion.
+        """Update the `metadata` field of a stored chat completion.
 
-        Only Chat Completions that have been created
-        with the `store` parameter set to `true` can be modified. Currently, the only
-        supported modification is to update the `metadata` field.
+        This is the only field
+        you can modify.
 
         Args:
           metadata: Set of 16 key-value pairs that can be attached to an object. This can be useful
@@ -3570,10 +3632,10 @@ class AsyncCompletions(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> AsyncPaginator[ChatCompletion, AsyncCursorPage[ChatCompletion]]:
-        """List stored Chat Completions.
-
-        Only Chat Completions that have been stored with
-        the `store` parameter set to `true` will be returned.
+        """
+        List chat completions stored with `store: true` or by default through your
+        project's
+        [API call logging setting](https://developers.openai.com/api/docs/guides/your-data#v1chatcompletions).
 
         Args:
           after: Identifier for the last chat completion from the previous pagination request.
@@ -3632,10 +3694,8 @@ class AsyncCompletions(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> ChatCompletionDeleted:
-        """Delete a stored chat completion.
-
-        Only Chat Completions that have been created
-        with the `store` parameter set to `true` can be deleted.
+        """
+        Delete a stored chat completion.
 
         Args:
           extra_headers: Send extra headers

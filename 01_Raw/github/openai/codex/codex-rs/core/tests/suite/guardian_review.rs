@@ -673,6 +673,8 @@ async fn guardian_review_recovers_after_compaction(
                 .token_budget = Some(ModelTokenBudgetConfig {
                 enabled: !with_parent_checkpoint,
                 use_history_notes_extension: true,
+                history_notes_tools_in_code_mode: false,
+                history_notes_api_version: None,
                 reminder_threshold_tokens: 6_144,
                 reminder_message_template: "{n_remaining} tokens remain.".into(),
                 guidance_message: "Save state before resetting context.".into(),
@@ -1047,7 +1049,9 @@ async fn guardian_requests_record_only_their_own_tool_calls() -> Result<()> {
     let guardian_tool_args = json!({
         "cmd": "printf guardian-metadata-own-call",
         "login": false,
-        "yield_time_ms": 1000,
+        // The next request checks the completed command's metadata without a poll.
+        // A cold sandbox can still be starting after the first second.
+        "yield_time_ms": 5_000,
     });
     let responses = mount_sse_sequence(
         &server,

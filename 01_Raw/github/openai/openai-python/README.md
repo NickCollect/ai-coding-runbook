@@ -383,7 +383,7 @@ from openai import AsyncOpenAI, OpenAIError
 async def main():
     client = AsyncOpenAI()
 
-    async with client.realtime.connect(model="gpt-realtime-2") as connection:
+    async with client.realtime.connect(model="gpt-realtime-2.1") as connection:
         await connection.session.update(session={"type": "realtime", "output_modalities": ["text"]})
 
         await connection.conversation.item.create(
@@ -426,7 +426,7 @@ to your event loop without raising an exception.
 ```py
 client = AsyncOpenAI()
 
-async with client.realtime.connect(model="gpt-realtime-2") as connection:
+async with client.realtime.connect(model="gpt-realtime-2.1") as connection:
     ...
     async for event in connection:
         if event.type == "error":
@@ -447,76 +447,72 @@ Nested request parameters are [TypedDicts](https://docs.python.org/3/library/typ
 
 Typed requests and responses provide autocomplete and documentation within your editor. If you would like to see type errors in VS Code to help catch bugs earlier, set `python.analysis.typeCheckingMode` to `basic`.
 
+### Replay compacted history
+
+Convert the entire compacted output to input dictionaries in order. `to_dict()` keeps API field names, omitted fields and explicit nulls, including those in tool definitions. The cast tells the type checker that this history came from `compact()`. It does not validate arbitrary input.
+
+```python
+from typing import cast
+from openai.types.responses import ResponseInputParam
+
+compacted = client.responses.compact(model="gpt-6.2-sol", previous_response_id=response.id)
+history = cast(ResponseInputParam, [item.to_dict() for item in compacted.output])
+history.append({"role": "user", "content": "Continue."})
+client.responses.create(model="gpt-6.2-sol", input=history)
+```
+
+For `client.beta.responses`, use `BetaResponseInputParam` from `openai.types.beta` in the same conversion.
+
 ## Pagination
 
-List methods in the OpenAI API are paginated.
-
-This library provides auto-paginating iterators with each list response, so you do not have to request successive pages manually:
+List methods return one page at a time. To iterate over all files in your project,
+use the iterator returned by `client.files.list()`. The SDK fetches more pages as
+needed. The `limit` parameter sets the page size.
 
 ```python
 from openai import OpenAI
 
 client = OpenAI()
 
-all_jobs = []
-# Automatically fetches more pages as needed.
-for job in client.fine_tuning.jobs.list(
-    limit=20,
-):
-    # Do something with job here
-    all_jobs.append(job)
-print(all_jobs)
+for file in client.files.list(limit=20):
+    print(file.id)
 ```
 
-Or, asynchronously:
+With the async client, use `async for`:
 
 ```python
 import asyncio
 from openai import AsyncOpenAI
 
-client = AsyncOpenAI()
-
 
 async def main() -> None:
-    all_jobs = []
-    # Iterate through items across all pages, issuing requests as needed.
-    async for job in client.fine_tuning.jobs.list(
-        limit=20,
-    ):
-        all_jobs.append(job)
-    print(all_jobs)
+    async with AsyncOpenAI() as client:
+        async for file in client.files.list(limit=20):
+            print(file.id)
 
 
 asyncio.run(main())
 ```
 
-Alternatively, you can use the `.has_next_page()`, `.next_page_info()`, or `.get_next_page()` methods for more granular control working with pages:
+To fetch pages manually, iterate over `page.data` and check `has_next_page()`
+before calling `get_next_page()`:
 
 ```python
-first_page = await client.fine_tuning.jobs.list(
-    limit=20,
-)
-if first_page.has_next_page():
-    print(f"will fetch next page using these details: {first_page.next_page_info()}")
-    next_page = await first_page.get_next_page()
-    print(f"number of items we just fetched: {len(next_page.data)}")
+from openai import OpenAI
 
-# Remove `await` for non-async usage.
+client = OpenAI()
+page = client.files.list(limit=20)
+while True:
+    for file in page.data:
+        print(file.id)
+    if not page.has_next_page():
+        break
+    page = page.get_next_page()
 ```
 
-Or just work directly with the returned data:
-
-```python
-first_page = await client.fine_tuning.jobs.list(
-    limit=20,
-)
-
-print(f"next page cursor: {first_page.after}")  # => "next page cursor: ..."
-for job in first_page.data:
-    print(job.id)
-
-# Remove `await` for non-async usage.
-```
+With `AsyncOpenAI`, use `page = await client.files.list(limit=20)` and
+`page = await page.get_next_page()`. You can also inspect the next request
+with `page.next_page_info()` before fetching it.
 
 ## Nested params
 
@@ -562,7 +558,7 @@ import io
 
 audio = io.BytesIO(audio_bytes)
 transcription = client.audio.transcriptions.create(
-    model="gpt-4o-transcribe",
+    model="gpt-transcribe",
     file=("audio.wav", audio, "audio/wav"),
 )
 ```
@@ -677,9 +673,11 @@ from openai import OpenAI
 client = OpenAI()
 
 try:
-    client.fine_tuning.jobs.create(
-        model="gpt-4o",
-        training_file="file-abc123",
+    # A negative token limit triggers an HTTP 400 BadRequestError.
+    client.responses.create(
+        model="gpt-6.2-sol",
+        input="Hello!",
+        max_output_tokens=-1,
     )
 except openai.APIConnectionError as e:
     print("The server could not be reached")
@@ -748,11 +746,23 @@ except openai.APIStatusError as exc:
 
 ## Retries
 
-For HTTP requests, certain errors are automatically retried 2 times by default, with a short exponential backoff.
-Connection errors (for example, due to a network connectivity problem), 408 Request Timeout, 409 Conflict,
-429 Rate Limit, and >=500 Internal errors are all retried by default.
+By default, the SDK retries HTTP requests up to twice for connection errors and
+HTTP 408, 409, 429, and 5xx responses. It retries only if it can safely resend
+the request body.
 
-Requests are retried only when their body can be safely resent.
+The SDK checks `retry-after-ms` before `Retry-After` and uses exponential backoff
+if it finds no positive delay. In version 2.52.0 and later, the SDK honors delays
+up to 120 seconds. For longer delays, it raises the original error without retrying.
+If you [manage retries yourself](https://developers.openai.com/api/docs/guides/rate-limits#when-to-manage-retries-yourself),
+wait for the full delay before retrying a temporary failure.
+
+If your async Embeddings queue **already manages retries**, its workers can
+[share a billing pause](src/openai/lib/embedding_billing.py) on one event loop.
+Import `AsyncEmbeddingBilling` and `BillingIssue` from `openai.lib.embedding_billing`.
+Workers hold unsent jobs that share a verified funding source or spend limit.
+The helper makes one attempt even for a temporary failure. Your queue must
+honor retry delays and check uncertain outcomes before sending a job again.
+Other SDK calls keep their usual retry settings.
 
 You can use the `max_retries` option to configure or disable retry settings:
 

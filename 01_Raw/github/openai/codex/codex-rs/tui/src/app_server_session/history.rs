@@ -3,6 +3,7 @@
 use codex_app_server_protocol::ThreadItem;
 use std::collections::HashMap;
 use std::collections::HashSet;
+use std::path::Path;
 
 use super::AppServerSession;
 use crate::history_cell::HistoryRenderMode;
@@ -28,11 +29,16 @@ use codex_app_server_protocol::TurnsPage;
 use codex_protocol::ThreadId;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::WrapErr;
+use tokio_util::task::AbortOnDropHandle;
 
 pub(crate) const INITIAL_HISTORY_TURN_LIMIT: u32 = 5;
 const HISTORY_TURN_PAGE_LIMIT: u32 = 100;
 pub(crate) const HISTORY_ITEM_PAGE_LIMIT: u32 = 100;
 pub(crate) const HISTORY_ITEM_SCAN_LIMIT: usize = 4 * HISTORY_ITEM_PAGE_LIMIT as usize;
+
+#[derive(Debug, thiserror::Error)]
+#[error("some messages may be missing. Try /export again.")]
+pub(crate) struct IncompleteExport;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum HistoryHydrationScope<'a> {
@@ -48,6 +54,8 @@ pub(crate) enum HistoryHydrationScope<'a> {
         scan_beyond_viewport: bool,
     },
     Complete,
+    /// Load all items and reject known gaps before exporting the conversation.
+    Export,
     /// Include older turns that have no items.
     FullTranscript,
     ThroughTurn(&'a str),
@@ -96,6 +104,7 @@ impl HistoryLoadBudget {
             .and_then(|settings| resize_reflow_max_rows(settings.terminal_resize_reflow()));
         let items = match (scope, local_settings, rows) {
             (HistoryHydrationScope::Complete | HistoryHydrationScope::FullTranscript, _, _)
+            | (HistoryHydrationScope::Export, _, _)
             | (HistoryHydrationScope::ThroughTurn(_) | CloudRecovery { .. } | VisibleCloud, _, _)
             | (Initial | PreparedCloud, Some(_), None) => None,
             (Initial | PreparedCloud, Some(_), Some(max_rows)) => {
@@ -573,6 +582,16 @@ impl AppServerSession {
         cursor: Option<String>,
         limit: u32,
     ) -> impl Future<Output = Result<TurnsPage>> + use<> {
+        self.thread_turns_page_with_view(thread_id, cursor, limit, TurnItemsView::NotLoaded)
+    }
+
+    pub(crate) fn thread_turns_page_with_view(
+        &mut self,
+        thread_id: ThreadId,
+        cursor: Option<String>,
+        limit: u32,
+        items_view: TurnItemsView,
+    ) -> impl Future<Output = Result<TurnsPage>> + use<> {
         let request_id = self.next_request_id();
         let handle = self.request_handle();
         async move {
@@ -585,7 +604,7 @@ impl AppServerSession {
                         cursor,
                         limit: Some(limit),
                         sort_direction: Some(SortDirection::Desc),
-                        items_view: Some(TurnItemsView::NotLoaded),
+                        items_view: Some(items_view),
                     },
                 })
                 .await
@@ -770,6 +789,13 @@ impl AppServerSession {
             next_item_cursor: item_cursor,
             ..ThreadHistoryPagination::default()
         };
+        let page_error = |error: color_eyre::eyre::Report, started| {
+            if scope == HistoryHydrationScope::Export && started {
+                error.wrap_err(IncompleteExport)
+            } else {
+                error
+            }
+        };
         while let Some(limit) = budget.next_page_size(viewport_rows, scanned_items) {
             if anchored && state.next_item_cursor.is_none() {
                 break;
@@ -784,10 +810,12 @@ impl AppServerSession {
                         state.next_item_cursor.clone(),
                         limit,
                     )
-                    .await?
+                    .await
+                    .map_err(|error| page_error(error, state.next_item_cursor.is_some()))?
                 }
             };
-            if page.data.is_empty() {
+            // Export checks every page for broken cursors, including empty pages.
+            if page.data.is_empty() && scope != HistoryHydrationScope::Export {
                 state.next_item_cursor = recovery_cursor(
                     state.next_item_cursor.as_deref(),
                     page.next_cursor,
@@ -811,7 +839,12 @@ impl AppServerSession {
             scanned_items = scanned_items.saturating_add(scanned);
             let items = self
                 .merge_thread_item_page(thread_id, page, &mut state, &mut thread.turns, max_pages)
-                .await?;
+                .await
+                .map_err(|error| page_error(error, /*started*/ true))?;
+            // Preserve unsupported metadata errors for a full legacy read before rejecting gaps.
+            if scope == HistoryHydrationScope::Export && state.incomplete {
+                return Err(IncompleteExport.into());
+            }
             let paged_through = |id: &str| {
                 thread
                     .turns
@@ -832,19 +865,32 @@ impl AppServerSession {
             if state.held_items.is_some() || state.next_item_cursor.is_none() {
                 break;
             }
-            if budget.rows.is_none() {
+            let Some(row_limit) = budget.rows else {
                 continue;
-            }
+            };
             if let Some((config, local_settings)) = config.zip(local_settings) {
-                rendered_rows = rendered_history_rows(
-                    thread_id,
-                    thread,
-                    items,
-                    config,
-                    local_settings,
-                    width,
-                    rendered_rows,
-                );
+                let mode = if local_settings.tui.raw_output_mode {
+                    HistoryRenderMode::Raw
+                } else {
+                    HistoryRenderMode::Rich
+                };
+                let rows = rendered_rows..row_limit;
+                let measure = move |cwd: &Path, config: &Config| {
+                    rendered_history_rows(thread_id, cwd, items, config, mode, width, rows)
+                };
+                rendered_rows = if visible {
+                    // Layout must also leave Tokio's workers free to schedule redraws.
+                    let permit = self.cloud_layout_slots.clone().acquire_owned().await?;
+                    let cwd = thread.cwd.clone();
+                    let config = config.clone();
+                    let layout = tokio::task::spawn_blocking(move || {
+                        let _permit = permit;
+                        measure(cwd.as_path(), &config)
+                    });
+                    AbortOnDropHandle::new(layout).await?
+                } else {
+                    measure(thread.cwd.as_path(), config)
+                };
             } else {
                 rendered_rows = rendered_rows.saturating_add(items.len());
             }
@@ -929,32 +975,31 @@ async fn join_initial_pages(
 
 fn rendered_history_rows(
     thread_id: ThreadId,
-    thread: &Thread,
+    cwd: &Path,
     items: Vec<(String, ThreadItemPayload)>,
     config: &Config,
-    local_settings: &crate::local_settings::LocalSettings,
+    mode: HistoryRenderMode,
     width: u16,
-    rendered_rows: usize,
+    budget: std::ops::Range<usize>,
 ) -> usize {
     let visibility = if config.show_raw_agent_reasoning {
         RawReasoningVisibility::Visible
     } else {
         RawReasoningVisibility::Hidden
     };
-    let mode = if local_settings.tui.raw_output_mode {
-        HistoryRenderMode::Raw
-    } else {
-        HistoryRenderMode::Rich
-    };
     thread_items_to_transcript_cells(
         Some(thread_id),
-        thread.cwd.as_path(),
+        cwd,
         items.into_iter().map(|(_, item)| item),
         visibility,
         Some(config),
     )
     .into_iter()
-    .fold(rendered_rows, |rows, cell| {
+    .fold(budget.start, |rows, cell| {
+        // The page is already retained. Only measure enough to decide whether to page again.
+        if rows >= budget.end {
+            return rows;
+        }
         let height = usize::from(cell.desired_height_for_mode(width, mode));
         rows + height + usize::from(height != 0 && rows != 0 && !cell.is_stream_continuation())
     })

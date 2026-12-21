@@ -3,7 +3,6 @@ use super::*;
 use crate::config::ConfigBuilder;
 use crate::config::ManagedFeatures;
 use crate::environment_selection::EnvironmentConfigOrigin;
-use crate::environment_selection::TurnEnvironmentState;
 use crate::session::step_context::StepContext;
 use crate::session::tests::make_session_and_context;
 use crate::session::tests::make_session_and_context_with_rx;
@@ -423,6 +422,7 @@ impl McpToolApprovalPolicy {
     fn for_server(mode: AppToolApproval) -> Self {
         Self {
             conversation_store: None,
+            configured_reviewer: None,
             encrypted_call: None,
             mode,
             allow_persistent: true,
@@ -1417,13 +1417,22 @@ fn sanitize_mcp_tool_result_for_model_preserves_supported_media() {
 }
 
 #[test]
+fn progress_uses_the_mcp_event_budget() {
+    assert_eq!(truncate_mcp_progress_for_event("Queued".into()), "Queued");
+    let message = truncate_mcp_progress_for_event("🔎".repeat(MCP_TOOL_CALL_EVENT_MAX_BYTES / 2));
+    assert!(message.len() <= MCP_TOOL_CALL_EVENT_MAX_BYTES);
+    assert!(message.contains("truncated"));
+    assert!(message.starts_with('🔎') && message.ends_with('🔎'));
+}
+
+#[test]
 fn truncate_mcp_tool_result_for_event_bounds_large_error() {
     let got = truncate_mcp_tool_result_for_event(&Err("error-message-".repeat(200_000)))
         .expect_err("large error should remain an error");
 
     // `truncate_text` includes its own marker, so allow a small amount of
     // overhead beyond the requested byte budget.
-    assert!(got.len() < MCP_TOOL_CALL_EVENT_RESULT_MAX_BYTES + 1024);
+    assert!(got.len() < MCP_TOOL_CALL_EVENT_MAX_BYTES + 1024);
     assert!(got.contains("truncated"));
 }
 
@@ -1708,8 +1717,7 @@ async fn mcp_sandbox_cwd_uses_matching_server_environment_uri() -> anyhow::Resul
         .clone();
     turn_context
         .initial_environments
-        .environments
-        .push(TurnEnvironmentState::Ready(TurnEnvironment::new(
+        .push_ready(TurnEnvironment::new(
             TurnEnvironmentSelection {
                 selected_capability_roots: Default::default(),
                 environment_id: "remote".to_string(),
@@ -1738,7 +1746,7 @@ async fn mcp_sandbox_cwd_uses_matching_server_environment_uri() -> anyhow::Resul
             EnvironmentConfigOrigin::Thread,
             environment,
             /*shell*/ None,
-        )));
+        ));
 
     let step_context = StepContext::for_test(Arc::new(turn_context));
     let sandbox_cwd = sandbox_cwd_for_mcp_server(&step_context, "remote");
@@ -4107,4 +4115,63 @@ async fn approval_metadata_is_released_when_the_invocation_future_is_dropped() {
             ),
         ],
     );
+}
+
+#[tokio::test]
+async fn restricted_app_calls_respect_the_selected_account_and_approval_mode() -> anyhow::Result<()>
+{
+    let (session, turn) = make_session_and_context().await;
+    let mut config = approval_config(&turn);
+    config.config_layer_stack = config.config_layer_stack.with_user_config(
+        &turn.config.codex_home.join("config.toml"),
+        toml::from_str(
+            r#"
+[apps.calendar]
+default_tools_approval_mode = "writes"
+approvals_reviewer = "user"
+[apps.calendar.links.work]
+approvals_reviewer = "auto_review"
+[apps.calendar.tools.delete]
+enabled = false
+"#,
+        )?,
+    )?;
+    let mut metadata = McpToolApprovalMetadata {
+        connector_id: Some("calendar".to_string()),
+        link_id: Some("personal".to_string()),
+        ..Default::default()
+    };
+    let approval = |metadata: &McpToolApprovalMetadata, tool: &str| {
+        model_app_approval(&session, &config, metadata, tool)
+    };
+    let personal = (AppToolApproval::Writes, Some(ApprovalsReviewer::User));
+    assert_eq!(approval(&metadata, "create"), Ok(personal));
+    session
+        .services
+        .thread_extension_data
+        .insert(DenyUserReviewedAppActions);
+
+    assert_eq!(
+        approval(&metadata, "delete"),
+        Err("MCP tool call blocked by app configuration".to_string())
+    );
+    assert!(
+        approval(&metadata, "create")
+            .unwrap_err()
+            .contains("user-facing root agent")
+    );
+
+    metadata.annotations = Some(annotations(
+        Some(true),
+        /*destructive*/ None,
+        /*open_world*/ None,
+    ));
+    assert_eq!(approval(&metadata, "list"), Ok(personal));
+    metadata.annotations = None;
+    metadata.link_id = Some("work".to_string());
+    assert_eq!(
+        approval(&metadata, "create"),
+        Ok((AppToolApproval::Writes, Some(ApprovalsReviewer::AutoReview)))
+    );
+    Ok(())
 }

@@ -16,7 +16,7 @@ use crate::sidebar_chooser::ChatTabs;
 use crate::sidebar_chooser::ChooserScroll;
 use crate::sidebar_chooser::Discovery;
 use crate::sidebar_tab_strip::SidebarTab;
-use crate::terminal_hyperlinks::ReaderLink;
+use crate::transcript_view::TranscriptView;
 use crate::tui::Tui;
 use codex_app_server_protocol::ServerNotification;
 use codex_app_server_protocol::ThreadItemPayload;
@@ -63,6 +63,7 @@ pub(super) enum CreationState {
 }
 
 pub(super) struct SideCreation {
+    pub(super) saved: Option<tokio::sync::oneshot::Receiver<super::ThreadSessionState>>,
     pub(super) owner: crate::backend_id::BackendId,
     pub(super) state: CreationState,
     pub(super) message: Option<crate::chatwidget::UserMessage>,
@@ -110,6 +111,7 @@ pub(super) struct SidebarPane {
         std::collections::VecDeque<crate::open_in_codex::DocumentRequest>,
     >,
     pub(super) focus_document_request: Option<uuid::Uuid>,
+    pub(super) desktop_click: Option<tokio_util::task::AbortOnDropHandle<()>>,
     content: SidebarContent,
     tabs: Vec<SidebarTab>,
     pub(super) agents: super::sidebar_subagents::Overview,
@@ -143,11 +145,11 @@ impl SidebarPane {
             .take_if(|opening| opening.scrollback_origin.is_some());
     }
 
-    pub(super) fn visible_link_at(&self, column: u16, row: u16) -> Option<ReaderLink> {
+    pub(super) fn visible_link_view(&self) -> Option<&TranscriptView> {
         let SidebarContent::Document(id) = self.visible_content()? else {
             return None;
         };
-        self.documents.get(&id)?.link_at(column, row)
+        self.documents.get(&id)?.link_view()
     }
 
     pub(super) fn finish_document_copy(
@@ -173,10 +175,11 @@ impl SidebarPane {
         let selected = self.visible_content();
         let visible = visible && self.close.is_none();
         for (&id, doc) in &mut self.documents {
-            if (!visible || selected != Some(SidebarContent::Document(id)))
-                && let Some((view, _)) = doc.reader()
-            {
-                view.cancel_primary();
+            if !visible || selected != Some(SidebarContent::Document(id)) {
+                doc.path_actions.desktop.cancel();
+                if let Some((view, _)) = doc.reader() {
+                    view.cancel_primary();
+                }
             }
         }
     }
@@ -195,6 +198,7 @@ impl SidebarPane {
         if self.content != content {
             self.cancel_hidden_document_primary(/*visible*/ false);
         }
+        self.desktop_click = None;
         self.focus_document_request = None;
         self.agents.pending_link = None;
         if self.content != content {
@@ -535,7 +539,7 @@ impl SidebarPane {
         }
     }
 
-    fn add_tab(&mut self, id: ThreadId) {
+    pub(super) fn add_tab(&mut self, id: ThreadId) {
         if !self.tabs.contains(&SidebarTab::Chat(id)) {
             if self.chat_tabs().choice_index(id).is_none() {
                 let selection = self.input_state().choice;
@@ -575,10 +579,16 @@ impl SidebarPane {
         }
     }
 
+    /// A file link may still claim focus before the first preview becomes visible.
+    pub(super) fn can_hide(&self) -> bool {
+        self.focus.is_some() || self.focus_document_request.is_some()
+    }
+
     pub(super) fn hide(&mut self) {
         self.link_history.clear();
         self.hidden |= self.focus.is_some();
         self.cancel_hidden_document_primary(/*visible*/ false);
+        self.desktop_click = None;
         self.focus_document_request = None;
         self.agents.pending_link = None;
         self.opening = None;
@@ -764,7 +774,7 @@ impl App {
         } else if chat.preview.is_empty()
             && let Some(preview) = prompt.and_then(|content| side_chat_prompt_preview(content))
         {
-            chat.preview = preview.to_owned();
+            chat.preview = preview.into_owned();
         } else {
             return;
         }

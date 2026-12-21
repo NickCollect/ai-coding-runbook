@@ -18,13 +18,6 @@ import {
   type QueryRequestOptions,
 } from '../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
@@ -76,7 +69,7 @@ export class Responses extends APIResource {
     const { betas, ...body } = params;
     return this._client.post(
       '/responses?beta=true',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         withBodyFinalization(
           {
             body,
@@ -141,7 +134,7 @@ export class Responses extends APIResource {
     const { betas, ...query } = params ?? {};
     return this._client.get(
       path`/responses/${responseID}?beta=true`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([
@@ -172,7 +165,7 @@ export class Responses extends APIResource {
     const { betas } = params ?? {};
     return this._client.delete(
       path`/responses/${responseID}?beta=true`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([
           {
@@ -206,7 +199,7 @@ export class Responses extends APIResource {
     const { betas } = params ?? {};
     return this._client.post(
       path`/responses/${responseID}/cancel?beta=true`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([
           { ...(betas?.toString() != null ? { 'openai-beta': betas?.toString() } : undefined) },
@@ -237,7 +230,7 @@ export class Responses extends APIResource {
     const { betas, ...body } = params;
     return this._client.post(
       '/responses/compact?beta=true',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([
@@ -291,8 +284,9 @@ export interface BetaCompactedResponse {
   object: 'response.compaction';
 
   /**
-   * The compacted list of output items. This is a list of all user messages,
-   * followed by a single compaction item.
+   * The compacted history can include retained messages, tool calls, other output
+   * items, and compaction records. To continue the conversation, pass the entire
+   * array as input in its original order.
    */
   output: Array<BetaResponseOutputItem>;
 
@@ -760,6 +754,14 @@ export namespace BetaCustomTool {
   }
 }
 
+export interface BetaCustomToolReference {
+  name: string;
+
+  type: 'custom';
+
+  namespace?: string;
+}
+
 /**
  * A message input to the model with a role indicating instruction following
  * hierarchy. Instructions given with the `developer` or `system` role take
@@ -782,9 +784,9 @@ export interface BetaEasyInputMessage {
 
   /**
    * Labels an `assistant` message as intermediate commentary (`commentary`) or the
-   * final answer (`final_answer`). For models like `gpt-5.3-codex` and beyond, when
-   * sending follow-up requests, preserve and resend phase on all assistant messages
-   * — dropping it can degrade performance. Not used for user messages.
+   * final answer (`final_answer`). When sending follow-up requests, preserve the
+   * phase of every assistant message that includes it. Dropping the phase can
+   * degrade performance. User messages do not use this field.
    */
   phase?: 'commentary' | 'final_answer' | null;
 
@@ -1020,7 +1022,45 @@ export interface BetaFunctionTool {
   output_schema?: { [key: string]: unknown } | null;
 }
 
+export interface BetaFunctionToolReference {
+  name: string;
+
+  type: 'function';
+
+  namespace?: string;
+}
+
+export interface BetaHostedToolReference {
+  type:
+    | 'code_interpreter'
+    | 'programmatic_tool_calling'
+    | 'clock'
+    | 'tool_search'
+    | 'file_search'
+    | 'web_search'
+    | 'web_search_preview'
+    | 'web_search_preview_2025_03_11'
+    | 'web_search_2025_08_26'
+    | 'image_generation'
+    | 'computer'
+    | 'computer_use_preview'
+    | 'shell'
+    | 'apply_patch';
+}
+
 export type BetaImageDetail = 'low' | 'high' | 'auto' | 'original';
+
+export interface BetaIncrementalToolUpdate {
+  /**
+   * Add or update tool definitions, or restore tools by reference.
+   */
+  add?: Array<BetaToolUpdateEntry>;
+
+  /**
+   * Disable the tools selected by these references.
+   */
+  remove?: Array<BetaToolReference>;
+}
 
 export interface BetaInlineSkill {
   /**
@@ -1122,6 +1162,17 @@ export namespace BetaMcpToolCallError {
   }
 }
 
+export interface BetaMcpToolReference {
+  server_label: string;
+
+  type: 'mcp';
+
+  /**
+   * The MCP method name. Omit it to select the entire server.
+   */
+  name?: string;
+}
+
 /**
  * Groups function/custom tools under a shared namespace.
  */
@@ -1186,6 +1237,19 @@ export namespace BetaNamespaceTool {
      */
     strict?: boolean | null;
   }
+}
+
+export interface BetaNamespaceToolReference {
+  name: string;
+
+  type: 'namespace';
+}
+
+export interface BetaReplaceToolUpdate {
+  /**
+   * Replace the active tools with these entries. An empty array clears all tools.
+   */
+  replace: Array<BetaToolUpdateEntry>;
 }
 
 /**
@@ -1489,10 +1553,8 @@ export namespace BetaReplayTool {
     frame_duration_ms?: number;
 
     /**
-     * Control how much effort the model will exert to match the style and features,
-     * especially facial features, of input images. Supports `high` and `low` on
-     * `gpt-image-1.5`; `gpt-image-1-mini` supports only `low`. For `gpt-image-2`, omit
-     * this parameter. Defaults to `low` on supported models.
+     * Legacy control for matching the style and features of input images. Omit this
+     * parameter for GPT Image 2 and later.
      */
     input_fidelity?: 'high' | 'low' | null;
 
@@ -1503,20 +1565,20 @@ export namespace BetaReplayTool {
     input_image_mask?: ImageGeneration.InputImageMask;
 
     /**
-     * The image generation model to use. One of `gpt-image-1-mini`, `gpt-image-1.5`,
-     * `gpt-image-2`, `gpt-image-2-2026-04-21`, `gpt-image-2.5-sunburst`,
-     * `gpt-image-2.5-sunburst-2026-09-08`, `gpt-image-2.5-flare`,
-     * `gpt-image-2.5-flare-2026-09-08`, `gpt-image-2.6-sunburst`,
-     * `gpt-image-2.6-flare`, or `chatgpt-image-latest`. Default:
-     * `gpt-image-2.6-sunburst`.
-     *
-     * `gpt-image-1` was shut down on October 23, 2026. Use `gpt-image-2.5-sunburst` or
-     * `gpt-image-2.5-flare` instead.
+     * Use `gpt-image-2.6-flare` for quick iterations or `gpt-image-2.6-sunburst` for
+     * fine detail. The default is `gpt-image-2.6-sunburst`.
      *
      * Deprecated values:
      *
      * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
-     *   gpt-image-2.5-sunburst or gpt-image-2.5-flare instead.
+     *   gpt-image-2.6-sunburst or gpt-image-2.6-flare instead.
+     * - "gpt-image-1-mini", "gpt-image-1.5", "chatgpt-image-latest": Announced
+     *   shutdown date: 2026-12-01. See
+     *   https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     * - "gpt-image-2", "gpt-image-2-2026-04-21": Announced shutdown date: 2027-02-10.
+     *   See https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
      */
     model?:
       | (string & {})
@@ -1560,24 +1622,19 @@ export namespace BetaReplayTool {
     partial_images?: number;
 
     /**
-     * The quality of the generated image. The GPT image models support `low`,
-     * `medium`, and `high`. `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`,
-     * including their `2026-09-08` snapshots, also support `xhigh` and `max`. Default:
-     * `auto`.
+     * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
+     * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
      */
     quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto';
 
     /**
-     * The size of the generated images. For `gpt-image-2`, `gpt-image-2-2026-04-21`,
-     * `gpt-image-2.5-sunburst`, `gpt-image-2.5-sunburst-2026-09-08`,
-     * `gpt-image-2.5-flare`, and `gpt-image-2.5-flare-2026-09-08`, arbitrary
-     * resolutions are supported as `WIDTHxHEIGHT` strings, for example `1536x864`.
-     * Width and height must both be divisible by 16 and the requested aspect ratio
-     * must be between 1:3 and 3:1. Resolutions above `2560x1440` are experimental, and
-     * the maximum supported resolution is `3840x2160`. The requested size must also
-     * satisfy the model's current pixel and edge limits. The standard sizes
-     * `1024x1024`, `1536x1024`, and `1024x1536` are supported by the GPT image models;
-     * `auto` is supported for models that allow automatic sizing.
+     * Use `auto` (default) or a standard size such as `1024x1024`, `1536x1024` or
+     * `1024x1536`. Sunburst and Flare also support custom `WIDTHxHEIGHT` sizes such as
+     * `1536x864`. The deprecated `gpt-image-2` and `gpt-image-2-2026-04-21` models
+     * support custom sizes until their scheduled shutdown on February 10, 2027. Both
+     * edges must be multiples of 16 and at most 3840 pixels. The aspect ratio must be
+     * between 1:3 and 3:1, with 655,360 to 8,294,400 pixels in total. For GPT Image
+     * 2.5, resolutions above `2560x1440` are experimental.
      */
     size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
 
@@ -1696,6 +1753,10 @@ export interface BetaResponse {
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
    * compare available models.
    *
+   * For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+   * explicit model ID approved for your project. Set `access_programs.cyber` to
+   * match your approved access.
+   *
    * Deprecated values:
    *
    * - "gpt-5.4-nano", "gpt-5.4-nano-2026-03-17", "gpt-5.1", "gpt-5.1-2025-11-13":
@@ -1772,6 +1833,11 @@ export interface BetaResponse {
    * - "gpt-3.5-turbo-1106": Announced shutdown date: 2026-09-28. See
    *   https://developers.openai.com/api/docs/deprecations for details and
    *   recommended replacements.
+   * - "gpt-daybreak-blue-latest", "gpt-daybreak-red-latest": This alias retired on
+   *   December 14, 2026 for organizations with an approved exception. Use an
+   *   explicit model ID approved for your project. For response creation requests,
+   *   choose an `access_programs.cyber` value compatible with the model and your
+   *   access. See https://developers.openai.com/api/docs/guides/daybreak.
    */
   model:
     | 'gpt-6-astra'
@@ -1890,6 +1956,7 @@ export interface BetaResponse {
     | 'gpt-rosalind-research'
     | 'gpt-6-rosalind'
     | 'gpt-6.2-astra-law'
+    | 'gpt-6.3-astra-law'
     | 'gpt-6-astra-healthcare'
     | 'gpt-6.1-sol-healthcare'
     | 'gpt-6.2-astra-healthcare'
@@ -2117,9 +2184,10 @@ export interface BetaResponse {
    *   `service_tier=priority` regardless of if you specify `service_tier=fast` or
    *   `priority` in your request.
    * - If set to 'ultrafast', then the request will be processed with the
-   *   access-controlled Ultrafast Processing service tier. This tier is currently
-   *   available for `gpt-5.6-sol`; a response served through it will show
-   *   `service_tier=ultrafast`.
+   *   access-controlled Ultrafast Processing service tier. Check
+   *   [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+   *   for eligible models and access requirements. A response served through this
+   *   tier shows `service_tier=ultrafast`.
    * - When not set, the default behavior is 'auto'.
    *
    * When the `service_tier` parameter is set, the response body will include the
@@ -2510,8 +2578,8 @@ export namespace BetaResponse {
      * debugging and understanding the model's reasoning process. One of `auto`,
      * `concise`, or `detailed`.
      *
-     * `concise` is supported for `computer-use-preview` models and all reasoning
-     * models after `gpt-5`.
+     * Summary formats vary by model. Use `auto` to select the most detailed supported
+     * summary.
      */
     summary?: 'auto' | 'concise' | 'detailed' | null;
   }
@@ -3009,6 +3077,28 @@ export interface BetaResponseClientVideoReference {
    * The client video ID, 1 to 64 UTF-8 bytes.
    */
   video_id: string;
+
+  /**
+   * Marks the end of the prompt prefix through this reference, before any reads.
+   */
+  prompt_cache_breakpoint?: BetaResponseClientVideoReference.PromptCacheBreakpoint | null;
+}
+
+export namespace BetaResponseClientVideoReference {
+  /**
+   * Marks the end of the prompt prefix through this reference, before any reads.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
 }
 
 /**
@@ -3742,7 +3832,7 @@ export interface BetaResponseComputerToolCallOutputScreenshot {
 
 /**
  * A configuration update for subsequent responses. Each setting stays in effect
- * until a later update replaces that setting.
+ * until a later update changes it.
  */
 export interface BetaResponseConfigurationUpdateItem {
   /**
@@ -3769,6 +3859,11 @@ export interface BetaResponseConfigurationUpdateItem {
    * The text output configuration for subsequent responses.
    */
   text?: BetaResponseConfigurationUpdateItem.Text;
+
+  /**
+   * The tool changes made by this update.
+   */
+  tools?: BetaToolUpdate;
 }
 
 export namespace BetaResponseConfigurationUpdateItem {
@@ -3839,8 +3934,9 @@ export namespace BetaResponseConfigurationUpdateItem {
 }
 
 /**
- * An update to the conversation's response configuration. Supply reasoning, text,
- * or both. Each setting stays in effect until a later update replaces it.
+ * An update to the conversation's response configuration. Supply one or more of
+ * `reasoning`, `text`, and `tools`. Each setting stays in effect until a later
+ * update changes it.
  */
 export interface BetaResponseConfigurationUpdateItemParam {
   /**
@@ -3867,6 +3963,16 @@ export interface BetaResponseConfigurationUpdateItemParam {
    * The text output configuration for subsequent responses.
    */
   text?: BetaResponseConfigurationUpdateItemParam.Text;
+
+  /**
+   * On supported models, change which tools are available from this point in the
+   * conversation. Use `add` or `remove`, or both for different tools. Use `replace`
+   * on its own. For an existing MCP server, use references to enable or disable
+   * methods. To change the server configuration, declare a new `server_label`. Keep
+   * the top-level `tools` and earlier input items unchanged so the API can reuse the
+   * cached prompt prefix.
+   */
+  tools?: BetaToolUpdate;
 }
 
 export namespace BetaResponseConfigurationUpdateItemParam {
@@ -4341,7 +4447,8 @@ export type BetaResponseContextInputItem =
   | BetaResponseContextInputItem.CompactionTrigger
   | BetaResponseContextInputItem.ItemReference
   | BetaResponseContextInputItem.Program
-  | BetaResponseContextInputItem.ProgramOutput;
+  | BetaResponseContextInputItem.ProgramOutput
+  | BetaResponseContextInputItem.CustomToolCallOutput;
 
 export namespace BetaResponseContextInputItem {
   /**
@@ -4469,7 +4576,11 @@ export namespace BetaResponseContextInputItem {
    */
   export interface FunctionCallOutput {
     /**
-     * Text, image, or file output of the function tool call.
+     * Tool output can mix text, images, files, and audio. Each audio part requires
+     * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+     * never both. Submit tool audio when creating a response over HTTP or WebSocket
+     * (`response.create`), counting input tokens, or compacting. `response.steer` and
+     * direct Conversations writes do not support tool audio.
      */
     output: string | ResponsesAPI.BetaResponseFunctionCallOutputItemList;
 
@@ -5932,6 +6043,75 @@ export namespace BetaResponseContextInputItem {
       agent_name: string;
     }
   }
+
+  export interface CustomToolCallOutput {
+    /**
+     * The unique ID of the custom tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * Tool output can mix text, images, files, and audio. Each audio part requires
+     * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+     * never both. Submit tool audio when creating a response over HTTP or WebSocket
+     * (`response.create`), counting input tokens, or compacting. `response.steer` and
+     * direct Conversations writes do not support tool audio.
+     */
+    output: Array<ResponsesAPI.BetaResponseFunctionCallOutputItem>;
+
+    /**
+     * The item type. Always `custom_tool_call_output`.
+     */
+    type: 'custom_tool_call_output';
+
+    id?: string;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: CustomToolCallOutput.Agent | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?: CustomToolCallOutput.Direct | CustomToolCallOutput.Program | null;
+
+    /**
+     * The status of the custom tool call output item.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace CustomToolCallOutput {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
 }
 
 /**
@@ -6236,10 +6416,8 @@ export namespace BetaResponseContextTool {
     frame_duration_ms?: number;
 
     /**
-     * Control how much effort the model will exert to match the style and features,
-     * especially facial features, of input images. Supports `high` and `low` on
-     * `gpt-image-1.5`; `gpt-image-1-mini` supports only `low`. For `gpt-image-2`, omit
-     * this parameter. Defaults to `low` on supported models.
+     * Legacy control for matching the style and features of input images. Omit this
+     * parameter for GPT Image 2 and later.
      */
     input_fidelity?: 'high' | 'low' | null;
 
@@ -6250,20 +6428,20 @@ export namespace BetaResponseContextTool {
     input_image_mask?: ImageGeneration.InputImageMask;
 
     /**
-     * The image generation model to use. One of `gpt-image-1-mini`, `gpt-image-1.5`,
-     * `gpt-image-2`, `gpt-image-2-2026-04-21`, `gpt-image-2.5-sunburst`,
-     * `gpt-image-2.5-sunburst-2026-09-08`, `gpt-image-2.5-flare`,
-     * `gpt-image-2.5-flare-2026-09-08`, `gpt-image-2.6-sunburst`,
-     * `gpt-image-2.6-flare`, or `chatgpt-image-latest`. Default:
-     * `gpt-image-2.6-sunburst`.
-     *
-     * `gpt-image-1` was shut down on October 23, 2026. Use `gpt-image-2.5-sunburst` or
-     * `gpt-image-2.5-flare` instead.
+     * Use `gpt-image-2.6-flare` for quick iterations or `gpt-image-2.6-sunburst` for
+     * fine detail. The default is `gpt-image-2.6-sunburst`.
      *
      * Deprecated values:
      *
      * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
-     *   gpt-image-2.5-sunburst or gpt-image-2.5-flare instead.
+     *   gpt-image-2.6-sunburst or gpt-image-2.6-flare instead.
+     * - "gpt-image-1-mini", "gpt-image-1.5", "chatgpt-image-latest": Announced
+     *   shutdown date: 2026-12-01. See
+     *   https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     * - "gpt-image-2", "gpt-image-2-2026-04-21": Announced shutdown date: 2027-02-10.
+     *   See https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
      */
     model?:
       | (string & {})
@@ -6307,24 +6485,19 @@ export namespace BetaResponseContextTool {
     partial_images?: number;
 
     /**
-     * The quality of the generated image. The GPT image models support `low`,
-     * `medium`, and `high`. `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`,
-     * including their `2026-09-08` snapshots, also support `xhigh` and `max`. Default:
-     * `auto`.
+     * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
+     * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
      */
     quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto';
 
     /**
-     * The size of the generated images. For `gpt-image-2`, `gpt-image-2-2026-04-21`,
-     * `gpt-image-2.5-sunburst`, `gpt-image-2.5-sunburst-2026-09-08`,
-     * `gpt-image-2.5-flare`, and `gpt-image-2.5-flare-2026-09-08`, arbitrary
-     * resolutions are supported as `WIDTHxHEIGHT` strings, for example `1536x864`.
-     * Width and height must both be divisible by 16 and the requested aspect ratio
-     * must be between 1:3 and 3:1. Resolutions above `2560x1440` are experimental, and
-     * the maximum supported resolution is `3840x2160`. The requested size must also
-     * satisfy the model's current pixel and edge limits. The standard sizes
-     * `1024x1024`, `1536x1024`, and `1024x1536` are supported by the GPT image models;
-     * `auto` is supported for models that allow automatic sizing.
+     * Use `auto` (default) or a standard size such as `1024x1024`, `1536x1024` or
+     * `1024x1536`. Sunburst and Flare also support custom `WIDTHxHEIGHT` sizes such as
+     * `1536x864`. The deprecated `gpt-image-2` and `gpt-image-2-2026-04-21` models
+     * support custom sizes until their scheduled shutdown on February 10, 2027. Both
+     * edges must be multiples of 16 and at most 3840 pixels. The aspect ratio must be
+     * between 1:3 and 3:1, with 655,360 to 8,294,400 pixels in total. For GPT Image
+     * 2.5, resolutions above `2560x1440` are experimental.
      */
     size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
 
@@ -6685,9 +6858,14 @@ export interface BetaResponseCustomToolCallOutput {
 
   /**
    * The output from the custom tool call generated by your code. Can be a string or
-   * an list of output content.
+   * a list of text, image, file, or audio parts. Each audio part contains exactly
+   * one file ID or base64 data URL. Submit audio when creating a response over HTTP
+   * or WebSocket, counting input tokens, or compacting. Steering and direct
+   * Conversations writes do not support tool audio.
    */
-  output: string | Array<BetaResponseInputText | BetaResponseInputImage | BetaResponseInputFile>;
+  output:
+    | string
+    | Array<BetaResponseInputText | BetaResponseInputImage | BetaResponseInputFile | BetaResponseToolAudio>;
 
   /**
    * The type of the custom tool call output. Always `custom_tool_call_output`.
@@ -7152,8 +7330,6 @@ export namespace BetaResponseFileSearchToolCall {
  *
  * The default format is `{ "type": "text" }` with no additional options.
  *
- * **Not recommended for gpt-4o and newer models:**
- *
  * Setting to `{ "type": "json_object" }` enables the older JSON mode, which
  * ensures the message the model generates is valid JSON. Using `json_schema` is
  * preferred for models that support it.
@@ -7318,15 +7494,24 @@ export namespace BetaResponseFunctionCallArgumentsDoneEvent {
 }
 
 /**
- * A piece of message content, such as text, an image, or a file.
+ * Tool output can mix text, images, files, and audio. Each audio part requires
+ * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+ * never both. Submit tool audio when creating a response over HTTP or WebSocket
+ * (`response.create`), counting input tokens, or compacting. `response.steer` and
+ * direct Conversations writes do not support tool audio.
  */
 export type BetaResponseFunctionCallOutputItem =
   | BetaResponseInputTextContent
   | BetaResponseInputImageContent
-  | BetaResponseInputFileContent;
+  | BetaResponseInputFileContent
+  | BetaResponseToolAudio;
 
 /**
- * An array of content outputs (text, image, file) for the function tool call.
+ * Tool output can mix text, images, files, and audio. Each audio part requires
+ * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+ * never both. Submit tool audio when creating a response over HTTP or WebSocket
+ * (`response.create`), counting input tokens, or compacting. `response.steer` and
+ * direct Conversations writes do not support tool audio.
  */
 export type BetaResponseFunctionCallOutputItemList = Array<BetaResponseFunctionCallOutputItem>;
 
@@ -7720,10 +7905,15 @@ export interface BetaResponseFunctionToolCallOutputItem {
   id: string;
 
   /**
-   * The output from the function call generated by your code. Can be a string or an
-   * list of output content.
+   * The output from the function call generated by your code. Can be a string or a
+   * list of text, image, file, or audio parts. Each audio part contains exactly one
+   * file ID or base64 data URL. Submit audio when creating a response over HTTP or
+   * WebSocket, counting input tokens, or compacting. Steering and direct
+   * Conversations writes do not support tool audio.
    */
-  output: string | Array<BetaResponseInputText | BetaResponseInputImage | BetaResponseInputFile>;
+  output:
+    | string
+    | Array<BetaResponseInputText | BetaResponseInputImage | BetaResponseInputFile | BetaResponseToolAudio>;
 
   /**
    * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
@@ -7835,6 +8025,10 @@ export interface BetaResponseFunctionWebSearch {
    * The agent that produced this item.
    */
   agent?: BetaResponseFunctionWebSearch.Agent | null;
+
+  results?: Array<
+    BetaResponseFunctionWebSearch.TextResult | BetaResponseFunctionWebSearch.ImageResult
+  > | null;
 }
 
 export namespace BetaResponseFunctionWebSearch {
@@ -7924,6 +8118,76 @@ export namespace BetaResponseFunctionWebSearch {
      */
     agent_name: string;
   }
+
+  export interface TextResult {
+    type: 'text_result';
+
+    /**
+     * The snippet of the webpage result.
+     */
+    snippet?: string;
+
+    /**
+     * The title of the webpage result.
+     */
+    title?: string;
+
+    /**
+     * The URL of the webpage result.
+     */
+    url?: string;
+  }
+
+  export interface ImageResult {
+    /**
+     * An optional caption describing the image result.
+     */
+    caption: string | null;
+
+    /**
+     * The canonical image URL for the result.
+     */
+    image_url: string;
+
+    /**
+     * The source website that published the image.
+     */
+    source_website_url: string;
+
+    /**
+     * An optional thumbnail URL for the image result.
+     */
+    thumbnail_url: string | null;
+
+    /**
+     * The result type. Always `image_result`.
+     */
+    type: 'image_result';
+
+    /**
+     * Indexed original image height in pixels, when available. May differ from the
+     * current asset.
+     */
+    image_height?: number;
+
+    /**
+     * Indexed original image width in pixels, when available. May differ from the
+     * current asset.
+     */
+    image_width?: number;
+
+    /**
+     * Indexed thumbnail height in pixels, when available. May differ from the current
+     * asset.
+     */
+    thumbnail_height?: number;
+
+    /**
+     * Indexed thumbnail width in pixels, when available. May differ from the current
+     * asset.
+     */
+    thumbnail_width?: number;
+  }
 }
 
 /**
@@ -7938,6 +8202,28 @@ export interface BetaResponseHostedVideoReference {
   file_id: string;
 
   type: 'input_video_reference';
+
+  /**
+   * Marks the end of the prompt prefix through this reference, before any reads.
+   */
+  prompt_cache_breakpoint?: BetaResponseHostedVideoReference.PromptCacheBreakpoint | null;
+}
+
+export namespace BetaResponseHostedVideoReference {
+  /**
+   * Marks the end of the prompt prefix through this reference, before any reads.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
 }
 
 /**
@@ -8281,7 +8567,8 @@ export interface BetaResponseInjectCreatedEvent {
 /**
  * Injects input items into an active response over a WebSocket connection. The
  * items are validated and committed atomically. Currently, the server accepts
- * client-owned tool outputs that resume a waiting agent.
+ * client-owned tool outputs that resume a waiting agent. Function and custom tool
+ * outputs can include audio.
  */
 export interface BetaResponseInjectEvent {
   /**
@@ -8384,18 +8671,18 @@ export namespace BetaResponseInputAudio {
 }
 
 /**
- * An audio input in a user message, supplied as a base64 data URL. The complete
- * clip must be at most 20 minutes and its data URL at most 50 MiB, including the
- * prefix and base64 payload. Remote URLs are not supported. Container formats may
- * omit `format`; raw PCM requires it.
+ * Audio in a user message or tool result, supplied as a base64 data URL. The
+ * complete clip must be at most 20 minutes and its data URL at most 50 MiB,
+ * including the prefix and base64 payload. Remote URLs are not supported.
+ * Container formats may omit `format`; raw PCM requires it.
  */
 export type BetaResponseInputAudioContent = BetaResponseInputAudioURL | BetaResponseInputAudioFile;
 
 /**
- * An audio input in a user message, supplied through the Files API. The uploaded
- * file must be at most 100 MiB and the complete clip at most 20 minutes. Use a
- * .wav, .mp3, .m4a, .webm, .ogg, or .pcm filename extension. Container formats may
- * omit `format`; raw PCM requires it.
+ * Audio in a user message or tool result, supplied through the Files API. The
+ * uploaded file must be at most 100 MiB and the complete clip at most 20 minutes.
+ * Use a .wav, .mp3, .m4a, .webm, .ogg, or .pcm filename extension. Container
+ * formats may omit `format`; raw PCM requires it.
  */
 export interface BetaResponseInputAudioFile {
   /**
@@ -8477,10 +8764,10 @@ export namespace BetaResponseInputAudioFormat {
 }
 
 /**
- * An audio input in a user message, supplied as a base64 data URL. The complete
- * clip must be at most 20 minutes and its data URL at most 50 MiB, including the
- * prefix and base64 payload. Remote URLs are not supported. Container formats may
- * omit `format`; raw PCM requires it.
+ * Audio in a user message or tool result, supplied as a base64 data URL. The
+ * complete clip must be at most 20 minutes and its data URL at most 50 MiB,
+ * including the prefix and base64 payload. Remote URLs are not supported.
+ * Container formats may omit `format`; raw PCM requires it.
  */
 export interface BetaResponseInputAudioURL {
   /**
@@ -8821,6 +9108,7 @@ export type BetaResponseInputItem =
   | BetaResponseInputItem.Program
   | BetaResponseInputItem.ProgramOutput
   | BetaResponseMediaUserMessage
+  | BetaResponseInputItem.BetaResponsesCustomToolCallOutputItemParam
   | BetaResponseVideoMetadataCallInput
   | BetaResponseVideoReadCallInput
   | BetaResponseInputItem.ClientVideoMetadataCallOutput
@@ -8953,7 +9241,11 @@ export namespace BetaResponseInputItem {
    */
   export interface FunctionCallOutput {
     /**
-     * Text, image, or file output of the function tool call.
+     * Tool output can mix text, images, files, and audio. Each audio part requires
+     * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+     * never both. Submit tool audio when creating a response over HTTP or WebSocket
+     * (`response.create`), counting input tokens, or compacting. `response.steer` and
+     * direct Conversations writes do not support tool audio.
      */
     output: string | ResponsesAPI.BetaResponseFunctionCallOutputItemList;
 
@@ -10414,6 +10706,78 @@ export namespace BetaResponseInputItem {
        * The canonical name of the agent that produced this item.
        */
       agent_name: string;
+    }
+  }
+
+  export interface BetaResponsesCustomToolCallOutputItemParam {
+    /**
+     * The unique ID of the custom tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * Tool output can mix text, images, files, and audio. Each audio part requires
+     * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+     * never both. Submit tool audio when creating a response over HTTP or WebSocket
+     * (`response.create`), counting input tokens, or compacting. `response.steer` and
+     * direct Conversations writes do not support tool audio.
+     */
+    output: Array<ResponsesAPI.BetaResponseFunctionCallOutputItem>;
+
+    /**
+     * The item type. Always `custom_tool_call_output`.
+     */
+    type: 'custom_tool_call_output';
+
+    id?: string;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: BetaResponsesCustomToolCallOutputItemParam.Agent | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?:
+      | BetaResponsesCustomToolCallOutputItemParam.Direct
+      | BetaResponsesCustomToolCallOutputItemParam.Program
+      | null;
+
+    /**
+     * The status of the custom tool call output item.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace BetaResponsesCustomToolCallOutputItemParam {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
     }
   }
 
@@ -12071,7 +12435,8 @@ export type BetaResponseOutputItem =
   | BetaResponseVideoMetadataCall
   | BetaResponseVideoMetadataCallOutput
   | BetaResponseVideoReadCall
-  | BetaResponseVideoReadCallOutput;
+  | BetaResponseVideoReadCallOutput
+  | BetaResponseConfigurationUpdateItem;
 
 export namespace BetaResponseOutputItem {
   export interface AgentMessage {
@@ -13088,9 +13453,9 @@ export interface BetaResponseOutputMessage {
 
   /**
    * Labels an `assistant` message as intermediate commentary (`commentary`) or the
-   * final answer (`final_answer`). For models like `gpt-5.3-codex` and beyond, when
-   * sending follow-up requests, preserve and resend phase on all assistant messages
-   * — dropping it can degrade performance. Not used for user messages.
+   * final answer (`final_answer`). When sending follow-up requests, preserve the
+   * phase of every assistant message that includes it. Dropping the phase can
+   * degrade performance. User messages do not use this field.
    */
   phase?: 'commentary' | 'final_answer' | null;
 }
@@ -14822,7 +15187,11 @@ export namespace ResponseSteerInputItemList {
    */
   export interface FunctionCallOutput {
     /**
-     * Text, image, or file output of the function tool call.
+     * Tool output can mix text, images, files, and audio. Each audio part requires
+     * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+     * never both. Submit tool audio when creating a response over HTTP or WebSocket
+     * (`response.create`), counting input tokens, or compacting. `response.steer` and
+     * direct Conversations writes do not support tool audio.
      */
     output: string | ResponsesAPI.BetaResponseFunctionCallOutputItemList;
 
@@ -15167,8 +15536,6 @@ export interface BetaResponseTextConfig {
    *
    * The default format is `{ "type": "text" }` with no additional options.
    *
-   * **Not recommended for gpt-4o and newer models:**
-   *
    * Setting to `{ "type": "json_object" }` enables the older JSON mode, which
    * ensures the message the model generates is valid JSON. Using `json_schema` is
    * preferred for models that support it.
@@ -15367,6 +15734,69 @@ export namespace BetaResponseTextDoneEvent {
      * The canonical name of the agent that produced this item.
      */
     agent_name: string;
+  }
+}
+
+/**
+ * Each recording has exactly one uploaded file ID or base64 data URL. Submit tool
+ * audio when creating a response over HTTP or WebSocket (`response.create`),
+ * counting input tokens, or compacting. `response.steer` and direct Conversations
+ * writes do not support tool audio.
+ */
+export interface BetaResponseToolAudio {
+  /**
+   * The type of the input item. Always `input_audio`.
+   */
+  type: 'input_audio';
+
+  /**
+   * The base64-encoded audio data URL.
+   */
+  audio_url?: string;
+
+  /**
+   * The ID of the uploaded audio file.
+   */
+  file_id?: string;
+
+  format?: BetaResponseToolAudio.Format;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: BetaResponseToolAudio.PromptCacheBreakpoint | null;
+}
+
+export namespace BetaResponseToolAudio {
+  export interface Format {
+    /**
+     * The source encoding, such as audio/pcm or audio/wav.
+     */
+    type: string;
+
+    /**
+     * The source sample rate in Hz for raw audio.
+     */
+    sample_rate?: number;
+  }
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
   }
 }
 
@@ -15812,10 +16242,8 @@ export namespace BetaResponseToolSearchOutputItemParam {
     frame_duration_ms?: number;
 
     /**
-     * Control how much effort the model will exert to match the style and features,
-     * especially facial features, of input images. Supports `high` and `low` on
-     * `gpt-image-1.5`; `gpt-image-1-mini` supports only `low`. For `gpt-image-2`, omit
-     * this parameter. Defaults to `low` on supported models.
+     * Legacy control for matching the style and features of input images. Omit this
+     * parameter for GPT Image 2 and later.
      */
     input_fidelity?: 'high' | 'low' | null;
 
@@ -15826,20 +16254,20 @@ export namespace BetaResponseToolSearchOutputItemParam {
     input_image_mask?: ImageGeneration.InputImageMask;
 
     /**
-     * The image generation model to use. One of `gpt-image-1-mini`, `gpt-image-1.5`,
-     * `gpt-image-2`, `gpt-image-2-2026-04-21`, `gpt-image-2.5-sunburst`,
-     * `gpt-image-2.5-sunburst-2026-09-08`, `gpt-image-2.5-flare`,
-     * `gpt-image-2.5-flare-2026-09-08`, `gpt-image-2.6-sunburst`,
-     * `gpt-image-2.6-flare`, or `chatgpt-image-latest`. Default:
-     * `gpt-image-2.6-sunburst`.
-     *
-     * `gpt-image-1` was shut down on October 23, 2026. Use `gpt-image-2.5-sunburst` or
-     * `gpt-image-2.5-flare` instead.
+     * Use `gpt-image-2.6-flare` for quick iterations or `gpt-image-2.6-sunburst` for
+     * fine detail. The default is `gpt-image-2.6-sunburst`.
      *
      * Deprecated values:
      *
      * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
-     *   gpt-image-2.5-sunburst or gpt-image-2.5-flare instead.
+     *   gpt-image-2.6-sunburst or gpt-image-2.6-flare instead.
+     * - "gpt-image-1-mini", "gpt-image-1.5", "chatgpt-image-latest": Announced
+     *   shutdown date: 2026-12-01. See
+     *   https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     * - "gpt-image-2", "gpt-image-2-2026-04-21": Announced shutdown date: 2027-02-10.
+     *   See https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
      */
     model?:
       | (string & {})
@@ -15883,24 +16311,19 @@ export namespace BetaResponseToolSearchOutputItemParam {
     partial_images?: number;
 
     /**
-     * The quality of the generated image. The GPT image models support `low`,
-     * `medium`, and `high`. `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`,
-     * including their `2026-09-08` snapshots, also support `xhigh` and `max`. Default:
-     * `auto`.
+     * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
+     * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
      */
     quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto';
 
     /**
-     * The size of the generated images. For `gpt-image-2`, `gpt-image-2-2026-04-21`,
-     * `gpt-image-2.5-sunburst`, `gpt-image-2.5-sunburst-2026-09-08`,
-     * `gpt-image-2.5-flare`, and `gpt-image-2.5-flare-2026-09-08`, arbitrary
-     * resolutions are supported as `WIDTHxHEIGHT` strings, for example `1536x864`.
-     * Width and height must both be divisible by 16 and the requested aspect ratio
-     * must be between 1:3 and 3:1. Resolutions above `2560x1440` are experimental, and
-     * the maximum supported resolution is `3840x2160`. The requested size must also
-     * satisfy the model's current pixel and edge limits. The standard sizes
-     * `1024x1024`, `1536x1024`, and `1024x1536` are supported by the GPT image models;
-     * `auto` is supported for models that allow automatic sizing.
+     * Use `auto` (default) or a standard size such as `1024x1024`, `1536x1024` or
+     * `1024x1536`. Sunburst and Flare also support custom `WIDTHxHEIGHT` sizes such as
+     * `1536x864`. The deprecated `gpt-image-2` and `gpt-image-2-2026-04-21` models
+     * support custom sizes until their scheduled shutdown on February 10, 2027. Both
+     * edges must be multiples of 16 and at most 3840 pixels. The aspect ratio must be
+     * between 1:3 and 3:1, with 655,360 to 8,294,400 pixels in total. For GPT Image
+     * 2.5, resolutions above `2560x1440` are experimental.
      */
     size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
 
@@ -16121,6 +16544,13 @@ export interface BetaResponseVideoMedia {
   audio?: BetaResponseVideoMedia.Audio;
 
   frames?: Array<BetaResponseVideoMedia.Frame>;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: BetaResponseVideoMedia.PromptCacheBreakpoint;
 }
 
 export namespace BetaResponseVideoMedia {
@@ -16134,6 +16564,23 @@ export namespace BetaResponseVideoMedia {
     timestamp_seconds: number;
 
     image_url?: string;
+  }
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
   }
 }
 
@@ -16150,6 +16597,11 @@ export interface BetaResponseVideoMediaInput {
    * even when both were requested.
    */
   frames?: Array<BetaResponseVideoMediaInput.Frame> | null;
+
+  /**
+   * Marks the end of the prompt prefix through all frames and audio in this read.
+   */
+  prompt_cache_breakpoint?: BetaResponseVideoMediaInput.PromptCacheBreakpoint | null;
 }
 
 export namespace BetaResponseVideoMediaInput {
@@ -16181,6 +16633,21 @@ export namespace BetaResponseVideoMediaInput {
      * at the source duration.
      */
     timestamp_seconds: number;
+  }
+
+  /**
+   * Marks the end of the prompt prefix through all frames and audio in this read.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
   }
 }
 
@@ -16771,12 +17238,13 @@ export namespace BetaResponseWebSearchCallSearchingEvent {
 }
 
 /**
- * An input item for a response over WebSocket. Existing input items remain
- * accepted; user messages may also reference temporary content buffers.
+ * An input item for a response over WebSocket, including tool audio. Only user
+ * messages may reference temporary content buffers.
  */
 export type BetaResponseWebsocketInputItem =
   | BetaResponseInputItem
   | BetaResponseWebsocketUserMessage
+  | BetaResponseWebsocketInputItem.BetaResponsesCustomToolCallOutputItemParam
   | BetaResponseVideoMetadataCallInput
   | BetaResponseVideoReadCallInput
   | BetaResponseWebsocketInputItem.ClientVideoMetadataCallOutput
@@ -16784,6 +17252,78 @@ export type BetaResponseWebsocketInputItem =
   | BetaResponseVideoReadCallOutputInput;
 
 export namespace BetaResponseWebsocketInputItem {
+  export interface BetaResponsesCustomToolCallOutputItemParam {
+    /**
+     * The unique ID of the custom tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * Tool output can mix text, images, files, and audio. Each audio part requires
+     * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+     * never both. Submit tool audio when creating a response over HTTP or WebSocket
+     * (`response.create`), counting input tokens, or compacting. `response.steer` and
+     * direct Conversations writes do not support tool audio.
+     */
+    output: Array<ResponsesAPI.BetaResponseFunctionCallOutputItem>;
+
+    /**
+     * The item type. Always `custom_tool_call_output`.
+     */
+    type: 'custom_tool_call_output';
+
+    id?: string;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: BetaResponsesCustomToolCallOutputItemParam.Agent | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?:
+      | BetaResponsesCustomToolCallOutputItemParam.Direct
+      | BetaResponsesCustomToolCallOutputItemParam.Program
+      | null;
+
+    /**
+     * The status of the custom tool call output item.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace BetaResponsesCustomToolCallOutputItemParam {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+
   /**
    * Source video metadata for a client call. Include the source frame rate even when
    * you omit execution.
@@ -17064,6 +17604,10 @@ export namespace BetaResponsesClientEvent {
      * [model guide](https://developers.openai.com/api/docs/models) to browse and
      * compare available models.
      *
+     * For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+     * explicit model ID approved for your project. Set `access_programs.cyber` to
+     * match your approved access.
+     *
      * Deprecated values:
      *
      * - "gpt-5.4-nano", "gpt-5.4-nano-2026-03-17", "gpt-5.1", "gpt-5.1-2025-11-13":
@@ -17140,6 +17684,11 @@ export namespace BetaResponsesClientEvent {
      * - "gpt-3.5-turbo-1106": Announced shutdown date: 2026-09-28. See
      *   https://developers.openai.com/api/docs/deprecations for details and
      *   recommended replacements.
+     * - "gpt-daybreak-blue-latest", "gpt-daybreak-red-latest": This alias retired on
+     *   December 14, 2026 for organizations with an approved exception. Use an
+     *   explicit model ID approved for your project. For response creation requests,
+     *   choose an `access_programs.cyber` value compatible with the model and your
+     *   access. See https://developers.openai.com/api/docs/guides/daybreak.
      */
     model?:
       | 'gpt-6-astra'
@@ -17258,6 +17807,7 @@ export namespace BetaResponsesClientEvent {
       | 'gpt-rosalind-research'
       | 'gpt-6-rosalind'
       | 'gpt-6.2-astra-law'
+      | 'gpt-6.3-astra-law'
       | 'gpt-6-astra-healthcare'
       | 'gpt-6.1-sol-healthcare'
       | 'gpt-6.2-astra-healthcare'
@@ -17374,9 +17924,10 @@ export namespace BetaResponsesClientEvent {
      *   `service_tier=priority` regardless of if you specify `service_tier=fast` or
      *   `priority` in your request.
      * - If set to 'ultrafast', then the request will be processed with the
-     *   access-controlled Ultrafast Processing service tier. This tier is currently
-     *   available for `gpt-5.6-sol`; a response served through it will show
-     *   `service_tier=ultrafast`.
+     *   access-controlled Ultrafast Processing service tier. Check
+     *   [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+     *   for eligible models and access requirements. A response served through this
+     *   tier shows `service_tier=ultrafast`.
      * - When not set, the default behavior is 'auto'.
      *
      * When the `service_tier` parameter is set, the response body will include the
@@ -17748,8 +18299,8 @@ export namespace BetaResponsesClientEvent {
        * debugging and understanding the model's reasoning process. One of `auto`,
        * `concise`, or `detailed`.
        *
-       * `concise` is supported for `computer-use-preview` models and all reasoning
-       * models after `gpt-5`.
+       * Summary formats vary by model. Use `auto` to select the most detailed supported
+       * summary.
        */
       summary?: 'auto' | 'concise' | 'detailed' | null;
     }
@@ -18712,9 +19263,10 @@ export namespace BetaResponsesServerEvent {
  *   `service_tier=priority` regardless of if you specify `service_tier=fast` or
  *   `priority` in your request.
  * - If set to 'ultrafast', then the request will be processed with the
- *   access-controlled Ultrafast Processing service tier. This tier is currently
- *   available for `gpt-5.6-sol`; a response served through it will show
- *   `service_tier=ultrafast`.
+ *   access-controlled Ultrafast Processing service tier. Check
+ *   [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+ *   for eligible models and access requirements. A response served through this
+ *   tier shows `service_tier=ultrafast`.
  * - When not set, the default behavior is 'auto'.
  *
  * When the `service_tier` parameter is set, the response body will include the
@@ -19052,10 +19604,8 @@ export namespace BetaTool {
     frame_duration_ms?: number;
 
     /**
-     * Control how much effort the model will exert to match the style and features,
-     * especially facial features, of input images. Supports `high` and `low` on
-     * `gpt-image-1.5`; `gpt-image-1-mini` supports only `low`. For `gpt-image-2`, omit
-     * this parameter. Defaults to `low` on supported models.
+     * Legacy control for matching the style and features of input images. Omit this
+     * parameter for GPT Image 2 and later.
      */
     input_fidelity?: 'high' | 'low' | null;
 
@@ -19066,20 +19616,20 @@ export namespace BetaTool {
     input_image_mask?: ImageGeneration.InputImageMask;
 
     /**
-     * The image generation model to use. One of `gpt-image-1-mini`, `gpt-image-1.5`,
-     * `gpt-image-2`, `gpt-image-2-2026-04-21`, `gpt-image-2.5-sunburst`,
-     * `gpt-image-2.5-sunburst-2026-09-08`, `gpt-image-2.5-flare`,
-     * `gpt-image-2.5-flare-2026-09-08`, `gpt-image-2.6-sunburst`,
-     * `gpt-image-2.6-flare`, or `chatgpt-image-latest`. Default:
-     * `gpt-image-2.6-sunburst`.
-     *
-     * `gpt-image-1` was shut down on October 23, 2026. Use `gpt-image-2.5-sunburst` or
-     * `gpt-image-2.5-flare` instead.
+     * Use `gpt-image-2.6-flare` for quick iterations or `gpt-image-2.6-sunburst` for
+     * fine detail. The default is `gpt-image-2.6-sunburst`.
      *
      * Deprecated values:
      *
      * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
-     *   gpt-image-2.5-sunburst or gpt-image-2.5-flare instead.
+     *   gpt-image-2.6-sunburst or gpt-image-2.6-flare instead.
+     * - "gpt-image-1-mini", "gpt-image-1.5", "chatgpt-image-latest": Announced
+     *   shutdown date: 2026-12-01. See
+     *   https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     * - "gpt-image-2", "gpt-image-2-2026-04-21": Announced shutdown date: 2027-02-10.
+     *   See https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
      */
     model?:
       | (string & {})
@@ -19123,24 +19673,19 @@ export namespace BetaTool {
     partial_images?: number;
 
     /**
-     * The quality of the generated image. The GPT image models support `low`,
-     * `medium`, and `high`. `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`,
-     * including their `2026-09-08` snapshots, also support `xhigh` and `max`. Default:
-     * `auto`.
+     * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
+     * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
      */
     quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto';
 
     /**
-     * The size of the generated images. For `gpt-image-2`, `gpt-image-2-2026-04-21`,
-     * `gpt-image-2.5-sunburst`, `gpt-image-2.5-sunburst-2026-09-08`,
-     * `gpt-image-2.5-flare`, and `gpt-image-2.5-flare-2026-09-08`, arbitrary
-     * resolutions are supported as `WIDTHxHEIGHT` strings, for example `1536x864`.
-     * Width and height must both be divisible by 16 and the requested aspect ratio
-     * must be between 1:3 and 3:1. Resolutions above `2560x1440` are experimental, and
-     * the maximum supported resolution is `3840x2160`. The requested size must also
-     * satisfy the model's current pixel and edge limits. The standard sizes
-     * `1024x1024`, `1536x1024`, and `1024x1536` are supported by the GPT image models;
-     * `auto` is supported for models that allow automatic sizing.
+     * Use `auto` (default) or a standard size such as `1024x1024`, `1536x1024` or
+     * `1024x1536`. Sunburst and Flare also support custom `WIDTHxHEIGHT` sizes such as
+     * `1536x864`. The deprecated `gpt-image-2` and `gpt-image-2-2026-04-21` models
+     * support custom sizes until their scheduled shutdown on February 10, 2027. Both
+     * edges must be multiples of 16 and at most 3840 pixels. The aspect ratio must be
+     * between 1:3 and 3:1, with 655,360 to 8,294,400 pixels in total. For GPT Image
+     * 2.5, resolutions above `2560x1440` are experimental.
      */
     size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
 
@@ -19360,6 +19905,507 @@ export interface BetaToolChoiceTypes {
 }
 
 /**
+ * A tool that can be used to generate a response.
+ */
+export type BetaToolDefinition =
+  | BetaToolDefinition.Function
+  | BetaFileSearchTool
+  | BetaComputerTool
+  | BetaComputerUsePreviewTool
+  | BetaWebSearchTool
+  | BetaToolDefinition.Mcp
+  | BetaToolDefinition.CodeInterpreter
+  | BetaClockTool
+  | BetaToolDefinition.ProgrammaticToolCalling
+  | BetaToolDefinition.ImageGeneration
+  | BetaFunctionShellTool
+  | BetaCustomTool
+  | BetaNamespaceTool
+  | BetaToolSearchTool
+  | BetaWebSearchPreviewTool
+  | BetaApplyPatchTool
+  | BetaResponseVideoReadTool;
+
+export namespace BetaToolDefinition {
+  export interface Function {
+    name: string;
+
+    type: 'function';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+
+    /**
+     * Whether the tool response can be returned asynchronously versus immediately
+     * returned on next response creation.
+     */
+    async?: boolean;
+
+    /**
+     * Whether this function should be deferred and discovered via tool search.
+     */
+    defer_loading?: boolean;
+
+    description?: string | null;
+
+    /**
+     * A JSON Schema describing the JSON value encoded in string outputs for this
+     * function tool. This does not describe content-array outputs.
+     */
+    output_schema?: { [key: string]: unknown } | null;
+
+    parameters?: unknown | null;
+
+    /**
+     * Whether to enforce strict parameter validation. If omitted, Responses attempts
+     * to use strict validation when the schema is compatible, and falls back to
+     * non-strict validation otherwise.
+     */
+    strict?: boolean | null;
+  }
+
+  /**
+   * Give the model access to additional tools via remote Model Context Protocol
+   * (MCP) servers.
+   * [Learn more about MCP](https://developers.openai.com/api/docs/guides/tools-connectors-mcp).
+   */
+  export interface Mcp {
+    /**
+     * A label for this MCP server, used to identify it in tool calls.
+     */
+    server_label: string;
+
+    /**
+     * The type of the MCP tool. Always `mcp`.
+     */
+    type: 'mcp';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+
+    /**
+     * List of allowed tool names or a filter object.
+     */
+    allowed_tools?: Array<string> | Mcp.McpToolFilter | null;
+
+    /**
+     * An OAuth access token that can be used with a remote MCP server, either with a
+     * custom MCP server URL or a service connector. Your application must handle the
+     * OAuth authorization flow and provide the token here.
+     */
+    authorization?: string;
+
+    /**
+     * @deprecated Identifier for service connectors, like those available in ChatGPT.
+     * One of `server_url`, `connector_id`, or `tunnel_id` must be provided. Learn more
+     * about service connectors
+     * [here](https://developers.openai.com/api/docs/guides/tools-connectors-mcp#connectors).
+     *
+     * This field is deprecated for models released after September 1, 2026. Use
+     * `server_url` to connect to a remote MCP server, or `tunnel_id` to connect
+     * through a Secure MCP Tunnel.
+     *
+     * Currently supported `connector_id` values are:
+     *
+     * - Dropbox: `connector_dropbox`
+     * - Gmail: `connector_gmail`
+     * - Google Calendar: `connector_googlecalendar`
+     * - Google Drive: `connector_googledrive`
+     * - Microsoft Teams: `connector_microsoftteams`
+     * - Outlook Calendar: `connector_outlookcalendar`
+     * - Outlook Email: `connector_outlookemail`
+     * - SharePoint: `connector_sharepoint`
+     */
+    connector_id?:
+      | 'connector_dropbox'
+      | 'connector_gmail'
+      | 'connector_googlecalendar'
+      | 'connector_googledrive'
+      | 'connector_microsoftteams'
+      | 'connector_outlookcalendar'
+      | 'connector_outlookemail'
+      | 'connector_sharepoint';
+
+    /**
+     * Whether this MCP tool is deferred and discovered via tool search.
+     */
+    defer_loading?: boolean;
+
+    /**
+     * Optional HTTP headers to send to the MCP server. Use for authentication or other
+     * purposes.
+     */
+    headers?: { [key: string]: string } | null;
+
+    /**
+     * Specify which of the MCP server's tools require approval.
+     */
+    require_approval?: Mcp.McpToolApprovalFilter | 'always' | 'never' | null;
+
+    /**
+     * Optional description of the MCP server, used to provide more context.
+     */
+    server_description?: string;
+
+    /**
+     * The URL for the MCP server. One of `server_url`, `connector_id`, or `tunnel_id`
+     * must be provided.
+     */
+    server_url?: string;
+
+    /**
+     * The Secure MCP Tunnel ID to use instead of a direct server URL. One of
+     * `server_url`, `connector_id`, or `tunnel_id` must be provided.
+     */
+    tunnel_id?: string;
+  }
+
+  export namespace Mcp {
+    /**
+     * A filter object to specify which tools are allowed.
+     */
+    export interface McpToolFilter {
+      /**
+       * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+       * is
+       * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+       * it will match this filter.
+       */
+      read_only?: boolean;
+
+      /**
+       * List of allowed tool names.
+       */
+      tool_names?: Array<string>;
+    }
+
+    /**
+     * Specify which of the MCP server's tools require approval. Can be `always`,
+     * `never`, or a filter object associated with tools that require approval.
+     */
+    export interface McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      always?: McpToolApprovalFilter.Always;
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      never?: McpToolApprovalFilter.Never;
+    }
+
+    export namespace McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Always {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Never {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+    }
+  }
+
+  /**
+   * A tool that runs Python code to help generate a response to a prompt.
+   */
+  export interface CodeInterpreter {
+    /**
+     * The code interpreter container. Can be a container ID or an object that
+     * specifies uploaded file IDs to make available to your code, along with an
+     * optional `memory_limit` setting.
+     */
+    container: string | CodeInterpreter.CodeInterpreterToolAuto;
+
+    /**
+     * The type of the code interpreter tool. Always `code_interpreter`.
+     */
+    type: 'code_interpreter';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+  }
+
+  export namespace CodeInterpreter {
+    /**
+     * Configuration for a code interpreter container. Optionally specify the IDs of
+     * the files to run the code on.
+     */
+    export interface CodeInterpreterToolAuto {
+      /**
+       * Always `auto`.
+       */
+      type: 'auto';
+
+      /**
+       * An optional list of uploaded files to make available to your code.
+       */
+      file_ids?: Array<string>;
+
+      /**
+       * The memory limit for the code interpreter container.
+       */
+      memory_limit?: '1g' | '4g' | '16g' | '64g' | null;
+
+      /**
+       * Network access policy for the container.
+       */
+      network_policy?:
+        | ResponsesAPI.BetaContainerNetworkPolicyDisabled
+        | ResponsesAPI.BetaContainerNetworkPolicyAllowlist;
+    }
+  }
+
+  export interface ProgrammaticToolCalling {
+    /**
+     * The type of the tool. Always `programmatic_tool_calling`.
+     */
+    type: 'programmatic_tool_calling';
+  }
+
+  /**
+   * A tool that generates images using the GPT image models.
+   */
+  export interface ImageGeneration {
+    /**
+     * The type of the image generation tool. Always `image_generation`.
+     */
+    type: 'image_generation';
+
+    /**
+     * Whether to generate a new image or edit an existing image. Default: `auto`.
+     */
+    action?: 'generate' | 'edit' | 'auto';
+
+    /**
+     * Allows to set transparency for the background of the generated image(s). Must be
+     * one of `transparent`, `opaque`, or `auto` (default value). When `auto` is used,
+     * the model will automatically determine the best background for the image.
+     *
+     * `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`, including their `2026-09-08`
+     * snapshots, support `opaque` and `transparent` backgrounds. Transparent
+     * backgrounds are available for supported GPT Image models. For `gpt-image-2` and
+     * `gpt-image-2-2026-04-21`, this support is in preview. When using `transparent`,
+     * set the output format to `png` or `webp`.
+     */
+    background?: 'transparent' | 'opaque' | 'auto';
+
+    /**
+     * Computation spent planning the image, independently of rendering quality.
+     * Overrides the outer response's `reasoning.effort` for image generation. When
+     * omitted, inherits a supported outer reasoning effort or uses the image model's
+     * configured default. For SVG output, controls the reference image, not the SVG
+     * author's reasoning.
+     */
+    complexity?: 'low' | 'medium' | 'high';
+
+    /**
+     * Number of GIF frames. Requires `output_format` to be `gif`. Default: 9.
+     */
+    frame_count?: number;
+
+    /**
+     * Duration of each GIF frame in milliseconds, rounded to 10 ms. Requires
+     * `output_format` to be `gif`. Default: 200.
+     */
+    frame_duration_ms?: number;
+
+    /**
+     * Legacy control for matching the style and features of input images. Omit this
+     * parameter for GPT Image 2 and later.
+     */
+    input_fidelity?: 'high' | 'low' | null;
+
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    input_image_mask?: ImageGeneration.InputImageMask;
+
+    /**
+     * Use `gpt-image-2.6-flare` for quick iterations or `gpt-image-2.6-sunburst` for
+     * fine detail. The default is `gpt-image-2.6-sunburst`.
+     *
+     * Deprecated values:
+     *
+     * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
+     *   gpt-image-2.6-sunburst or gpt-image-2.6-flare instead.
+     * - "gpt-image-1-mini", "gpt-image-1.5", "chatgpt-image-latest": Announced
+     *   shutdown date: 2026-12-01. See
+     *   https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     * - "gpt-image-2", "gpt-image-2-2026-04-21": Announced shutdown date: 2027-02-10.
+     *   See https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     */
+    model?:
+      | (string & {})
+      | 'gpt-image-1'
+      | 'gpt-image-1-mini'
+      | 'gpt-image-2'
+      | 'gpt-image-2-2026-04-21'
+      | 'gpt-image-2.5-sunburst'
+      | 'gpt-image-2.5-sunburst-2026-09-08'
+      | 'gpt-image-2.5-flare'
+      | 'gpt-image-2.5-flare-2026-09-08'
+      | 'gpt-image-2.6-sunburst'
+      | 'gpt-image-2.6-flare'
+      | 'gpt-image-1.5'
+      | 'chatgpt-image-latest';
+
+    /**
+     * Moderation level for the generated image. Default: `auto`.
+     */
+    moderation?: 'auto' | 'low';
+
+    /**
+     * Compression level for the output image. Default: 100.
+     */
+    output_compression?: number;
+
+    /**
+     * The output format of the generated image. One of `png`, `webp`, `jpeg`, `gif`,
+     * or `svg`. Default: `png`. GIF and SVG output require a model that supports the
+     * selected format. GIF output does not support partial image streaming
+     * (`partial_images` greater than `0`), `input_image_mask`, or custom
+     * `output_compression`. Responses lifecycle events can still be streamed for GIF
+     * output.
+     */
+    output_format?: 'png' | 'webp' | 'jpeg' | 'gif' | 'svg';
+
+    /**
+     * Number of partial images to generate in streaming mode, from 0 (default value)
+     * to 3.
+     */
+    partial_images?: number;
+
+    /**
+     * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
+     * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
+     */
+    quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto';
+
+    /**
+     * Use `auto` (default) or a standard size such as `1024x1024`, `1536x1024` or
+     * `1024x1536`. Sunburst and Flare also support custom `WIDTHxHEIGHT` sizes such as
+     * `1536x864`. The deprecated `gpt-image-2` and `gpt-image-2-2026-04-21` models
+     * support custom sizes until their scheduled shutdown on February 10, 2027. Both
+     * edges must be multiples of 16 and at most 3840 pixels. The aspect ratio must be
+     * between 1:3 and 3:1, with 655,360 to 8,294,400 pixels in total. For GPT Image
+     * 2.5, resolutions above `2560x1440` are experimental.
+     */
+    size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    svg?: ImageGeneration.Svg;
+  }
+
+  export namespace ImageGeneration {
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    export interface InputImageMask {
+      /**
+       * File ID for the mask image.
+       */
+      file_id?: string;
+
+      /**
+       * Base64-encoded mask image.
+       */
+      image_url?: string;
+    }
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    export interface Svg {
+      model?: string;
+
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      reasoning?: Svg.Reasoning | null;
+    }
+
+    export namespace Svg {
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      export interface Reasoning {
+        /**
+         * Controls how much effort the model should spend on reasoning for this request.
+         */
+        effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+      }
+    }
+  }
+}
+
+export interface BetaToolDefinitionEntry {
+  /**
+   * A tool that can be used to generate a response.
+   */
+  definition: BetaToolDefinition;
+}
+
+export type BetaToolReference =
+  | BetaFunctionToolReference
+  | BetaCustomToolReference
+  | BetaNamespaceToolReference
+  | BetaMcpToolReference
+  | BetaHostedToolReference;
+
+export interface BetaToolReferenceEntry {
+  reference: BetaToolReference;
+}
+
+/**
  * Groups function/custom tools under a shared namespace.
  */
 export interface BetaToolSearchOutputNamespaceTool {
@@ -19453,6 +20499,10 @@ export interface BetaToolSearchTool {
   parameters?: unknown | null;
 }
 
+export type BetaToolUpdate = BetaReplaceToolUpdate | BetaIncrementalToolUpdate;
+
+export type BetaToolUpdateEntry = BetaToolDefinitionEntry | BetaToolReferenceEntry;
+
 /**
  * This tool searches the web for relevant results to use in a response. Learn more
  * about the
@@ -19540,6 +20590,16 @@ export interface BetaWebSearchTool {
   filters?: BetaWebSearchTool.Filters | null;
 
   /**
+   * Image settings applied to web search.
+   */
+  image_settings?: BetaWebSearchTool.ImageSettings;
+
+  /**
+   * The content types to include in web search results.
+   */
+  search_content_types?: Array<'text' | 'image'>;
+
+  /**
    * High level guidance for the amount of context window space to use for the
    * search. One of `low`, `medium`, or `high`. `medium` is the default.
    */
@@ -19565,6 +20625,21 @@ export namespace BetaWebSearchTool {
      * Example: `["pubmed.ncbi.nlm.nih.gov"]`
      */
     allowed_domains?: Array<string> | null;
+  }
+
+  /**
+   * Image settings applied to web search.
+   */
+  export interface ImageSettings {
+    /**
+     * Whether to include captions for image results.
+     */
+    caption?: boolean | null;
+
+    /**
+     * The maximum number of image results to return.
+     */
+    max_results?: number | null;
   }
 
   /**
@@ -19665,10 +20740,10 @@ export interface ResponseCreateParamsBase {
 
   /**
    * Body param: Text, image, file, audio, or video inputs used to generate a
-   * response. Audio parts are accepted only in a user message's content array. For
-   * each `input_audio` part, supply exactly one of `audio_url` (a base64 data URL)
-   * or `file_id` (an uploaded audio file). Remote audio URLs are not supported. For
-   * video, set the same `execution` on `video_read` and each new
+   * response. You can include audio in user messages and in function and custom tool
+   * outputs. For each `input_audio` part, supply exactly one of `audio_url` (a
+   * base64 data URL) or `file_id` (an uploaded audio file). Remote audio URLs are
+   * not supported. For video, set the same `execution` on `video_read` and each new
    * `input_video_reference`. Use `file_id` for server execution or `video_id` for
    * client execution.
    */
@@ -19714,6 +20789,10 @@ export interface ResponseCreateParamsBase {
    * characteristics, and price points. Refer to the
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
    * compare available models.
+   *
+   * For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+   * explicit model ID approved for your project. Set `access_programs.cyber` to
+   * match your approved access.
    */
   model?:
     | 'gpt-6-astra'
@@ -19832,6 +20911,7 @@ export interface ResponseCreateParamsBase {
     | 'gpt-rosalind-research'
     | 'gpt-6-rosalind'
     | 'gpt-6.2-astra-law'
+    | 'gpt-6.3-astra-law'
     | 'gpt-6-astra-healthcare'
     | 'gpt-6.1-sol-healthcare'
     | 'gpt-6.2-astra-healthcare'
@@ -19950,9 +21030,10 @@ export interface ResponseCreateParamsBase {
    *   `service_tier=priority` regardless of if you specify `service_tier=fast` or
    *   `priority` in your request.
    * - If set to 'ultrafast', then the request will be processed with the
-   *   access-controlled Ultrafast Processing service tier. This tier is currently
-   *   available for `gpt-5.6-sol`; a response served through it will show
-   *   `service_tier=ultrafast`.
+   *   access-controlled Ultrafast Processing service tier. Check
+   *   [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+   *   for eligible models and access requirements. A response served through this
+   *   tier shows `service_tier=ultrafast`.
    * - When not set, the default behavior is 'auto'.
    *
    * When the `service_tier` parameter is set, the response body will include the
@@ -20323,8 +21404,8 @@ export namespace ResponseCreateParams {
      * debugging and understanding the model's reasoning process. One of `auto`,
      * `concise`, or `detailed`.
      *
-     * `concise` is supported for `computer-use-preview` models and all reasoning
-     * models after `gpt-5`.
+     * Summary formats vary by model. Use `auto` to select the most detailed supported
+     * summary.
      */
     summary?: 'auto' | 'concise' | 'detailed' | null;
   }
@@ -20511,6 +21592,9 @@ export interface ResponseCompactParams {
    * characteristics, and price points. Refer to the
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
    * compare available models.
+   *
+   * For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+   * explicit model ID approved for your project.
    */
   model:
     | 'gpt-6-astra'
@@ -20629,6 +21713,7 @@ export interface ResponseCompactParams {
     | 'gpt-rosalind-research'
     | 'gpt-6-rosalind'
     | 'gpt-6.2-astra-law'
+    | 'gpt-6.3-astra-law'
     | 'gpt-6-astra-healthcare'
     | 'gpt-6.1-sol-healthcare'
     | 'gpt-6.2-astra-healthcare'
@@ -20828,8 +21913,8 @@ export namespace ResponseCompactParams {
      * debugging and understanding the model's reasoning process. One of `auto`,
      * `concise`, or `detailed`.
      *
-     * `concise` is supported for `computer-use-preview` models and all reasoning
-     * models after `gpt-5`.
+     * Summary formats vary by model. Use `auto` to select the most detailed supported
+     * summary.
      */
     summary?: 'auto' | 'concise' | 'detailed' | null;
   }
@@ -20884,17 +21969,24 @@ export declare namespace Responses {
     type BetaContainerNetworkPolicyDomainSecret as BetaContainerNetworkPolicyDomainSecret,
     type BetaContainerReference as BetaContainerReference,
     type BetaCustomTool as BetaCustomTool,
+    type BetaCustomToolReference as BetaCustomToolReference,
     type BetaEasyInputMessage as BetaEasyInputMessage,
     type BetaFileSearchTool as BetaFileSearchTool,
     type BetaFunctionShellTool as BetaFunctionShellTool,
     type BetaFunctionTool as BetaFunctionTool,
+    type BetaFunctionToolReference as BetaFunctionToolReference,
+    type BetaHostedToolReference as BetaHostedToolReference,
     type BetaImageDetail as BetaImageDetail,
+    type BetaIncrementalToolUpdate as BetaIncrementalToolUpdate,
     type BetaInlineSkill as BetaInlineSkill,
     type BetaInlineSkillSource as BetaInlineSkillSource,
     type BetaLocalEnvironment as BetaLocalEnvironment,
     type BetaLocalSkill as BetaLocalSkill,
     type BetaMcpToolCallError as BetaMcpToolCallError,
+    type BetaMcpToolReference as BetaMcpToolReference,
     type BetaNamespaceTool as BetaNamespaceTool,
+    type BetaNamespaceToolReference as BetaNamespaceToolReference,
+    type BetaReplaceToolUpdate as BetaReplaceToolUpdate,
     type BetaReplayTool as BetaReplayTool,
     type BetaResponse as BetaResponse,
     type BetaResponseApplyPatchToolCall as BetaResponseApplyPatchToolCall,
@@ -21049,6 +22141,7 @@ export declare namespace Responses {
     type BetaResponseTextConfig as BetaResponseTextConfig,
     type BetaResponseTextDeltaEvent as BetaResponseTextDeltaEvent,
     type BetaResponseTextDoneEvent as BetaResponseTextDoneEvent,
+    type BetaResponseToolAudio as BetaResponseToolAudio,
     type BetaResponseToolSearchCall as BetaResponseToolSearchCall,
     type BetaResponseToolSearchOutputItem as BetaResponseToolSearchOutputItem,
     type BetaResponseToolSearchOutputItemParam as BetaResponseToolSearchOutputItemParam,
@@ -21086,8 +22179,14 @@ export declare namespace Responses {
     type BetaToolChoiceOptions as BetaToolChoiceOptions,
     type BetaToolChoiceShell as BetaToolChoiceShell,
     type BetaToolChoiceTypes as BetaToolChoiceTypes,
+    type BetaToolDefinition as BetaToolDefinition,
+    type BetaToolDefinitionEntry as BetaToolDefinitionEntry,
+    type BetaToolReference as BetaToolReference,
+    type BetaToolReferenceEntry as BetaToolReferenceEntry,
     type BetaToolSearchOutputNamespaceTool as BetaToolSearchOutputNamespaceTool,
     type BetaToolSearchTool as BetaToolSearchTool,
+    type BetaToolUpdate as BetaToolUpdate,
+    type BetaToolUpdateEntry as BetaToolUpdateEntry,
     type BetaWebSearchPreviewTool as BetaWebSearchPreviewTool,
     type BetaWebSearchTool as BetaWebSearchTool,
     type ResponseCreateParams as ResponseCreateParams,

@@ -11,6 +11,7 @@ from .agent_text import AgentText
 from .agent_tool import AgentTool
 from .environment import Environment
 from .token_usage import TokenUsage
+from .input_content import InputContent
 from .agent_reasoning import AgentReasoning
 from .multi_agent_config import MultiAgentConfig
 from .agent_session_expiration import AgentSessionExpiration
@@ -32,6 +33,7 @@ __all__ = [
     "RequiredActionSessionRequiredActionResourceFunctionCall",
     "RequiredActionSessionRequiredActionResourceEnvironmentConnection",
     "SpendControl",
+    "Outcome",
     "PromptCacheOptions",
 ]
 
@@ -277,6 +279,21 @@ class SpendControl(BaseModel):
     """The configured positive limit in USD cents, or null when unlimited."""
 
 
+class Outcome(BaseModel):
+    """The outcome configured by input events, if any."""
+
+    id: str
+
+    input: Union[str, List[InputContent]]
+    """The evaluation criteria, optionally accompanied by reference images."""
+
+    max_iterations: int
+
+    model: str
+
+    remaining_iterations: int
+
+
 class PromptCacheOptions(BaseModel):
     """Default prompt cache lifetime for turns in this session, when configured."""
 
@@ -344,12 +361,11 @@ class AgentSession(BaseModel):
     expires_after: Optional[AgentSessionExpiration] = None
     """Inactivity timeout, or null if the session does not expire."""
 
+    outcome: Optional[Outcome] = None
+    """The outcome configured by input events, if any."""
+
     prompt_cache_options: Optional[PromptCacheOptions] = None
     """Default prompt cache lifetime for turns in this session, when configured."""
 
     review: Optional[Literal["none", "auto_review"]] = None
-    """Review applied to eligible actions in this session.
-
-    Omitted when review is none and automatic review is not enabled. Omission means
-    none.
-    """
+    """Review applied to eligible actions in this session. Omission means none."""

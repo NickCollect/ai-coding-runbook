@@ -1,7 +1,7 @@
 //! Convenience sender for app events and common outbound TUI commands.
 //!
 //! This wraps the raw channel so call sites can submit typed `AppCommand`s
-//! without duplicating event construction or session logging behavior.
+//! without duplicating event construction.
 
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -24,7 +24,6 @@ use tokio::sync::mpsc::UnboundedSender;
 
 use crate::app_event::AppEvent;
 use crate::backend_id::ThreadViewId;
-use crate::session_log;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum ViewRouting {
@@ -40,6 +39,7 @@ pub(crate) struct AppEventSender {
     channel: Arc<Mutex<UnboundedSender<AppEvent>>>,
     pub(crate) system_sleep: crate::system_sleep::SystemSleepSender,
     pub(crate) pasted_images: Arc<crate::clipboard_paste::PastedImages>,
+    pub(crate) ambiguous_width: crate::width::AmbiguousWidth,
     pub(crate) voice_only: Arc<AtomicBool>,
     pub(crate) backend_id: Option<crate::backend_id::BackendId>,
     generation: Option<uuid::Uuid>,
@@ -75,11 +75,17 @@ impl AppEventSender {
             channel: Arc::new(Mutex::new(app_event_tx)),
             voice_only: Arc::default(),
             pasted_images: Arc::default(),
+            ambiguous_width: crate::width::AmbiguousWidth::Narrow,
             backend_id: None,
             generation: None,
             view_routing: ViewRouting::Direct,
             view: ThreadViewId::default(),
         }
+    }
+
+    pub(crate) fn with_ambiguous_width(mut self, width: crate::width::AmbiguousWidth) -> Self {
+        self.ambiguous_width = width;
+        self
     }
 
     pub(crate) fn channel(&self) -> UnboundedSender<AppEvent> {
@@ -167,6 +173,7 @@ impl AppEventSender {
             voice_only: Arc::default(),
             system_sleep: self.system_sleep.clone(),
             pasted_images: self.pasted_images.clone(),
+            ambiguous_width: self.ambiguous_width,
             backend_id: None,
             generation: None,
             view_routing: self.view_routing,
@@ -184,6 +191,16 @@ impl AppEventSender {
             generation: Some(generation),
             ..self.new_scope(self.channel())
         }
+    }
+
+    /// Run an independent request on a worker and deliver its completion with this sender's
+    /// existing scope. The handler gets no future to await. For cancellable or ordered work,
+    /// keep ownership of the task with the feature that manages its lifetime.
+    pub(crate) fn send_when_ready(&self, event: impl Future<Output = AppEvent> + Send + 'static) {
+        let sender = self.clone();
+        tokio::spawn(async move {
+            sender.send(event.await);
+        });
     }
 
     /// Send an event to the app event channel. If it fails, we swallow the
@@ -208,11 +225,6 @@ impl AppEventSender {
                 ))
         {
             return;
-        }
-        // Record inbound events for high-fidelity session replay.
-        // Avoid double-logging Ops; those are logged at the point of submission.
-        if !matches!(event, AppEvent::CodexOp(_)) {
-            session_log::log_inbound_app_event(&event);
         }
         if self.try_send_scoped(event).is_none() {
             tracing::error!("failed to send event: channel closed");

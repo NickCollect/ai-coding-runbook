@@ -149,6 +149,8 @@ impl PreparedConversation {
         {
             frame.set_cursor_style(bottom.cursor_style(bottom_area));
             frame.set_cursor_position(position);
+        } else {
+            chat_widget.park_approval_cursor(frame, bottom_area);
         }
         if chat_widget.no_modal_or_popup_active() {
             frame.image_placements.extend(view.image_placements());
@@ -213,12 +215,8 @@ impl ThreadView {
 }
 
 impl App {
-    /// Like Desktop, preview images with the user's file access. Confirm the reply
-    /// belongs to a workspace on this host before interpreting its paths here.
-    fn check_local_image_workspace(
-        &self,
-        source: ThreadId,
-    ) -> Option<impl Future<Output = bool> + use<>> {
+    /// Only interpret transcript paths on the host serving this conversation.
+    fn local_transcript_files(&self, source: ThreadId) -> Option<AppServerFileSystem> {
         // A queued switch can still paint cells belonging to the outgoing thread.
         if self.app_server_target.uses_remote_workspace() || self.pending_thread_switch_resets != 0
         {
@@ -229,8 +227,28 @@ impl App {
             return None;
         }
         let request_handle = self.backend_registry.request_handle(owner)?;
-        let fs = AppServerFileSystem { request_handle };
-        Some(async move { fs.preview_workspace(source).await.is_ok() })
+        Some(AppServerFileSystem { request_handle })
+    }
+
+    /// A missed settings update can change the executor or cwd. Wait for
+    /// refreshed thread metadata before publishing any more terminal URLs.
+    pub(super) fn terminal_file_link_workspace(
+        &self,
+        source: ThreadId,
+    ) -> Option<codex_utils_path_uri::PathUri> {
+        // Startup checks the kernel as well as WSL environment markers.
+        if self.right_click_paste_environment.wsl || self.reconnect.offline {
+            return None;
+        }
+        let channel = self.threads.thread_event_channels.get(&source)?;
+        let widget = &self.view_for_thread(source)?.chat_widget;
+        widget
+            .server_local_workspace()
+            .filter(|cwd| cwd == widget.session_cwd())
+            .filter(|cwd| {
+                !channel.history_may_be_incomplete
+                    || channel.local_workspace_after_gap.as_ref() == Some(cwd)
+            })
     }
 
     /// Copy draft selections before key shortcuts, or after mouse layout has been refreshed.
@@ -321,7 +339,6 @@ impl App {
         screen_size: Size,
         preserve_pet: bool,
     ) -> Result<Rect> {
-        self.agents_overview.view().rendered_threads.clear();
         self.transcript_view.image_protocol = self.prepare_frame_images(tui);
         if self.chat_widget.dot_room.is_some() {
             // Dot pixels come from the TUI even with a remote executor.
@@ -523,12 +540,6 @@ impl App {
                 }
             }
             painted = self.paint_conversation(frame, &prepared);
-            if let Some(local_workspace) =
-                displayed.and_then(|source| self.check_local_image_workspace(source))
-            {
-                self.transcript_view
-                    .request_visible_images(&frames, local_workspace);
-            }
             let owner = parent
                 .and_then(|id| self.backend_registry.owner(id))
                 .unwrap_or_else(|| self.selected_backend_id());
@@ -537,12 +548,33 @@ impl App {
                 tui_link_position.filter(|_| self.chat_widget.no_modal_or_popup_active());
             self.transcript_view
                 .paint_document_links(frame.buffer, link_pointer);
+            if let Some(source) = displayed
+                && let Some(files) = self.local_transcript_files(source)
+            {
+                // Links use only the current thread's cached environment. Inline images
+                // still require a live workspace check before reading their contents.
+                if conversation_available
+                    && self.chat_widget.no_modal_or_popup_active()
+                    && !self.conversation_frame.panel_covers_transcript()
+                    && !self.transcript_view.has_active_interaction()
+                    && files.request_handle.platform_os() == Some(std::env::consts::OS)
+                    && let Some(cwd) = self.terminal_file_link_workspace(source)
+                    && let Some(host) = crate::terminal_capabilities::terminal_file_link_host()
+                {
+                    self.transcript_view
+                        .paint_terminal_file_links(frame.buffer, &cwd, host);
+                }
+                self.transcript_view
+                    .request_visible_images(&frames, async move {
+                        files.preview_workspace(source).await.is_ok()
+                    });
+            }
             match &self.conversation_frame.sidebar {
                 Some(sidebar::SidebarLayout::Chat(panes)) => {
                     let watch_only = self.docked_agent().is_some_and(|(_, id)| {
                         id == panes.passive_thread && self.agents().is_parent_owned(id)
                     });
-                    let local_workspace = self.check_local_image_workspace(panes.passive_thread);
+                    let local_files = self.local_transcript_files(panes.passive_thread);
                     let key = self.thread_view_key(panes.passive_thread);
                     let focused = &self.transcript_view;
                     let preferences = (
@@ -562,17 +594,26 @@ impl App {
                             view.image_protocol,
                             view.cell_size,
                         ) = preferences;
-                        panes.paint_companion(
-                            peer,
-                            frame,
-                            &self.local_settings,
-                            &self.keymap,
-                            &frames,
-                            watch_only,
+                        crate::markdown_render::preferences::with_document_links(
+                            view.document_links,
+                            || {
+                                panes.paint_companion(
+                                    peer,
+                                    frame,
+                                    &self.local_settings,
+                                    &self.keymap,
+                                    watch_only,
+                                );
+                            },
                         );
-                        if let Some(local_workspace) = local_workspace {
+                        peer.transcript_view
+                            .paint_document_links(frame.buffer, link_pointer);
+                        if let Some(files) = local_files {
+                            let source = panes.passive_thread;
                             peer.transcript_view
-                                .request_visible_images(&frames, local_workspace);
+                                .request_visible_images(&frames, async move {
+                                    files.preview_workspace(source).await.is_ok()
+                                });
                         }
                     }
                 }
@@ -610,6 +651,12 @@ impl App {
                         {
                             frame.cursor_position = Some(cursor);
                         }
+                        sidebar_targets.extend(
+                            doc.path_actions
+                                .targets
+                                .iter()
+                                .map(|&(action, area)| (SidebarTarget::File(action), area)),
+                        );
                     } else if let Some(creation) =
                         self.sidebar().and_then(|pane| pane.creation.as_ref())
                     {
@@ -664,7 +711,7 @@ impl App {
                         let full_path = tabs
                             .file(pane.choice)
                             .filter(|_| pane.showing_file_path)
-                            .map(|file| file.path.as_str());
+                            .map(crate::sidebar_chooser::FileRow::as_str);
                         let footer = if let Some(hint) = resize_hint {
                             let row = crate::sidebar_chooser::body_row(*sidebar, sidebar.y);
                             crate::sidebar_chooser::resize_hint(hint, row.width)
@@ -805,7 +852,9 @@ impl App {
             }
             if let Some(point) = pointer {
                 for &(target, area) in &sidebar_targets {
-                    if matches!(target, SidebarTarget::Footer(_)) && area.contains(point) {
+                    if matches!(target, SidebarTarget::Footer(_) | SidebarTarget::File(_))
+                        && area.contains(point)
+                    {
                         frame.buffer.set_style(
                             area,
                             crate::style::hover_style(crate::style::quiet_workspace_style()),
@@ -843,8 +892,8 @@ impl App {
                 frame.cursor_position = None;
                 self.conversation_frame.close_buttons = buttons;
             }
-            if let Some(area) = self.hover_target_area(hover_mouse, frame.buffer) {
-                super::link_hover::paint_hover_foreground(area, frame.buffer);
+            if let Some(mouse) = hover_mouse {
+                self.paint_hover(mouse, prepared.area, frame);
             }
             if let Some(center) = center {
                 self.paint_command_center(frame, center, available, &frames, center_hints);
@@ -979,7 +1028,7 @@ impl App {
             Some(crate::bottom_pane::TranscriptFooter {
                 text: side_pane::RESIZE_HINT.into(),
                 cursor_column: None,
-                is_interactive: true,
+                focus: crate::bottom_pane::TranscriptFocus::Keyboard,
             })
         } else {
             self.prompt_navigation_footer(area.width.saturating_sub(/*rhs*/ 2))
@@ -1130,13 +1179,8 @@ impl App {
                 MotionMode::from_animations_enabled(self.local_settings.tui.animations),
             );
         if connecting && reader.is_none() && thread_view.transcript_cells.is_empty() && waiting {
-            use ratatui::layout::Constraint::Length;
-            let region = transcript_area.centered(Length(18), Length(3));
-            let mut label = ratatui::widgets::Paragraph::new("Loading…").centered();
-            if region.height == 3 && region.width >= 12 {
-                label = label.block(ratatui::widgets::Block::bordered());
-            }
-            ratatui::style::Stylize::dim(label).render(region, frame.buffer);
+            let (region, label) = TranscriptView::loading_label(transcript_area, "Loading…".into());
+            label.render(region, frame.buffer);
         }
         // Revocable history belongs only to this frame, never to scrollback or exports.
         if let Some(reader) = reader {
@@ -1173,7 +1217,7 @@ impl App {
         prepared.paint_foreground(frame, chat_widget, view, &bottom, bottom_area);
         let animating =
             view.is_following() && active_key.is_some_and(|key| key.animation_tick.is_some());
-        let loading = view.is_loading_history() && motion == MotionMode::Animated;
+        let loading = view.loading_in_footer() && motion == MotionMode::Animated;
         PaintedConversation {
             image_range: first_image..frame.image_placements.len(),
             bottom_area,
@@ -1246,7 +1290,7 @@ impl App {
         {
             query.into()
         } else {
-            let hints = sidebar_document::footer::reading_hints(
+            let hints = sidebar_document::footer::reading_hints::<()>(
                 &self.keymap,
                 sidebar_document::footer::PagerHints::SingleKeys,
                 /*link*/ None,
@@ -1298,7 +1342,7 @@ impl App {
         thread_view.chat_widget.note_rendered_width(area.width);
         let first_image = frame.image_placements.len();
         frame.image_placements.extend(view.image_placements());
-        let tick = (view.is_loading_history()
+        let tick = (view.loading_in_footer()
             || (view.is_following()
                 && self
                     .chat_widget
@@ -1455,7 +1499,18 @@ impl App {
             };
         }
         if matches!(event, TuiEvent::Draw) {
-            if self.tick_transcript_selection() {
+            // Input refreshes layout before hit testing. Advance only on scheduled draws.
+            let advance = |view: &mut ThreadView| {
+                view.transcript_view
+                    .advance_history_scroll(&view.transcript_cells)
+            };
+            let side = self.conversation_frame.side_pane();
+            let passive = side
+                .map(|panes| panes.passive_thread)
+                .and_then(|id| self.view_for_thread_mut(id))
+                .is_some_and(advance);
+            let focused = advance(self.thread_views.current_mut());
+            if self.tick_transcript_selection() || focused || passive {
                 tui.frame_requester()
                     .schedule_frame_in(crate::tui::TARGET_FRAME_INTERVAL);
             }
@@ -1476,7 +1531,9 @@ impl App {
                     self.can_scroll_without_refresh()
                 }
             };
-            if mouse.kind != MouseEventKind::Moved && !wheel_ready {
+            let view = &self.transcript_view;
+            let painted_press = view.press_uses_painted_rows(*mouse, /*focusing*/ false);
+            if mouse.kind != MouseEventKind::Moved && !wheel_ready && !painted_press {
                 self.refresh_owned_transcript(tui)?;
             }
             if self
@@ -1492,7 +1549,7 @@ impl App {
                 && panes.passive.contains((mouse.column, mouse.row).into())
             {
                 let id = panes.passive_thread;
-                let handled = self.handle_passive_transcript_event(tui, id, event);
+                let handled = self.handle_passive_transcript_event(tui, app_server, id, event);
                 if mouse.kind == MouseEventKind::ScrollUp
                     && app_server.has_older_history(id)
                     && self
@@ -1822,11 +1879,7 @@ impl App {
             } else if let ViewAction::OpenDocument(link) = action
                 && let Some(source) = self.current_displayed_thread_id()
             {
-                self.app_event_tx.send(AppEvent::OpenSidebarDocument {
-                    backend_id: app_server.backend_id(),
-                    source,
-                    link,
-                });
+                self.open_transcript_link(tui, app_server, source, link);
             }
         }
         if was_select_mode && !self.transcript_view.is_select_mode() {

@@ -9,6 +9,7 @@ use crate::backend_id::BackendId;
 use codex_app_server_client::CloudCommand;
 use codex_app_server_client::CloudOperation;
 use codex_app_server_protocol::ThreadStatus::Idle;
+use futures::FutureExt;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -53,7 +54,6 @@ async fn exercise_cloud_navigation(archived: bool) -> Result<()> {
     let (source_id, id) = (ThreadId::new(), ThreadId::new());
     let (key, source) = (owner.thread(id), owner.thread(source_id));
     let (cloud, mut commands, inbox) = overview_session_stub(owner, crate::ThreadParamsMode::Cloud);
-    crate::app::test_support::use_modal_agents_overview(&mut app);
     app.app_server_target = AppServerTarget::Cloud;
     app.bind_test_backend(owner);
     let sender = app.app_event_tx.clone();
@@ -75,7 +75,16 @@ async fn exercise_cloud_navigation(archived: bool) -> Result<()> {
     let ok = async |_: &codex_app_server_client::CloudRequestHandle| true;
     app.ensure_thread_channel(id); // A notification can arrive before the session.
     app.threads.overview.threads.insert(id, Some(row.clone()));
-    app.agents_overview.view().rendered_threads = vec![key];
+    let mut older = overview_thread(
+        ThreadId::new(),
+        /*parent_thread_id*/ None,
+        "Older",
+        Idle,
+    );
+    older.updated_at -= 1;
+    let view = app.agents_overview_view(vec![row.clone(), older], Some(id));
+    app.agents_overview.workspace.replace_view(view.clone());
+    app.agents_overview.workspace.focus_center();
 
     let hosts = &mut BackendSessions::new(cloud);
     let slot = hosts.registered_slot(owner);
@@ -93,19 +102,54 @@ async fn exercise_cloud_navigation(archived: bool) -> Result<()> {
     );
 
     tui.set_owned_screen(/*owned*/ true)?;
-    app.select_agents_overview_thread(tui, server, id).await?;
+    crate::app::test_support::enable_side_retention(&mut app)?;
+    app.local_settings.tui.close_command_center_on_chat_switch = true;
+    // One poll per input, with no opportunity for the held history request to complete.
+    for (key, selected) in [('j', 1), ('k', 0)] {
+        let event = TuiEvent::Key(KeyCode::Char(key).into());
+        crate::boxed_future!(app.handle_tui_event(tui, server, event))
+            .now_or_never()
+            .expect("navigation should finish in the current poll")?;
+        assert_eq!(app.overview_selected_index(), Some(selected));
+    }
+    app.handle_workspace_key(tui, server, KeyCode::Enter.into())
+        .await;
     let target = loop {
-        if let AppEvent::FocusCloudTask(target) = events.recv().await.unwrap() {
-            break target;
+        match events.try_recv()? {
+            event @ AppEvent::SelectAgentsOverviewThread { .. } => {
+                Box::pin(app.handle_event(tui, server, event)).await?;
+            }
+            AppEvent::FocusCloudTask(target) => break target,
+            _ => {}
         }
     };
+    assert_eq!(app.thread_views.current_key(), Some(source));
+    assert!(app.workspace_center_owns_input());
     assert!(app.backend_registry.observe(owner, source_id));
     let mut previous = target.clone();
-    previous.thread_id = source_id;
+    previous.target.thread_id = source_id;
+    // A blocked handoff returns Ok without displaying the selected editor.
+    app.chat_widget.fork_in_progress = true;
     app.focus_cloud(tui, hosts, &target, ok).await.unwrap();
+    assert!(app.workspace_center_owns_input());
+    app.chat_widget.fork_in_progress = false;
+
+    // The selected editor takes focus before its history request completes.
+    app.focus_cloud(tui, hosts, &target, ok).await.unwrap();
+    assert_eq!(app.thread_views.current_key(), Some(key));
+    assert!(app.chat_widget.cloud_connection_pending());
+    assert!(!app.ready_for_migration_hint());
+    assert!(!app.agents_overview.workspace.is_open());
     let widget = app.chat_widget.view_id().clone();
-    app.chat_widget.handle_paste("abc".into());
-    app.chat_widget.handle_key_event(KeyCode::Left.into());
+    for event in [
+        TuiEvent::Paste("abc".into()),
+        TuiEvent::Key(KeyCode::Left.into()),
+        TuiEvent::Draw,
+    ] {
+        crate::boxed_future!(app.handle_tui_event(tui, hosts.session_at_mut(slot), event))
+            .now_or_never()
+            .expect("editing and drawing should finish in the current poll")?;
+    }
     let draft = app.chat_widget.composer_draft_snapshot();
     assert_eq!((draft.text.as_str(), draft.cursor), ("abc", 2));
     app.agents_overview.cloud_rows.preview(key).unwrap().preview = None;
@@ -174,9 +218,15 @@ async fn exercise_cloud_navigation(archived: bool) -> Result<()> {
         return Ok(());
     }
     app.focus_cloud(tui, hosts, &previous, ok).await.unwrap();
+    // A queued selection from the original dock cannot dismiss a reopened one.
+    app.agents_overview.workspace.replace_view(view);
+    app.agents_overview.workspace.focus_center();
     app.focus_cloud(tui, hosts, &target, ok).await.unwrap();
+    assert!(app.agents_overview.workspace.is_open());
+    app.close_command_center(tui, hosts.session_at(slot)).await;
     let saved = |item: &ThreadItemPayload| event(completed_item(id, "saved-turn", item.clone()));
     use CloudOperation::*;
+    let lookup_pending = |a: &App| a.backend_registry.skill_lookup(owner).is_some();
     for visit in ["initial", "revisit", "retry"] {
         let revisit = visit == "revisit";
         if visit == "retry" {
@@ -207,6 +257,7 @@ async fn exercise_cloud_navigation(archived: bool) -> Result<()> {
 
             // Speculative history stays private until the worker validates the login.
             if visit == "initial" {
+                assert!(!lookup_pending(&app));
                 let details = app.agents_overview_details(&row, &Default::default());
                 assert!(app.transcript_cells.is_empty() && details.last_message.is_none());
             }
@@ -240,6 +291,9 @@ async fn exercise_cloud_navigation(archived: bool) -> Result<()> {
             inbox.send(AppServerEvent::ThreadStreamDisconnected(loss))?;
         }
         finish_row(&mut app, tui, hosts, key).await;
+        if visit == "initial" {
+            assert!(lookup_pending(&app));
+        }
         app.drain_active_thread_events(tui).await?;
         drain_app_events(&mut app, tui, hosts.session_at_mut(slot), &mut events).await?;
         let rendered = app.render_transcript_lines_for_reflow(/*width*/ 80);
@@ -249,6 +303,7 @@ async fn exercise_cloud_navigation(archived: bool) -> Result<()> {
         }
 
         if visit == "initial" {
+            assert!(app.ready_for_migration_hint());
             assert!(app.chat_widget.cloud_submission_pending());
             app.chat_widget.handle_key_event(KeyCode::Esc.into());
         }
@@ -272,6 +327,10 @@ async fn exercise_cloud_navigation(archived: bool) -> Result<()> {
     let error = std::io::ErrorKind::Unsupported.into();
     held.response.send(Err(error)).unwrap();
     finish_row(&mut app, tui, hosts, owner.thread(source_id)).await;
+    app.update_cloud_rows(tui, hosts);
+    app.threads.overview.archived_threads.insert(source_id);
+    assert_eq!(app.archived_cloud_selection(), Some(source));
+    app.threads.overview.archived_threads.remove(&source_id);
     let popup = render_bottom_popup(&app.chat_widget, /*width*/ 80);
     assert!(popup.contains("Try again"), "{popup}");
     app.chat_widget.handle_key_event(KeyCode::Enter.into());
@@ -293,6 +352,11 @@ async fn exercise_cloud_navigation(archived: bool) -> Result<()> {
     assert!(app.chat_widget.cloud_submission_pending());
     let draft = app.chat_widget.composer_draft_snapshot();
     let select = next_command(&mut app, &mut commands).await;
+    row.originator = Some("codex_cloud".into());
+    let pins = crate::app::agents_overview_pins::OverviewPins::shared(Vec::new());
+    app.agents_overview.pins_by_backend.insert(owner, pins);
+    let view = app.agents_overview_view(vec![row.clone()], Some(id));
+    let queued = view.rows[0].pin_target.unwrap();
     let error = std::io::Error::other(codex_app_server_client::CloudRecoverySignInChanged);
     select.response.send(Err(error)).unwrap();
     finish_row(&mut app, tui, hosts, key).await;
@@ -304,6 +368,10 @@ async fn exercise_cloud_navigation(archived: bool) -> Result<()> {
     let popup = render_bottom_popup(&app.chat_widget, /*width*/ 80);
     insta::assert_snapshot!(popup.lines().find(|line| line.contains("sign-in")).unwrap().trim(),
         @"Cloud sign-in changed. Sign in again and reopen Codex.");
+    let view = app.agents_overview_view(vec![row], Some(id));
+    assert_eq!(view.rows[0].pin_target, None);
+    app.toggle_agents_overview_pin(id, /*pinned*/ true, queued, async |_| true);
+    assert_eq!(app.agents_overview.pending_pin_change, None);
     app.agents_overview.cloud_rows.reset();
     app.update_cloud_rows(tui, hosts);
     let no = codex_app_server_client::CloudRequestHandle::preview_login_is_current;

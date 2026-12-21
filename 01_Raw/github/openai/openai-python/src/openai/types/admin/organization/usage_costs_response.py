@@ -3,6 +3,8 @@
 from typing import List, Union, Optional
 from typing_extensions import Literal, Annotated, TypeAlias
 
+from pydantic import Field as FieldInfo
+
 from ...._utils import PropertyInfo
 from ...._models import BaseModel
 from .cost_quantity_unit import CostQuantityUnit
@@ -173,9 +175,9 @@ class DataResultOrganizationUsageEmbeddingsResult(BaseModel):
     """
 
     model: Optional[str] = None
-    """
-    When `group_by=model`, this field provides the model name of the grouped usage
-    result.
+    """When grouped by `model`, the resolved model identifier for this usage bucket.
+
+    It can differ from the alias used in the request. Otherwise this field is null.
     """
 
     project_id: Optional[str] = None
@@ -209,9 +211,9 @@ class DataResultOrganizationUsageModerationsResult(BaseModel):
     """
 
     model: Optional[str] = None
-    """
-    When `group_by=model`, this field provides the model name of the grouped usage
-    result.
+    """When grouped by `model`, the resolved model identifier for this usage bucket.
+
+    It can differ from the alias used in the request. Otherwise this field is null.
     """
 
     project_id: Optional[str] = None
@@ -245,9 +247,9 @@ class DataResultOrganizationUsageImagesResult(BaseModel):
     """
 
     model: Optional[str] = None
-    """
-    When `group_by=model`, this field provides the model name of the grouped usage
-    result.
+    """When grouped by `model`, the resolved model identifier for this usage bucket.
+
+    It can differ from the alias used in the request. Otherwise this field is null.
     """
 
     project_id: Optional[str] = None
@@ -293,9 +295,9 @@ class DataResultOrganizationUsageAudioSpeechesResult(BaseModel):
     """
 
     model: Optional[str] = None
-    """
-    When `group_by=model`, this field provides the model name of the grouped usage
-    result.
+    """When grouped by `model`, the resolved model identifier for this usage bucket.
+
+    It can differ from the alias used in the request. Otherwise this field is null.
     """
 
     project_id: Optional[str] = None
@@ -329,9 +331,9 @@ class DataResultOrganizationUsageAudioTranscriptionsResult(BaseModel):
     """
 
     model: Optional[str] = None
-    """
-    When `group_by=model`, this field provides the model name of the grouped usage
-    result.
+    """When grouped by `model`, the resolved model identifier for this usage bucket.
+
+    It can differ from the alias used in the request. Otherwise this field is null.
     """
 
     project_id: Optional[str] = None
@@ -513,6 +515,13 @@ class DataResultOrganizationCostsResult(BaseModel):
     This may differ from the model ID used in a request, including fine-tuned model
     IDs. Null when line_item is null or a model association is unavailable or not
     applicable.
+    """
+
+    api_model_family: Optional[str] = FieldInfo(alias="model_family", default=None)
+    """Billing reporting-family label when grouped by model_family.
+
+    Null for charges without a mapping, or when not grouped by family, even if
+    filtered. New labels may be added, and some labels describe non-model charges.
     """
 
     project_id: Optional[str] = None

@@ -14,6 +14,8 @@ pnpm --dir examples/chat-completions run demo
 
 Set credentials in your environment, never in source or command arguments. Most programs need `OPENAI_API_KEY`; provider, browser, audio, and desktop requirements are documented in their directories. Examples use billable APIs.
 
+See [Check job inputs without sending requests](client/job-inputs.md) for optional local settings, image URL and schema diagnostics. Its demo runs offline.
+
 ## Shared checks
 
 ```sh
@@ -65,13 +67,13 @@ The desktop live suite currently exercises the Linux container backend. Mac VM p
 
 ## Model choices
 
-Reviewed against the [current OpenAI model catalog](https://developers.openai.com/api/docs/models) on December 1, 2026:
+See the [model catalog](https://developers.openai.com/api/docs/models) and [API deprecation schedule](https://developers.openai.com/api/docs/deprecations) for current availability.
 
-- Chat Completions uses `gpt-6.1-terra` with `reasoning_effort: 'none'`. This supports the examples' tools and log probabilities; `gpt-6.2-sol` rejects those Chat Completions features.
-- The four legacy `function-call*` examples retain `gpt-4.1`, the newest compatible model verified for the deprecated `function` message role. Current models reject that role; the `tool-call*` examples demonstrate the modern replacement.
+- Chat Completions tool examples use [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna) with `reasoning_effort: 'none'` for Chat Completions function calling. The log probabilities example uses `gpt-6.1-terra` with the same effort setting.
+- The [function calling examples](chat-completions/README.md) use `tools` and `tool_calls`. Each tool result includes the matching `tool_call_id`.
 - Responses and browser reasoning use `gpt-6.2-sol`; desktop computer use uses `gpt-6.1-terra`. Decisions uses its [supported model](https://developers.openai.com/api/docs/guides/decisions), `gpt-6-luna`.
 - Images use `gpt-image-2.6-flare`, Realtime uses `gpt-realtime-2.1`, Live uses `gpt-live-1.1`, and realtime translation uses `gpt-realtime-translate`.
-- File transcription uses `gpt-transcribe`. Speech examples use `gpt-4o-mini-tts`, the newest model supported by `/audio/speech`; the older `/audio/translations` endpoint still requires `whisper-1`. These are endpoint demonstrations: [migrating speech to Realtime](https://developers.openai.com/api/docs/guides/text-to-speech) requires a different API workflow. Speech models retire January 6, 2027.
+- The [audio examples](audio/README.md) generate speech with `gpt-realtime-2.1-mini` over Realtime and transcribe files with `gpt-transcribe`.
 - Bedrock uses its [documented GPT-6 Sol model IDs and region](https://developers.openai.com/api/docs/guides/amazon-bedrock). Azure requires caller-owned deployment names rather than assuming a historical preview deployment.
 
-The retiring fine-tuning example has been removed. The [fine-tuning platform](https://developers.openai.com/api/docs/guides/supervised-fine-tuning) is closed to new users and stops accepting training jobs on December 15, 2026.
+OpenAI [stopped accepting new self-serve fine-tuning jobs](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning) on December 15, 2026.

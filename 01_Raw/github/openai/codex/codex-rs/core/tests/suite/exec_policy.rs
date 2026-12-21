@@ -199,6 +199,7 @@ async fn git_status_requires_approval_under_unless_trusted(
                     }
                     assert_eq!(item.id, call_id);
                     assert_eq!(item.process_id, process_id);
+                    assert_eq!(item.executor_environment_id, None);
                     events.push("finish");
                 }
             }
@@ -373,7 +374,9 @@ async fn granular_dangerous_command_approval_preserves_permissions(
     let call_id = "forced-rm-approval";
     let args = json!({
         "cmd": command,
-        "yield_time_ms": 1_000,
+        // This one-turn fixture has no follow-up poll. Wait for a cold
+        // sandbox to exit before inspecting the sentinel.
+        "yield_time_ms": 5_000,
     });
 
     mount_sse_once(
@@ -429,11 +432,18 @@ async fn granular_dangerous_command_approval_preserves_permissions(
     })
     .await;
 
+    let result = results_mock.single_request();
+    if !sentinel_survives {
+        let output = result
+            .function_call_output_text(call_id)
+            .expect("the approved command should return its result");
+        assert!(output.contains("Process exited with code 0"), "{output}");
+    }
     assert_eq!(
         harness.path_exists("forced-rm-sentinel").await?,
         sentinel_survives
     );
-    assert_no_matched_rules_invariant(&results_mock.single_request().function_call_output(call_id));
+    assert_no_matched_rules_invariant(&result.function_call_output(call_id));
     Ok(())
 }
 

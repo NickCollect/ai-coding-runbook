@@ -9,6 +9,7 @@ use super::*;
 use crate::app_server_session::SideChatStorage;
 use crate::backend_id::BackendId;
 use crate::backend_id::ThreadKey;
+use crate::bottom_pane::TranscriptFocus;
 use crate::bottom_pane::TranscriptFooter;
 use crate::footer_hint::Hint;
 use crate::footer_hint::HintFocus;
@@ -146,7 +147,7 @@ impl App {
                 text: HintFocus::Active
                     .render_lines(hints, width, /*max_rows*/ 2)
                     .into(),
-                is_interactive: true,
+                focus: TranscriptFocus::Keyboard,
                 cursor_column: None,
             }
         })
@@ -199,6 +200,7 @@ impl App {
         }
         let pane = self.sidebar_mut();
         pane.agents.pending_link = None;
+        pane.desktop_click = None;
         pane.focus_document_request = None;
         let child = target.child;
         if self

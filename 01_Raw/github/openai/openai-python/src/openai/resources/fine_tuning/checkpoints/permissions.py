@@ -50,6 +50,7 @@ class Permissions(SyncAPIResource):
         """
         return PermissionsWithStreamingResponse(self)
 
+    @typing_extensions.deprecated("deprecated")
     def create(
         self,
         fine_tuned_model_checkpoint: str,
@@ -63,6 +64,11 @@ class Permissions(SyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> SyncPage[PermissionCreateResponse]:
         """
+        This operation shut down for self-serve fine-tuning on December 15, 2026.
+        Existing fine-tuned models can serve requests until their base model shuts down.
+        See the
+        [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+
         **NOTE:** Calling this endpoint requires an
         [admin API key](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/admin_api_keys).
 
@@ -119,6 +125,11 @@ class Permissions(SyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> PermissionRetrieveResponse:
         """
+        This operation shut down for self-serve fine-tuning on December 15, 2026.
+        Existing fine-tuned models can serve requests until their base model shuts down.
+        See the
+        [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+
         **NOTE:** This endpoint requires an
         [admin API key](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/admin_api_keys).
 
@@ -170,6 +181,7 @@ class Permissions(SyncAPIResource):
             cast_to=PermissionRetrieveResponse,
         )
 
+    @typing_extensions.deprecated("deprecated")
     def list(
         self,
         fine_tuned_model_checkpoint: str,
@@ -186,6 +198,11 @@ class Permissions(SyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> SyncConversationCursorPage[PermissionListResponse]:
         """
+        This operation shut down for self-serve fine-tuning on December 15, 2026.
+        Existing fine-tuned models can serve requests until their base model shuts down.
+        See the
+        [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+
         **NOTE:** This endpoint requires an
         [admin API key](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/admin_api_keys).
 
@@ -238,6 +255,7 @@ class Permissions(SyncAPIResource):
             model=PermissionListResponse,
         )
 
+    @typing_extensions.deprecated("deprecated")
     def delete(
         self,
         permission_id: str,
@@ -251,6 +269,11 @@ class Permissions(SyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> PermissionDeleteResponse:
         """
+        This operation shut down for self-serve fine-tuning on December 15, 2026.
+        Existing fine-tuned models can serve requests until their base model shuts down.
+        See the
+        [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+
         **NOTE:** This endpoint requires an
         [admin API key](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/admin_api_keys).
 
@@ -311,6 +334,7 @@ class AsyncPermissions(AsyncAPIResource):
         """
         return AsyncPermissionsWithStreamingResponse(self)
 
+    @typing_extensions.deprecated("deprecated")
     def create(
         self,
         fine_tuned_model_checkpoint: str,
@@ -324,6 +348,11 @@ class AsyncPermissions(AsyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> AsyncPaginator[PermissionCreateResponse, AsyncPage[PermissionCreateResponse]]:
         """
+        This operation shut down for self-serve fine-tuning on December 15, 2026.
+        Existing fine-tuned models can serve requests until their base model shuts down.
+        See the
+        [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+
         **NOTE:** Calling this endpoint requires an
         [admin API key](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/admin_api_keys).
 
@@ -380,6 +409,11 @@ class AsyncPermissions(AsyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> PermissionRetrieveResponse:
         """
+        This operation shut down for self-serve fine-tuning on December 15, 2026.
+        Existing fine-tuned models can serve requests until their base model shuts down.
+        See the
+        [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+
         **NOTE:** This endpoint requires an
         [admin API key](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/admin_api_keys).
 
@@ -431,6 +465,7 @@ class AsyncPermissions(AsyncAPIResource):
             cast_to=PermissionRetrieveResponse,
         )
 
+    @typing_extensions.deprecated("deprecated")
     def list(
         self,
         fine_tuned_model_checkpoint: str,
@@ -447,6 +482,11 @@ class AsyncPermissions(AsyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> AsyncPaginator[PermissionListResponse, AsyncConversationCursorPage[PermissionListResponse]]:
         """
+        This operation shut down for self-serve fine-tuning on December 15, 2026.
+        Existing fine-tuned models can serve requests until their base model shuts down.
+        See the
+        [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+
         **NOTE:** This endpoint requires an
         [admin API key](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/admin_api_keys).
 
@@ -499,6 +539,7 @@ class AsyncPermissions(AsyncAPIResource):
             model=PermissionListResponse,
         )
 
+    @typing_extensions.deprecated("deprecated")
     async def delete(
         self,
         permission_id: str,
@@ -512,6 +553,11 @@ class AsyncPermissions(AsyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> PermissionDeleteResponse:
         """
+        This operation shut down for self-serve fine-tuning on December 15, 2026.
+        Existing fine-tuned models can serve requests until their base model shuts down.
+        See the
+        [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+
         **NOTE:** This endpoint requires an
         [admin API key](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/admin_api_keys).
 
