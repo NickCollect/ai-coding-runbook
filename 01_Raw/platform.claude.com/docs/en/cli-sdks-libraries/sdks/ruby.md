@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/ruby
-fetched_at: 2026-12-14T15:06:03.816053+00:00
+fetched_at: 2026-12-21T06:41:46.806500+00:00
 fetch_method: mintlify_md
 ---
 
@@ -125,7 +125,7 @@ anthropic.beta.messages.tool_runner(
 
 ## Structured outputs
 
-For complete structured outputs documentation including Ruby examples, see [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs).
+For a first example, see [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs). For more options, see [Ruby SDK helpers](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/sdk-helpers#ruby).
 
 ## Handling errors
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/session-observability
-fetched_at: 2026-12-07T09:17:18.138900+00:00
+fetched_at: 2026-12-21T06:41:42.355949+00:00
 fetch_method: mintlify_md
 ---
 
@@ -163,13 +163,13 @@ Session viewer is in beta on every model.
 
 ### API support
 
-#### [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview)
+* **[Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview)**: Always on.
 
-* Availability: Always on
+#### Claude API, [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws)
 
-| Status | Cloud platforms |
-| ----- | ----- |
-| Beta | Claude API, [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws) |
+| API | Status | Models |
+| ----- | ----- | ----- |
+| [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) | Beta | [All models](https://platform.claude.com/docs/en/models/overview) |
 
 ### Required beta headers
 

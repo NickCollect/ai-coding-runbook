@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide
-fetched_at: 2026-12-07T09:17:20.311618+00:00
+fetched_at: 2026-12-21T06:41:45.840685+00:00
 fetch_method: mintlify_md
 ---
 
@@ -33,7 +33,7 @@ Read https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide and e
 ```
 
 <Note>
-  This guide covers migrating [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) code. If you use [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview), you usually change only your agent’s `model` field. The [Migrating between model versions](https://platform.claude.com/docs/en/managed-agents/migration#migrating-between-model-versions) section of the Managed Agents Migration page has the details.
+  This guide covers migrating [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) code. If you use [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview), follow the [steps for moving an agent to a new model](https://platform.claude.com/docs/en/managed-agents/migration#prepare-for-the-new-model).
 </Note>
 
 Claude Sonnet 5.5 has the same prices as Claude Sonnet 5, except for prompt cache reads, which cost $0.10 USD per million tokens, half the Claude Sonnet 5 rate. See [Pricing](https://platform.claude.com/docs/en/about-claude/pricing). For its context window and output limits, see the [Claude Sonnet 5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/overview) model page. For features and prompting, see [What’s new in Claude Sonnet 5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5#feature-support) and [Prompting Claude Sonnet 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5).
@@ -224,6 +224,26 @@ This request works on Claude Sonnet 5.5 as written. It sets an effort level and 
     puts block.text if block.is_a?(Anthropic::Models::TextBlock)
   end
   ```
+
+  ```rust Rust
+  let client = Client::from_env()?;
+
+  let question = MessageParam::user(
+      "Analyze the trade-offs between microservices and monolithic architectures",
+  );
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeSonnet5_5)
+      .max_tokens(4096)
+      .messages([question])
+      .output_config(OutputConfig::new().effort(EffortLevel::Medium))
+      .build();
+  let response = client.messages().create(params).await?;
+
+  if let Some(stop_reason) = &response.stop_reason {
+      println!("Stop reason: {stop_reason}");
+  }
+  println!("{}", response.text());
+  ```
 </CodeGroup>
 
 ## Thinking runs by default
@@ -242,10 +262,10 @@ On Claude Sonnet 5.5, a request with no `thinking` field runs with [adaptive thi
 Code that ran without thinking needs all three items. Code from Claude Sonnet 5 likely has the first two.
 
 * **Read content blocks by `type`.** A response can start with `thinking` blocks, so code that reads `content[0].text` breaks.
-* **Pass `thinking` blocks back unchanged** in tool-use loops, including empty ones. See [Preserving thinking blocks](https://platform.claude.com/docs/en/build-with-claude/thinking#preserving-thinking-blocks).
-* **Revisit `max_tokens`.** It covers thinking plus text, so a response can stop with [`stop_reason: "max_tokens"`](https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting#stopped-at-max-tokens) before any text. Thinking tokens are billed as output tokens. See [Cost control](https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost#cost-control).
+* **Pass `thinking` blocks back unchanged** in tool-use loops, including empty ones. See [Send thinking blocks back](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/blocks#send-thinking-blocks-back).
+* **Revisit `max_tokens`.** It covers thinking plus text, so a response can stop with [`stop_reason: "max_tokens"`](https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting#stopped-at-max-tokens) before any text. Thinking tokens are billed as output tokens. See [Controlling spend](https://platform.claude.com/docs/en/build-with-claude/thinking/pricing#controlling-spend).
 
-The API omits thinking text by default. `thinking` blocks arrive with an empty `thinking` field and a `signature`. To get readable summaries, send `thinking: {"type": "adaptive", "display": "summarized"}`. See [Controlling thinking display](https://platform.claude.com/docs/en/build-with-claude/thinking#controlling-thinking-display).
+The API omits thinking text by default. `thinking` blocks arrive with an empty `thinking` field and a `signature`. To get readable summaries, send `thinking: {"type": "adaptive", "display": "summarized"}`. See [Display values](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration#display-values).
 
 ### Turn off up-front thinking
 
@@ -255,7 +275,7 @@ To turn off up-front thinking on Claude Sonnet 5.5, send `thinking: {"type": "be
 To turn thinking off on this model, send "thinking": {"type": "between_tools"} instead of {"type": "disabled"}. The model does not think before responding. The short updates it writes between tool calls come back as thinking blocks.
 ```
 
-`between_tools` works on every platform that offers Claude Sonnet 5.5. It’s accepted at `low`, `medium`, and `high` effort. At `xhigh` or `max`, it returns a 400 error. To run at those levels, use adaptive thinking: omit the `thinking` field or send `thinking: {"type": "adaptive"}`. `between_tools` takes no other field: `display`, `budget_tokens`, or `block_binding` sent with it returns a 400 error. With [server-side fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#server-side-fallback), a `between_tools` request that falls back to Claude Sonnet 5 runs there with `thinking: {"type": "disabled"}`.
+`between_tools` works on every platform that offers Claude Sonnet 5.5. It’s accepted at `low`, `medium`, and `high` effort. At `xhigh` or `max`, it returns a 400 error. To run at those levels, use adaptive thinking: omit the `thinking` field or send `thinking: {"type": "adaptive"}`. `between_tools` takes no other field: `display`, `budget_tokens`, or `block_binding` sent with it returns a 400 error. With [server-side fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback), a `between_tools` request that falls back to Claude Sonnet 5 runs there with `thinking: {"type": "disabled"}`.
 
 With `between_tools`, effort can’t change mid-conversation: a per-message `output_config.effort` that differs from the level in effect returns a 400 error. To vary effort for each turn, use adaptive thinking. For prompting guidance, see [Running without up-front thinking](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5#running-without-up-front-thinking).
 
@@ -365,6 +385,17 @@ Before (Claude Sonnet 5):
     messages: [{ role: "user", content: "..." }]
   )
   ```
+
+  ```rust Rust
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeSonnet5)
+      .max_tokens(16_000)
+      .thinking(ThinkingConfigParam::disabled())
+      .output_config(OutputConfig::new().effort(EffortLevel::XHigh))
+      .messages([MessageParam::user("...")])
+      .build();
+  client.messages().create(params).await?;
+  ```
 </CodeGroup>
 
 After (Claude Sonnet 5.5):
@@ -473,6 +504,17 @@ After (Claude Sonnet 5.5):
     messages: [{ role: "user", content: "..." }]
   )
   ```
+
+  ```rust Rust
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeSonnet5_5)
+      .max_tokens(16_000)
+      .thinking(ThinkingConfigParam::between_tools())
+      .output_config(OutputConfig::new().effort(EffortLevel::High))
+      .messages([MessageParam::user("...")])
+      .build();
+  client.messages().create(params).await?;
+  ```
 </CodeGroup>
 
 ## Migration checklist by starting model
@@ -537,7 +579,7 @@ Every earlier model on this page accepts a `tool_choice` of type `any` or `tool`
 tool_choice: type "tool" and "any" are not supported for this model.
 ```
 
-Send `tool_choice: {"type": "auto"}`, and mark the tool `strict: true` so its input matches the schema. The model can then answer without calling the tool, so say in the prompt when to use it. [Strict tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use) supports a subset of JSON Schema and needs `additionalProperties: false` on every object. See [JSON Schema limitations](https://platform.claude.com/docs/en/build-with-claude/structured-outputs#json-schema-limitations).
+Send `tool_choice: {"type": "auto"}`, and mark the tool `strict: true` so its input matches the schema. The model can then answer without calling the tool, so say in the prompt when to use it. [Strict tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use) supports a subset of JSON Schema and needs `additionalProperties: false` on every object. See [JSON Schema limitations](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules#json-schema-limitations).
 
 Before (Claude Sonnet 5):
 
@@ -667,6 +709,17 @@ Before (Claude Sonnet 5):
     tool_choice: Anthropic::ToolChoiceTool.new(name: "get_weather"),
     messages: [{ role: "user", content: "What's the weather in Paris?" }]
   )
+  ```
+
+  ```rust Rust
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeSonnet5)
+      .max_tokens(1024)
+      .tools(tools)
+      .tool_choice(ToolChoice::tool("get_weather"))
+      .messages([MessageParam::user("What's the weather in Paris?")])
+      .build();
+  client.messages().create(params).await?;
   ```
 </CodeGroup>
 
@@ -850,15 +903,28 @@ After (Claude Sonnet 5.5):
     ]
   )
   ```
+
+  ```rust Rust
+  let question = MessageParam::user("What's the weather in Paris? Use the get_weather tool.");
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeSonnet5_5)
+      .max_tokens(1024)
+      // strict tool use: every call matches the tool's input_schema
+      .tools(tools.map(|tool| tool.strict(true)))
+      .tool_choice(ToolChoice::auto())
+      .messages([question])
+      .build();
+  client.messages().create(params).await?;
+  ```
 </CodeGroup>
 
 The example marks every tool in the list strict. A request can have at most 20 strict tools, and the MCP, computer use, and browser use toolset entries don’t accept `strict`. In a longer tools list, mark only the tools that need it.
 
 ### Thinking blocks are tied to the model and the conversation
 
-Claude Sonnet 5.5 reads thinking blocks from Claude Sonnet 5, Claude Opus 4.8, Claude Haiku 4.5, and [earlier models](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking#earlier-models). On the Claude API and Claude Models on Google Cloud (Google managed), it also reads them from Claude Haiku 5.5. It doesn’t read blocks from Claude Opus 5, Claude Opus 5.5, or any Claude Fable or Claude Mythos model.
+Claude Sonnet 5.5 reads thinking blocks from Claude Sonnet 5 or earlier, Claude Opus 4.8 or earlier, and Claude Haiku 5.5 or earlier.
 
-The API drops blocks the model can’t read. The request returns 200, and dropped blocks aren’t billed. See [Switch models and back](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking#switching-models).
+In every other case, the API drops blocks that come from another model. The request succeeds, and dropped blocks aren’t billed, so keep sending the whole conversation when you [switch models and back](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking#switching-models).
 
 Keep conversations append-only, so that thinking blocks pass the [prefix check](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#prefix-check). To change instructions or tools, see [Mid-conversation system messages and tool changes](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages).
 
@@ -876,27 +942,29 @@ Integrations that use the toolset need no change. To move to the toolset, replac
 
 If you send the `fine-grained-tool-streaming-2025-05-14` beta header, remove it when you move to the toolset. A request that sends it with a toolset entry returns a 400 error. Set `eager_input_streaming: true` on each user-defined tool that needs it instead.
 
-### The advisor tool accepts fewer advisors
+### The advisor tool accepts fewer advisors and encrypts advice
 
-With the [advisor tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool), a Claude Sonnet 5.5 executor needs one of these advisors: Claude Opus 5, Claude Opus 5.5, Claude Sonnet 5.5, Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2, Claude Mythos 5, Claude Mythos 5.1, or Claude Mythos 5.2. Claude Opus 4.8, Claude Opus 4.7, Claude Opus 4.6, Claude Sonnet 5, Claude Sonnet 4.6, and Claude Haiku 5.5 advisors return a 400 error. The advice comes back encrypted as an `advisor_redacted_result` block, so its text isn’t readable in the response. See [Model compatibility](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool#model-compatibility).
+With the [advisor tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool), a Claude Sonnet 5.5 executor accepts only the advisors that [Model compatibility](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool#model-compatibility) lists for it. Any other advisor returns a 400 error, so change your advisor’s model if it isn’t listed.
+
+Every advisor that Claude Sonnet 5.5 accepts returns its advice in an encrypted `advisor_redacted_result` block, so the text isn’t readable in the response. To handle the block, see the advisor tool’s [result variants](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool#result-variants).
 
 ### Text between tool calls is returned in thinking blocks
 
-On Claude Sonnet 5.5, notes longer than a sentence or two that the model writes between tool calls come back as [progress-update `thinking` blocks](https://platform.claude.com/docs/en/build-with-claude/thinking#progress-updates), empty at the default `display`. Shorter remarks stay `text`. On Claude Sonnet 5 and earlier models, all text between tool calls comes back as `text` blocks. No request fails, but an interface that shows those notes stops showing them.
+On Claude Sonnet 5.5, notes longer than a sentence or two that the model writes between tool calls come back as [progress-update `thinking` blocks](https://platform.claude.com/docs/en/build-with-claude/thinking/progress-updates), empty at the default `display`. Shorter remarks stay `text`. On Claude Sonnet 5 and earlier models, all text between tool calls comes back as `text` blocks. No request fails, but an interface that shows those notes stops showing them.
 
 With adaptive thinking, set `display` to `"updates"` to get the updates’ summaries alone or to `"summarized"` to get them mixed with reasoning. The `"updates"` value is in beta and needs the `thinking-display-updates-2026-08-18` beta header. Render each non-empty `thinking` block before the `tool_use` block that follows it. With [`between_tools`](https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide#turn-off-up-front-thinking), you get the summaries without `display`. See [User-facing progress updates](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5#user-facing-progress-updates).
 
 ### Safety classifiers and fallback
 
-Claude Sonnet 5.5 declines in more categories than Claude Sonnet 5. A decline returns `stop_reason: "refusal"`, and its `stop_details` can name one of these [categories](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#refusal-response):
+Claude Sonnet 5.5 declines in more categories than Claude Sonnet 5. A decline returns `stop_reason: "refusal"`, and its `stop_details` can name one of these [categories](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/categories):
 
 * **`"cyber"`:** The request could enable cyber harm, such as malware or exploit development.
 * **`"bio"`:** The request could enable biological harm, such as dangerous lab methods.
-* **`"frontier_llm"`:** The request could help with the development of competing AI models.
+* **`"frontier_llm"`:** The request might involve work that could speed up frontier AI development.
 * **`"reasoning_extraction"`:** The request asks the model to reproduce its internal reasoning in the response text.
 * **`"general_harms"`:** The request falls under another usage-policy area. Benign work can also trigger this category.
 
-[Server-side fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#server-side-fallback) (`fallbacks: "default"`), in beta on the Claude API and on [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed), retries `"cyber"` and `"frontier_llm"` declines on Claude Sonnet 5. It doesn’t retry `"bio"`, `"reasoning_extraction"`, or `"general_harms"` declines. See [Refusals and fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback) and [How refusals are billed](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#how-refusals-are-billed).
+[Server-side fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback) (`fallbacks: "default"`), in beta on the Claude API and on [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed), retries `"cyber"` and `"frontier_llm"` declines on Claude Sonnet 5. It doesn’t retry `"bio"`, `"reasoning_extraction"`, or `"general_harms"` declines. See [Refusals and fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback) and [Refusals and fallback pricing](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing).
 
 Real-time cyber safeguards are new for code from Claude Sonnet 4.6, Claude Sonnet 4.5, and Claude Haiku 4.5. For legitimate security work, apply to the [Cyber Verification Program](https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude-opus-and-sonnet).
 
@@ -1047,6 +1115,18 @@ Before (Claude Sonnet 4.6):
     ]
   )
   ```
+
+  ```rust Rust
+  let client = Client::from_env()?;
+
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeSonnet4_6)
+      .max_tokens(16_000)
+      .thinking(ThinkingConfigParam::enabled(10_000))
+      .messages([MessageParam::user("...")])
+      .build();
+  client.messages().create(params).await?;
+  ```
 </CodeGroup>
 
 After (Claude Sonnet 5.5):
@@ -1187,6 +1267,19 @@ After (Claude Sonnet 5.5):
       { role: "user", content: "..." }
     ]
   )
+  ```
+
+  ```rust Rust
+  let client = Client::from_env()?;
+
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeSonnet5_5)
+      .max_tokens(16_000)
+      .thinking(ThinkingConfigParam::adaptive())
+      .output_config(OutputConfig::new().effort(EffortLevel::High)) // or Max, XHigh, Medium, Low
+      .messages([MessageParam::user("...")])
+      .build();
+  client.messages().create(params).await?;
   ```
 </CodeGroup>
 

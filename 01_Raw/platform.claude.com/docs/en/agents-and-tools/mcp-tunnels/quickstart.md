@@ -1,17 +1,17 @@
 ---
 source_url: https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/quickstart
-fetched_at: 2026-12-07T09:17:17.528717+00:00
+fetched_at: 2026-12-21T06:41:41.602245+00:00
 fetch_method: mintlify_md
 ---
 
 ---
-title: MCP tunnels quickstart
+title: MCP tunnels quickstart for Claude Platform
 url: https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/quickstart
 description: Connect Claude to a private MCP server using a local Docker Compose deployment.
 ---
 
 <Note>
-  MCP tunnels are in research preview. [Request access](https://claude.com/form/mcp-tunnels) to try them.
+  MCP tunnels on Claude Platform are in research preview. [Request access](https://claude.com/form/mcp-tunnels) to try them. For Claude Enterprise, see [MCP tunnels in Claude Enterprise](https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/overview).
 </Note>
 
 This quickstart takes you from creating a tunnel to Claude calling a private MCP server through it. It uses Docker Compose with [manual](https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/concepts#credential-provisioning) credential provisioning, which is the shortest path for local testing. For production deployments, see [Deploy with Helm](https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/deploy-helm) or [Deploy with Docker Compose](https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/deploy-compose).

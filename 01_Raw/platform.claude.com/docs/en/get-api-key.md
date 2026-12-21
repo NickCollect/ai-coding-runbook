@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/get-api-key
-fetched_at: 2026-12-07T09:17:16.206810+00:00
+fetched_at: 2026-12-21T06:41:39.385062+00:00
 fetch_method: mintlify_md
 ---
 
@@ -32,7 +32,7 @@ Your role must allow you to create a key. To check which roles can, see [Who can
   </Step>
 
   <Step title="Create a key">
-    Click **Create key**. If the dialog first offers other ways to connect, click **Somewhere else** or **Continue with an API key**. Then, name the key and choose its settings:
+    Click **Create key**. If the dialog first offers other ways to connect, click **Somewhere else**. Then, name the key and choose its settings:
 
     * **Expires:** how long the key lasts. You can’t change it later (see [Key expiration](https://platform.claude.com/docs/en/manage-claude/api-keys#key-expiration) on the Developer API keys page).
 

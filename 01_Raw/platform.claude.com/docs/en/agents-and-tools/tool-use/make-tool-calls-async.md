@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/agents-and-tools/tool-use/make-tool-calls-async
-fetched_at: 2026-12-14T15:06:24.047259+00:00
+fetched_at: 2026-12-21T06:41:56.700230+00:00
 fetch_method: mintlify_md
 ---
 
@@ -171,7 +171,7 @@ The API adds short text of its own to running results and late results. This tex
 
 The text that the API adds to results gives each async call a short reference. Only Claude uses the reference: it isn’t the call’s `id`, and you don’t send or parse it. It can still appear in Claude’s responses or thinking. Anyone who can read them, such as your users, can see it. It doesn’t prove that a result is real.
 
-## Implementation details and rules
+## Technical details and rules
 
 ### The wait tool’s fields
 
@@ -837,6 +837,65 @@ The following request is request 3 and contains the whole conversation. Your loo
   response.content.each do |block|
     puts block.text if block.is_a?(Anthropic::Models::TextBlock)
   end
+  ```
+
+  ```rust Rust
+  // cargo add anthropic schemars --features anthropic/schemars
+  #[derive(JsonSchema)]
+  struct RunTests {
+      package: String,
+  }
+
+  #[tokio::main]
+  async fn main() -> anthropic::Result<()> {
+      let client = Client::from_env()?;
+
+      let run_tests = Tool::for_type::<RunTests>("run_tests")
+          .description("Run the test suite of one package. A run takes minutes.");
+      let tools: [ToolUnion; 2] = [run_tests.into(), WaitTool20261101::new().into()];
+
+      let run_tests_call = ToolUseBlockParam::builder()
+          .id("toolu_01")
+          .name("run_tests")
+          .input(json!({ "package": "api" }))
+          .build();
+      // The first result, sent at once: the call is running
+      let first_result = ToolResultBlockParam::new("toolu_01")
+          .content("Started job 12. The tests are still running.")
+          .status(ToolResultBlockParamStatus::Running);
+      let wait_call = ToolUseBlockParam::builder()
+          .id("toolu_02")
+          .name("wait")
+          .input(json!({}))
+          .build();
+      let wait_turn: [ContentBlockParam; 2] = [
+          TextBlockParam::new("The tests are running.").into(),
+          wait_call.into(),
+      ];
+      // Sent when the tests finished: the answer to wait and the late result
+      let late_results = [
+          ToolResultBlockParam::new("toolu_02").content("A result arrived."),
+          ToolResultBlockParam::new("toolu_01").content("227 passed, 1 failed: test_login"),
+      ];
+
+      let messages = [
+          MessageParam::user("Run the tests of the api package and tell me what failed."),
+          MessageParam::assistant([run_tests_call]),
+          MessageParam::user([first_result]),
+          MessageParam::assistant(wait_turn),
+          MessageParam::user(late_results),
+      ];
+      let params = MessageCreateParams::builder()
+          .model(Model::ClaudeOpus5_5)
+          .max_tokens(1024)
+          .messages(messages)
+          .tools(tools)
+          .build();
+      let response = client.messages().create(params).await?;
+
+      println!("{}", response.text());
+      Ok(())
+  }
   ```
 </CodeGroup>
 

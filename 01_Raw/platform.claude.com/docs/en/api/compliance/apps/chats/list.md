@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/compliance/apps/chats/list
-fetched_at: 2026-12-14T15:06:22.729820+00:00
+fetched_at: 2026-12-21T06:41:55.699291+00:00
 fetch_method: mintlify_md
 ---
 
@@ -175,6 +175,10 @@ no time filter) with the default `order_by`. `user_ids[]` with
 
     Project ID this chat belongs to
 
+  - `tags: map[string]`
+
+    The tags set on the chat itself, as each tag key's text mapped to its value's text. A project's tags aren't included. Empty when the chat has no tags, when `deleted_at` is set, while the chat is in a project, or when its tags aren't served, so empty doesn't always mean that the chat has none.
+
   - `updated_at: string`
 
     Last update timestamp. Updated when the chat receives a new message, is moved into or out of a project, or is deleted in claude.ai. Other edits, such as renaming the chat, are not guaranteed to change it.
@@ -237,6 +241,7 @@ curl https://api.anthropic.com/v1/compliance/apps/chats \
         "id": "user_xyz456",
         "email_address": "user@example.com"
       },
+      "tags": {},
       "href": "https://claude.ai/chat/abcdef01-2345-6789-abcd-ef0123456789"
     }
   ],

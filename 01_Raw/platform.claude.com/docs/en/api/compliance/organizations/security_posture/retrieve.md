@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/compliance/organizations/security_posture/retrieve
-fetched_at: 2026-11-16T07:31:00.122017+00:00
+fetched_at: 2026-12-21T06:41:55.585503+00:00
 fetch_method: mintlify_md
 ---
 
@@ -117,7 +117,7 @@ that the evaluation did not finish in time, and the request can be tried again.
 
     - `state: "check_passing" or "in_force" or "review_due" or "setting_changed" or null`
 
-      Whether the attestation is still in effect. Null only on a manual control, and only when end dates do not apply to the organization; the attestation is then in effect. More values can be added; read an unknown one as not in effect.
+      Whether the attestation is still in effect. The API does not send null. More values can be added; read an unknown one as not in effect.
 
       - `"check_passing"`
 

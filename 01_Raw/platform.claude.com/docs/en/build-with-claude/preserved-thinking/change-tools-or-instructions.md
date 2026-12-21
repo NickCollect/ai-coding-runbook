@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions
-fetched_at: 2026-11-23T08:28:12.096573+00:00
+fetched_at: 2026-12-21T06:41:40.493326+00:00
 fetch_method: mintlify_md
 ---
 
@@ -28,25 +28,37 @@ featureMetadata:
     Microsoft Foundry: stable
 ---
 
-To update tools, instructions, or other context, leave everything you sent as it was, and add the update at the end, where it stays. On models with preserved thinking, changing what you sent can make the thinking after it invalid, and [the request can fail](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#outcomes).
+To update tools, instructions, or other context, leave everything you sent as it was. Add the update at the end of the conversation, and keep it there on later requests.
 
-The models with preserved thinking are Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.5, Claude Sonnet 5.5, and Claude Haiku 5.5.
+On [models with preserved thinking](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#outcomes), changing the system prompt, tools, or an earlier message can make the thinking after it invalid. The request then fails the [prefix check](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#prefix-check) and can get a 400 error.
 
 ## Send assistant turns back exactly
 
-Send back the whole `content` array of each response, in order, including thinking blocks whose text is empty. A block with empty text is complete, because its `signature` holds the reasoning, encrypted. A turn that holds a [`fallback` block](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#continuing-the-conversation) has its own rule.
+Send back the whole `content` array of each response, in order, including thinking blocks whose text is empty. A block with empty text is complete, because its `signature` holds the reasoning, encrypted. A turn that holds a [`fallback` block](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback/responses#send-the-turn-back) has its own rule.
 
 [Serializers, filters, and stream parsers](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions#append-assistant-turns-exactly-as-returned-details) can break this.
 
 ## Change instructions
 
-Keep `system` the same on every request. Put your own instructions in a `role: "system"` message at the end, and send one only when something has changed. Claude treats it as an instruction from you, the operator. Leave it for the rest of the conversation, because deleting or rewording it later makes the thinking after it invalid. [Your user’s words](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions#user-words) have their own rule.
+Keep the top-level system prompt the same on every request. On a [model that accepts system messages](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages#feature-availability), put a new instruction in a `role: "system"` message. Claude treats it as coming from you, the operator:
 
-A reminder that must come with every turn is different: [send one that clears itself](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions#per-turn-reminders).
+```json
+{
+  "role": "system",
+  "content": "Plan mode is off. You can edit files."
+}
+```
 
-The system message goes after the newest user message, even one with [tool results](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions#new-instructions-details). A system message with text or tool blocks gets a 400 error right after Claude’s turn or right before a user message. So when Claude’s turn is last, wait until the next user message is in place.
+Add the message after the newest user message, even [one with tool results](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions#new-instructions-details). When Claude’s turn is last, wait until the next user message is in place. A request that breaks the [placement rules](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages#limitations) gets a 400 error.
 
-A system message doesn’t guarantee that Claude follows an instruction, so apply limits such as read-only mode in the code that runs your tools. Some models [don’t accept system messages](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages).
+Send a system message only when something has changed, and leave it in place for the rest of the conversation. Deleting or rewording it makes the thinking after it invalid.
+
+A system message doesn’t guarantee that Claude follows an instruction, so apply limits such as read-only mode in the code that runs your tools.
+
+These cases have their own guidance:
+
+* **A reminder for one turn:** [Send a system message that clears itself](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions#per-turn-reminders).
+* **Words your user types during a tool loop:** [Add them to the user message](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions#user-words).
 
 ## Text that other people can edit
 
@@ -122,7 +134,7 @@ After an injected result, later turns might already have acted on it. Check the 
 
 Claude loses the reasoning you leave out. Leave out the oldest blocks, the newest, or all of them, but none in between. Each block records the one it was produced after, so a gap makes the blocks after it invalid. Thinking blocks with no other block between them in a turn are checked together, so leave out all of them or none. Once a block is out, keep it out.
 
-While a tool call is open, [send that turn’s thinking back](https://platform.claude.com/docs/en/build-with-claude/thinking#preserving-thinking-blocks), so that Claude finishes the round with its reasoning.
+While a tool call is open, [send that turn’s thinking back](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/blocks#send-thinking-blocks-back), so that Claude finishes the round with its reasoning.
 
 ### Your instructions in a tool loop
 
@@ -218,12 +230,12 @@ Without the header, send a plain system message and leave it in place. It never 
 
 ### Which block and beta header a tool change needs
 
-For the platforms that take each header, see [Mid-conversation system messages and tool changes](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages).
+For the platforms that take each header, see [Mid-conversation tool changes](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages#mid-conversation-tool-changes).
 
 * **If you know every tool at the start:** Declare them all on the first request, with `defer_loading: true` on those you offer later. Then name the tool in a `tool_addition` or `tool_removal` block of a system message. Beta header: `inline-tools-2026-09-15` or `mid-conversation-tool-changes-2026-07-01`.
 * **If you learn of a tool later, or have one whose schema changes:** Define the tool in a `tool_addition` block of a system message. Beta header: `inline-tools-2026-09-15`.
 * **If you learn of a tool later, on a platform without the `inline-tools-2026-09-15` header:** Add the tool to the end of `tools` with `defer_loading: true`, which isn’t a change, then offer it by name. Beta header: `mid-conversation-tool-changes-2026-07-01`.
-* **If you connect an MCP server through the MCP connector late:** Define its `mcp_toolset` in a `tool_addition` block. Beta headers: both `inline-tools-2026-09-15` and `mcp-client-2026-09-15`. To check whether your platform accepts the second one, see [Availability of the MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector#feature-availability).
+* **If you connect an MCP server through the MCP connector late:** Define its `mcp_toolset` in a `tool_addition` block. Beta headers: `inline-tools-2026-09-15`, plus `mcp-client-2026-09-15` or `mcp-client-2026-11-21`. For platform support and a full request, see [Add an MCP server mid-conversation](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages#add-an-mcp-server-mid-conversation-beta).
 
 If an MCP server’s tool list can change, see [Pin an MCP server’s tool list](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector#pin-mcp-tool-list).
 

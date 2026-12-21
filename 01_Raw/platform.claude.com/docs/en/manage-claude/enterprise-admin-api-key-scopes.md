@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/enterprise-admin-api-key-scopes
-fetched_at: 2026-12-14T15:05:57.760739+00:00
+fetched_at: 2026-12-21T06:41:43.065307+00:00
 fetch_method: mintlify_md
 ---
 
@@ -65,7 +65,7 @@ The Connectors API is in beta. For what its read endpoints return, see [Read con
 Claude Tag is Claude working as a teammate in Slack. An Access bundle is a named set of access, such as connectors and repositories, that Claude can use in a Slack channel or workspace.
 
 * `read:claude_tag`: Read Claude Tag’s Slack settings and Access bundles.
-* `write:claude_tag`: Set up and remove channels, change settings, change Access bundles’ instructions, and attach and detach Access bundles.
+* `write:claude_tag`: Set up and remove channels; change settings; change Access bundles’ instructions, repositories, plugins, and credentials; and attach and detach Access bundles.
 
 For the endpoints these scopes cover, see [Claude Tag API](https://platform.claude.com/docs/en/manage-claude/claude-tag-api).
 
@@ -121,7 +121,7 @@ For the endpoints these scopes cover, see [Spend Limits API](https://platform.cl
   * Every Plugins API `GET` endpoint
   * Every [Connectors API](https://platform.claude.com/docs/en/manage-claude/compliance-org-data#read-connectors-and-connector-requests) `GET` endpoint (in beta)
 
-For the endpoints these scopes cover, see [Compliance API](https://platform.claude.com/docs/en/manage-claude/compliance-api).
+For the endpoints these scopes cover, see [Compliance API](https://platform.claude.com/docs/en/manage-claude/compliance-api). These scopes work only while the Compliance API is on.
 
 ### Across several APIs
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/cmek-troubleshooting
-fetched_at: 2026-11-30T09:18:14.665570+00:00
+fetched_at: 2026-12-21T06:41:45.003283+00:00
 fetch_method: mintlify_md
 ---
 
@@ -109,6 +109,7 @@ gcloud kms keys get-iam-policy <your-key-name> \
 | Cause | Fix |
 | ----- | ----- |
 | Wrong organization tag | The key’s current version needs the [organization tag](https://platform.claude.com/docs/en/manage-claude/cmek-azure-key-vault#organization-tag). |
+| Unsupported key type, or an AES key shorter than 256 bits | [Create a key](https://platform.claude.com/docs/en/manage-claude/cmek-azure-key-vault#create-the-key-and-grant-access) of a [supported type](https://platform.claude.com/docs/en/manage-claude/cmek-azure-key-vault#choose-a-key-type), then add that key instead. |
 | Role assignment not yet in effect | A new role assignment can take a few minutes. Wait, then try again. |
 | The vault’s network rules block Anthropic | Check the rules against the [vault settings Anthropic needs](https://platform.claude.com/docs/en/manage-claude/cmek-azure-key-vault#check-your-vault-configuration). |
 
@@ -139,7 +140,7 @@ CMEK keys can only be attached to workspaces in this organization that have infe
 
 ### The workspace has no Encryption key setting
 
-Only [a workspace that retains data](https://platform.claude.com/docs/en/manage-claude/cmek-data-retention#data-retention) has this setting, so select **Standard data retention** for the workspace first. A Legacy ZDR organization’s default workspace can’t be switched, so use another.
+Only [a workspace that retains data](https://platform.claude.com/docs/en/manage-claude/cmek-data-retention#data-retention) has this setting, so select **Standard data retention** for the workspace first.
 
 ### There is no Encryption keys section
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/overview
-fetched_at: 2026-12-14T15:05:52.734286+00:00
+fetched_at: 2026-12-21T06:41:39.442995+00:00
 fetch_method: mintlify_md
 ---
 
@@ -33,9 +33,9 @@ Features of the Claude Platform that work across its APIs. Each feature’s page
 | [Browser use tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/browser-use-tool) | Lets Claude navigate, read, and interact with webpages in your own browser environment. |
 | [Citations](https://platform.claude.com/docs/en/build-with-claude/citations) | Claude’s answers about your documents cite the exact passages that support each claim. |
 | [Classifier refusals](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback) | Safety classifiers on some models can decline a request; the decline comes back as a normal response, not an error. |
-| ↳ [Client-side fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#client-side-fallback) | A middleware in the Anthropic SDKs that retries a refused request on the fallback models you list. |
+| ↳ [Client-side fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/client-side-fallback) | A middleware in the Anthropic SDKs that retries a refused request on the fallback models you list. |
 | ↳ [Fallback credit](https://platform.claude.com/docs/en/build-with-claude/fallback-credit) | Bills a retry of a refused request on another model as if the conversation had been on that model from the start, so you do not pay the prompt-cache write twice. |
-| ↳ [Server-side fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#server-side-fallback) | The API retries a refused request on a fallback model within the same call and returns one response. |
+| ↳ [Server-side fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback) | The API retries a refused request on a fallback model within the same call and returns one response. |
 | [Computer use tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool) | Gives Claude screenshot, mouse, and keyboard control of a desktop environment. |
 | [Custom tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools) | Tools you define with a name, description and input schema. Claude asks to call them; your code runs them and returns the result. |
 | [Data residency](https://platform.claude.com/docs/en/manage-claude/data-residency) | Controls for where model inference runs (inference geo) and where data is stored at rest (workspace geo). |
@@ -45,7 +45,7 @@ Features of the Claude Platform that work across its APIs. Each feature’s page
 | [Files API](https://platform.claude.com/docs/en/build-with-claude/files) | Upload a file once and refer to it by `file_id` in later requests, and download files that skills or the code execution tool create. |
 | [MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector) | Connect Claude to remote MCP servers so it can call their tools, without running your own MCP client. |
 | ↳ [Client-side MCP helpers](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector#client-side-mcp-helpers) | SDK helpers that convert between MCP types and Claude API types, for when you run your own MCP client, for example for local servers, prompts or resources. |
-| [MCP tunnels](https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/overview) | Connect Claude to MCP servers inside your private network over an outbound-only connection, with no inbound ports open. |
+| [MCP tunnels](https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-platform/overview) | Connect Claude to MCP servers inside your private network over an outbound-only connection, with no inbound ports open. |
 | [Mid-conversation system messages](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) | A system instruction added partway through a conversation, without changing the top-level system prompt or the cached prefix before it. |
 | ↳ [Mid-conversation tool changes](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages#mid-conversation-tool-changes) | Offer or withdraw tools partway through a conversation without changing the tools array, so the cached prefix stays valid. |
 | ↳ [Turn-scoped system messages](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages#turn-scoped-system-messages) | A mid-conversation system message that applies only until the next user message, then stays in the history but renders nothing and costs no input tokens. |
@@ -67,12 +67,15 @@ Features of the Claude Platform that work across its APIs. Each feature’s page
 | [Service tiers](https://platform.claude.com/docs/en/api/service-tiers) | Lets a request use your organization’s Priority Tier capacity. |
 | [Session budgets](https://platform.claude.com/docs/en/managed-agents/budgets) | A hard spending limit in US dollars on one session, measured at public list prices. |
 | [Streaming refusals](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/handle-streaming-refusals) | A streamed response ends with `stop_reason` `"refusal"` when streaming classifiers stop it for a possible policy violation. |
-| [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) | Constrains Claude’s response to a JSON schema that you give, so the output is valid and parseable. |
+| [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) | Makes Claude’s response follow a JSON schema that you give, so the output is valid and parseable. |
 | [Task budgets](https://platform.claude.com/docs/en/build-with-claude/task-budgets) | Tells Claude how many tokens it has for a full agentic loop, so it can plan its work and finish before the budget runs out. |
 | [Thinking](https://platform.claude.com/docs/en/build-with-claude/thinking) | Claude works through a problem in thinking blocks before it writes its answer. |
-| ↳ [Adaptive thinking](https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost) | Thinking mode in which Claude decides, for each request, whether to think and how much. |
+| ↳ [Adaptive thinking](https://platform.claude.com/docs/en/build-with-claude/thinking/adaptive) | Thinking mode in which Claude decides, for each request, whether to think and how much. |
 | ↳ [Extended thinking](https://platform.claude.com/docs/en/build-with-claude/extended-thinking) | Manual thinking mode in which you set a fixed thinking token budget (`budget_tokens`) on each request. |
+| ↳ [Interleaved thinking](https://platform.claude.com/docs/en/build-with-claude/thinking/interleaved) | Claude thinks between tool calls, about each result, before it acts. |
 | ↳ [Preserved thinking](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking) | Claude uses thinking blocks from earlier turns only if the current model can read them and nothing before them (system prompt, tools, earlier messages) has changed. |
+| ↳ [Progress updates](https://platform.claude.com/docs/en/build-with-claude/thinking/progress-updates) | Short notes that Claude writes between tool calls, returned as text while the reasoning stays hidden. |
+| ↳ [Turning off thinking](https://platform.claude.com/docs/en/build-with-claude/thinking/turn-off) | Answer with no up-front thinking, on the models that allow it. |
 | [Threshold compaction](https://platform.claude.com/docs/en/build-with-claude/compaction-threshold) | Automatic compaction: when a conversation reaches a token threshold, the API summarizes older context inside the request. |
 | [Token counting](https://platform.claude.com/docs/en/build-with-claude/token-counting) | Counts the tokens in a message before you send it to Claude. |
 | [Tool runner](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner) | An SDK helper that runs the tool-use loop for you: it runs your tools when Claude calls them and sends the results back. |
@@ -94,6 +97,8 @@ Features of the Claude Platform that work across its APIs. Each feature’s page
 | [Code execution tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool) | Lets Claude run Python and Bash code in a sandboxed container. |
 | [Context editing](https://platform.claude.com/docs/en/build-with-claude/context-editing) | Clears selected content, such as old tool results or old thinking blocks, from the conversation history as it grows. |
 | [Enterprise Frontier Safeguards](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview) | Zero Data Retention (ZDR) for eligible organizations that use Claude’s most capable models. Sealed Safety Data, the encrypted copies of your prompts and responses, is written to storage that you own. Anthropic Human Review is always off, so your own team reviews flagged cases that automated safety monitoring finds. |
+| ↳ [Enterprise Frontier Safeguards for customer traffic](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms) | Lets an approved company offer Enterprise Frontier Safeguards to its own eligible customers. |
+| ↳ [Safety Cases API](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/safety-cases-api) | Lets your own tools list Safety Cases, read their flagged messages, and send your team’s response. |
 | [Forced tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use) | Makes Claude call a tool, or one specific tool, instead of answering directly. |
 | [Linked billing](https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing) | Lets your customers pay for the Claude usage in your product through their own Claude organization. |
 | [Memory tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool) | Lets Claude store and read information across conversations in a directory of memory files. |

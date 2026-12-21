@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/increase-consistency
-fetched_at: 2026-12-14T15:06:01.475403+00:00
+fetched_at: 2026-12-21T06:41:45.646722+00:00
 fetch_method: mintlify_md
 ---
 
@@ -10,15 +10,7 @@ url: https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails
 description: Make Claude's outputs more consistent by specifying exact formats, prefilling responses, constraining with examples, and grounding answers in retrieval.
 ---
 
-<Tip>
-  **For guaranteed JSON schema conformance**
-
-  If you need Claude to always output valid JSON that conforms to a specific schema, use [Structured Outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) instead of the prompt engineering techniques below. Structured outputs provide guaranteed schema compliance and are specifically designed for this use case.
-
-  The techniques below are useful for general output consistency or when you need flexibility beyond strict JSON schemas.
-</Tip>
-
-Here’s how to make Claude’s responses more consistent:
+Use these prompting techniques to make Claude’s responses more consistent. For JSON that follows a schema, use [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) instead, unless you need more flexibility than a schema allows.
 
 ## Specify the output format you want
 

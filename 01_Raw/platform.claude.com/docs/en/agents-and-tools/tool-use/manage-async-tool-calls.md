@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-async-tool-calls
-fetched_at: 2026-12-14T15:06:24.075891+00:00
+fetched_at: 2026-12-21T06:41:56.704103+00:00
 fetch_method: mintlify_md
 ---
 
@@ -37,7 +37,7 @@ If a running result already carried the last output, end the call with a final r
 
 ## Show Claude’s text to the user
 
-Claude’s text doesn’t always reach you as a `text` block. On some models, text that Claude writes before a tool call (including `wait`) can come back as a `thinking` block. At the default `thinking.display` on those models, the block is empty. For the models and the settings, see [Progress updates between tool calls](https://platform.claude.com/docs/en/build-with-claude/thinking#progress-updates) on the Thinking page. There, a progress update is Claude’s own note, not a result that you send.
+Claude’s text doesn’t always reach you as a `text` block. On some models, text that Claude writes before a tool call (including `wait`) can come back as a `thinking` block. At the default `thinking.display` on those models, the block is empty. For the models and the settings, see [Progress updates](https://platform.claude.com/docs/en/build-with-claude/thinking/progress-updates). There, a progress update is Claude’s own note, not a result that you send.
 
 Claude can report on one call and then use `wait` for another, so the report is text before a tool call. If your application has to show such a report, give Claude a tool that sends the user a message:
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/self-hosted-sandboxes-per-session
-fetched_at: 2026-12-14T15:05:56.502217+00:00
+fetched_at: 2026-12-21T06:41:42.208906+00:00
 fetch_method: mintlify_md
 ---
 
@@ -102,7 +102,7 @@ Then, install the chart:
 ```bash
 helm install cma \
   oci://us-docker.pkg.dev/anthropic-public-registry/sandboxes/charts/cma-sandboxes \
-  --version 0.1.1 \
+  --version 0.1.2 \
   --namespace cma \
   -f cma-values.yaml \
   --wait
@@ -139,7 +139,7 @@ A poller on the host claims work and calls your script once for each work item. 
     <File filename="Dockerfile">
       ```dockerfile
       FROM your-base-image
-      ARG ANT_VERSION=2.19.0
+      ARG ANT_VERSION=2.22.0
       ARG TARGETARCH
       RUN ARCH=$([ "$TARGETARCH" = "arm64" ] && echo arm64 || echo amd64) && \
           curl -fsSL "https://github.com/anthropics/anthropic-cli/releases/download/v${ANT_VERSION}/ant_${ANT_VERSION}_linux_${ARCH}.tar.gz" \
@@ -407,6 +407,10 @@ To claim work from your own code instead of `ant beta:worker poll --on-work`, us
   <CodeGroupItem language="Ruby">
     The Ruby SDK does not have a helper that polls for work. To claim work from your own code, call the [Environments Work endpoints](https://platform.claude.com/docs/en/api/beta/environments/work) to poll for an item and acknowledge it.
   </CodeGroupItem>
+
+  <CodeGroupItem language="Rust">
+    The Rust SDK does not have a helper that polls for work. To claim work from your own code, call the [Environments Work endpoints](https://platform.claude.com/docs/en/api/beta/environments/work) to poll for an item and acknowledge it.
+  </CodeGroupItem>
 </CodeGroup>
 
 ## Run the SDK worker inside the sandbox
@@ -515,6 +519,10 @@ Replace the `ant beta:worker run` entrypoint with an SDK entrypoint when the san
   <CodeGroupItem language="Ruby">
     The Ruby SDK does not have `EnvironmentWorker`.
   </CodeGroupItem>
+
+  <CodeGroupItem language="Rust">
+    The Rust SDK does not have `EnvironmentWorker`.
+  </CodeGroupItem>
 </CodeGroup>
 
 ## Stage files for a session
@@ -610,6 +618,15 @@ The cURL sample reads an access token from `ANTHROPIC_AUTH_TOKEN`. To get one, s
     environment_id: environment.id,
     metadata: {input_file: "s3://my-bucket/data.csv"}
   )
+  ```
+
+  ```rust Rust
+  let params = SessionCreateParams::builder()
+      .agent(&agent.id)
+      .environment_id(&environment.id)
+      .metadata([("input_file", "s3://my-bucket/data.csv")])
+      .build();
+  let session = client.beta().sessions().create(params).await?;
   ```
 </CodeGroup>
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/rbac_groups
-fetched_at: 2026-12-07T09:17:26.235837+00:00
+fetched_at: 2026-12-21T06:41:53.191129+00:00
 fetch_method: mintlify_md
 ---
 
@@ -465,7 +465,13 @@ The RBAC Groups API is available to Claude Enterprise organizations only.
 
     default: rbac_group_deleted
 
+  - `rbac_group_id: string`
+
+    ID of the RBAC Group.
+
   - `id: string`
+
+    **Deprecated**: Use `rbac_group_id` instead; `id` always has the same value.
 
     ID of the RBAC Group.
 
@@ -501,6 +507,7 @@ curl https://api.anthropic.com/v1/organizations/rbac_groups/$RBAC_GROUP_ID \
 ```json
 {
   "id": "rbac_group_012rppKaSVsmTo6NqRDXQXNF",
+  "rbac_group_id": "rbac_group_012rppKaSVsmTo6NqRDXQXNF",
   "type": "rbac_group_deleted"
 }
 ```
@@ -519,7 +526,13 @@ curl https://api.anthropic.com/v1/organizations/rbac_groups/$RBAC_GROUP_ID \
 
     default: rbac_group_deleted
 
+  - `rbac_group_id: string`
+
+    ID of the RBAC Group.
+
   - `id: string`
+
+    **Deprecated**: Use `rbac_group_id` instead; `id` always has the same value.
 
     ID of the RBAC Group.
 

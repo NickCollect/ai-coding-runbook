@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/quickstart
-fetched_at: 2026-12-14T15:05:55.036392+00:00
+fetched_at: 2026-12-21T06:41:41.527661+00:00
 fetch_method: mintlify_md
 ---
 
@@ -35,27 +35,16 @@ You need a [client SDK](https://platform.claude.com/docs/en/cli-sdks-libraries/o
 <Steps continued>
   <Step title="Install the CLI" stepNumber={3}>
     <Tabs noDeepLinks>
+      <Tab title="curl (macOS, Linux, WSL)">
+        ```bash
+        curl -fsSL https://platform.claude.com/install/ant.sh | sh
+        ```
+      </Tab>
+
       <Tab title="Homebrew (macOS)">
         ```bash
         brew install anthropics/tap/ant
         ```
-      </Tab>
-
-      <Tab title="curl (Linux/WSL)">
-        For Linux environments, download the release binary directly.
-
-        ```bash
-        VERSION=2.19.0
-        OS=$(uname -s | tr '[:upper:]' '[:lower:]')
-        case $(uname -m) in
-          x86_64) ARCH=amd64 ;;
-          aarch64) ARCH=arm64 ;;
-        esac
-        curl -fsSL "https://github.com/anthropics/anthropic-cli/releases/download/v${VERSION}/ant_${VERSION}_${OS}_${ARCH}.tar.gz" \
-          | sudo tar -xz -C /usr/local/bin ant
-        ```
-
-        You can find all releases on the [GitHub releases page](https://github.com/anthropics/anthropic-cli/releases).
       </Tab>
 
       <Tab title="go install">
@@ -73,7 +62,7 @@ You need a [client SDK](https://platform.claude.com/docs/en/cli-sdks-libraries/o
       </Tab>
     </Tabs>
 
-    On Windows, you can install the CLI inside [Windows Subsystem for Linux (WSL)](https://learn.microsoft.com/windows/wsl/install) with the Linux steps. If you sign in with the CLI inside WSL, also run your code there so that it finds your sign-in.
+    On Windows, you can install the CLI inside [Windows Subsystem for Linux (WSL)](https://learn.microsoft.com/windows/wsl/install) with the curl command. If you sign in with the CLI inside WSL, also run your code there so that it finds your sign-in.
   </Step>
 
   <Step title="Sign in" stepNumber={4}>
@@ -110,27 +99,16 @@ You need a [client SDK](https://platform.claude.com/docs/en/cli-sdks-libraries/o
 To run the CLI examples, install the CLI:
 
 <Tabs noDeepLinks>
+  <Tab title="curl (macOS, Linux, WSL)">
+    ```bash
+    curl -fsSL https://platform.claude.com/install/ant.sh | sh
+    ```
+  </Tab>
+
   <Tab title="Homebrew (macOS)">
     ```bash
     brew install anthropics/tap/ant
     ```
-  </Tab>
-
-  <Tab title="curl (Linux/WSL)">
-    For Linux environments, download the release binary directly.
-
-    ```bash
-    VERSION=2.19.0
-    OS=$(uname -s | tr '[:upper:]' '[:lower:]')
-    case $(uname -m) in
-      x86_64) ARCH=amd64 ;;
-      aarch64) ARCH=arm64 ;;
-    esac
-    curl -fsSL "https://github.com/anthropics/anthropic-cli/releases/download/v${VERSION}/ant_${VERSION}_${OS}_${ARCH}.tar.gz" \
-      | sudo tar -xz -C /usr/local/bin ant
-    ```
-
-    You can find all releases on the [GitHub releases page](https://github.com/anthropics/anthropic-cli/releases).
   </Tab>
 
   <Tab title="go install">
@@ -148,7 +126,7 @@ To run the CLI examples, install the CLI:
   </Tab>
 </Tabs>
 
-On Windows, you can install the CLI inside [Windows Subsystem for Linux (WSL)](https://learn.microsoft.com/windows/wsl/install) with the Linux steps. If you sign in with the CLI inside WSL, also run your code there so that it finds your sign-in.
+On Windows, you can install the CLI inside [Windows Subsystem for Linux (WSL)](https://learn.microsoft.com/windows/wsl/install) with the curl command. If you sign in with the CLI inside WSL, also run your code there so that it finds your sign-in.
 
 ## Agent Skills overview
 
@@ -261,6 +239,15 @@ First, check what Skills are available. Use the Skills API to list all Anthropic
   skills.data.each do |skill|
     puts "#{skill.id}: #{skill.display_name}"
   end
+  ```
+
+  ```rust Rust
+  // List Anthropic-managed Skills
+  let params = SkillListParams::new().source("anthropic");
+  let mut skills = client.skills().list(params).auto_pager();
+  while let Some(skill) = skills.try_next().await? {
+      println!("{}: {}", skill.id, skill.display_name);
+  }
   ```
 </CodeGroup>
 
@@ -508,6 +495,28 @@ Use the PowerPoint Skill to create a presentation about renewable energy. Specif
   )
 
   puts "stop_reason=#{response.stop_reason}, blocks=#{response.content.length}"
+  ```
+
+  ```rust Rust
+  // Create a message with the PowerPoint Skill
+  let container =
+      ContainerParams::new().add_skill(SkillParams::anthropic("pptx").version("latest"));
+  let question = MessageParam::user("Create a presentation about renewable energy with 5 slides");
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeOpus5_5)
+      .max_tokens(16000)
+      .messages([question])
+      .container(container)
+      .add_tool(CodeExecutionTool20260521::new())
+      .build();
+  let response = client.messages().create(params).await?;
+
+  if let Some(stop_reason) = &response.stop_reason {
+      println!(
+          "stop_reason={stop_reason}, blocks={}",
+          response.content.len()
+      );
+  }
   ```
 </CodeGroup>
 
@@ -786,6 +795,29 @@ The presentation was created in the code execution container and saved as a file
     puts "Presentation saved to #{output_path}"
   end
   ```
+
+  ```rust Rust
+  // Extract the file ID. The code execution tool runs the Skill's code through
+  // its Bash sub-tool, and generated files appear as bash_code_execution_output
+  // items inside the bash_code_execution_tool_result block.
+  let file_id = response.content.iter().rev().find_map(|block| {
+      if let ContentBlock::BashCodeExecutionToolResult(block) = block
+          && let BashCodeExecutionToolResultBlockContent::Result(result) = &block.content
+      {
+          result.content.last().map(|output| &output.file_id)
+      } else {
+          None
+      }
+  });
+
+  if let Some(file_id) = file_id {
+      // Download the file and save it
+      let output_path = std::env::temp_dir().join("renewable_energy.pptx");
+      let file_content = client.files().download(file_id).await?;
+      file_content.save_to(&output_path).await?;
+      println!("Presentation saved to {}", output_path.display());
+  }
+  ```
 </CodeGroup>
 
 <Note>
@@ -1008,6 +1040,21 @@ Try these variations:
     tools: [{type: "code_execution_20260521", name: "code_execution"}]
   )
   ```
+
+  ```rust Rust
+  let container =
+      ContainerParams::new().add_skill(SkillParams::anthropic("xlsx").version("latest"));
+  let question =
+      MessageParam::user("Create a quarterly sales tracking spreadsheet with sample data");
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeOpus5_5)
+      .max_tokens(16000)
+      .messages([question])
+      .container(container)
+      .add_tool(CodeExecutionTool20260521::new())
+      .build();
+  let response = client.messages().create(params).await?;
+  ```
 </CodeGroup>
 
 ### Create a Word document
@@ -1222,6 +1269,20 @@ Try these variations:
     tools: [{type: "code_execution_20260521", name: "code_execution"}]
   )
   ```
+
+  ```rust Rust
+  let container =
+      ContainerParams::new().add_skill(SkillParams::anthropic("docx").version("latest"));
+  let question = MessageParam::user("Write a 2-page report on the benefits of renewable energy");
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeOpus5_5)
+      .max_tokens(16000)
+      .messages([question])
+      .container(container)
+      .add_tool(CodeExecutionTool20260521::new())
+      .build();
+  let response = client.messages().create(params).await?;
+  ```
 </CodeGroup>
 
 ### Generate a PDF
@@ -1429,6 +1490,20 @@ Try these variations:
     ],
     tools: [{type: "code_execution_20260521", name: "code_execution"}]
   )
+  ```
+
+  ```rust Rust
+  let container =
+      ContainerParams::new().add_skill(SkillParams::anthropic("pdf").version("latest"));
+  let question = MessageParam::user("Generate a PDF invoice template");
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeOpus5_5)
+      .max_tokens(16000)
+      .messages([question])
+      .container(container)
+      .add_tool(CodeExecutionTool20260521::new())
+      .build();
+  let response = client.messages().create(params).await?;
   ```
 </CodeGroup>
 

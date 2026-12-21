@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/context-windows
-fetched_at: 2026-12-14T15:05:54.368722+00:00
+fetched_at: 2026-12-21T06:41:41.084339+00:00
 fetch_method: mintlify_md
 ---
 
@@ -71,23 +71,12 @@ Everything in the request counts toward the context window: the system prompt, e
 
 ## Context window sizes by model
 
-These models have a 1M-token context window:
+Most Claude models have a 1M-token context window. To find your model’s context window and output limit, see the [All models](https://platform.claude.com/docs/en/models/overview#all-models) table.
 
-* Claude Fable 5.2, Claude Fable 5.1, and Claude Fable 5
-* Claude Mythos 5.2, Claude Mythos 5.1, Claude Mythos 5, and [Claude Mythos Preview](https://anthropic.com/glasswing)
-* Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Opus 4.7, and Claude Opus 4.6
-* Claude Sonnet 5.5, Claude Sonnet 5, and Claude Sonnet 4.6
-* Claude Haiku 5.5
+Before you send a long request, consider its price and size:
 
-Other Claude models have a 200k-token context window.
-
-A single Messages API request to a model with a 1M-token context window can generate up to 128k output tokens (`max_tokens`).
-
-For every model with a 1M-token context window, 1M is the default: you don’t need a beta header, and long-context requests are billed at [standard pricing](https://platform.claude.com/docs/en/about-claude/pricing#long-context-pricing), except on Claude Haiku 5.5, where prompts over 100,000 tokens cost more.
-
-A single request can include up to 600 images or PDF pages (100 for models with a 200k-token context window). If you send many images or large documents, you might reach [request size limits](https://platform.claude.com/docs/en/api/overview#request-size-limits) before the token limit.
-
-See the [All models](https://platform.claude.com/docs/en/models/overview#all-models) table for context window sizes and output limits by model.
+* **Price:** Long-context requests are billed at [standard pricing](https://platform.claude.com/docs/en/about-claude/pricing#long-context-pricing), except on Claude Haiku 5.5, where prompts over 100,000 tokens cost more.
+* **Size:** A single request can include up to 600 images or PDF pages (100 for models with a 200k-token context window). If you send many images or large documents, you might reach [request size limits](https://platform.claude.com/docs/en/api/overview#request-size-limits) before the token limit.
 
 ## The context window with thinking
 
@@ -105,7 +94,7 @@ The API keeps previous thinking blocks by default on these models, where those b
 * Claude Fable 5.2, Claude Fable 5.1, and Claude Fable 5
 * Claude Mythos 5.2, Claude Mythos 5.1, Claude Mythos 5, and Claude Mythos Preview
 
-On earlier Opus and Sonnet models and all Haiku models through Claude Haiku 4.5, the API automatically strips previous thinking blocks from the conversation history when you pass them back. This preserves token capacity for conversation content. For the per-model defaults, see [thinking block preservation by model](https://platform.claude.com/docs/en/build-with-claude/thinking#thinking-block-preservation-by-model). To override the default in either direction, use [thinking block clearing](https://platform.claude.com/docs/en/build-with-claude/context-editing#thinking-block-clearing).
+On earlier Opus and Sonnet models and all Haiku models through Claude Haiku 4.5, the API automatically strips previous thinking blocks from the conversation history when you pass them back. This preserves token capacity for conversation content. For the per-model defaults, see [blocks kept by model](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/context-and-caching#blocks-kept-by-model). To override the default in either direction, use [thinking block clearing](https://platform.claude.com/docs/en/build-with-claude/context-editing#thinking-block-clearing).
 
 The following diagram shows how tokens are managed when thinking is enabled on a model that strips previous thinking blocks:
 
@@ -211,7 +200,7 @@ The following diagram illustrates how tokens are managed when you combine thinki
 
   <Step title="Tool result handling (turn 2)">
     * **Input components:** Every block in the first turn and the `tool_result`. Return the thinking block with the corresponding tool results.
-    * **Output components:** After tool results have been passed back to Claude, Claude responds with only text (no additional thinking until the next `user` message, unless [interleaved thinking](https://platform.claude.com/docs/en/build-with-claude/thinking#interleaved-thinking) is enabled).
+    * **Output components:** After tool results have been passed back to Claude, Claude responds with only text (no additional thinking until the next `user` message, unless [interleaved thinking](https://platform.claude.com/docs/en/build-with-claude/thinking/interleaved) is enabled).
     * **Token calculation:** All input and output components count toward the context window, and all output components are billed as output tokens.
   </Step>
 
@@ -228,10 +217,10 @@ The following diagram illustrates how tokens are managed when you combine thinki
   * The API uses cryptographic signatures to verify thinking block authenticity.
 
 <Note>
-  [Interleaved thinking](https://platform.claude.com/docs/en/build-with-claude/thinking#interleaved-thinking) lets Claude think between tool calls, including after it receives tool results. It is automatic when a request uses adaptive thinking. With manual extended thinking, support depends on the model: see [Interleaved thinking in manual mode](https://platform.claude.com/docs/en/build-with-claude/extended-thinking#interleaved-thinking).
+  [Interleaved thinking](https://platform.claude.com/docs/en/build-with-claude/thinking/interleaved) lets Claude think between tool calls, including after it receives tool results. It is automatic when a request uses adaptive thinking. With manual extended thinking, support depends on the model: see [Interleaving by model](https://platform.claude.com/docs/en/build-with-claude/extended-thinking/reference#interleaving-by-model).
 </Note>
 
-For more information about using tools with thinking, see [Thinking with tool use](https://platform.claude.com/docs/en/build-with-claude/thinking#thinking-with-tool-use).
+For more information about using tools with thinking, see [Thinking with tool use](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/tool-use).
 
 To reduce the context consumed by the tool definitions themselves, see [Manage tool context](https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-tool-context), or defer tool definitions with the [tool search tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool).
 
@@ -239,7 +228,7 @@ To reduce the context consumed by the tool definitions themselves, see [Manage t
 
 Only Claude Sonnet 4.5 and Claude Haiku 4.5 have **context awareness:** these models track their remaining context window throughout a conversation. This lets the model manage long-running tasks against the space that remains rather than guess how many tokens are left. Context awareness is automatic: there is nothing for you to enable, and you never send the tags shown in this section yourself. The API injects them.
 
-No other model receives these tags. To give a model an explicit budget, use [task budgets](https://platform.claude.com/docs/en/build-with-claude/task-budgets) on a [model that supports them](https://platform.claude.com/docs/en/build-with-claude/task-budgets#feature-support). Task budgets are in beta.
+No other model receives these tags. To give a model an explicit budget, use [task budgets](https://platform.claude.com/docs/en/build-with-claude/task-budgets) on a [model that supports them](https://platform.claude.com/docs/en/build-with-claude/task-budgets#feature-availability). Task budgets are in beta.
 
 Claude Sonnet 4.5 is retired on [Anthropic-operated platforms](https://platform.claude.com/docs/en/about-claude/model-deprecations#overview). For its retirement date and recommended replacement, see [Model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations#2026-09-30-claude-sonnet-4-5-model). [Partner-operated platforms](https://platform.claude.com/docs/en/about-claude/model-deprecations#overview) set their own retirement schedules.
 

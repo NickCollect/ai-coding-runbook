@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/models/sonnet-5/overview
-fetched_at: 2026-12-07T09:17:20.392635+00:00
+fetched_at: 2026-12-21T06:41:45.932973+00:00
 fetch_method: mintlify_md
 ---
 
@@ -104,10 +104,10 @@ Context window: 1M tokens · Max output: 128K tokens · Input pricing: $2 / MTok
   </Card>
 
   <Card title="Prompting Claude Sonnet 5" icon="lightbulb" href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5">
-    Model-specific prompting guidance.
+    Behavioral differences and prompting patterns specific to Claude Sonnet 5.
   </Card>
 
-  <Card title="Adaptive thinking" icon="brain" href="https://platform.claude.com/docs/en/build-with-claude/thinking">
+  <Card title="Adaptive thinking" icon="brain" href="https://platform.claude.com/docs/en/build-with-claude/thinking/adaptive">
     On by default on Claude Sonnet 5. Steer depth with `effort`.
   </Card>
 
@@ -116,7 +116,7 @@ Context window: 1M tokens · Max output: 128K tokens · Input pricing: $2 / MTok
   </Card>
 
   <Card title="Context windows" icon="stack" href="https://platform.claude.com/docs/en/build-with-claude/context-windows">
-    Holds 1M tokens by default. How the window is counted and managed.
+    What counts toward the 1M-token context window and how to manage it.
   </Card>
 </CardGroup>
 

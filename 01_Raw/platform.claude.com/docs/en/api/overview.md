@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/overview
-fetched_at: 2026-12-07T09:17:21.103188+00:00
+fetched_at: 2026-12-21T06:41:46.819244+00:00
 fetch_method: mintlify_md
 ---
 
@@ -204,7 +204,7 @@ The Claude API is available in [many countries and regions](https://platform.cla
   </Card>
 
   <Card title="Client SDKs" icon="code" href="https://platform.claude.com/docs/en/cli-sdks-libraries/overview">
-    Python, TypeScript, C#, Go, Java, PHP, and Ruby
+    Python, TypeScript, C#, Go, Java, PHP, Ruby, and Rust (in beta)
   </Card>
 
   <Card title="Rate limits" icon="gauge" href="https://platform.claude.com/docs/en/api/rate-limits">

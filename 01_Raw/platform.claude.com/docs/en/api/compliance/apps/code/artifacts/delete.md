@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/compliance/apps/code/artifacts/delete
-fetched_at: 2026-12-14T15:06:23.838276+00:00
+fetched_at: 2026-12-21T06:41:56.110409+00:00
 fetch_method: mintlify_md
 ---
 
@@ -47,9 +47,15 @@ when the server cannot delete in every organization that the key reaches.
 
   default: code_artifact_deleted
 
-- `id: string`
+- `code_artifact_id: string`
 
   The ID of the Artifact that was deleted
+
+- `id: string`
+
+  **Deprecated**: Use `code_artifact_id` instead; `id` always has the same value.
+
+  Use `code_artifact_id` instead; it has the same value.
 
 ## Example
 
@@ -64,6 +70,7 @@ curl https://api.anthropic.com/v1/compliance/apps/code/artifacts/$ARTIFACT_ID \
 
 ```json
 {
+  "code_artifact_id": "cart_xyz789",
   "id": "cart_xyz789",
   "type": "code_artifact_deleted"
 }

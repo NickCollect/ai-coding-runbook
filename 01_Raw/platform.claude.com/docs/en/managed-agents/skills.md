@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/skills
-fetched_at: 2026-12-07T09:17:17.950676+00:00
+fetched_at: 2026-12-21T06:41:42.009316+00:00
 fetch_method: mintlify_md
 ---
 
@@ -51,6 +51,8 @@ Skills reach your agent in two ways: attach them through the agent’s `skills` 
 * **Custom skills:** Skills you author and upload to your workspace.
 
 To learn how to author custom skills, see [Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) and [Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices). To upload a custom skill to your workspace, see [Create a custom skill](https://platform.claude.com/docs/en/managed-agents/skills#create-a-custom-skill).
+
+On Amazon Bedrock, agents get skills from folders, without the Skills API or a GitHub repository, as [Claude Managed Agents for Amazon Bedrock](https://platform.claude.com/docs/en/managed-agents/amazon-bedrock#what-differs-from-the-other-guides) explains.
 
 ## Create a custom skill
 
@@ -228,6 +230,22 @@ These examples omit the optional `display_name` (java, php: `displayName`; cshar
 
   puts "Created skill: #{skill.id}"
   puts "Latest version: #{skill.latest_version_id}"
+  ```
+
+  ```rust Rust
+  use anthropic::{Client, Upload};
+
+  #[tokio::main]
+  async fn main() -> anthropic::Result<()> {
+      let client = Client::from_env()?;
+
+      let files = Upload::from_dir("example_skill").await?;
+      let skill = client.skills().create(files).await?;
+
+      println!("Created skill: {}", skill.id);
+      println!("Latest version: {}", skill.latest_version_id);
+      Ok(())
+  }
   ```
 
   ```hcl Terraform
@@ -428,6 +446,33 @@ Each entry in the `skills` (csharp, go: `Skills`) array uses the following field
       {type: "custom", skill_id: "skill_01AbCdEfGhIjKlMnOpQrStUv", version: "latest"}
     ]
   )
+  ```
+
+  ```rust Rust
+  use anthropic::{
+      Client,
+      types::beta::agents::{
+          AgentCreateParams, BetaManagedAgentsAnthropicSkillParams,
+          BetaManagedAgentsCustomSkillParams, BetaManagedAgentsModel,
+      },
+  };
+
+  #[tokio::main]
+  async fn main() -> anthropic::Result<()> {
+      let client = Client::from_env()?;
+
+      let custom_skill =
+          BetaManagedAgentsCustomSkillParams::new("skill_01AbCdEfGhIjKlMnOpQrStUv").version("latest");
+      let params = AgentCreateParams::builder()
+          .name("Financial Analyst")
+          .model(BetaManagedAgentsModel::ClaudeOpus5_5)
+          .system("You are a financial analysis agent.")
+          .add_skill(BetaManagedAgentsAnthropicSkillParams::new("xlsx"))
+          .add_skill(custom_skill)
+          .build();
+      let agent = client.beta().agents().create(params).await?;
+      Ok(())
+  }
   ```
 
   ```hcl Terraform
@@ -636,6 +681,18 @@ To load skills from a repository, create a session that mounts it. This is the s
       }
     ]
   )
+  ```
+
+  ```rust Rust
+  let repo = BetaManagedAgentsGitHubRepositoryResourceParams::new("https://github.com/org/repo")
+      .mount_path("/workspace/repo")
+      .authorization_token("ghp_your_github_token");
+  let params = SessionCreateParams::builder()
+      .agent(&agent.id)
+      .environment_id(&environment.id)
+      .add_resource(repo)
+      .build();
+  let session = client.beta().sessions().create(params).await?;
   ```
 </CodeGroup>
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/about-claude/model-deprecations
-fetched_at: 2026-12-07T09:17:20.500031+00:00
+fetched_at: 2026-12-21T06:41:46.102054+00:00
 fetch_method: mintlify_md
 ---
 
@@ -116,7 +116,7 @@ This retirement includes `claude-opus-4-5`, the same model’s ID without a date
 
 To migrate, see [Migrating from Claude Opus 4.5 or earlier](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#migrating-from-claude-opus-45) in the Claude Opus 5.5 migration guide.
 
-If you use a platform other than the Claude API, see [Overview](https://platform.claude.com/docs/en/about-claude/model-deprecations#overview) for which dates apply. For what to change, see [Migrating to replacements](https://platform.claude.com/docs/en/about-claude/model-deprecations#migrating-to-replacements).
+If you use a platform other than the Claude API, see [which retirement dates apply](https://platform.claude.com/docs/en/about-claude/model-deprecations#overview).
 
 ### 2026-09-30: Claude Sonnet 4.5 model
 
@@ -134,7 +134,7 @@ This retirement includes `claude-sonnet-4-5`, the same model’s ID without a da
 
 To migrate, see [Migrating from Claude Sonnet 4.5 or earlier](https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide#migrating-from-sonnet-45) in the Claude Sonnet 5.5 migration guide.
 
-If you use a platform other than the Claude API, see [Overview](https://platform.claude.com/docs/en/about-claude/model-deprecations#overview) for which dates apply.
+If you use a platform other than the Claude API, see [which retirement dates apply](https://platform.claude.com/docs/en/about-claude/model-deprecations#overview).
 
 ### 2026-06-05: Claude Opus 4.1 model
 

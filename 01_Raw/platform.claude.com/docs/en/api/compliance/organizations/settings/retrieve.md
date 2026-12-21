@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/compliance/organizations/settings/retrieve
-fetched_at: 2026-12-14T15:06:22.675131+00:00
+fetched_at: 2026-12-21T06:41:55.568799+00:00
 fetch_method: mintlify_md
 ---
 
@@ -112,11 +112,14 @@ on for this organization, and is omitted on plans without the Compliance API.
 
     A setting whose enforced value is a single true/false flag.
 
+    `claude_science_enabled` is the setting for the standalone Claude Science
+    desktop app. It can be false while members use Claude Science in Claude.
+
     - `type: optional "boolean"`
 
       default: boolean
 
-    - `name: "access_transparency_enabled" or "ai_powered_artifacts_enabled" or "analytics_api_enabled" or 115 more`
+    - `name: "access_transparency_enabled" or "ai_powered_artifacts_enabled" or "analytics_api_enabled" or 119 more`
 
       - `"access_transparency_enabled"`
 
@@ -155,6 +158,10 @@ on for this organization, and is omitted on plans without the Compliance API.
       - `"artifact_type_slides_enabled"`
 
       - `"ask_your_org_enabled"`
+
+      - `"browser_captcha_attempts_enabled"`
+
+      - `"browser_sign_in_code_lookup_enabled"`
 
       - `"built_in_browser_data_import_enabled"`
 
@@ -253,6 +260,10 @@ on for this organization, and is omitted on plans without the Compliance API.
       - `"computer_access_enabled"`
 
       - `"connector_domain_guard_enabled"`
+
+      - `"connector_file_downloads_enabled"`
+
+      - `"connector_file_uploads_enabled"`
 
       - `"connector_requests_enabled"`
 

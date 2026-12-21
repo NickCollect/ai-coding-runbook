@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/environments
-fetched_at: 2026-12-14T15:05:56.288775+00:00
+fetched_at: 2026-12-21T06:41:42.103576+00:00
 fetch_method: mintlify_md
 ---
 
@@ -179,6 +179,15 @@ This page covers `type: cloud` environments. To run sandboxes on your own infras
   puts "Environment ID: #{environment.id}"
   ```
 
+  ```rust Rust
+  let networking = BetaLimitedNetworkParams::new().allow_package_managers(true);
+  let config = BetaCloudConfigParams::new().networking(networking);
+  let params = EnvironmentCreateParams::new("python-dev").config(config);
+  let environment = client.beta().environments().create(params).await?;
+
+  println!("Environment ID: {}", environment.id);
+  ```
+
   ```hcl Terraform
   resource "anthropic_beta_environment" "python_dev" {
     name = "python-dev"
@@ -271,6 +280,14 @@ Pass the environment ID as a string when you create a session (see [Start a sess
     agent: agent.id,
     environment_id: environment.id
   )
+  ```
+
+  ```rust Rust
+  let params = SessionCreateParams::builder()
+      .agent(&agent.id)
+      .environment_id(&environment.id)
+      .build();
+  let session = client.beta().sessions().create(params).await?;
   ```
 </CodeGroup>
 
@@ -440,6 +457,32 @@ The `packages` (csharp, go: `Packages`) field installs packages into the sandbox
       networking: {type: "limited", allow_package_managers: true}
     }
   )
+  ```
+
+  ```rust Rust
+  use anthropic::{
+      Client,
+      types::beta::environments::{
+          BetaCloudConfigParams, BetaLimitedNetworkParams, BetaPackagesParams,
+          EnvironmentCreateParams,
+      },
+  };
+
+  #[tokio::main]
+  async fn main() -> anthropic::Result<()> {
+      let client = Client::from_env()?;
+
+      let packages = BetaPackagesParams::new()
+          .pip(["pandas", "numpy", "scikit-learn"])
+          .npm(["express"]);
+      let networking = BetaLimitedNetworkParams::new().allow_package_managers(true);
+      let config = BetaCloudConfigParams::new()
+          .packages(packages)
+          .networking(networking);
+      let params = EnvironmentCreateParams::new("data-analysis").config(config);
+      let environment = client.beta().environments().create(params).await?;
+      Ok(())
+  }
   ```
 
   ```hcl Terraform
@@ -644,6 +687,29 @@ The following example creates an environment with `limited` networking:
       }
     }
   )
+  ```
+
+  ```rust Rust
+  use anthropic::{
+      Client,
+      types::beta::environments::{
+          BetaCloudConfigParams, BetaLimitedNetworkParams, EnvironmentCreateParams,
+      },
+  };
+
+  #[tokio::main]
+  async fn main() -> anthropic::Result<()> {
+      let client = Client::from_env()?;
+
+      let networking = BetaLimitedNetworkParams::new()
+          .allowed_hosts(["api.example.com"])
+          .allow_mcp_servers(true)
+          .allow_package_managers(true);
+      let config = BetaCloudConfigParams::new().networking(networking);
+      let params = EnvironmentCreateParams::new("api-access").config(config);
+      let environment = client.beta().environments().create(params).await?;
+      Ok(())
+  }
   ```
 
   ```hcl Terraform
@@ -899,6 +965,22 @@ Use `unrestricted` only when the agent must reach sites you cannot list in advan
   # Delete an environment
   client.beta.environments.delete(environment.id)
   ```
+
+  ```rust Rust
+  let environments = client.beta().environments();
+
+  // List environments
+  let page = environments.list(EnvironmentListParams::new()).await?;
+
+  // Retrieve a specific environment
+  let env = environments.retrieve(&environment.id).await?;
+
+  // Archive an environment (read-only, no new sessions)
+  environments.archive(&environment.id).await?;
+
+  // Delete an environment
+  environments.delete(&environment.id).await?;
+  ```
 </CodeGroup>
 
 ## Preinstalled runtimes
@@ -923,13 +1005,11 @@ Cloud sandboxes are in beta on every model.
 
 ### API support
 
-#### [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview)
+#### Claude API, [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed)
 
-* Availability: Available
-
-| Status | Cloud platforms | Models |
+| API | Status | Models |
 | ----- | ----- | ----- |
-| Beta | Claude API, [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) | [All models](https://platform.claude.com/docs/en/models/overview) |
+| [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) | Beta | [All models](https://platform.claude.com/docs/en/models/overview) |
 
 ### Required beta headers
 

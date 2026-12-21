@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/models/opus-5-5/migration-guide
-fetched_at: 2026-12-14T15:06:01.870699+00:00
+fetched_at: 2026-12-21T06:41:46.035751+00:00
 fetch_method: mintlify_md
 ---
 
@@ -31,7 +31,7 @@ Read https://platform.claude.com/docs/en/models/opus-5-5/migration-guide and exp
 ```
 
 <Note>
-  This guide covers migrating [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) code. If you use [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview), you usually change only your agent’s `model` field. The [Migrating between model versions](https://platform.claude.com/docs/en/managed-agents/migration#migrating-between-model-versions) section of the Managed Agents Migration page has the details.
+  This guide covers migrating [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) code. If you use [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview), follow the [steps for moving an agent to a new model](https://platform.claude.com/docs/en/managed-agents/migration#prepare-for-the-new-model).
 </Note>
 
 This page lists the code changes for moving to Claude Opus 5.5 from [Claude Opus 5](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#migrating-from-claude-opus-5), [Claude Opus 4.8](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#migrating-from-claude-opus-4-8), [Claude Opus 4.7](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#migrating-from-claude-opus-47), [Claude Opus 4.6 and earlier Opus models](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#migrating-from-claude-opus-46), or [Claude Sonnet 5](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#migrating-from-claude-sonnet-5). Every reader needs [What every request to Claude Opus 5.5 must satisfy](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#request-requirements) and [Handle thinking in every response](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#thinking-in-every-response). Then go to the section for your current model: its first sentence names the other sections that apply to you. The [migration checklist](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#migration-checklist) lists every change by starting model.
@@ -228,17 +228,34 @@ The following request satisfies every item in the list: effort is set, and there
     puts block.text if block.is_a?(Anthropic::Models::TextBlock)
   end
   ```
+
+  ```rust Rust
+  let client = Client::from_env()?;
+
+  let question = MessageParam::user(
+      "Analyze the trade-offs between microservices and monolithic architectures",
+  );
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeOpus5_5)
+      .max_tokens(4096)
+      .messages([question])
+      .output_config(OutputConfig::new().effort(EffortLevel::Medium))
+      .build();
+  let response = client.messages().create(params).await?;
+
+  println!("{}", response.text());
+  ```
 </CodeGroup>
 
 ## Handle thinking in every response
 
 Thinking runs on every Claude Opus 5.5 request, so every response can start with `thinking` blocks, and `max_tokens` covers thinking plus text. If your code already runs with thinking on, items 1 to 3 are likely in place: check items 4 and 5. If it ran without thinking, on any earlier model, each item is a change.
 
-1. **`max_tokens` covers thinking plus text:** On Claude Opus 4.8 and earlier Opus models, requests without a `thinking` field run without thinking. Claude Opus 5 and Claude Sonnet 5 accept `thinking: {"type": "disabled"}`. On Claude Opus 5.5, every request runs with [adaptive thinking](https://platform.claude.com/docs/en/build-with-claude/thinking). `max_tokens` remains a hard limit on total output, thinking plus response text, so revisit it for workloads that ran without thinking. Thinking tokens are billed as output tokens even when the thinking text is not returned to you, so such a workload can produce more output tokens per request. See [Cost control](https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost#cost-control). To spend fewer tokens on thinking, lower the [effort](https://platform.claude.com/docs/en/build-with-claude/effort) level. If you run at `xhigh` or `max` effort, set a large `max_tokens` so the model has room to think and act; start at 64k tokens and tune from there. If your prompts were tuned for running without thinking, see [Prompts written for thinking disabled](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#prompts-written-for-thinking-disabled).
+1. **`max_tokens` covers thinking plus text:** On Claude Opus 4.8 and earlier Opus models, requests without a `thinking` field run without thinking. Claude Opus 5 and Claude Sonnet 5 accept `thinking: {"type": "disabled"}`. On Claude Opus 5.5, every request runs with [adaptive thinking](https://platform.claude.com/docs/en/build-with-claude/thinking). `max_tokens` remains a hard limit on total output, thinking plus response text, so revisit it for workloads that ran without thinking. Thinking tokens are billed as output tokens even when the thinking text is not returned to you, so such a workload can produce more output tokens per request. See [Controlling spend](https://platform.claude.com/docs/en/build-with-claude/thinking/pricing#controlling-spend). To spend fewer tokens on thinking, lower the [effort](https://platform.claude.com/docs/en/build-with-claude/effort) level. If you run at `xhigh` or `max` effort, set a large `max_tokens` so the model has room to think and act; start at 64k tokens and tune from there. If your prompts were tuned for running without thinking, see [Prompts written for thinking disabled](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#prompts-written-for-thinking-disabled).
 
 2. **Responses start with thinking blocks:** A response can start with one or more `thinking` blocks before the first `text` block. Code that reads the reply by position, such as `content[0].text` or a stream handler that treats the first `content_block_start` event as text, breaks on these responses. Select content blocks by their `type` field instead: read `text` from the blocks whose `type` is `"text"`, and branch on the block type when handling stream events.
 
-3. **Return thinking blocks unmodified in tool-use loops:** If you run a tool-use loop, pass the `thinking` blocks from each assistant response back to the API complete and unmodified when you return tool results, including blocks whose `thinking` field is empty. Echo the assistant message as received rather than filtering its content blocks by type or rebuilding it: the API rejects edited, reordered, or partially dropped thinking blocks with a 400 error. See [Preserving thinking blocks](https://platform.claude.com/docs/en/build-with-claude/thinking#preserving-thinking-blocks).
+3. **Return thinking blocks unmodified in tool-use loops:** If you run a tool-use loop, pass the `thinking` blocks from each assistant response back to the API complete and unmodified when you return tool results, including blocks whose `thinking` field is empty. Echo the assistant message as received rather than filtering its content blocks by type or rebuilding it: the API rejects edited, reordered, or partially dropped thinking blocks with a 400 error. See [Send thinking blocks back](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/blocks#send-thinking-blocks-back).
 
 4. **Thinking text is omitted by default:** `thinking.display` defaults to `"omitted"`, so `thinking` blocks arrive with an empty `thinking` field alongside their `signature`. Treat the `thinking` field as display text only. To receive readable summaries instead, set `thinking.display` to `"summarized"`:
 
@@ -285,9 +302,13 @@ Thinking runs on every Claude Opus 5.5 request, so every response can start with
        display: "summarized"
      }
      ```
+
+     ```rust Rust
+     let thinking = ThinkingConfigAdaptive::new().display(ThinkingDisplayMode::Summarized);
+     ```
    </CodeGroup>
 
-   If your product streams reasoning to users, the default appears as a long pause before output starts; set `display: "summarized"` to restore visible progress during thinking. See [Controlling thinking display](https://platform.claude.com/docs/en/build-with-claude/thinking#controlling-thinking-display).
+   If your product streams reasoning to users, the default appears as a long pause before output starts; set `display: "summarized"` to restore visible progress during thinking. See [Display values](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration#display-values).
 
 5. **Text between tool calls arrives in thinking blocks:** The short notes the model writes between tool calls come back as `thinking` blocks, which are empty at the default display. See [Text between tool calls is returned in thinking blocks](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#text-between-tool-calls).
 
@@ -351,7 +372,7 @@ Work down the groups and stop after the one that names your current model: every
 
 * Remove any assistant-message prefills; Claude Opus 4.6 already rejects them.
 * Verify tool call JSON parsing uses a standard JSON parser.
-* Move from `client.beta.messages.create()` (csharp: `client.Beta.Messages.Create()`; go: `client.Beta.Messages.New()`; java: `client.beta().messages().create()`; php: `$client->beta->messages->create()`; cli: `ant beta:messages create`) to `client.messages.create()` (csharp: `client.Messages.Create()`; go: `client.Messages.New()`; java: `client.messages().create()`; php: `$client->messages->create()`; cli: `ant messages create`): adaptive thinking and effort need no beta namespace.
+* Move from `client.beta.messages.create()` (csharp: `client.Beta.Messages.Create()`; go: `client.Beta.Messages.New()`; java, rust: `client.beta().messages().create()`; php: `$client->beta->messages->create()`; cli: `ant beta:messages create`) to `client.messages.create()` (csharp: `client.Messages.Create()`; go: `client.Messages.New()`; java, rust: `client.messages().create()`; php: `$client->messages->create()`; cli: `ant messages create`): adaptive thinking and effort need no beta namespace.
 * Remove the `effort-2025-11-24` beta header (the effort parameter does not require it).
 * Replace the `fine-grained-tool-streaming-2025-05-14` beta header with `eager_input_streaming: true` on each user-defined tool that needs fine-grained streaming.
 * Remove the `interleaved-thinking-2025-05-14` beta header (adaptive thinking enables interleaved thinking automatically).
@@ -485,6 +506,16 @@ Before. Claude Opus 5 accepts this request, and Claude Opus 5.5 rejects it with 
     messages: [{ role: "user", content: "..." }]
   )
   ```
+
+  ```rust Rust
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeOpus5)
+      .max_tokens(16_000)
+      .thinking(ThinkingConfigParam::disabled())
+      .messages([MessageParam::user("...")])
+      .build();
+  client.messages().create(params).await?;
+  ```
 </CodeGroup>
 
 After:
@@ -587,11 +618,22 @@ After:
     messages: [{ role: "user", content: "..." }]
   )
   ```
+
+  ```rust Rust
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeOpus5_5)
+      .max_tokens(16_000)
+      // thinking is always on; effort is the control
+      .output_config(OutputConfig::new().effort(EffortLevel::Low))
+      .messages([MessageParam::user("...")])
+      .build();
+  client.messages().create(params).await?;
+  ```
 </CodeGroup>
 
 #### Forced tool use is not supported
 
-`tool_choice` types `any` and `tool` return a 400 error (`tool_choice: type "tool" and "any" are not supported for this model.`), including on the token counting endpoint. Use `auto` with [strict tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use) or [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), and say in the prompt when the tool applies. Strict tool use accepts a subset of JSON Schema, so check each tool’s `input_schema` before you add `strict: true`. Every object in the schema must set `additionalProperties: false`; see [JSON Schema limitations](https://platform.claude.com/docs/en/build-with-claude/structured-outputs#json-schema-limitations). See [Forced tool use is not supported](https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5#forced-tool-use-is-not-supported).
+`tool_choice` types `any` and `tool` return a 400 error (`tool_choice: type "tool" and "any" are not supported for this model.`), including on the token counting endpoint. Use `auto` with [strict tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use) or [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), and say in the prompt when the tool applies. Strict tool use accepts a subset of JSON Schema, so check each tool’s `input_schema` before you add `strict: true`. Every object in the schema must set `additionalProperties: false`; see [JSON Schema limitations](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules#json-schema-limitations). See [Forced tool use is not supported](https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5#forced-tool-use-is-not-supported).
 
 Before. Claude Opus 5 accepts this request, and Claude Opus 5.5 rejects it with a 400 error:
 
@@ -721,6 +763,17 @@ Before. Claude Opus 5 accepts this request, and Claude Opus 5.5 rejects it with 
     tool_choice: Anthropic::ToolChoiceTool.new(name: "get_weather"),
     messages: [{ role: "user", content: "What is the weather in Paris?" }]
   )
+  ```
+
+  ```rust Rust
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeOpus5)
+      .max_tokens(1024)
+      .tools(tools)
+      .tool_choice(ToolChoice::tool("get_weather"))
+      .messages([MessageParam::user("What is the weather in Paris?")])
+      .build();
+  client.messages().create(params).await?;
   ```
 </CodeGroup>
 
@@ -901,6 +954,19 @@ After:
     ]
   )
   ```
+
+  ```rust Rust
+  let question = MessageParam::user("What is the weather in Paris? Use the get_weather tool.");
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeOpus5_5)
+      .max_tokens(1024)
+      // strict tool use: every call matches the tool's input_schema
+      .tools(tools.map(|tool| tool.strict(true)))
+      .tool_choice(ToolChoice::auto())
+      .messages([question])
+      .build();
+  client.messages().create(params).await?;
+  ```
 </CodeGroup>
 
 #### Thinking blocks are tied to the model and the conversation
@@ -1070,6 +1136,21 @@ Before. Claude Opus 5 accepts this request, and Claude Opus 5.5 rejects it with 
     messages: [{ role: "user", content: "Open the display settings." }]
   )
   ```
+
+  ```rust Rust
+  let computer = BetaToolComputerUse20251124::builder()
+      .display_width_px(1024)
+      .display_height_px(768)
+      .build();
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeOpus5)
+      .max_tokens(4096)
+      .add_beta(AnthropicBeta::ComputerUse2025_11_24)
+      .add_tool(computer)
+      .messages([BetaMessageParam::user("Open the display settings.")])
+      .build();
+  client.beta().messages().create(params).await?;
+  ```
 </CodeGroup>
 
 After:
@@ -1174,17 +1255,28 @@ After:
     messages: [{ role: "user", content: "Open the display settings." }]
   )
   ```
+
+  ```rust Rust
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeOpus5_5)
+      .max_tokens(4096)
+      // no beta header; the toolset entry takes no name or display size
+      .add_tool(ComputerToolset20260801::new())
+      .messages([MessageParam::user("Open the display settings.")])
+      .build();
+  client.messages().create(params).await?;
+  ```
 </CodeGroup>
 
 ### Text between tool calls is returned in thinking blocks
 
-On Claude Opus 5, text the model writes between tool calls comes back as `text` blocks. On Claude Opus 5.5, that narration comes back as [progress-update `thinking` blocks](https://platform.claude.com/docs/en/build-with-claude/thinking#progress-updates), at most one before each tool call. At the default `thinking.display` of `"omitted"`, their `thinking` field is empty. No request fails, but an application that streams that text to its users as progress updates stops showing it.
+On Claude Opus 5, text the model writes between tool calls comes back as `text` blocks. On Claude Opus 5.5, that narration comes back as [progress-update `thinking` blocks](https://platform.claude.com/docs/en/build-with-claude/thinking/progress-updates), at most one before each tool call. At the default `thinking.display` of `"omitted"`, their `thinking` field is empty. No request fails, but an application that streams that text to its users as progress updates stops showing it.
 
 To restore the updates, set a `display` value and read their summaries from `thinking` blocks. The value `"updates"` returns the summaries while reasoning stays hidden, and `"summarized"` returns both, mixed together. The `"updates"` value is in beta and needs the `thinking-display-updates-2026-08-18` beta header. Then, render each non-empty `thinking` block ahead of the `tool_use` block it precedes, and pass the blocks back unchanged with the rest of the assistant turn. See [User-facing progress updates](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#user-facing-progress-updates).
 
 ### Safety classifiers and fallback
 
-Claude Opus 5.5 can return `stop_reason: "refusal"` with a `stop_details` category. Its classifiers cover a broader set of categories than Claude Opus 5’s. Expect `stop_details.category` values such as `"bio"` and `"cryptanalysis"` in addition to `"cyber"` and `"reasoning_extraction"`. See the [refusal category table](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#refusal-response). Handle refusals and configure [server-side fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#server-side-fallback) or your own retry. Server-side fallback is in beta on the Claude API and Claude Models on Google Cloud (Anthropic managed). With `fallbacks: "default"`, the API doesn’t retry `"reasoning_extraction"` declines and returns them to you. See [Refusals and fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback) and [Safeguard refusals](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#safeguard-refusals).
+Claude Opus 5.5 can return `stop_reason: "refusal"` with a `stop_details` category. Its classifiers cover a broader set of categories than Claude Opus 5’s. Expect `stop_details.category` values such as `"bio"` and `"cryptanalysis"` in addition to `"cyber"` and `"reasoning_extraction"`. See [Refusal categories](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/categories). Handle refusals and configure [server-side fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback) or your own retry. Server-side fallback is in beta on the Claude API and Claude Models on Google Cloud (Anthropic managed). With `fallbacks: "default"`, the API doesn’t retry `"reasoning_extraction"` declines and returns them to you. See [Refusals and fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback) and [Safeguard refusals](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#safeguard-refusals).
 
 ### Recommended changes
 
@@ -1377,6 +1469,18 @@ Then apply the following changes, which took effect in Claude Opus 4.7. The mode
        ]
      )
      ```
+
+     ```rust Rust
+     let client = Client::from_env()?;
+
+     let params = MessageCreateParams::builder()
+         .model(Model::ClaudeOpus4_6)
+         .max_tokens(16_000)
+         .thinking(ThinkingConfigParam::enabled(10_000))
+         .messages([MessageParam::user("...")])
+         .build();
+     client.messages().create(params).await?;
+     ```
    </CodeGroup>
 
    After (Claude Opus 5.5), where the model ID, `thinking`, and `output_config` lines differ:
@@ -1518,6 +1622,19 @@ Then apply the following changes, which took effect in Claude Opus 4.7. The mode
        ]
      )
      ```
+
+     ```rust Rust
+     let client = Client::from_env()?;
+
+     let params = MessageCreateParams::builder()
+         .model(Model::ClaudeOpus5_5)
+         .max_tokens(16_000)
+         .thinking(ThinkingConfigParam::adaptive())
+         .output_config(OutputConfig::new().effort(EffortLevel::High)) // or Max, XHigh, Medium, Low
+         .messages([MessageParam::user("...")])
+         .build();
+     client.messages().create(params).await?;
+     ```
    </CodeGroup>
 
    Adaptive thinking is steerable through prompting and the [effort parameter](https://platform.claude.com/docs/en/build-with-claude/effort), which replaces the thinking budget as the way to control how much the model reasons. Run an effort sweep on your own evals rather than translating a `budget_tokens` value. The [effort levels table](https://platform.claude.com/docs/en/build-with-claude/effort#effort-levels) describes when to use each level, and [Recommended effort levels for Claude Opus 5.5](https://platform.claude.com/docs/en/build-with-claude/effort#recommended-effort-levels-for-claude-opus-5-5) covers this model.
@@ -1571,7 +1688,7 @@ To migrate from Claude Opus 4.5, Claude Opus 4.1, or an earlier model directly t
 
 The first item is required on Claude Opus 5.5; the rest are recommended.
 
-1. **Migrate to adaptive thinking (required):** `thinking: {"type": "enabled", "budget_tokens": N}` returns a 400 error on Claude Opus 4.7 and later models. The before and after is item 1 of the [breaking changes for migrating from Claude Opus 4.6](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#opus-46-breaking-changes). The migration also moves from `client.beta.messages.create()` (csharp: `client.Beta.Messages.Create()`; go: `client.Beta.Messages.New()`; java: `client.beta().messages().create()`; php: `$client->beta->messages->create()`; cli: `ant beta:messages create`) to `client.messages.create()` (csharp: `client.Messages.Create()`; go: `client.Messages.New()`; java: `client.messages().create()`; php: `$client->messages->create()`; cli: `ant messages create`): adaptive thinking and effort do not require the beta SDK namespace or any beta headers.
+1. **Migrate to adaptive thinking (required):** `thinking: {"type": "enabled", "budget_tokens": N}` returns a 400 error on Claude Opus 4.7 and later models. The before and after is item 1 of the [breaking changes for migrating from Claude Opus 4.6](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#opus-46-breaking-changes). The migration also moves from `client.beta.messages.create()` (csharp: `client.Beta.Messages.Create()`; go: `client.Beta.Messages.New()`; java, rust: `client.beta().messages().create()`; php: `$client->beta->messages->create()`; cli: `ant beta:messages create`) to `client.messages.create()` (csharp: `client.Messages.Create()`; go: `client.Messages.New()`; java, rust: `client.messages().create()`; php: `$client->messages->create()`; cli: `ant messages create`): adaptive thinking and effort do not require the beta SDK namespace or any beta headers.
 
 2. **Remove effort beta header:** The effort parameter does not require a beta header. Remove the `effort-2025-11-24` beta from your requests.
 
@@ -1663,6 +1780,14 @@ To migrate from Claude Opus 4.1 or earlier models directly to Claude Opus 5.5:
      # After
      tools = [{ type: "text_editor_20250728", name: "str_replace_based_edit_tool" }]
      ```
+
+     ```rust Rust
+     // Before
+     let tools = [ToolTextEditor20250124::new()];
+
+     // After
+     let tools = [ToolTextEditor20250728::new()];
+     ```
    </CodeGroup>
 
    * **Text editor:** Use `text_editor_20250728` and `str_replace_based_edit_tool`. See the [Text editor tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/text-editor-tool) documentation for details.
@@ -1731,6 +1856,14 @@ To migrate from Claude Opus 4.1 or earlier models directly to Claude Opus 5.5:
        # Handle refusal appropriately
      end
      ```
+
+     ```rust Rust
+     let response = client.messages().create(params).await?; // your existing request
+
+     if response.stop_reason == Some(StopReason::Refusal) {
+         // Handle refusal appropriately
+     }
+     ```
    </CodeGroup>
 
 4. **Handle the `model_context_window_exceeded` stop reason**
@@ -1794,6 +1927,14 @@ To migrate from Claude Opus 4.1 or earlier models directly to Claude Opus 5.5:
      if response.stop_reason == :model_context_window_exceeded
        # Handle context window limit appropriately
      end
+     ```
+
+     ```rust Rust
+     let response = client.messages().create(params).await?; // your existing request
+
+     if response.stop_reason == Some(StopReason::ModelContextWindowExceeded) {
+         // Handle context window limit appropriately
+     }
      ```
    </CodeGroup>
 

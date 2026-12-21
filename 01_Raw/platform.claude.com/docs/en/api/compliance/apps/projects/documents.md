@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/compliance/apps/projects/documents
-fetched_at: 2026-11-16T07:31:00.648494+00:00
+fetched_at: 2026-12-21T06:41:55.997025+00:00
 fetch_method: mintlify_md
 ---
 
@@ -219,9 +219,15 @@ Hard-deletes the project document permanently.
 
   default: claude_project_document_deleted
 
-- `id: string`
+- `claude_project_document_id: string`
 
   The ID of the project document that was deleted
+
+- `id: string`
+
+  **Deprecated**: Use `claude_project_document_id` instead; `id` always has the same value.
+
+  Use `claude_project_document_id` instead; it has the same value.
 
 ### Example
 
@@ -237,6 +243,7 @@ curl https://api.anthropic.com/v1/compliance/apps/projects/documents/$DOCUMENT_I
 ```json
 {
   "id": "id",
+  "claude_project_document_id": "claude_project_document_id",
   "type": "claude_project_document_deleted"
 }
 ```
@@ -291,9 +298,15 @@ curl https://api.anthropic.com/v1/compliance/apps/projects/documents/$DOCUMENT_I
 
     default: claude_project_document_deleted
 
-  - `id: string`
+  - `claude_project_document_id: string`
 
     The ID of the project document that was deleted
+
+  - `id: string`
+
+    **Deprecated**: Use `claude_project_document_id` instead; `id` always has the same value.
+
+    Use `claude_project_document_id` instead; it has the same value.
 
 ### Document Metadata Response
 

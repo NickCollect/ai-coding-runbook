@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/organization/users
-fetched_at: 2026-12-14T15:06:06.615167+00:00
+fetched_at: 2026-12-21T06:41:48.013658+00:00
 fetch_method: mintlify_md
 ---
 
@@ -395,7 +395,13 @@ Remove a member from the organization.
 
   default: user_deleted
 
+- `user_id: string`
+
+  ID of the User.
+
 - `id: string`
+
+  **Deprecated**: Use `user_id` instead; `id` always has the same value.
 
   ID of the User.
 
@@ -435,7 +441,8 @@ curl https://api.anthropic.com/v1/organizations/users/$USER_ID \
 ```json
 {
   "id": "user_01WxYzAbCdEfGhJkMnPqRsTu",
-  "type": "user_deleted"
+  "type": "user_deleted",
+  "user_id": "user_01WxYzAbCdEfGhJkMnPqRsTu"
 }
 ```
 
@@ -511,7 +518,13 @@ curl https://api.anthropic.com/v1/organizations/users/$USER_ID \
 
     default: user_deleted
 
+  - `user_id: string`
+
+    ID of the User.
+
   - `id: string`
+
+    **Deprecated**: Use `user_id` instead; `id` always has the same value.
 
     ID of the User.
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/compliance-sessions
-fetched_at: 2026-12-14T15:06:00.347064+00:00
+fetched_at: 2026-12-21T06:41:45.145105+00:00
 fetch_method: mintlify_md
 ---
 
@@ -52,7 +52,7 @@ Coverage is stable for Cowork sessions (local and remote), Claude Code sessions,
 Capture of local sessions is tied to the Compliance API being enabled for your organization and applies while users are signed in with their Claude Enterprise account. The session endpoints do not return the following:
 
 * Claude Code sessions authenticated with a Claude Console Developer API key, or run through a third-party cloud platform such as Amazon Bedrock, Claude Models on Google Cloud (Google managed), or Microsoft Foundry.
-* [Claude Code cloud sessions](https://code.claude.com/docs/en/claude-code-on-the-web) (including [Claude Code cloud scheduled tasks](https://code.claude.com/docs/en/routines)), which run on cloud infrastructure instead of the user’s machine. These cloud sessions are not remote sessions, even though both run in the cloud, unless they belong to a project in the [new projects experience](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#the-new-projects-experience). The remote session endpoints return sessions from Cowork, Claude Tag, and the new projects experience only.
+* [Claude Code cloud sessions](https://code.claude.com/docs/en/claude-code-on-the-web) (including [Claude Code cloud scheduled tasks](https://code.claude.com/docs/en/routines)), which run on cloud infrastructure instead of the user’s machine. These cloud sessions are not remote sessions, even though both run in the cloud, unless they belong to a project in the [new projects experience](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#the-new-projects-experience). The remote session endpoints return sessions from Cowork, Claude Tag, [Claude Duet](https://platform.claude.com/docs/en/manage-claude/compliance-sessions#claude-duet-sessions), and the new projects experience only.
 * Local sessions from products other than Cowork and Claude Code in organizations with [HIPAA readiness](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#hipaa-readiness) enabled. In those organizations, the local session endpoints return Cowork and Claude Code sessions only, and captured session content is stored for 30 days.
 * Local sessions for which [zero data retention (ZDR)](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#zero-data-retention-zdr-scope) is in effect. These sessions are excluded from list results, and the retrieve and messages endpoints return 404 for them.
 
@@ -115,7 +115,10 @@ curl --fail-with-body -sS -G \
       },
       "product_surface": "cowork",
       "created_at": "2026-07-09T14:02:11Z",
-      "updated_at": "2026-07-09T14:02:38Z"
+      "updated_at": "2026-07-09T14:02:38Z",
+      "tags": {
+        "cost_code": "CC-4410"
+      }
     },
     {
       "type": "compliance_local_session",
@@ -128,7 +131,8 @@ curl --fail-with-body -sS -G \
       },
       "product_surface": "claude_code",
       "created_at": "2026-07-08T09:15:43Z",
-      "updated_at": "2026-07-08T09:52:10Z"
+      "updated_at": "2026-07-08T09:52:10Z",
+      "tags": {}
     }
   ],
   "next_page": "page_AAEfQx7mPdLkq9Rt2VwHbZk"
@@ -172,6 +176,20 @@ The value comes from the session’s most recent activity, so it can change over
   **Build forward-compatible handlers.** Pass through unrecognized `product_surface` values, and ignore fields your handler does not expect, so your integration keeps working as new product surfaces ship.
 </Note>
 
+### Tags on a local session
+
+Users can set tags, such as a cost code, on a local Claude Code or Cowork session that isn’t in a claude.ai project. Tags are available to [eligible Claude Enterprise organizations](https://support.claude.com/en/articles/18251257-track-spend-by-cost-code-with-project-tags).
+
+All three local session endpoints return the session’s tags in a `tags` object. The object has the same format as a [chat’s `tags` object](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#tags-on-a-chat). If the API can’t read one session’s tags, the whole request returns a 503 error. Retry it with backoff, as [Local sessions temporarily unavailable](https://platform.claude.com/docs/en/manage-claude/compliance-errors#local-sessions-temporarily-unavailable) describes.
+
+`tags` holds the tags sent with the session’s latest retained Claude API call, so a tag change appears only after the session’s next call. `tags` is `{}` in cases such as these:
+
+* The latest call had no tags or was made in a claude.ai project.
+* The session’s organization isn’t eligible for tags.
+* The session’s organization uses a [customer-managed encryption key](https://platform.claude.com/docs/en/manage-claude/cmek).
+
+The [Activity Feed](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed) doesn’t record tag changes on local sessions. To keep tags current, poll with overlapping `updated_at.gte` windows, as [Sessions on users’ machines (local sessions)](https://platform.claude.com/docs/en/manage-claude/compliance-sessions#retrieve-local-sessions) describes.
+
 ### Retrieve a local session transcript
 
 The messages endpoint returns the session’s transcript, reconstructed from the captured Claude API calls: user prompts, assistant text, tool calls, and the text portions of tool results, all returned as they were sent apart from size truncation. Nothing masks URLs, credentials, or personal data in that content, so treat transcripts as sensitive. The transcript omits or replaces the following:
@@ -181,6 +199,7 @@ The messages endpoint returns the session’s transcript, reconstructed from the
 * Tool definitions and MCP server configuration are not part of the transcript.
 * Images, PDFs, and other binary or structured blocks are not returned. Each appears as a `text` block reading `[<block type> content not shown]` (for example, `[image content not shown]`) with `truncated` set to `true`. Non-text items inside a tool result, such as [web search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool) results or the output of the [code execution tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool), are replaced by one `[N non-text item(s) not shown]` entry, and the tool result block’s `truncated` is `true`. The matching tool call, with the search query or the code in its `input`, is still returned.
 * Citation metadata on `text` blocks, such as the source citations on an answer that draws on web search results, is omitted. The text itself is returned, and the block carries `truncated` set to `true`.
+* [Connector text kept in a file](https://platform.claude.com/docs/en/manage-claude/compliance-sessions#connector-text-in-files) is not returned with the connector call. The call’s `input` shows only a reference to the file, and a saved result shows only the file’s path and a short preview.
 
 Project instruction files such as `CLAUDE.md` appear as ordinary user-role content. Skill content appears when the client sends it as message content and is not distinguished from other user text. For a coverage summary, see the [Compliance API FAQ](https://platform.claude.com/docs/en/manage-claude/compliance-faq#data-coverage-and-retention); for a table comparing local sessions with remote sessions and OpenTelemetry logging, see [Endpoint families and coverage](https://platform.claude.com/docs/en/manage-claude/compliance-sessions#endpoint-families-and-coverage).
 
@@ -204,7 +223,10 @@ curl --fail-with-body -sS \
     },
     "product_surface": "cowork",
     "created_at": "2026-07-09T14:02:11Z",
-    "updated_at": "2026-07-09T14:02:38Z"
+    "updated_at": "2026-07-09T14:02:38Z",
+    "tags": {
+      "cost_code": "CC-4410"
+    }
   },
   "data": [
     {
@@ -360,7 +382,8 @@ curl --fail-with-body -sS -G \
       "updated_at": "2026-07-01T18:00:41Z",
       "product_surface": "cowork_remote",
       "claude_project_id": "claude_proj_01KGp4eZNug9ri4kE35RSppq",
-      "scheduled_task_id": null
+      "scheduled_task_id": null,
+      "tags": {}
     },
     {
       "id": "cse_01TkNpRsUvWxYzAbCdEfGhJ4",
@@ -376,7 +399,10 @@ curl --fail-with-body -sS -G \
       "updated_at": "2026-06-28T09:47:10Z",
       "product_surface": "cowork_remote",
       "claude_project_id": null,
-      "scheduled_task_id": "trig_01HnRsTuVwXyZaBcDeFgHjK7"
+      "scheduled_task_id": "trig_01HnRsTuVwXyZaBcDeFgHjK7",
+      "tags": {
+        "cost_code": "CC-4410"
+      }
     }
   ],
   "next_page": "page_AAEfMk93cXpYdGxrZXk"
@@ -402,6 +428,26 @@ To retrieve a chat in the unified Claude experience, including the part that ran
 <Note>
   **Build forward-compatible handlers.** Pass through unrecognized `status` and `product_surface` values, and ignore fields your handler does not expect, so your integration keeps working as new statuses and product surfaces ship.
 </Note>
+
+### Tags on a remote session
+
+Users can set tags, such as a cost code, on a session that they own and that isn’t in a project. Tags are available to [eligible Claude Enterprise organizations](https://support.claude.com/en/articles/18251257-track-spend-by-cost-code-with-project-tags).
+
+Both remote session endpoints return the session’s tags in a `tags` object. The object has the same format as a [chat’s `tags` object](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#tags-on-a-chat). If the API can’t read one session’s tags, the whole request returns a 503 error. Retry it with backoff, as [500 Internal Server Error](https://platform.claude.com/docs/en/manage-claude/compliance-errors#500-internal-server-error) describes.
+
+A session with no tags has `{}`. A session can also have `{}` in cases such as these:
+
+* The session is in a project.
+* The session is stored under a [customer-managed encryption key](https://platform.claude.com/docs/en/manage-claude/cmek).
+* The session’s organization isn’t eligible for tags.
+
+To get one session’s current tags, read `session.tags` in its [transcript response](https://platform.claude.com/docs/en/manage-claude/compliance-sessions#retrieve-a-remote-session-transcript). In that response, `claude_project_id` is always `null`. If `tags` is `{}`, use the list endpoint to see whether the session is in a project.
+
+Polling by `updated_at` can miss a tag change. To follow tag changes, read the `ccr_session_tags_updated` activity in the [Activity Feed](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed). This activity has the following limits:
+
+* The activity lists the IDs of the tag keys that changed, never a tag key’s text or a value. To read a tag key’s text, see [Tags on a chat](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#tags-on-a-chat).
+* Moving the session into or out of a project doesn’t record the activity.
+* When a chat continues in a session, a tag change on that session records `claude_chat_tags_updated` instead.
 
 ### List a project’s sessions
 
@@ -441,7 +487,8 @@ curl --fail-with-body -sS -G \
       "updated_at": "2026-12-01T16:42:57Z",
       "product_surface": "claude_projects",
       "claude_project_id": "chan_01Hq7ZkXw3Tn5vB8mRc2LdPy",
-      "scheduled_task_id": null
+      "scheduled_task_id": null,
+      "tags": {}
     }
   ],
   "next_page": null
@@ -509,7 +556,8 @@ curl --fail-with-body -sS \
     "updated_at": "2026-07-01T18:00:41Z",
     "product_surface": "cowork_remote",
     "claude_project_id": null,
-    "scheduled_task_id": null
+    "scheduled_task_id": null,
+    "tags": {}
   },
   "data": [
     {
@@ -555,15 +603,50 @@ Two parameters cap how many bytes of each tool block are returned: `tool_use_inp
 
 The messages endpoint returns [404 Not Found](https://platform.claude.com/docs/en/manage-claude/compliance-errors#404-not-found) for `pending` sessions, sessions that do not exist or have been deleted, and sessions in organizations your key cannot read.
 
+### Connector text kept in a file
+
+In some organizations, Claude can pass connector text through a file instead of writing it in the conversation. When it does, the `tool_result` block normally ends with extra `text` entries that hold the text, so scan both tool inputs and tool results.
+
+* **Text sent to a connector:** The `tool_use` block’s `input` holds `sha256:<hash>:<path>` in place of a long text argument. The result ends with one entry for each such reference: the line `[Text from file sha256:<hash>:<path>]`, then the text. The entry can be missing, for example when the call was denied or the user stopped Claude while it was running. It can also be missing when the text was edited before it was sent or the session ran on a self-hosted runner pool. File uploads and attachments use the same kind of reference but get no entry.
+* **Connector result saved to a file:** The result holds the file’s path and a short preview. It ends with one or more entries, each with the line `[Text from file <path>]` and then saved text. These entries can be missing, for example when the result was too long to show in the conversation.
+
+Each entry is truncated to 10,000 bytes by default. To get more, pass `tool_result_max_bytes=-1`. For [chat messages](https://platform.claude.com/docs/en/api/compliance/apps/chats/messages/list), the default is 10,000 characters, and the parameter is `tool_result_max_chars`.
+
+A tool can return text that looks like an entry. To confirm sent text, take an untruncated entry and compare the SHA-256 hash of the UTF-8 text after its first line with the hash in `input`. Saved text has no hash to check.
+
+Local session transcripts do not include these entries.
+
 ### What remote session transcripts leave out
 
 In Claude Tag, messages from other Claude sessions and other bots’ Slack posts can reach a session outside a person’s turn. Most come back as `user` messages with a `delivery` object that says how each arrived and, where recorded, who sent it.
 
 A transcript has these limits:
 
+* In any remote session, a `user` message can include [text that Anthropic adds for Claude](https://platform.claude.com/docs/en/manage-claude/compliance-sessions#text-that-anthropic-adds). The transcript leaves out some of that text.
 * Not every `user` message is from a person, even when it has no `delivery` object. Posts that an app makes through a person’s Slack account can appear as `user` messages. So can Claude’s answers from that person’s own session.
-* Some `user` messages include text that Anthropic’s servers wrote for Claude.
 * Claude doesn’t receive every Slack post, so keep your Slack history if you need every post.
+
+### Text that Anthropic adds to user messages
+
+In any remote session, Anthropic’s servers can add text for Claude to a `user` message. The transcript leaves out some of that text and doesn’t always mark the rest. In Claude Tag and the [new projects experience](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#the-new-projects-experience), some added text sits between XML-style tags inside a `text` block:
+
+* **`<system-note>`** holds a note for Claude, such as how to handle the message or what changed in the session.
+* **`<session-context nonce="...">`** holds instructions and context for the session, such as a project’s instructions and memory. It usually opens the first `user` message, and it can be the whole message. Its closing tag repeats the `nonce` attribute.
+
+The transcript can leave out some or all of the text between tags that Anthropic added, and no field marks the omission. The tags stay, so a transcript can show an empty pair, such as `<system-note></system-note>`.
+
+A person can also type these tags into a message, so the tags alone don’t prove who wrote the text. Nor does an empty pair prove that text was left out. When you scan or review a transcript, include the text between the tags.
+
+## Claude Duet sessions
+
+The [remote session endpoints](https://platform.claude.com/docs/en/manage-claude/compliance-sessions#retrieve-remote-sessions) return Claude Duet sessions, in beta, with `product_surface` set to `claude_duet`. Their transcripts leave out some content, including the following:
+
+* Claude’s side of voice calls
+* Memory, internal tools, and many other tools’ inputs and results
+* Helpline and election information banners
+* Claude’s earlier turns in a session that was moved from another product
+
+A Claude Duet session can gain messages without its `updated_at` changing, so refetch its transcript periodically.
 
 ## Retention and deletion
 

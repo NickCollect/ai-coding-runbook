@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency
-fetched_at: 2026-12-14T15:06:01.439937+00:00
+fetched_at: 2026-12-21T06:41:45.650410+00:00
 fetch_method: mintlify_md
 ---
 
@@ -199,6 +199,21 @@ For speed-critical applications, **Claude Haiku 5.5** offers the fastest respons
     messages: [{ role: "user", content: "Summarize this customer feedback in 2 sentences: [feedback text]" }]
   )
   puts message.content.find { |block| block.type == :text }&.text
+  ```
+
+  ```rust Rust
+  let client = Client::from_env()?;
+
+  // For time-sensitive applications, use Claude Haiku 5.5 at low effort
+  let prompt = "Summarize this customer feedback in 2 sentences: [feedback text]";
+  let params = MessageCreateParams::builder()
+      .model(Model::ClaudeHaiku5_5)
+      .max_tokens(1024)
+      .output_config(OutputConfig::new().effort(EffortLevel::Low))
+      .messages([MessageParam::user(prompt)])
+      .build();
+  let message = client.messages().create(params).await?;
+  println!("{}", message.text());
   ```
 </CodeGroup>
 

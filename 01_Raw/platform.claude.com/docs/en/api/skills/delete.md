@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/skills/delete
-fetched_at: 2026-11-23T08:28:21.792140+00:00
+fetched_at: 2026-12-21T06:41:47.362746+00:00
 fetch_method: mintlify_md
 ---
 
@@ -49,7 +49,13 @@ Delete Skill
 
     default: skill_deleted
 
+  - `skill_id: string`
+
+    ID of the deleted Skill.
+
   - `id: string`
+
+    **Deprecated**: Use `skill_id` instead; `id` always has the same value.
 
     Unique identifier for the skill.
 
@@ -83,6 +89,7 @@ curl https://api.anthropic.com/v1/skills/$SKILL_ID \
 ```json
 {
   "id": "skill_01JAbcdefghijklmnopqrstuvw",
+  "skill_id": "skill_01JAbcdefghijklmnopqrstuvw",
   "type": "skill_deleted"
 }
 ```

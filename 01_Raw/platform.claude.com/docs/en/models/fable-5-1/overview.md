@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/models/fable-5-1/overview
-fetched_at: 2026-12-07T09:17:20.363671+00:00
+fetched_at: 2026-12-21T06:41:45.934167+00:00
 fetch_method: mintlify_md
 ---
 
@@ -104,7 +104,7 @@ Context window: 1M tokens · Max output: 128K tokens · Input pricing: $10 / MTo
     Model-specific prompting guidance for long-horizon and agentic work.
   </Card>
 
-  <Card title="Preserved thinking" icon="brain" href="https://platform.claude.com/docs/en/build-with-claude/thinking#preserved-thinking">
+  <Card title="Preserved thinking" icon="brain" href="https://platform.claude.com/docs/en/build-with-claude/preserved-thinking">
     When this model’s thinking blocks stay usable: across model switches and across changes to the conversation.
   </Card>
 
@@ -116,7 +116,7 @@ Context window: 1M tokens · Max output: 128K tokens · Input pricing: $10 / MTo
     Handle classifier refusals and retry on another Claude model.
   </Card>
 
-  <Card title="Adaptive thinking" icon="brain" href="https://platform.claude.com/docs/en/build-with-claude/thinking">
+  <Card title="Adaptive thinking" icon="brain" href="https://platform.claude.com/docs/en/build-with-claude/thinking/adaptive">
     The only thinking mode on Claude Fable 5.1. Steer depth with `effort`.
   </Card>
 </CardGroup>

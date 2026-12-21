@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/compliance-security-posture/refused-saves
-fetched_at: 2026-12-14T15:06:00.667793+00:00
+fetched_at: 2026-12-21T06:41:45.253292+00:00
 fetch_method: mintlify_md
 ---
 
@@ -44,7 +44,7 @@ The following holds for each of these messages:
 
 Contact your Anthropic account team. The message itself asks you to do this before you clear the attestation.
 
-Some organizations cannot save a comment with an attestation because of data-handling settings such as customer-managed encryption keys (CMEK) or zero data retention (ZDR). A comment saved before those settings applied stays stored with its attestation. See [What Anthropic stores when someone attests](https://platform.claude.com/docs/en/manage-claude/compliance-security-posture/overview#what-anthropic-stores-when-someone-attests).
+Some organizations [cannot save comments](https://platform.claude.com/docs/en/manage-claude/compliance-security-posture/attestation-retention#if-your-organization-cannot-save-comments) because of their data-handling settings. A comment saved before those settings applied stays stored with its attestation, but the page hides it.
 
 Do not try the save again, and do not ask another member to try it:
 

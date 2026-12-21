@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing/what-your-customers-see
-fetched_at: 2026-12-14T15:05:58.392405+00:00
+fetched_at: 2026-12-21T06:41:43.581435+00:00
 fetch_method: mintlify_md
 ---
 
@@ -136,7 +136,7 @@ Your app can’t see some of what the customer sees, so plan what your product t
 ## Next steps
 
 <CardGroup cols={2}>
-  <Card title="Link your Claude organization button" icon="code" href="https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing/link-button">
+  <Card title="Link your Claude organization button" icon="code" href="https://platform.claude.com/docs/en/manage-claude/oauth-apps/buttons#linked-billing">
     The button’s HTML, CSS, colors, and logo
   </Card>
 
