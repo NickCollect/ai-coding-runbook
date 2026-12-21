@@ -679,6 +679,10 @@ import {
   BetaMCPToolListingBlockParam,
   BetaMCPToolParam,
   BetaMCPToolResultBlock,
+  BetaMCPToolResultContent,
+  BetaMCPToolResultContentParam,
+  BetaMCPToolResultImageBlock,
+  BetaMCPToolResultImageBlockParam,
   BetaMCPToolUseBlock,
   BetaMCPToolUseBlockParam,
   BetaMCPToolset,
@@ -1125,6 +1129,19 @@ export class BetaGCPProjectNotVerifiedError extends BadRequestError {
 }
 
 /**
+ * The model does not accept the name of an MCP server that the request names, in
+ * `mcp_servers` or in an `mcp_tool_use` block. Rename the server everywhere the
+ * request names it, then retry.
+ */
+export class BetaMCPServerNameInvalidError extends BadRequestError {
+  declare readonly errorCode: 'mcp_server_name_invalid';
+  declare readonly details: BetaMCPServerNameInvalidErrorDetails;
+
+  /** @internal */
+  static override readonly _errorName: string = 'BetaMCPServerNameInvalidError';
+}
+
+/**
  * The beta that the endpoint requires is not enabled for the organization. The
  * message names the beta value.
  */
@@ -1174,18 +1191,6 @@ export class BetaStorageNotApprovedError extends BadRequestError {
 }
 
 /**
- * The request's `Content-Type` header names a charset other than UTF-8, ISO-8859-1
- * or US-ASCII. Send the request with no charset, or with one of these.
- */
-export class BetaUnsupportedCharsetError extends BadRequestError {
-  declare readonly errorCode: 'unsupported_charset';
-  declare readonly details: BetaUnsupportedCharsetErrorDetails;
-
-  /** @internal */
-  static override readonly _errorName: string = 'BetaUnsupportedCharsetError';
-}
-
-/**
  * The organization's IP allowlist is enforced, and the request came from an
  * address outside it or from an unknown address.
  */
@@ -1195,6 +1200,18 @@ export class BetaIPNotInAllowedRangeError extends PermissionDeniedError {
 
   /** @internal */
   static override readonly _errorName: string = 'BetaIPNotInAllowedRangeError';
+}
+
+/**
+ * An admin of the organization has turned off MCP servers in the Console, so the
+ * request cannot use `mcp_servers`.
+ */
+export class BetaOrganizationMCPServersDisabledError extends PermissionDeniedError {
+  declare readonly errorCode: 'organization_mcp_servers_disabled';
+  declare readonly details: BetaOrganizationMCPServersDisabledErrorDetails;
+
+  /** @internal */
+  static override readonly _errorName: string = 'BetaOrganizationMCPServersDisabledError';
 }
 
 /**
@@ -1305,22 +1322,13 @@ export type AnthropicBeta =
   | 'message-threads-2026-08-12'
   | 'analytics-usage-cost-2026-08-24'
   | 'experimental-claude-tag-2026-10-21'
-  | 'message-batches-2024-09-24'
-  | 'prompt-caching-2024-07-31'
-  | 'pdfs-2024-09-25'
-  | 'token-counting-2024-11-01'
-  | 'token-efficient-tools-2025-02-19'
-  | 'files-api-2025-04-14'
-  | 'extended-cache-ttl-2025-04-11'
-  | 'skills-2025-10-02'
-  | 'cache-diagnosis-2026-04-07'
-  | 'ce-user-management-2026-07-13'
   | 'admin-ip-allowlist-2026-10-22'
   | 'ce-claude-code-managed-settings-2026-10-06'
   | 'ce-connectors-2026-09-16'
   | 'ce-project-tags-2026-10-09'
   | 'efs-2026-10-01'
   | 'google-managed-data-controls-2026-09-01'
+  | 'mcp-client-2026-11-21'
   | 'platform-efs-attestation-2026-11-05'
   | 'user-profiles-billing-2026-10-01';
 
@@ -1476,6 +1484,15 @@ export interface BetaIPNotInAllowedRangeErrorDetails {
 }
 
 /**
+ * The model does not accept the name of an MCP server that the request names, in
+ * `mcp_servers` or in an `mcp_tool_use` block. Rename the server everywhere the
+ * request names it, then retry.
+ */
+export interface BetaMCPServerNameInvalidErrorDetails {
+  error_code: 'mcp_server_name_invalid';
+}
+
+/**
  * A monetary amount in a specific currency.
  */
 export interface BetaMonetaryAmount {
@@ -1505,6 +1522,14 @@ export interface BetaNotFoundErrorObject {
    * The broad category of the error.
    */
   type: 'not_found_error';
+}
+
+/**
+ * An admin of the organization has turned off MCP servers in the Console, so the
+ * request cannot use `mcp_servers`.
+ */
+export interface BetaOrganizationMCPServersDisabledErrorDetails {
+  error_code: 'organization_mcp_servers_disabled';
 }
 
 /**
@@ -1594,14 +1619,6 @@ export interface BetaStorageNotApprovedErrorDetails {
 }
 
 /**
- * The request's `Content-Type` header names a charset other than UTF-8, ISO-8859-1
- * or US-ASCII. Send the request with no charset, or with one of these.
- */
-export interface BetaUnsupportedCharsetErrorDetails {
-  error_code: 'unsupported_charset';
-}
-
-/**
  * @deprecated BetaError has been renamed to BetaErrorObject
  */
 export type BetaError = BetaErrorObject;
@@ -1657,12 +1674,13 @@ Beta.BetaCMEKOperationUnsupportedError = BetaCMEKOperationUnsupportedError;
 Beta.BetaExternalKeyNotFoundError = BetaExternalKeyNotFoundError;
 Beta.BetaExternalKeyProviderMismatchError = BetaExternalKeyProviderMismatchError;
 Beta.BetaGCPProjectNotVerifiedError = BetaGCPProjectNotVerifiedError;
+Beta.BetaMCPServerNameInvalidError = BetaMCPServerNameInvalidError;
 Beta.BetaOrganizationNotEnrolledInBetaError = BetaOrganizationNotEnrolledInBetaError;
 Beta.BetaRegionNotSupportedError = BetaRegionNotSupportedError;
 Beta.BetaRequestBodyTimeoutError = BetaRequestBodyTimeoutError;
 Beta.BetaStorageNotApprovedError = BetaStorageNotApprovedError;
-Beta.BetaUnsupportedCharsetError = BetaUnsupportedCharsetError;
 Beta.BetaIPNotInAllowedRangeError = BetaIPNotInAllowedRangeError;
+Beta.BetaOrganizationMCPServersDisabledError = BetaOrganizationMCPServersDisabledError;
 Beta.BetaRemoteSessionsNotEnabledError = BetaRemoteSessionsNotEnabledError;
 Beta.BetaGCPProjectControlledByAnotherOrganizationError = BetaGCPProjectControlledByAnotherOrganizationError;
 Beta.BetaStorageInUseError = BetaStorageInUseError;
@@ -1706,12 +1724,13 @@ export declare namespace Beta {
     BetaExternalKeyNotFoundError as BetaExternalKeyNotFoundError,
     BetaExternalKeyProviderMismatchError as BetaExternalKeyProviderMismatchError,
     BetaGCPProjectNotVerifiedError as BetaGCPProjectNotVerifiedError,
+    BetaMCPServerNameInvalidError as BetaMCPServerNameInvalidError,
     BetaOrganizationNotEnrolledInBetaError as BetaOrganizationNotEnrolledInBetaError,
     BetaRegionNotSupportedError as BetaRegionNotSupportedError,
     BetaRequestBodyTimeoutError as BetaRequestBodyTimeoutError,
     BetaStorageNotApprovedError as BetaStorageNotApprovedError,
-    BetaUnsupportedCharsetError as BetaUnsupportedCharsetError,
     BetaIPNotInAllowedRangeError as BetaIPNotInAllowedRangeError,
+    BetaOrganizationMCPServersDisabledError as BetaOrganizationMCPServersDisabledError,
     BetaRemoteSessionsNotEnabledError as BetaRemoteSessionsNotEnabledError,
     BetaGCPProjectControlledByAnotherOrganizationError as BetaGCPProjectControlledByAnotherOrganizationError,
     BetaStorageInUseError as BetaStorageInUseError,
@@ -1732,8 +1751,10 @@ export declare namespace Beta {
     type BetaGCPProjectNotVerifiedErrorDetails as BetaGCPProjectNotVerifiedErrorDetails,
     type BetaInvalidRequestErrorObject as BetaInvalidRequestErrorObject,
     type BetaIPNotInAllowedRangeErrorDetails as BetaIPNotInAllowedRangeErrorDetails,
+    type BetaMCPServerNameInvalidErrorDetails as BetaMCPServerNameInvalidErrorDetails,
     type BetaMonetaryAmount as BetaMonetaryAmount,
     type BetaNotFoundErrorObject as BetaNotFoundErrorObject,
+    type BetaOrganizationMCPServersDisabledErrorDetails as BetaOrganizationMCPServersDisabledErrorDetails,
     type BetaOrganizationNotEnrolledInBetaErrorDetails as BetaOrganizationNotEnrolledInBetaErrorDetails,
     type BetaOverloadedErrorObject as BetaOverloadedErrorObject,
     type BetaPermissionErrorObject as BetaPermissionErrorObject,
@@ -1743,7 +1764,6 @@ export declare namespace Beta {
     type BetaRequestBodyTimeoutErrorDetails as BetaRequestBodyTimeoutErrorDetails,
     type BetaStorageInUseErrorDetails as BetaStorageInUseErrorDetails,
     type BetaStorageNotApprovedErrorDetails as BetaStorageNotApprovedErrorDetails,
-    type BetaUnsupportedCharsetErrorDetails as BetaUnsupportedCharsetErrorDetails,
     type BetaError as BetaError,
     type BetaAPIError as BetaAPIError,
     type BetaAuthenticationError as BetaAuthenticationError,
@@ -2062,6 +2082,10 @@ export declare namespace Beta {
     type BetaMCPToolListingBlockParam as BetaMCPToolListingBlockParam,
     type BetaMCPToolParam as BetaMCPToolParam,
     type BetaMCPToolResultBlock as BetaMCPToolResultBlock,
+    type BetaMCPToolResultContent as BetaMCPToolResultContent,
+    type BetaMCPToolResultContentParam as BetaMCPToolResultContentParam,
+    type BetaMCPToolResultImageBlock as BetaMCPToolResultImageBlock,
+    type BetaMCPToolResultImageBlockParam as BetaMCPToolResultImageBlockParam,
     type BetaMCPToolUseBlock as BetaMCPToolUseBlock,
     type BetaMCPToolUseBlockParam as BetaMCPToolUseBlockParam,
     type BetaMCPToolset as BetaMCPToolset,

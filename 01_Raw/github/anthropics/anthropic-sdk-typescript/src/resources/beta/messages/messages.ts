@@ -7,7 +7,7 @@ import { MODEL_NONSTREAMING_TOKENS } from '../../../internal/constants';
 import { DEPRECATED_MODELS, MODELS_TO_WARN_WITH_THINKING_ENABLED } from '../../../internal/data';
 import { buildHeaders } from '../../../internal/headers';
 import { RequestOptions } from '../../../internal/request-options';
-import { startApiCallSpan } from '../../../internal/tracing';
+import { startAPICallSpan } from '../../../internal/tracing';
 import {
   messagesCreateSpanSettings,
   recordMessagesCreateRequest,
@@ -89,6 +89,7 @@ export class Messages extends APIResource {
    * @throws {CompactionToolChangesMismatchError}
    * @throws {ImageDimensionsTooLargeError}
    * @throws {InferenceGeoRequiredError}
+   * @throws {BetaMCPServerNameInvalidError}
    * @throws {MediaDownloadFailedError}
    * @throws {MediaProcessingFailedError}
    * @throws {OrganizationOnHoldError}
@@ -106,6 +107,8 @@ export class Messages extends APIResource {
    * @throws {LinkedOrganizationBillingUnavailableError}
    * @throws {LinkedOrganizationSpendLimitReachedError}
    * @throws {LinkedBillingRequiredError}
+   * @throws {BetaOrganizationMCPServersDisabledError}
+   * @throws {OrganizationMediaURLsDisabledError}
    * @throws {UserProfileBillingNotAuthorizedError}
    * @throws {UserProfileNotBillableError}
    * @throws {ThreadNotFoundError}
@@ -114,6 +117,7 @@ export class Messages extends APIResource {
    * @throws {ContractSpendLimitReachedError}
    * @throws {EnforcedSpendLimitReachedError}
    * @throws {RampLimitExceededError}
+   * @throws {SchemaCompilationRateLimitExceededError}
    * @throws {CMEKKeyUnreachableError}
    * @throws {StorageNotReadyError}
    * @throws {CompactionUnavailableError}
@@ -180,7 +184,7 @@ export class Messages extends APIResource {
     // A client whose spans are disabled computes nothing for one, and returns its request as it is.
     const call =
       this._client._tracer &&
-      startApiCallSpan(
+      startAPICallSpan(
         this._client,
         'anthropic.messages.create',
         options,
@@ -207,10 +211,10 @@ export class Messages extends APIResource {
    * @example
    * ```ts
    * const message = await client.beta.messages.parse({
-   *   model: 'claude-3-5-sonnet-20241022',
+   *   model: 'claude-sonnet-5-5',
    *   max_tokens: 1024,
    *   messages: [{ role: 'user', content: 'What is 2+2?' }],
-   *   output_format: zodOutputFormat(z.object({ answer: z.number() }), 'math'),
+   *   output_format: zodOutputFormat(z.object({ answer: z.number() })),
    * });
    *
    * console.log(message.parsed_output?.answer); // 4
@@ -261,6 +265,7 @@ export class Messages extends APIResource {
    * @throws {CompactionSignatureInvalidError}
    * @throws {CompactionToolChangesMismatchError}
    * @throws {DocumentTextLimitExceededError}
+   * @throws {BetaMCPServerNameInvalidError}
    * @throws {MediaProcessingFailedError}
    * @throws {OrganizationOnHoldError}
    * @throws {OrganizationURLFetchDisabledError}
@@ -269,6 +274,8 @@ export class Messages extends APIResource {
    * @throws {RequestJSONValuesLimitExceededError}
    * @throws {ToolNameConflictError}
    * @throws {ToolReferenceUnresolvedError}
+   * @throws {BetaOrganizationMCPServersDisabledError}
+   * @throws {OrganizationMediaURLsDisabledError}
    * @throws {RequestBodyTooLargeAfterDecodingError}
    * @throws {EnforcedSpendLimitReachedError}
    * @throws {CompactionUnavailableError}
@@ -305,7 +312,7 @@ export class Messages extends APIResource {
     };
     return this._client.post('/v1/messages/count_tokens', {
       ...request,
-      __span: startApiCallSpan(this._client, 'anthropic.messages.count_tokens', options, {
+      __span: startAPICallSpan(this._client, 'anthropic.messages.count_tokens', options, {
         route: '/v1/messages/count_tokens',
         request,
       }),
@@ -3732,15 +3739,17 @@ export interface BetaCompact20260112Edit {
 }
 
 /**
- * A compaction block returned when autocompact is triggered.
+ * A summary that stands in for the messages it summarizes.
  *
- * When content is None, it indicates the compaction failed to produce a valid
- * summary (e.g., malformed output from the model). Clients may round-trip
- * compaction blocks with null content; the server treats them as no-ops.
+ * A block that carries a `signature` (the compact-2026-09-04 beta) never has null
+ * content. A block without a `signature` has null content when no summary was
+ * produced. A block with null content can be sent back as returned, and the server
+ * ignores it.
  */
 export interface BetaCompactionBlock {
   /**
-   * Summary of compacted content, or null if compaction failed
+   * The summary text, or null when no summary was produced. Never null on a block
+   * that carries a `signature`.
    */
   content: string | null;
 
@@ -3757,10 +3766,13 @@ export interface BetaCompactionBlock {
   signature?: string | null;
 
   /**
-   * The tool changes of the compacted range: the `tool_addition` and `tool_removal`
-   * blocks that take the request's `tools` to the tool set in effect at the end of
-   * the range, or `[]` when the range changed no tool. Absent when the server did
-   * not compute them. Send the block back unchanged.
+   * Under compact-2026-09-04, the `tool_addition` and `tool_removal` blocks that
+   * take the request's `tools` to the tool set in effect when the summarized
+   * messages end. Absent, never `[]`, when those messages held no tool block or the
+   * server did not record the changes. The request's `tools` then apply after the
+   * summary, and a caller that still needs the changes sends them itself in a
+   * `role: "system"` message after the block. Send the block back unchanged. `null`
+   * and `[]` sent back mean absent.
    */
   tool_changes?: Array<BetaResponseToolAdditionBlock | BetaResponseToolRemovalBlock> | null;
 }
@@ -5806,13 +5818,48 @@ export interface BetaMCPToolParam {
 }
 
 export interface BetaMCPToolResultBlock {
-  content: string | Array<BetaTextBlock>;
+  content: string | Array<BetaMCPToolResultContent>;
 
   is_error: boolean;
 
   tool_use_id: string;
 
   type: 'mcp_tool_result';
+}
+
+export type BetaMCPToolResultContent = BetaTextBlock | BetaMCPToolResultImageBlock;
+
+export type BetaMCPToolResultContentParam = BetaTextBlockParam | BetaMCPToolResultImageBlockParam;
+
+/**
+ * An image that an MCP tool returned. A `text` block takes the place of an image
+ * that is left out.
+ */
+export interface BetaMCPToolResultImageBlock {
+  /**
+   * The image's media type and base64 data.
+   */
+  source: BetaBase64ImageSource;
+
+  type: 'image';
+}
+
+/**
+ * An image from an MCP tool's result, sent back from an earlier response.
+ */
+export interface BetaMCPToolResultImageBlockParam {
+  /**
+   * The image's media type and base64 data.
+   */
+  source: BetaBase64ImageSource;
+
+  type: 'image';
+
+  /**
+   * Configures the transformations the server applies to this image before the model
+   * observes it.
+   */
+  transformations?: BetaImageTransformationsParam | null;
 }
 
 export interface BetaMCPToolUseBlock {
@@ -6719,7 +6766,7 @@ export interface BetaRequestMCPToolResultBlockParam {
    */
   cache_control?: BetaCacheControlEphemeral | null;
 
-  content?: string | Array<BetaTextBlockParam>;
+  content?: string | Array<BetaMCPToolResultContentParam>;
 
   is_error?: boolean;
 }
@@ -6731,9 +6778,9 @@ export interface BetaRequestMCPToolResultBlockParam {
  * `tools`. Under the `inline-tools-2026-09-15` beta it may instead be a reference
  * to a tool defined earlier in `messages`, or a `tool_definition` object that
  * carries an inline tool definition in `definition` (the same object a `tools`
- * entry holds). An `mcp_toolset` definition also requires the
- * `mcp-client-2026-09-15` beta. The tool is offered to the model from this point
- * in the conversation onward.
+ * entry holds). An `mcp_toolset` definition also requires `mcp-client-2026-09-15`
+ * or a later MCP beta. The tool is offered to the model from this point in the
+ * conversation onward.
  */
 export interface BetaRequestToolAdditionBlock {
   tool:
@@ -7445,13 +7492,13 @@ export type BetaThinkingConfigParam =
 
 export interface BetaThinkingDelta {
   /**
-   * Per-frame increment of a coarse, running estimate of the tokens this thinking
-   * block has produced so far. Present whenever the
-   * `thinking-token-count-2026-05-13` beta is set; `null` unless `thinking.display`
-   * resolves to `"omitted"` and a count is due this frame. Sum the increments across
-   * `thinking_delta` frames on this block for a progress indicator. Each increment
-   * is a non-negative multiple of a fixed quantum and the cadence is rate-limited,
-   * so this is a deliberately lossy display hint, not a billable count;
+   * Estimated number of thinking tokens generated since the previous count in this
+   * response. Sum the values across the response's `thinking_delta` events for a
+   * progress indicator. Present whenever the `thinking-token-count-2026-05-13` beta
+   * is set; `null` unless thinking text is being withheld (for example, when
+   * `thinking.display` is `"omitted"`) and a count is due. Each count is a
+   * non-negative multiple of a fixed quantum and the cadence is rate-limited, so
+   * this is a deliberately lossy display hint, not a billable count;
    * `usage.output_tokens` remains authoritative.
    */
   estimated_tokens: number | null;
@@ -7765,8 +7812,8 @@ export interface BetaToolChangeToolDefinition {
 
 /**
  * A tool defined by value: `definition` is a `tools` entry (any kind `tools`
- * accepts, an MCP toolset included). An `mcp_toolset` given here also requires the
- * `mcp-client-2026-09-15` beta.
+ * accepts, an MCP toolset included). An `mcp_toolset` given here also requires
+ * `mcp-client-2026-09-15` or a later MCP beta.
  */
 export interface BetaToolChangeToolDefinitionParam {
   definition: BetaToolUnion;
@@ -10614,6 +10661,10 @@ export declare namespace Messages {
     type BetaMCPToolListingBlockParam as BetaMCPToolListingBlockParam,
     type BetaMCPToolParam as BetaMCPToolParam,
     type BetaMCPToolResultBlock as BetaMCPToolResultBlock,
+    type BetaMCPToolResultContent as BetaMCPToolResultContent,
+    type BetaMCPToolResultContentParam as BetaMCPToolResultContentParam,
+    type BetaMCPToolResultImageBlock as BetaMCPToolResultImageBlock,
+    type BetaMCPToolResultImageBlockParam as BetaMCPToolResultImageBlockParam,
     type BetaMCPToolUseBlock as BetaMCPToolUseBlock,
     type BetaMCPToolUseBlockParam as BetaMCPToolUseBlockParam,
     type BetaMCPToolset as BetaMCPToolset,
