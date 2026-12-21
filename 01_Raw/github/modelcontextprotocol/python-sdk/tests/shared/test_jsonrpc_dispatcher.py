@@ -111,8 +111,8 @@ async def test_concurrent_send_raw_requests_correlate_by_id_when_responses_arriv
 
 
 @pytest.mark.anyio
-async def test_handler_raising_exception_sends_code_zero_with_str_message():
-    """Matches the existing server's `_handle_request`: code=0, message=str(e)."""
+async def test_handler_raising_exception_sends_generic_internal_error():
+    """SDK-defined: by default an unexpected exception's text does not reach the peer."""
 
     async def server_on_request(ctx: DCtx, method: str, params: Mapping[str, Any] | None) -> dict[str, Any]:
         raise RuntimeError("kaboom")
@@ -120,8 +120,7 @@ async def test_handler_raising_exception_sends_code_zero_with_str_message():
     async with running_pair(jsonrpc_pair, server_on_request=server_on_request) as (client, *_):
         with anyio.fail_after(5), pytest.raises(MCPError) as exc:
             await client.send_raw_request("tools/list", None)
-    assert exc.value.error.code == 0
-    assert exc.value.error.message == "kaboom"
+    assert exc.value.error == ErrorData(code=INTERNAL_ERROR, message="Internal server error")
     assert exc.value.__cause__ is None  # cause does not survive the wire
 
 
@@ -436,7 +435,7 @@ async def test_raise_handler_exceptions_true_propagates_out_of_run():
         sent = s2c_recv.receive_nowait()
         assert isinstance(sent, SessionMessage)
         assert isinstance(sent.message, JSONRPCError)
-        assert sent.message.error.code == 0
+        assert sent.message.error == ErrorData(code=0, message="propagate me")
     finally:
         for s in (c2s_send, c2s_recv, s2c_send, s2c_recv):
             s.close()
@@ -2197,6 +2196,7 @@ async def test_progress_with_bool_token_or_bool_progress_does_not_fire_callback(
     client: JSONRPCDispatcher[TransportContext] = JSONRPCDispatcher(s2c_recv, c2s_send)
     on_request, on_notify = echo_handlers(Recorder())
     seen: list[float] = []
+    seen_totals: list[float | None] = []
     try:
         async with anyio.create_task_group() as tg:
             await tg.start(client.run, on_request, on_notify)
@@ -2210,7 +2210,57 @@ async def test_progress_with_bool_token_or_bool_progress_does_not_fire_callback(
                     for params in (
                         {"progressToken": True, "progress": 0.1},  # bool token
                         {"progressToken": rid, "progress": True},  # bool progress
-                        {"progressToken": rid, "progress": 0.5},  # valid
+                        {"progressToken": rid, "progress": 0.5, "total": True},  # valid progress, bool total -> None
+                    ):
+                        await s2c_send.send(
+                            SessionMessage(
+                                message=JSONRPCNotification(
+                                    jsonrpc="2.0", method="notifications/progress", params=params
+                                )
+                            )
+                        )
+                    await s2c_send.send(
+                        SessionMessage(message=JSONRPCResponse(jsonrpc="2.0", id=rid, result={"ok": True}))
+                    )
+
+                async def on_progress(progress: float, total: float | None, message: str | None) -> None:
+                    seen.append(progress)
+                    seen_totals.append(total)
+
+                tg.start_soon(respond_with_malformed_then_valid_progress)
+                result = await client.send_raw_request("ping", None, {"on_progress": on_progress})
+                assert result == {"ok": True}
+            tg.cancel_scope.cancel()
+    finally:
+        for s in (c2s_send, c2s_recv, s2c_send, s2c_recv):
+            s.close()
+    assert seen == [0.5]  # only the well-formed progress fired the callback
+    assert seen_totals == [None]  # bool total is treated as absent, not 1.0
+
+
+@pytest.mark.anyio
+async def test_progress_with_oversized_int_is_ignored_without_closing_session():
+    """Oversized integer `progress` or `total` values that overflow `float` are dropped without breaking the loop."""
+    c2s_send, c2s_recv = anyio.create_memory_object_stream[SessionMessage | Exception](32)
+    s2c_send, s2c_recv = anyio.create_memory_object_stream[SessionMessage | Exception](32)
+    client: JSONRPCDispatcher[TransportContext] = JSONRPCDispatcher(s2c_recv, c2s_send)
+    on_request, on_notify = echo_handlers(Recorder())
+    seen: list[float] = []
+
+    try:
+        async with anyio.create_task_group() as tg:
+            await tg.start(client.run, on_request, on_notify)
+            with anyio.fail_after(5):
+
+                async def respond_with_overflow_then_valid_progress() -> None:
+                    out = await c2s_recv.receive()
+                    assert isinstance(out, SessionMessage)
+                    assert isinstance(out.message, JSONRPCRequest)
+                    rid = out.message.id
+                    for params in (
+                        {"progressToken": rid, "progress": 10**400},
+                        {"progressToken": rid, "progress": 0.2, "total": 10**400},
+                        {"progressToken": rid, "progress": 0.5},
                     ):
                         await s2c_send.send(
                             SessionMessage(
@@ -2226,14 +2276,14 @@ async def test_progress_with_bool_token_or_bool_progress_does_not_fire_callback(
                 async def on_progress(progress: float, total: float | None, message: str | None) -> None:
                     seen.append(progress)
 
-                tg.start_soon(respond_with_malformed_then_valid_progress)
+                tg.start_soon(respond_with_overflow_then_valid_progress)
                 result = await client.send_raw_request("ping", None, {"on_progress": on_progress})
                 assert result == {"ok": True}
             tg.cancel_scope.cancel()
     finally:
         for s in (c2s_send, c2s_recv, s2c_send, s2c_recv):
             s.close()
-    assert seen == [0.5]  # only the well-formed progress fired the callback
+    assert seen == [0.5]
 
 
 @pytest.mark.anyio

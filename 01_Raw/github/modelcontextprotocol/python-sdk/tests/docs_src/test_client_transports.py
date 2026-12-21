@@ -49,6 +49,7 @@ async def test_streamable_http_configuration_lives_on_the_httpx_client() -> None
         "http_client",
         "terminate_on_close",
         "max_sse_event_size",
+        "keep_open_on_network_error",
     ]
 
 

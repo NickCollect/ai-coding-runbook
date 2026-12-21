@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextvars
 import logging
 from collections.abc import Awaitable, Callable, Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Any, Generic, Literal, cast
@@ -32,13 +33,14 @@ from mcp_types import (
     ProgressToken,
     RequestId,
 )
-from opentelemetry.trace import SpanKind, StatusCode
 from pydantic import ValidationError
 from typing_extensions import TypeVar
 
 from mcp.shared._compat import resync_tracer
 from mcp.shared._error_metadata import ErrorMetadata
-from mcp.shared._otel import inject_trace_context, otel_span, record_result
+from mcp.shared._middleware import NotifyFilter, progress_params
+from mcp.shared._otel import inject_trace_context, send_span
+from mcp.shared._per_request_error import PerRequestError
 from mcp.shared._request_clock import request_clock
 from mcp.shared._stream_protocols import ReadStream, WriteStream
 from mcp.shared.dispatcher import (
@@ -93,9 +95,7 @@ def handler_exception_to_error_data(exc: BaseException) -> ErrorData | None:
     The two rungs every dispatcher shares: an `MCPError` carries its own
     `ErrorData`; a pydantic `ValidationError` is the spec's INVALID_PARAMS
     with empty ``data`` (no pydantic text on the wire). Returns ``None`` for
-    any other exception so each caller applies its own catch-all -
-    `JSONRPCDispatcher` currently pins ``code=0`` for v1 compat,
-    the modern HTTP entry uses `INTERNAL_ERROR`.
+    any other exception so each caller applies its own catch-all.
     """
     if isinstance(exc, MCPError):
         return exc.error
@@ -124,6 +124,7 @@ class _Failure:
 
     error: ErrorData
     error_type: type[MCPError]
+    cause: Exception | None = None
 
 
 _Outcome = dict[str, Any] | _Failure
@@ -158,7 +159,7 @@ class _JSONRPCDispatchContext(Generic[TransportT]):
     _request_id: RequestId | None
     message_metadata: MessageMetadata = None  # TODO(maxisbey): remove for Context rework
     """Transport-attached `SessionMessage.metadata` that the server lifts onto its request context."""
-    _progress_token: ProgressToken | None = None
+    progress_token: ProgressToken | None = None
     _closed: bool = False
     cancel_requested: anyio.Event = field(default_factory=anyio.Event)
 
@@ -187,14 +188,8 @@ class _JSONRPCDispatchContext(Generic[TransportT]):
         return await self._dispatcher.send_raw_request(method, params, opts, _related_request_id=self._request_id)
 
     async def progress(self, progress: float, total: float | None = None, message: str | None = None) -> None:
-        if self._progress_token is None:
-            return
-        params: dict[str, Any] = {"progressToken": self._progress_token, "progress": progress}
-        if total is not None:
-            params["total"] = total
-        if message is not None:
-            params["message"] = message
-        await self.notify("notifications/progress", params)
+        if self.progress_token is not None:
+            await self.notify("notifications/progress", progress_params(self.progress_token, progress, total, message))
 
     def close(self) -> None:
         self._closed = True
@@ -296,7 +291,8 @@ class JSONRPCDispatcher(Dispatcher[TransportT]):
             transport_builder: Builds each message's `TransportContext` from
                 its `SessionMessage.metadata`.
             raise_handler_exceptions: Re-raise handler exceptions out of
-                `run()` after the error response is written.
+                `run()` after the error response is written. That response
+                carries the exception's text instead of a generic message.
             inline_methods: Methods awaited in the read loop before the next
                 message is dequeued (e.g. `initialize`); an inline handler
                 that awaits the peer deadlocks the parked loop.
@@ -314,6 +310,8 @@ class JSONRPCDispatcher(Dispatcher[TransportT]):
         )
         self._peer_cancel_mode: PeerCancelMode = peer_cancel_mode
         self._raise_handler_exceptions = raise_handler_exceptions
+        # `ClientSession` also turns this on, for its callbacks.
+        self._send_exception_text = raise_handler_exceptions
         self._inline_methods = inline_methods
         self.on_stream_exception = on_stream_exception
         """Observer for ``Exception`` items on the read stream. Mutable so a session can
@@ -324,6 +322,7 @@ class JSONRPCDispatcher(Dispatcher[TransportT]):
         self._pending: dict[RequestId, _Pending] = {}
         self._in_flight: dict[RequestId, _InFlight[TransportT]] = {}
         self._on_notify_intercept: OnNotifyIntercept | None = None
+        self.notify_filter: NotifyFilter = lambda notification: notification
         self._tg: anyio.abc.TaskGroup | None = None
         self._running = False
         self._closed = False
@@ -391,18 +390,15 @@ class JSONRPCDispatcher(Dispatcher[TransportT]):
         request_write_started = False
         timeout_armed = False
 
-        target = out_params.get("name")
-        span_name = f"MCP send {method}{f' {target}' if isinstance(target, str) else ''}"
+        caller_span = opts.get("_span")
         # TODO(maxisbey): move the otel span + inject into an outbound
-        # middleware once that seam exists; the dispatcher should not own otel.
+        # middleware; the dispatcher should not own otel.
         try:
-            with otel_span(
-                span_name,
-                kind=SpanKind.CLIENT,
-                attributes={"mcp.method.name": method, "jsonrpc.request.id": str(request_id)},
-            ) as span:
-                # SEP-414: inject W3C trace context.
-                inject_trace_context(out_meta)
+            with send_span(method, out_params) if caller_span is None else nullcontext(caller_span) as span:
+                span.start_attempt(request_id)
+                if caller_span is None:
+                    # SEP-414: inject W3C trace context.
+                    inject_trace_context(out_meta)
                 if out_meta:
                     out_params["_meta"] = out_meta
                 else:
@@ -426,12 +422,8 @@ class JSONRPCDispatcher(Dispatcher[TransportT]):
                     clock.start()
                     timeout_armed = True
                     outcome = await receive.receive()
-                if not isinstance(outcome, _Failure):
-                    record_result(span, method, outcome)
-                elif outcome is not _CLOSED_OUTCOME:
-                    code = str(outcome.error.code)
-                    span.set_attributes({"error.type": code, "rpc.response.status_code": code})
-                    span.set_status(StatusCode.ERROR, outcome.error.message)
+                if outcome is not _CLOSED_OUTCOME:
+                    span.response = outcome.error if isinstance(outcome, _Failure) else outcome
         except TimeoutError:
             if not timeout_armed:
                 # The clock starts only after the write, so this TimeoutError is the
@@ -472,6 +464,10 @@ class JSONRPCDispatcher(Dispatcher[TransportT]):
             receive.close()
 
         if isinstance(outcome, _Failure):
+            if isinstance(outcome.cause, PerRequestError):
+                raise outcome.cause
+            if outcome.cause is not None:
+                raise outcome.error_type.from_error_data(outcome.error) from outcome.cause
             raise outcome.error_type.from_error_data(outcome.error)
         return outcome
 
@@ -581,13 +577,16 @@ class JSONRPCDispatcher(Dispatcher[TransportT]):
             case JSONRPCRequest():
                 await self._dispatch_request(msg, metadata, on_request, sender_ctx)
             case JSONRPCNotification():
-                self._dispatch_notification(msg, metadata, on_notify, sender_ctx)
+                if (notification := self.notify_filter(msg)) is not None:
+                    self._dispatch_notification(notification, metadata, on_notify, sender_ctx)
             case JSONRPCResponse():
                 self._resolve_pending(msg.id, msg.result)
             case JSONRPCError():  # pragma: no branch
                 # Exhaustive over JSONRPCMessage, so the no-match arc is unreachable.
-                error_type = metadata.error_type if isinstance(metadata, ErrorMetadata) else MCPError
-                self._resolve_pending(msg.id, _Failure(msg.error, error_type))
+                if isinstance(metadata, ErrorMetadata):
+                    self._resolve_pending(msg.id, _Failure(msg.error, metadata.error_type, metadata.cause))
+                else:
+                    self._resolve_pending(msg.id, _Failure(msg.error, MCPError))
 
     async def _dispatch_request(
         self,
@@ -614,7 +613,7 @@ class JSONRPCDispatcher(Dispatcher[TransportT]):
             _dispatcher=self,
             _request_id=req.id,
             message_metadata=metadata,
-            _progress_token=progress_token,
+            progress_token=progress_token,
         )
         scope = anyio.CancelScope()
         # TODO(maxisbey): duplicate ids blind-overwrite (v1/TS parity); revisit
@@ -668,13 +667,21 @@ class JSONRPCDispatcher(Dispatcher[TransportT]):
                 ):
                     total = msg.params.get("total")
                     message = msg.params.get("message")
-                    self._spawn(
-                        _shielded_progress(pending.on_progress),
-                        float(progress),
-                        float(total) if isinstance(total, int | float) else None,
-                        message if isinstance(message, str) else None,
-                        sender_ctx=sender_ctx,
-                    )
+                    try:
+                        progress_val = float(progress)
+                        total_val = (
+                            float(total) if isinstance(total, int | float) and not isinstance(total, bool) else None
+                        )
+                    except OverflowError:
+                        pass
+                    else:
+                        self._spawn(
+                            _shielded_progress(pending.on_progress),
+                            progress_val,
+                            total_val,
+                            message if isinstance(message, str) else None,
+                            sender_ctx=sender_ctx,
+                        )
                 case _:
                     pass
         if run_notify_intercept(self._on_notify_intercept, msg.method, msg.params):
@@ -787,9 +794,11 @@ class JSONRPCDispatcher(Dispatcher[TransportT]):
             error = handler_exception_to_error_data(e)
             if error is None:
                 logger.exception("handler for %r raised", req.method)
-                # TODO(L58): code=0 pins existing-server compat; JSON-RPC says
-                # INTERNAL_ERROR. Revisit per the suite's divergence entry.
-                error = ErrorData(code=0, message=str(e))
+                if self._send_exception_text:
+                    # TODO(L58): code=0 is kept for compatibility; JSON-RPC says INTERNAL_ERROR.
+                    error = ErrorData(code=0, message=str(e))
+                else:
+                    error = ErrorData(code=INTERNAL_ERROR, message="Internal server error")
                 if self._raise_handler_exceptions:
                     handler_failure = e
             # A cancel silences only the wire; the failure stays as visible as before.

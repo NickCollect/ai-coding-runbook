@@ -8,9 +8,11 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 import anyio.to_thread
 import pydantic_core
-from mcp_types import INVALID_PARAMS, ContentBlock, Icon, InputRequiredResult, TextContent
+from mcp_types import ContentBlock, Icon, InputRequiredResult, TextContent
 from pydantic import BaseModel, Field, TypeAdapter, validate_call
 
+from mcp.server.mcpserver.prompts._exceptions import InvalidPromptParamsError
+from mcp.server.mcpserver.utilities._signature import warn_on_unpassable_parameters
 from mcp.server.mcpserver.utilities.context_injection import find_context_parameter, inject_context
 from mcp.server.mcpserver.utilities.func_metadata import func_metadata
 from mcp.server.mcpserver.utilities.types import Audio, Image
@@ -131,6 +133,7 @@ class Prompt(BaseModel):
         func_arg_metadata = func_metadata(
             fn, skip_names=[context_kwarg] if context_kwarg is not None else [], structured_output=False
         )
+        warn_on_unpassable_parameters(fn, f"Prompt {func_name!r}")
         parameters = func_arg_metadata.arg_model.model_json_schema()
 
         # Convert parameters to PromptArguments
@@ -171,9 +174,8 @@ class Prompt(BaseModel):
         through unchanged so the multi-round-trip flow reaches the client.
 
         Raises:
-            MCPError: If a required argument is missing, with code `INVALID_PARAMS`,
-                or if the prompt function raises it.
-            ValueError: If rendering fails.
+            ValueError: If required arguments are missing, or if rendering fails.
+            MCPError: If the prompt function raises it.
         """
         # Validate required arguments
         if self.arguments:
@@ -181,7 +183,7 @@ class Prompt(BaseModel):
             provided = set(arguments or {})
             missing = required - provided
             if missing:
-                raise MCPError(code=INVALID_PARAMS, message=f"Missing required arguments: {missing}")
+                raise InvalidPromptParamsError(f"Missing required arguments: {missing}")
 
         try:
             # Add context to arguments if needed
@@ -210,7 +212,7 @@ class Prompt(BaseModel):
                 elif isinstance(msg, str | ContentBlock | Image | Audio):  # bare content is one user message
                     messages.append(UserMessage(msg))
                 else:  # pragma: no cover
-                    content = pydantic_core.to_json(msg, fallback=str, indent=2).decode()
+                    content = pydantic_core.to_json(msg, fallback=str).decode()
                     messages.append(Message(role="user", content=content))
 
             return messages

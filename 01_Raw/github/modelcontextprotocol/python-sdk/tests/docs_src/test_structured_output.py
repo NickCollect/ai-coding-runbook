@@ -87,7 +87,7 @@ async def test_basemodel_is_the_schema() -> None:
         )
         result = await client.call_tool("get_weather", {"city": "London"})
         assert result.structured_content == {"temperature": 16.2, "humidity": 0.83, "conditions": "Overcast"}
-        serialized = '{\n  "temperature": 16.2,\n  "humidity": 0.83,\n  "conditions": "Overcast"\n}'
+        serialized = '{"temperature":16.2,"humidity":0.83,"conditions":"Overcast"}'
         assert result.content == [TextContent(type="text", text=serialized)]
 
 
@@ -162,6 +162,14 @@ async def test_list_return_is_wrapped() -> None:
             ]
         }
         assert len(result.content) == 2
+
+
+async def test_empty_list_is_a_single_text_block() -> None:
+    """tutorial005: a zero-day forecast reaches the model as one `[]` block."""
+    async with Client(tutorial005.mcp) as client:
+        result = await client.call_tool("get_forecast", {"city": "London", "days": 0})
+        assert result.content == [TextContent(type="text", text="[]")]
+        assert result.structured_content == {"result": []}
 
 
 async def test_dict_str_return_is_not_wrapped() -> None:

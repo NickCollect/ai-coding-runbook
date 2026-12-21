@@ -20,7 +20,7 @@ import pytest
 from inline_snapshot import snapshot
 
 from mcp.server import Server
-from mcp.server.auth.provider import ProviderTokenVerifier
+from mcp.server.auth.provider import AuthorizationParams, ProviderTokenVerifier
 from mcp.shared.auth import OAuthClientInformationFull, TokenEndpointAuthMethod
 from tests.interaction._connect import mounted_app
 from tests.interaction._requirements import requirement
@@ -141,6 +141,64 @@ async def test_authorize_without_a_code_challenge_is_rejected_with_invalid_reque
     assert params["error"] == ["invalid_request"]
     assert params["state"] == ["abc"]
     assert "code_challenge" in params["error_description"][0]
+
+
+@requirement("hosting:auth:as:authorize-empty-scope")
+@pytest.mark.parametrize("registered_scope", [None, "mcp"])
+async def test_an_empty_scope_reaches_the_provider_as_if_it_were_omitted(registered_scope: str | None) -> None:
+    """A parameter sent without a value is treated as omitted (RFC 6749 §3.1).
+
+    Raw HTTP, because the SDK's own client never sends an empty `scope`.
+    """
+    requested: list[list[str] | None] = []
+
+    class Provider(InMemoryAuthorizationServerProvider):
+        async def authorize(self, client: OAuthClientInformationFull, params: AuthorizationParams) -> str:
+            requested.append(params.scopes)
+            return await super().authorize(client, params)
+
+    provider = Provider()
+    provider.clients["c"] = OAuthClientInformationFull(
+        client_id="c", redirect_uris=oauth_client_metadata().redirect_uris, scope=registered_scope
+    )
+    _, challenge = _pkce_pair()
+    query = {"response_type": "code", "client_id": "c", "code_challenge": challenge, "scope": ""}
+
+    async with mounted_app(Server("guarded"), auth=auth_settings(), auth_server_provider=provider) as (http, _):
+        response = await http.get("/authorize", params=query, follow_redirects=False)
+
+    assert requested == [None]
+    assert parse_qs(urlsplit(response.headers["location"]).query)["code"] == list(provider.codes)
+
+
+@requirement("hosting:auth:as:provider-sets-scope")
+@pytest.mark.parametrize(
+    ("saved", "requested", "error"),
+    [
+        pytest.param("mcp write", "write", None, id="widened"),
+        pytest.param("mcp write", "admin", ["invalid_scope"], id="beyond-widened"),
+        pytest.param(None, "mcp", ["invalid_scope"], id="cleared"),
+    ],
+)
+async def test_the_scope_a_provider_sets_at_registration_decides_what_the_client_may_request(
+    saved: str | None, requested: str, error: list[str] | None
+) -> None:
+    """SDK-defined: the client registers for `mcp`, and is held to what `register_client` saved instead."""
+
+    class Provider(InMemoryAuthorizationServerProvider):
+        async def register_client(self, client_info: OAuthClientInformationFull) -> None:
+            assert client_info.scope == "mcp"
+            client_info.scope = saved
+            await super().register_client(client_info)
+
+    _, challenge = _pkce_pair()
+
+    async with mounted_app(Server("guarded"), auth=auth_settings(), auth_server_provider=Provider()) as (http, _):
+        client_id = (await _register_client(http)).client_id
+        query = {"response_type": "code", "client_id": client_id, "code_challenge": challenge, "scope": requested}
+        response = await http.get("/authorize", params=query, follow_redirects=False)
+
+    assert parse_qs(urlsplit(response.headers["location"]).query).get("error") == error
 
 
 @requirement("hosting:auth:as:verifier-mismatch")
@@ -391,6 +449,97 @@ async def test_a_basic_header_with_the_wrong_secret_is_rejected_with_invalid_cli
     assert response.json() == snapshot({"error": "invalid_client", "error_description": "Invalid client_secret"})
 
 
+@requirement("hosting:auth:as:basic-challenge")
+@pytest.mark.parametrize("path", ["/token", "/revoke"])
+@pytest.mark.parametrize("scheme", ["Basic", "basic"])
+async def test_failed_basic_authentication_is_answered_with_a_basic_challenge(
+    as_app: tuple[httpx2.AsyncClient, InMemoryAuthorizationServerProvider], path: str, scheme: str
+) -> None:
+    """The 401 names the scheme the client tried (RFC 6749 §5.2), with the realm RFC 7617 §2 requires."""
+    http, _ = as_app
+    client_info = await _register_client(http, "client_secret_basic")
+    credentials = base64.b64encode(f"{client_info.client_id}:wrong".encode()).decode()
+
+    response = await http.post(path, headers={"authorization": f"{scheme} {credentials}"})
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == snapshot('Basic realm="mcp"')
+
+
+@requirement("hosting:auth:as:basic-challenge")
+@pytest.mark.parametrize("path", ["/token", "/revoke"])
+async def test_a_wrong_secret_in_the_body_gets_no_basic_challenge(
+    as_app: tuple[httpx2.AsyncClient, InMemoryAuthorizationServerProvider], path: str
+) -> None:
+    """SDK-defined: a client that did not try Basic authentication is not invited to."""
+    http, _ = as_app
+    client_info = await _register_client(http, "client_secret_post")
+
+    response = await http.post(path, data={"client_id": client_info.client_id, "client_secret": "wrong"})
+
+    assert response.status_code == 401
+    assert "www-authenticate" not in response.headers
+
+
+@requirement("hosting:auth:as:grant-type-errors")
+@pytest.mark.parametrize(
+    "grant",
+    [
+        pytest.param({"grant_type": "client_credentials"}, id="unknown"),
+        pytest.param({"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": "a"}, id="disabled"),
+    ],
+)
+async def test_a_grant_the_server_does_not_support_is_rejected_with_unsupported_grant_type(
+    as_app: tuple[httpx2.AsyncClient, InMemoryAuthorizationServerProvider], grant: dict[str, str]
+) -> None:
+    """The server's lack of support is reported (RFC 6749 §5.2), though the client did not register the grant either."""
+    http, _ = as_app
+    client_info = await _register_client(http)
+
+    response = await http.post("/token", data=_token_form(client_info, **grant))
+
+    assert response.status_code == 400
+    assert response.json() == snapshot(
+        {
+            "error": "unsupported_grant_type",
+            "error_description": "The grant type is not supported by this authorization server",
+        }
+    )
+
+
+@requirement("hosting:auth:as:grant-type-errors")
+async def test_a_supported_grant_the_client_did_not_register_is_rejected_with_unauthorized_client(
+    as_app: tuple[httpx2.AsyncClient, InMemoryAuthorizationServerProvider],
+) -> None:
+    """A client registered only for `authorization_code` is not authorized to refresh (RFC 6749 §5.2)."""
+    http, _ = as_app
+    metadata = {"redirect_uris": [REDIRECT_URI], "grant_types": ["authorization_code"]}
+    registered = await http.post("/register", json=metadata)
+    client_info = OAuthClientInformationFull.model_validate_json(registered.content)
+
+    response = await http.post("/token", data=_token_form(client_info, grant_type="refresh_token", refresh_token="r"))
+
+    assert response.status_code == 400
+    assert response.json() == snapshot(
+        {"error": "unauthorized_client", "error_description": "Client was not registered with grant type refresh_token"}
+    )
+
+
+@requirement("hosting:auth:as:grant-type-errors")
+@pytest.mark.parametrize("grant", [{}, {"grant_type": ""}], ids=["missing", "empty"])
+async def test_a_token_request_naming_no_grant_is_rejected_with_invalid_request(
+    as_app: tuple[httpx2.AsyncClient, InMemoryAuthorizationServerProvider], grant: dict[str, str]
+) -> None:
+    """A missing parameter is `invalid_request` (RFC 6749 §5.2), and an empty one counts as missing (§3.2)."""
+    http, _ = as_app
+    client_info = await _register_client(http, "none")
+
+    response = await http.post("/token", data={"client_id": client_info.client_id, **grant})
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "invalid_request"
+
+
 @requirement("hosting:auth:as:revoke-public-client")
 @pytest.mark.parametrize(
     ("auth_method", "status", "body", "still_valid"),
@@ -465,3 +614,35 @@ async def test_registration_without_an_auth_method_gets_client_secret_post_and_a
     assert response.status_code == 201
     assert response.json()["token_endpoint_auth_method"] == "client_secret_post"
     assert response.json()["client_secret"]
+
+
+@requirement("hosting:auth:as:register-scope-normalization")
+async def test_registration_normalizes_padded_and_repeated_scopes() -> None:
+    """SDK-defined: `/register` deduplicates and single-spaces `scope` while preserving token order."""
+    provider = InMemoryAuthorizationServerProvider()
+    settings = auth_settings(valid_scopes=["mcp", "read", "write"])
+
+    async with mounted_app(Server("guarded"), auth=settings, auth_server_provider=provider) as (http, _):
+        response = await http.post(
+            "/register", json={"redirect_uris": [REDIRECT_URI], "scope": "  write   read  write  "}
+        )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["scope"] == "write read"
+    stored = await provider.get_client(body["client_id"])
+    assert stored is not None
+    assert stored.scope == "write read"
+
+
+@requirement("hosting:auth:as:register-scope-normalization")
+async def test_registration_treats_whitespace_only_scope_as_omitted(
+    as_app: tuple[httpx2.AsyncClient, InMemoryAuthorizationServerProvider],
+) -> None:
+    """SDK-defined: a whitespace-only `scope` at `/register` falls back to `default_scopes`."""
+    http, _ = as_app
+
+    response = await http.post("/register", json={"redirect_uris": [REDIRECT_URI], "scope": "   "})
+
+    assert response.status_code == 201
+    assert response.json()["scope"] == "mcp"

@@ -16,11 +16,31 @@ uv run mcp run server.py --transport streamable-http
 
 The errors this page quotes are real: the SDK's own test suite reproduces every one of them.
 
+## `ModuleNotFoundError: No module named 'mcp.server.fastmcp'`
+
+The code was written for v1 of this SDK, and you have v2 installed. v2 renamed `FastMCP` to `MCPServer`.
+
+If it's your code, change the import and the class name:
+
+```python
+from mcp.server import MCPServer
+
+mcp = MCPServer("Weather")
+```
+
+The **[Migration Guide](migration.md)** lists the other changes in v2.
+
+To run the code unchanged, install v1 with `uv add "mcp<2"` or `pip install "mcp<2"`. If you start someone else's server with `uvx`, add `--with`:
+
+```console
+uvx --with "mcp<2" <package>
+```
+
 ## `ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)`
 
 This is not an MCP error. It is anyio noise, and your real error is the **last line** of the paste.
 
-`Client.__aenter__` starts a task group. anyio wraps anything that leaves a task group in an `ExceptionGroup`, so *every* exception that escapes an `async with Client(...)` block, whatever it is, arrives inside one:
+`Client.__aenter__` starts a task group. anyio wraps anything that leaves a task group in an `ExceptionGroup`, so *every* exception that escapes an `async with Client(...)` block, other than an [`OAuthError`](client/oauth.md#handling-errors), arrives inside one:
 
 ```python
 async def main() -> None:
@@ -106,7 +126,7 @@ async def main() -> None:
         await second.call_tool("forecast", {"city": "Cairo"})
 ```
 
-If your clients need to come and go independently, give each one a task of its own:
+If you need to open and close clients independently, give each one a task of its own:
 
 ```python title="client.py" hl_lines="14-17 31-32 35"
 --8<-- "docs_src/troubleshooting/tutorial009.py"
@@ -120,6 +140,8 @@ If your clients need to come and go independently, give each one a task of its o
 !!! warning
     A long-lived client doesn't recover from `MCPError: Connection closed`, even after the server
     comes back. Catch it where you make the call, and open a new `Client`.
+
+    To keep the client open instead, see **[Network errors](client/index.md#network-errors)**.
 
 ## `Error executing tool <name>: <message>`, `Error executing tool <name>`, and `Unknown tool: <name>`
 
@@ -184,6 +206,8 @@ WARNING mcp.server.mcpserver.tools.tool_manager: Tool already exists: forecast
 
 `tools/list` reports one `forecast`, and it is `forecast_today`. Rename one of them. `MCPServer(..., warn_on_duplicate_tools=False)` silences the warning without changing the outcome, so leave it on. Resources and prompts have the same rule and the same log line (`Resource already exists:`, `Prompt already exists:`).
 
+Resource templates are the exception: the **last** one wins, and the log line is `Resource template already exists, replacing it:`.
+
 ## My host lists zero tools
 
 There is no error string for this, which is exactly why it is hard to search. The SDK never drops a registered tool from `tools/list`, so work outward:
@@ -220,7 +244,7 @@ mcp.shared.exceptions.MCPError: Server returned an error response
 The words the server actually sent, `421` and `Invalid Host header`, never reach you: the 421 body has no `Content-Type: application/json`, so the client cannot parse it. They are in the **server's log**, which is where to look next:
 
 ```text
-WARNING mcp.server.transport_security: Invalid Host header: mcp.example.com
+WARNING mcp.server.transport_security: Invalid Host header: 'mcp.example.com'
 ```
 
 The fix is `transport_security=`. Allowlist the hostname you actually serve:
@@ -309,7 +333,7 @@ There is no server bug to find. The HTTP response is a `404` whose body *is* JSO
 
 The fix is to reconnect: leave the `async with Client(...)` block and enter a new one, which negotiates a fresh session. For a long-lived client, that means catching `SessionNotFoundError` (imported from `mcp`) around your calls and reconnecting rather than retrying inside a dead session.
 
-The class is the same however the server words its `404`, so you may also see `SessionNotFoundError: Session terminated`.
+The message depends on the body of the server's `404` response, so you may also see `SessionNotFoundError: Session terminated`.
 
 If it happens *without* a restart and without the client having gone quiet that long, you are running more than one worker without sticky sessions: each worker holds its own session table, so a request routed to the wrong one lands here. **[Deploy & scale](run/deploy.md)** and **[Serving legacy clients](run/legacy-clients.md)** own that story and its two fixes (sticky routing, or `stateless_http=True`).
 
@@ -349,7 +373,7 @@ Serve it in place of the Weather server and call `book_table` from a client that
 }
 ```
 
-Pass `elicitation_callback=` to `Client(...)`. Registering the callback *is* the capability declaration, and it covers forms unless your `elicitation_capabilities=` says URLs only:
+Pass `elicitation_callback=` to `Client(...)`. Registering the callback *is* the capability declaration, and it includes form mode unless your `elicitation_capabilities=` declares only URL mode:
 
 ```python
 async def main() -> None:
@@ -376,7 +400,7 @@ You see this one from `ctx.elicit()` on a legacy connection, and on any connecti
 
 ## `MCPError: Elicitation mode 'url' not supported`
 
-The server asked in a mode that the client's `elicitation_capabilities=` leaves out. For a form, the message is `MCPError: Elicitation mode 'form' not supported`.
+The server sent an elicitation request in a mode that the client didn't declare in `elicitation_capabilities=`. For form mode, the message is `MCPError: Elicitation mode 'form' not supported`.
 
 If your callback can handle both modes, remove that argument. **[Client callbacks](client/callbacks.md#declare-only-one-elicitation-mode)** shows what it declares.
 
@@ -480,13 +504,14 @@ mcp = MCPServer("Weather", request_state_security=RequestStateSecurity(keys=[key
 
 ## Recap
 
+* `No module named 'mcp.server.fastmcp'` means v1 code is running on v2. Use `MCPServer`, or install `mcp<2`.
 * `ExceptionGroup: unhandled errors in a TaskGroup` is never the error. Read the **last line**; catching `MCPError` *inside* the `async with Client(...)` block skips the wrapping entirely.
 * `call_tool` does not raise for a failing tool. `Error executing tool ...` and `Unknown tool: ...` are results: check `result.is_error`. No message after the tool name means it crashed, and the traceback is in the server log.
 * `Client must be used within an async context manager` -> use `async with`. `Use @tool() instead of @tool` -> add the parentheses.
 * `Attempted to exit cancel scope in a different task` -> close each `Client` in the task that opened it, in reverse order.
 * `has an invalid x-mcp-header annotation` -> only `str`, `int` and `bool` arguments can be marked.
 * `Tool already exists:` in the server log is the only sign that two same-named tools collapsed into one.
-* One 421, three spellings: `Server returned an error response` (the python `Client`), `421 Misdirected Request` / `Invalid Host header` (everything else), `Invalid Host header: <host>` (the server log). Fix: `transport_security=TransportSecuritySettings(allowed_hosts=[...])`.
+* One 421, three spellings: `Server returned an error response` (the python `Client`), `421 Misdirected Request` / `Invalid Host header` (everything else), `Invalid Host header: '<host>'` (the server log). Fix: `transport_security=TransportSecuritySettings(allowed_hosts=[...])`.
 * `Task group is not initialized` -> a mounted app whose host lifespan never entered `mcp.session_manager.run()`.
 * `Session not found` -> the server restarted or the session expired (`session_idle_timeout`); reconnect.
 * `Cannot send 'elicitation/create': ... no back-channel ...` -> `ctx.elicit()` needs a server-to-client channel: a `2026-07-28` connection never has one, `stateless_http=True` takes away the legacy one, and `json_response=True` takes away the request-scoped one. Use a resolver (a legacy client also needs a server that keeps the channel). Its neighbour `Method not found` is a request for a method the other side's protocol revision doesn't have.

@@ -6,6 +6,7 @@ from pydantic import BaseModel, ValidationError
 from starlette.requests import Request
 from starlette.responses import Response
 
+from mcp.server.auth._challenge import basic_challenge_headers
 from mcp.server.auth.errors import (
     stringify_pydantic_error,
 )
@@ -44,6 +45,7 @@ class RevocationHandler:
                     error="unauthorized_client",
                     error_description=e.message,
                 ),
+                headers=basic_challenge_headers(request),
             )
 
         try:
@@ -63,7 +65,7 @@ class RevocationHandler:
             self.provider.load_access_token,
             partial(self.provider.load_refresh_token, client),
         ]
-        if revocation_request.token_type_hint == "refresh_token":  # pragma: no cover
+        if revocation_request.token_type_hint == "refresh_token":
             loaders = reversed(loaders)
 
         token: None | AccessToken | RefreshToken = None

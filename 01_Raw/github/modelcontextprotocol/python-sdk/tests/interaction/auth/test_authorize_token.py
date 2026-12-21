@@ -26,9 +26,9 @@ from inline_snapshot import snapshot
 from mcp_types import ListToolsResult, Tool
 from pydantic import AnyHttpUrl, AnyUrl
 
-from mcp.client.auth import OAuthFlowError, OAuthRegistrationError
+from mcp.client.auth import OAuthClientProvider, OAuthFlowError, OAuthRegistrationError
 from mcp.server import Server, ServerRequestContext
-from mcp.shared.auth import OAuthClientInformationFull, OAuthMetadata
+from mcp.shared.auth import OAuthClientInformationFull, OAuthMetadata, ProtectedResourceMetadata
 from tests.interaction._connect import BASE_URL
 from tests.interaction._requirements import requirement
 from tests.interaction.auth._harness import (
@@ -41,9 +41,11 @@ from tests.interaction.auth._harness import (
     connect_with_oauth,
     first_challenge_shim,
     metadata_body,
+    oauth_client_metadata,
     record_requests,
     shim,
     shimmed_app,
+    step_up_shim,
 )
 from tests.interaction.auth._provider import InMemoryAuthorizationServerProvider
 
@@ -169,7 +171,8 @@ async def test_the_code_verifier_on_the_token_request_hashes_to_the_code_challen
 
 
 @requirement("client-auth:state:verify")
-async def test_a_mismatched_state_on_the_callback_aborts_the_flow() -> None:
+@pytest.mark.parametrize("state", ["wrong-state", "café"], ids=["ascii", "non-ascii"])
+async def test_a_mismatched_state_on_the_callback_aborts_the_flow(state: str) -> None:
     """A callback whose state does not match the value sent on /authorize raises and stops the flow.
 
     The auth flow runs inside the streamable-HTTP client's task group, so the `OAuthFlowError`
@@ -179,7 +182,7 @@ async def test_a_mismatched_state_on_the_callback_aborts_the_flow() -> None:
     """
     provider = InMemoryAuthorizationServerProvider()
     server = Server("guarded", on_list_tools=list_tools)
-    headless = HeadlessOAuth(state_override="wrong-state")
+    headless = HeadlessOAuth(state_override=state)
 
     with anyio.fail_after(5):
         with pytest.RaisesGroup(
@@ -188,6 +191,70 @@ async def test_a_mismatched_state_on_the_callback_aborts_the_flow() -> None:
             # Entering the connect raises during the OAuth handshake (inside `Client.__aenter__`),
             # so an `async with` body would be unreachable; entering explicitly avoids dead code.
             await connect_with_oauth(server, provider=provider, headless=headless).__aenter__()
+
+
+@requirement("client-auth:state:custom")
+async def test_each_authorization_uses_a_new_state_from_generate_state() -> None:
+    """SDK-defined: the first sign-in and a step-up each get their own value, which survives URL encoding."""
+    provider = InMemoryAuthorizationServerProvider()
+    server = Server("guarded", on_list_tools=list_tools)
+    states = ["tenant=acme&nonce=a+b/c==", "café.second-nonce"]
+    unused = iter(states)
+
+    async def generate_state() -> str:
+        return next(unused)
+
+    headless = HeadlessOAuth()
+    auth = OAuthClientProvider(
+        server_url=f"{BASE_URL}/mcp",
+        client_metadata=oauth_client_metadata(),
+        storage=InMemoryTokenStorage(),
+        redirect_handler=headless.redirect_handler,
+        callback_handler=headless.callback_handler,
+        generate_state=generate_state,
+    )
+
+    with anyio.fail_after(5):
+        async with connect_with_oauth(
+            server,
+            provider=provider,
+            auth=auth,
+            headless=headless,
+            app_shim=step_up_shim('Bearer error="insufficient_scope", scope="mcp"'),
+        ) as (client, _):
+            await client.list_tools()
+
+    assert [authorize_params(url)["state"] for url in headless.authorize_urls] == states
+    assert len(provider.access_tokens) == 2
+
+
+@requirement("client-auth:state:custom")
+async def test_a_callback_that_does_not_match_the_generated_state_aborts_the_flow() -> None:
+    """SDK-defined: supplying the state leaves checking it with the SDK, so the code is never exchanged."""
+    provider = InMemoryAuthorizationServerProvider()
+    server = Server("guarded", on_list_tools=list_tools)
+
+    async def generate_state() -> str:
+        return "acme.nonce"
+
+    headless = HeadlessOAuth(state_override="acme.forged")
+    auth = OAuthClientProvider(
+        server_url=f"{BASE_URL}/mcp",
+        client_metadata=oauth_client_metadata(),
+        storage=InMemoryTokenStorage(),
+        redirect_handler=headless.redirect_handler,
+        callback_handler=headless.callback_handler,
+        generate_state=generate_state,
+    )
+
+    def is_state_mismatch(error: OAuthFlowError) -> bool:
+        return str(error) == snapshot("State parameter mismatch: acme.forged != acme.nonce")
+
+    with anyio.fail_after(5):
+        with pytest.RaisesGroup(pytest.RaisesExc(OAuthFlowError, check=is_state_mismatch), flatten_subgroups=True):
+            await connect_with_oauth(server, provider=provider, auth=auth, headless=headless).__aenter__()
+
+    assert provider.access_tokens == {}
 
 
 @requirement("client-auth:authorization-response:iss-verify")
@@ -331,8 +398,8 @@ async def test_the_registered_auth_method_is_used_regardless_of_as_metadata_adve
 async def test_scope_is_selected_from_the_www_authenticate_challenge_over_prm_metadata() -> None:
     """When the 401 challenge carries `scope=`, that value is requested instead of the PRM scopes.
 
-    The SDK's bearer middleware never emits `scope=` in WWW-Authenticate (see the divergence
-    on `hosting:auth:scope-403`), so the test supplies the first 401 itself via
+    The SDK's server never names different scopes in a 401 challenge and in its own PRM
+    document, so the test supplies the first 401 itself via
     `first_challenge_shim` and disables token verification so the post-auth retry succeeds
     regardless of the granted scope. PRM advertises `["from-prm"]` (it mirrors
     `required_scopes`); the challenge says `from-header`; the authorize URL must carry
@@ -377,6 +444,67 @@ async def test_the_client_requests_a_scope_the_server_advertises_but_does_not_re
 
     assert headless.authorize_url is not None
     assert authorize_params(headless.authorize_url)["scope"].split() == advertised
+
+
+@requirement("hosting:auth:prm:scopes-supported")
+async def test_the_401_does_not_narrow_sign_in_on_a_server_with_its_own_metadata_route() -> None:
+    """SDK-defined: the 401 leaves `required_scopes` out, so the client requests all that the metadata lists."""
+    advertised = ["read", "write"]
+    prm = ProtectedResourceMetadata(
+        resource=AnyHttpUrl(f"{BASE_URL}/mcp"),
+        authorization_servers=[AnyHttpUrl(BASE_URL)],
+        scopes_supported=advertised,
+    )
+
+    with anyio.fail_after(5):
+        async with connect_with_oauth(
+            Server("guarded", on_list_tools=list_tools),
+            provider=InMemoryAuthorizationServerProvider(),
+            settings=auth_settings(required_scopes=["read"], valid_scopes=[*advertised, "admin"]),
+            app_shim=shim(serve={PRM_PATH: metadata_body(prm)}),
+        ) as (client, headless):
+            await client.list_tools()
+
+    assert headless.authorize_url is not None
+    assert authorize_params(headless.authorize_url)["scope"].split() == advertised
+
+
+@requirement("hosting:auth:scope-403")
+async def test_the_client_steps_up_to_a_required_scope_that_only_the_403_names() -> None:
+    """Spec-recommended: the 403's `scope` lets a client recover when the metadata does not list what it lacks.
+
+    Steps:
+    1. The client signs in while only `read` is required.
+    2. The server starts requiring `write` too, while its own metadata route still lists only `read`.
+    3. The stored token gets a 403, and the client signs in again with both scopes.
+    """
+    required = ["read", "write"]
+    provider = InMemoryAuthorizationServerProvider()
+    server = Server("guarded", on_list_tools=list_tools)
+    storage = InMemoryTokenStorage()
+    before = auth_settings(required_scopes=["read"])
+    prm = ProtectedResourceMetadata(
+        resource=AnyHttpUrl(f"{BASE_URL}/mcp"), authorization_servers=[AnyHttpUrl(BASE_URL)], scopes_supported=["read"]
+    )
+
+    with anyio.fail_after(5):
+        async with connect_with_oauth(server, provider=provider, settings=before, storage=storage) as (client, _):
+            await client.list_tools()
+
+    [registration] = provider.clients.values()
+    registration.scope = " ".join(required)
+
+    with anyio.fail_after(5):
+        async with connect_with_oauth(
+            server,
+            provider=provider,
+            settings=auth_settings(required_scopes=required),
+            storage=storage,
+            app_shim=shim(serve={PRM_PATH: metadata_body(prm)}),
+        ) as (client, headless):
+            await client.list_tools()
+
+    assert [authorize_params(url)["scope"].split() for url in headless.authorize_urls] == [required]
 
 
 @requirement("hosting:auth:as:advertised-scopes")

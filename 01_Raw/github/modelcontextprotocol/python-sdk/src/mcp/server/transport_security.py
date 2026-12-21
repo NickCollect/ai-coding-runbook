@@ -29,11 +29,30 @@ class TransportSecuritySettings(BaseModel):
     allowed_hosts: list[str] = Field(default_factory=list)
     """List of allowed Host header values, compared case-insensitively.
 
-    Only applies when `enable_dns_rebinding_protection` is `True`.
+    Only applies when `enable_dns_rebinding_protection` and `validate_host` are `True`.
     """
 
     allowed_origins: list[str] = Field(default_factory=list)
     """List of allowed Origin header values, compared case-insensitively.
+
+    An entry such as `moz-extension://*` allows every origin with that scheme. `http://*` and `https://*`
+    are not wildcards: list each HTTP or HTTPS origin.
+
+    Only applies when `enable_dns_rebinding_protection` and `validate_origin` are `True`.
+    """
+
+    validate_host: bool = True
+    """Check the Host header against `allowed_hosts`.
+
+    Turn this off only if something else, such as a reverse proxy, validates the Host header.
+
+    Only applies when `enable_dns_rebinding_protection` is `True`.
+    """
+
+    validate_origin: bool = True
+    """Check the Origin header, when a request has one, against `allowed_origins`.
+
+    The MCP specification requires servers to validate the Origin header, so turning this off leaves that to you.
 
     Only applies when `enable_dns_rebinding_protection` is `True`.
     """
@@ -46,7 +65,17 @@ def _is_allowed(value: str, allowlist: list[str]) -> bool:
     entries = {entry.lower() for entry in allowlist}
     if value in entries:
         return True
-    return any(value.startswith(entry.removesuffix("*")) for entry in entries if entry.endswith(":*"))
+    base, colon, port = value.rpartition(":")
+    return bool(colon and port.isascii() and port.isdigit() and f"{base}:*" in entries)
+
+
+def _is_scheme_allowed(origin: str, allowlist: list[str]) -> bool:
+    """Whether the allowlist has a `<scheme>://*` entry for this origin's scheme, ignoring case."""
+    scheme, separator, _ = origin.lower().partition("://")
+    # A wildcard for http or https would let in every website.
+    if not separator or scheme in ("http", "https"):
+        return False
+    return any(entry.lower() == f"{scheme}://*" for entry in allowlist)
 
 
 # TODO(Marcelo): This should be a proper ASGI middleware. I'm sad to see this.
@@ -66,7 +95,7 @@ class TransportSecurityMiddleware:
         if _is_allowed(host, self.settings.allowed_hosts):
             return True
 
-        logger.warning(f"Invalid Host header: {host}")
+        logger.warning("Invalid Host header: %r", host[:256])
         return False
 
     def _validate_origin(self, origin: str | None) -> bool:
@@ -75,10 +104,11 @@ class TransportSecurityMiddleware:
         if not origin:
             return True
 
-        if _is_allowed(origin, self.settings.allowed_origins):
+        allowlist = self.settings.allowed_origins
+        if _is_allowed(origin, allowlist) or _is_scheme_allowed(origin, allowlist):
             return True
 
-        logger.warning(f"Invalid Origin header: {origin}")
+        logger.warning("Invalid Origin header: %r", origin[:256])
         return False
 
     def _validate_content_type(self, content_type: str | None) -> bool:
@@ -101,14 +131,22 @@ class TransportSecurityMiddleware:
             return None
 
         # Validate Host header
-        host = request.headers.get("host")
-        if not self._validate_host(host):
-            return Response("Invalid Host header", status_code=421)
+        if self.settings.validate_host:
+            hosts = request.headers.getlist("host")
+            if len(hosts) > 1:
+                logger.warning("Multiple Host headers in request")
+                return Response("Invalid Host header", status_code=421)
+            if not self._validate_host(hosts[0] if hosts else None):
+                return Response("Invalid Host header", status_code=421)
 
         # Validate Origin header
-        origin = request.headers.get("origin")
-        if not self._validate_origin(origin):
-            return Response("Invalid Origin header", status_code=403)
+        if self.settings.validate_origin:
+            origins = request.headers.getlist("origin")
+            if len(origins) > 1:
+                logger.warning("Multiple Origin headers in request")
+                return Response("Invalid Origin header", status_code=403)
+            if not self._validate_origin(origins[0] if origins else None):
+                return Response("Invalid Origin header", status_code=403)
 
         return None
 

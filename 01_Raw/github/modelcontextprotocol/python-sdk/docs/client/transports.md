@@ -28,7 +28,9 @@ That is the whole production client. `Client` wraps the URL in `streamable_http_
 
 ### Bring your own `httpx2.AsyncClient`
 
-The moment you need an `Authorization` header, a cookie, a proxy, mTLS, or a different timeout, build the `httpx2.AsyncClient` yourself and hand it to `streamable_http_client`:
+For a token or OAuth, `Client(url, auth=...)` is enough: see **[OAuth](oauth.md)**.
+
+The moment you need your own headers, a cookie, a proxy, mTLS, or a different timeout, build the `httpx2.AsyncClient` yourself and hand it to `streamable_http_client`:
 
 ```python title="client.py" hl_lines="8-13"
 --8<-- "docs_src/client_transports/tutorial003.py"
@@ -65,8 +67,8 @@ same option on `StreamableHttpParameters`.
 
 !!! warning
     `streamable_http_client` used to take `headers=` and `timeout=` directly. It does not any more:
-    its parameters are `url`, `http_client`, `terminate_on_close`, and `max_sse_event_size`. Reach for `headers=` out
-    of habit and you get:
+    its parameters are `url`, `http_client`, `terminate_on_close`, `max_sse_event_size`, and
+    [`keep_open_on_network_error`](index.md#network-errors). Reach for `headers=` out of habit and you get:
 
     ```text
     TypeError: streamable_http_client() got an unexpected keyword argument 'headers'
@@ -79,7 +81,7 @@ same option on `StreamableHttpParameters`.
     `httpx2` keeps the familiar `httpx` API, so if you know `httpx` you already know how to do auth,
     proxies, event hooks, retries and connection limits here. The SDK adds nothing on top and takes
     nothing away, except [redirect handling](#redirects). It is also where OAuth plugs in:
-    `httpx2.AsyncClient(auth=OAuthClientProvider(...))`. That whole flow is **[OAuth clients](oauth-clients.md)**.
+    `httpx2.AsyncClient(auth=BrowserAuth(...))`. That whole flow is **[OAuth](oauth.md)**.
 
 ### A different token for each user
 
@@ -89,11 +91,11 @@ When your application calls a server on behalf of many users, give each user the
 --8<-- "docs_src/client_transports/tutorial006.py"
 ```
 
-Alice's requests carry her token and Bob's carry his. Each new `Client` costs a few extra requests, so keep it open while that user has calls to make.
+Alice's requests carry her token and Bob's carry his. Each new `Client` costs a few extra requests, so keep it open while that user has calls to make. To get and refresh those tokens, see **[OAuth for many users](oauth-many-users.md)**.
 
-* Here `async with` goes on the **pool**, not on each `httpx2.AsyncClient`. Exiting one of those closes everyone's connections, including calls in progress.
+* Here `async with` goes on the **pool**, not on each `httpx2.AsyncClient`. Closing any `httpx2.AsyncClient` closes the shared pool, which interrupts every user's calls.
 * `verify=`, `proxy=` and `limits=` go on the pool. With `transport=`, `httpx2` ignores `HTTP_PROXY` and `HTTPS_PROXY`, so pass `proxy=` yourself if you need one.
-* A pre-2026 server can hold a connection open for every connected `Client`, so the example lifts the default limit of 100.
+* A pre-2026 server can hold a connection open for every connected `Client`, so the example removes the pool's default limit of 100 connections.
 
 !!! warning
     Don't swap tokens on one shared `Client`. It has one **[cache](caching.md)**, and the cache
@@ -101,7 +103,7 @@ Alice's requests carry her token and Bob's carry his. Each new `Client` costs a 
 
 ### Per-request headers
 
-For a header that follows the work you're doing, like a correlation ID, keep the value in a `ContextVar` and add it from a **request hook**:
+For a header whose value changes between calls, like a correlation ID, keep the value in a `ContextVar` and add it from a **request hook**:
 
 ```python title="client.py" hl_lines="9 12-14 18 24"
 --8<-- "docs_src/client_transports/tutorial007.py"
@@ -157,6 +159,8 @@ Entering the block spawns the process. Leaving it shuts the subprocess down: clo
 
 The child's stderr goes to yours. To send it somewhere else, build the transport yourself with `stdio_client` (from `mcp`) and pass that instead: `Client(stdio_client(server, errlog=log_file))`.
 
+If a result contains bytes that aren't valid UTF-8, you get the replacement character (`U+FFFD`) in their place. To have that call raise an `MCPError` instead, set `encoding_error_handler="strict"` on the `StdioServerParameters`. If the server uses another encoding, set `encoding` to match.
+
 !!! warning
     The child does **not** inherit your environment. It gets a minimal allow-list (`HOME`, `LOGNAME`,
     `PATH`, `SHELL`, `TERM` and `USER` on POSIX) so nothing sensitive leaks into a process you may
@@ -165,7 +169,7 @@ The child's stderr goes to yours. To send it somewhere else, build the transport
     A server that needs an API key won't find it there. Pass it explicitly with `env=`; those
     variables are merged on top of the allow-list. That is what `BOOKSHOP_API_KEY` is doing above.
 
-On Windows, the allow-list holds system variables such as `PATH`, `SYSTEMROOT` and `PROGRAMDATA`. Names ignore case there, so a `Path` in `env=` replaces the whole inherited `PATH`.
+On Windows, the allow-list holds system variables such as `PATH`, `SYSTEMROOT` and `PROGRAMDATA`. Windows variable names are case-insensitive, so a `Path` in `env=` replaces the whole inherited `PATH`.
 
 ## In memory
 
@@ -198,9 +202,9 @@ A **transport** is any async context manager that yields a `(read, write)` pair 
 ## Recap
 
 * `Client("http://.../mcp")` (a URL) connects over Streamable HTTP, the production transport.
-* Headers, auth, proxies and timeouts belong on an `httpx2.AsyncClient` you pass to `streamable_http_client(url, http_client=...)`. There is no `headers=` keyword.
+* `Client(url, auth=...)` adds authentication. Headers, proxies and timeouts belong on an `httpx2.AsyncClient` you pass to `streamable_http_client(url, http_client=...)`. There is no `headers=` keyword.
 * Use `streamable_http_client(url, max_sse_event_size=...)` to change the byte limit for each SSE event.
-* Each user gets their own `Client`, and they can share a connection pool. A header like a correlation ID comes from a request hook.
+* Each user gets their own `Client`, and they can share a connection pool. Use an `httpx2` request hook to set per-request headers.
 * Redirects are followed only within the URL's own origin (a trailing-slash `307`/`308`), plus `http`→`https` on the same host. Anything else fails with `Redirect to … not followed`; configure the final URL.
 * stdio is `Client(StdioServerParameters(...))`. Wrap it in `stdio_client(...)` yourself only to redirect the child's stderr.
 * The subprocess gets an allow-listed environment, not yours; `env=` adds to it.

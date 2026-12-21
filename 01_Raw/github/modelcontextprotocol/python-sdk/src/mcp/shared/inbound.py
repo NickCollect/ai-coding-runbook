@@ -317,9 +317,10 @@ ERROR_CODE_HTTP_STATUS: Final[Mapping[int, int]] = MappingProxyType(
 )
 """HTTP status to send for a JSON-RPC `error.code`.
 
-Consulted for classifier-origin *and* handler-origin errors, so one table
-decides the wire status regardless of where the error was produced. Unmapped
-codes fall back to the caller's default (typically 200).
+The `PARSE_ERROR`, `INVALID_REQUEST` and `INVALID_PARAMS` entries are for a
+malformed JSON-RPC message or `_meta`; a handler's error with one of those codes
+is sent with 200. The other entries apply wherever the error was produced.
+Unmapped codes fall back to the caller's default (typically 200).
 """
 
 
@@ -391,6 +392,7 @@ def classify_inbound_request(
     *,
     headers: Mapping[str, str] | None = None,
     supported_modern_versions: Sequence[str] = MODERN_PROTOCOL_VERSIONS,
+    name_param: str | None = None,
 ) -> InboundModernRoute | InboundLadderRejection:
     """Run the modern-protocol validation ladder over a decoded JSON-RPC body.
 
@@ -424,6 +426,7 @@ def classify_inbound_request(
             skip the header rung (non-HTTP callers).
         supported_modern_versions: Modern protocol revisions this server
             accepts on the per-request-envelope path.
+        name_param: For a custom method, the param that `Mcp-Name` must equal.
     """
     try:
         meta_value = body["params"]["_meta"]
@@ -459,7 +462,7 @@ def classify_inbound_request(
                 code=HEADER_MISMATCH,
                 message=f"{MCP_METHOD_HEADER} header does not match the request body's method",
             )
-        name_key = NAME_BEARING_METHODS.get(method)
+        name_key = NAME_BEARING_METHODS.get(method, name_param)
         if name_key is not None:
             # Rung 1 already proved body["params"] is a mapping (its `_meta` is one).
             body_value = cast("Mapping[str, Any]", body["params"]).get(name_key)
