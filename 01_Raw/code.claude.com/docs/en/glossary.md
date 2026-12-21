@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/glossary
-fetched_at: 2026-12-14T15:05:48.688318+00:00
+fetched_at: 2026-12-21T06:41:42.991631+00:00
 fetch_method: mintlify_md
 ---
 
@@ -26,7 +26,7 @@ This glossary defines Claude Code terminology. Each entry links to the page wher
 
 ### Advisor
 
-A second, typically stronger model that Claude consults at key moments in a task, such as before committing to an approach. To turn it on, choose a model with `/advisor`. The advisor is experimental.
+A second, typically stronger model that Claude consults at key moments in a task, such as before committing to an approach. The advisor is deprecated and turns off starting in January 2027.
 
 Learn more: [Escalate hard decisions with the advisor tool](https://code.claude.com/docs/en/advisor.md)
 
@@ -74,13 +74,13 @@ Learn more: [Share session output as artifacts](https://code.claude.com/docs/en/
 
 ### Auto memory
 
-Notes Claude writes for itself based on your corrections and preferences, stored per git repository under `~/.claude/projects/`. All worktrees of the same repository share one auto memory directory. The first 200 lines or 25 KB of the `MEMORY.md` index loads at session start while auto memory is on. Auto memory is the Claude-written counterpart to [CLAUDE.md](#claude-md), which you write.
+Notes Claude writes for itself based on your corrections and preferences, usually stored per git repository under `~/.claude/projects/` and shared across worktrees. Auto memory is the Claude-written counterpart to [CLAUDE.md](#claude-md), which you write.
 
 Learn more: [Auto memory](https://code.claude.com/docs/en/memory.md#auto-memory)
 
 ### Auto mode
 
-A [permission mode](#permission-mode) where a separate classifier model reviews actions instead of you, so Claude Code runs most of them without asking you. Claude Code still asks you before actions your explicit ask rules match. The classifier blocks scope escalation, untrusted infrastructure, and [prompt injection](#prompt-injection).
+A [permission mode](#permission-mode) where a classifier model reviews actions instead of you, so Claude Code runs most of them without asking you. Claude Code still asks you before actions your explicit ask rules match. The classifier looks for scope escalation, untrusted infrastructure, and [prompt injection](#prompt-injection), and blocks the actions it judges risky.
 
 * **Claude Code v2.1.283 or later**: auto mode is the [built-in starting permission mode](https://code.claude.com/docs/en/permission-modes.md#which-mode-a-session-starts-in) for interactive terminal and VS Code sessions
 * **Earlier versions**: auto mode is the built-in starting permission mode only on Pro, Max, Ultra, and Team plans
@@ -305,7 +305,7 @@ Learn more: [Configure permissions](https://code.claude.com/docs/en/permissions.
 
 ### Plan mode
 
-A [permission mode](#permission-mode) where Claude researches and proposes changes. It can read, search, and run exploration commands, then presents a plan for approval before starting the work. Enter plan mode with `/plan` or by pressing `Shift+Tab`.
+A [permission mode](#permission-mode) where Claude researches and proposes changes. It can read, search, and run exploration commands, then presents a plan for approval before starting the work.
 
 Learn more: [Analyze before you edit with plan mode](https://code.claude.com/docs/en/permission-modes.md#analyze-before-you-edit-with-plan-mode)
 
@@ -343,7 +343,7 @@ Learn more: [Remote Control](https://code.claude.com/docs/en/remote-control.md)
 
 ### Rules
 
-Modular instruction files in `.claude/rules/` that load alongside CLAUDE.md. A rule can be path-scoped with YAML `paths:` frontmatter so it only loads when Claude reads, writes, or edits a matching file, keeping context lean until it's relevant.
+Modular instruction files in `.claude/rules/` that load alongside CLAUDE.md. A rule can be path-scoped with YAML `paths:` frontmatter so it only loads [on demand](https://code.claude.com/docs/en/memory.md#path-specific-rules) for matching files, keeping context lean.
 
 Learn more: [Organize rules with `.claude/rules/`](https://code.claude.com/docs/en/memory#organize-rules-with-claude/rules/)
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/sandbox-setup
-fetched_at: 2026-12-14T15:05:49.346676+00:00
+fetched_at: 2026-12-21T06:41:43.661009+00:00
 fetch_method: mintlify_md
 ---
 
@@ -20,7 +20,7 @@ agent:
 
 > Choose a sandbox mode, turn on Bash sandboxing, check that it works, and change which folders, hosts, and credentials sandboxed commands can reach.
 
-[Bash sandboxing](https://code.claude.com/docs/en/sandboxing.md) limits where Claude's shell commands can write and which websites and servers they can connect to. Use this page to turn it on and change those limits. Bash sandboxing [isn't a security boundary](https://code.claude.com/docs/en/sandboxing.md#limitations).
+[Bash sandboxing](https://code.claude.com/docs/en/sandboxing.md) limits where Claude's shell commands can write and which websites and servers they can connect to. Use this page to turn it on and change those limits. Bash sandboxing [isn't a security boundary](https://code.claude.com/docs/en/sandboxing.md).
 
 ## Prerequisites
 
@@ -213,8 +213,6 @@ This `sandbox.credentials` setting denies two credential locations and one varia
   }
 }
 ```
-
-After that, the sandbox hides the contents of a denied file or folder.
 
 To block Claude's Read tool too, add a [`Read` deny rule](https://code.claude.com/docs/en/permissions#read-and-edit).
 

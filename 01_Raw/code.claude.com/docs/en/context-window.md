@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/context-window
-fetched_at: 2026-12-14T15:05:48.450163+00:00
+fetched_at: 2026-12-21T06:41:42.744786+00:00
 fetch_method: mintlify_md
 ---
 
@@ -66,7 +66,7 @@ Claude Code's context window holds everything Claude knows about your session: y
 >
 > Before `/compact`, 22,225 tokens are in use. The subagent uses another 9,890 tokens in its own context window.
 >
-> After `/compact`, 17,095 tokens are in use: the "Before you type" rows, a 1,725-token conversation summary, the four files read under "As Claude works", and the `/commit-push` skill body.
+> After `/compact`, 10,195 tokens are in use: the "Before you type" rows, a 1,725-token conversation summary, and the `/commit-push` skill body.
 
 ## What survives compaction
 
@@ -82,7 +82,7 @@ When a long session compacts, Claude Code summarizes the conversation history to
 | The plan Claude wrote in [plan mode](https://code.claude.com/docs/en/permission-modes.md#analyze-before-you-edit-with-plan-mode) | Reloaded from disk |
 | Rules with `paths:` frontmatter | Claude Code reloads them [on demand](https://code.claude.com/docs/en/memory.md#path-specific-rules) |
 | Nested CLAUDE.md in subdirectories | Claude Code reloads them [on demand](https://code.claude.com/docs/en/memory.md#how-claude-md-files-load) |
-| Files Claude read or edited | Claude gets back up to five of the most recently modified files. It gets either the file's text, or the file's path so it can read the file again |
+| Files Claude read or edited | On v2.1.345 or later, Claude gets the paths of up to five of the most recently modified files, so it can read them again |
 | Invoked skill bodies | Added back up to a per-skill and a total [token limit](https://code.claude.com/docs/en/skills.md#skill-content-lifecycle); oldest dropped first |
 | [Background commands](https://code.claude.com/docs/en/interactive-mode.md#background-bash-commands) and background [subagents](https://code.claude.com/docs/en/sub-agents.md#run-subagents-in-foreground-or-background) | Keep running. Claude Code reminds Claude which ones are still running so it doesn't start a duplicate |
 | Context that hooks added earlier | Summarized with the rest of the conversation |
@@ -90,7 +90,7 @@ When a long session compacts, Claude Code summarizes the conversation history to
 
 If you see the `Referenced file` label and a file's name after compaction, Claude has only that file's path.
 
-Path-scoped rules and nested CLAUDE.md files load into message history when Claude reads, writes, or edits their trigger file, so compaction summarizes them away with everything else. If a rule must persist across compaction, drop the `paths:` frontmatter or move it to the project-root CLAUDE.md.
+[Path-scoped rules](https://code.claude.com/docs/en/memory.md#path-specific-rules) and nested CLAUDE.md files load into the conversation history on demand, so compaction can summarize them away with everything else. To keep a rule across compaction, put it in the project-root `.claude/rules/` without `paths:` frontmatter, or move it to the project-root CLAUDE.md.
 
 Skill bodies are added back after compaction, but large skills are truncated to fit the per-skill cap, and the oldest invoked skills are dropped once the total budget is exceeded. Truncation keeps the start of the file, so put the most important instructions near the top of `SKILL.md`.
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/agent-sdk/mcp
-fetched_at: 2026-12-14T15:05:47.739337+00:00
+fetched_at: 2026-12-21T06:41:42.101810+00:00
 fetch_method: mintlify_md
 ---
 
@@ -164,7 +164,7 @@ The following table shows how long the first turn waits for servers from `option
 
 | Server | How long the first turn waits |
 | :- | :- |
-| HTTP or SSE server with a [cached tool list](https://code.claude.com/docs/en/mcp.md#server-status-detail) | No wait. The first turn starts with the cached tools, and the server connects on its first tool call |
+| HTTP or SSE server with a [cached tool list](https://code.claude.com/docs/en/mcp.md#server-status-detail) | No wait. The first turn starts with the cached tools |
 | Any other server that provides your [`permissionPromptToolName`](https://code.claude.com/docs/en/agent-sdk/typescript#options) tool | Up to the [`MCP_TIMEOUT`](https://code.claude.com/docs/en/env-vars) value, 30 seconds by default |
 | Any other stdio, HTTP, or SSE server in `options.mcpServers` | Until the server connects or fails. The connection [times out](#connection-timeouts) after `MCP_TIMEOUT` |
 | In-process [SDK server](#sdk-mcp-servers) in `options.mcpServers` | Until the server connects and lists its tools. Each connect attempt times out after `MCP_TIMEOUT` |
@@ -258,7 +258,7 @@ Wildcards (`*`) let you allow all tools from a server without listing each one i
 
 To see what tools an MCP server provides, check the server's documentation or inspect the `tools` array in the `system` init message. MCP tool names start with `mcp__`.
 
-Claude Code emits the init message after the [first-turn connection wait](#connection-timing) for servers passed in `options.mcpServers`, so the `tools` array lists the `mcp__` tools of each server that has connected by then, plus those of servers with a [cached tool list](#connection-timing), which connect on first use. Tools of any other server that hasn't connected are absent; see [Error handling](#error-handling) for reading each server's status.
+Claude Code emits the init message after the [first-turn connection wait](#connection-timing) for servers passed in `options.mcpServers`. The `tools` array lists the `mcp__` tools of each server that has connected by then, plus those of servers with a [cached tool list](#connection-timing). Tools of any other server that hasn't connected are absent; see [Error handling](#error-handling) for reading each server's status.
 
 This filter prints the MCP tool names:
 
@@ -649,7 +649,7 @@ async def main():
 asyncio.run(main())
 ```
 
-In the `MCP servers:` line, a `status` of `connected` for `github` confirms the token works. If Claude Code has a [cached tool list](#connection-timing) for the server, the status can read `pending` instead and the server connects on its first tool call. If the status is `failed` or `needs-auth`, see [Error handling](#error-handling) before trusting the result, since Claude can fall back to built-in tools when the server is unavailable.
+In the `MCP servers:` line, a `status` of `connected` for `github` confirms the token works. If Claude Code has a [cached tool list](#connection-timing) for the server, the status can read `pending` instead. If the status is `failed` or `needs-auth`, see [Error handling](#error-handling) before trusting the result, since Claude can fall back to built-in tools when the server is unavailable.
 
 ### Query a database
 
@@ -740,7 +740,7 @@ Claude Code emits a `system` message with subtype `init` at the start of each qu
 In the init message, don't treat `"pending"` as a failure on its own. It can mean any of these:
 
 * The server hasn't connected yet. See [how long Claude Code waits for it before the first turn](#connection-timing)
-* The server's tool list was [served from the cache](#connection-timing), with a connection made on first use
+* The server's tool list was [served from the cache](#connection-timing)
 * The connection deadline expired. Such a server reports `"pending"` or `"failed"` depending on timing
 
 Check for `"failed"` or `"needs-auth"` to detect servers that won't be usable:

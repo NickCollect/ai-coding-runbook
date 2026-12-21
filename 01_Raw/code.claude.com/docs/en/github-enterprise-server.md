@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/github-enterprise-server
-fetched_at: 2026-12-14T15:05:48.655786+00:00
+fetched_at: 2026-12-21T06:41:42.980860+00:00
 fetch_method: mintlify_md
 ---
 
@@ -26,7 +26,7 @@ agent:
 
 GitHub Enterprise Server (GHES) support lets your organization use Claude Code with repositories hosted on your self-managed GitHub instance instead of github.com. Once an Owner connects your GHES instance, developers can run cloud sessions and get automated code reviews without any per-repository configuration. Plugin marketplaces hosted on your instance are also supported; credential requirements vary by surface, as described in [Plugin marketplaces on GHES](#plugin-marketplaces-on-ghes).
 
-For repositories on github.com, see [Use Claude Code in the cloud](https://code.claude.com/docs/en/claude-code-on-the-web.md) and [Code Review](https://code.claude.com/docs/en/code-review.md). To run Claude in your own CI infrastructure, see [GitHub Actions](https://code.claude.com/docs/en/github-actions.md).
+For repositories on github.com, see [Use Claude Code in the cloud](https://code.claude.com/docs/en/claude-code-on-the-web.md) and [Code Review](https://code.claude.com/docs/en/code-review.md). To run Claude in your own CI infrastructure, see [GitHub Actions](https://code.claude.com/docs/en/github-actions.md). To run cloud sessions on GitHub Enterprise Cloud with data residency, have an Owner follow the [admin setup](#admin-setup) and enter your enterprise's hostname, such as `acme.ghe.com`.
 
 ## What works with GitHub Enterprise Server
 
@@ -67,7 +67,7 @@ From the GitHub App page on your GHES instance, install the app on the repositor
 
 **5. Enable Code Review**
 
-Go to [**Organization settings > Claude Ship**](https://claude.ai/admin-settings/claude-code#code-review) and enable [Code Review](https://code.claude.com/docs/en/code-review-setup.md) for your GHES repositories using the same configuration as github.com.
+Go to [**Organization settings > Claude Ship**](https://claude.ai/admin-settings/claude-ship#code-review) and enable [Code Review](https://code.claude.com/docs/en/code-review-setup.md) for your GHES repositories using the same configuration as github.com.
 
 ### GitHub App permissions
 

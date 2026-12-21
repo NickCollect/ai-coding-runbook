@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/artifacts
-fetched_at: 2026-12-14T15:05:48.079937+00:00
+fetched_at: 2026-12-21T06:41:42.426261+00:00
 fetch_method: mintlify_md
 ---
 
@@ -61,8 +61,8 @@ The artifact stays private to you until you [share it](#share-an-artifact).
 
 After the first publish, Claude prints the URL, and your browser opens to the new page.
 
-* **Reopen the page**: press `Ctrl+]` at any time to reopen the session's most recent artifact
-* **See this session's artifacts**: a `⧉` pill below the prompt shows the artifact's name, or a count when the session has several. In [fullscreen rendering](https://code.claude.com/docs/en/fullscreen.md), click it to open the [`/artifacts`](#find-an-artifact-again) list
+* **Reopen the page**: press `Ctrl+]` to reopen the session's most recent artifact
+* **See this session's artifacts**: a `⧉` pill below the prompt shows the artifact's name, or a count when the session has several. In [fullscreen mode](https://code.claude.com/docs/en/fullscreen.md), click it to open the [`/artifacts`](#find-an-artifact-again) list
 * **Keep the browser from opening**: set `CLAUDE_CODE_ARTIFACT_AUTO_OPEN=0` in your environment
 * **Remote Control**: if you sent the prompt through [Remote Control](https://code.claude.com/docs/en/remote-control.md) from claude.ai, Claude Desktop, or the Claude mobile app, no tab opens on the machine running the session. The browser opens there the next time Claude publishes the artifact from a prompt you type at the terminal
 
@@ -72,7 +72,7 @@ If Claude responds that it can't publish, or writes a local HTML file without a 
 
 ### When Claude Code asks before publishing
 
-A new artifact that Claude publishes in response to a prompt you type can go through without a permission prompt or classifier review.
+Depending on your permission mode, a new artifact that Claude publishes in response to a prompt you type can go through without a permission prompt.
 
 Outside `bypassPermissions` mode, the publish needs your approval in cases such as these, or the classifier's review in [auto mode](https://code.claude.com/docs/en/permission-modes.md#eliminate-prompts-with-auto-mode):
 
@@ -275,7 +275,7 @@ Add a button that downloads this table as a CSV file.
 
 Claude declares the downloads capability as part of publishing.
 
-To let someone in your Team or Enterprise organization save the file, give them a role above **Viewer**, such as **Commenter**, in the [share dialog](#share-an-artifact). People outside your organization whose only access is a public link can't save it.
+People in your Team or Enterprise organization can save files from most artifacts you share with them, even with the **Viewer** role. If someone with that role can't save a file, try giving them a higher role, such as **Commenter**, in the [share dialog](#share-an-artifact). People outside your organization whose only access is a public link can't use the download control on your page.
 
 ## What you can build
 
@@ -387,32 +387,41 @@ If the repository has no earlier sync, Claude asks you to confirm a name, create
 * **Commit `.design-sync/artifact.json`**: Claude records the artifact's link in this file, so you and your teammates update the same artifact on later syncs.
 * **Let teammates sync**: on Team and Enterprise plans, make them [editors](#let-someone-edit-with-you) of the artifact so their syncs can publish to it.
 
-### Move a design system from standalone Claude Design
+### Sync to a design system that moved from standalone Claude Design
 
-If your repository synced to standalone Claude Design, the separate site at claude.ai/design, move the design system to an artifact. The site closes by December 14, 2026. If the design system has already moved, `/design-sync` follows it without asking about the move, so go to step 4.
+If your repository synced to standalone Claude Design at claude.ai/design, which has closed, find the artifact that your design system moved to and give `/design-sync` its link.
 
-**1. Get the design system's link**
+**1. Find the artifact's link**
 
-When `/design-sync` asks "Move this design system to Claude now?", select **Move it to Claude**. Claude gives you the link to the design system's page in standalone Claude Design and waits for you to say how the move went. To send this sync to standalone Claude Design and get the question again next time, select **Not now**.
+Open [**Design systems** settings](https://claude.ai/settings/design-systems) on claude.ai, select the design system, and copy the artifact's link. If the design system is missing or tagged **Standalone**, your next step depends on who owns it:
 
-**2. Start the move**
+* **You own it**: check [whether and how you can move it](https://support.claude.com/en/articles/17440474-move-from-standalone-claude-design-to-claude), then repeat this step.
+* **Someone else owns it**: ask for the link. If it hasn't moved, send them the [move guide](https://support.claude.com/en/articles/17440474-move-from-standalone-claude-design-to-claude).
 
-If you own the design system, open the link and [start the move](https://support.claude.com/en/articles/17440474-move-from-standalone-claude-design-to-claude). If someone else owns it, send them the link. Ask them to tell you when the move finishes and to make you an [editor](#let-someone-edit-with-you) of the artifact.
+**2. Get edit access to the artifact**
 
-**3. Sync to the moved design system**
+If someone else owns the artifact, ask them to make you an [editor](#let-someone-edit-with-you).
 
-After the move finishes, tell Claude it's done or run `/design-sync` again.
+**3. Start the sync**
 
-**4. Check the files and confirm**
+Run `/design-sync`.
+
+**4. Give Claude the artifact's link**
+
+When Claude asks where to sync, answer with the artifact's link. If the sync stops without asking, check the [`/design-sync` requirements](#design-sync-requirements).
+
+**5. Check the files and confirm**
 
 You can't undo this sync's changes to the artifact. When Claude shows the artifact's link and the files to replace or remove, decide whether you need the current versions of those files:
 
 * **You don't need them**: confirm.
 * **You need them or aren't sure**: decline, open the artifact's link, and select **Duplicate** in the title menu to keep a backup. If **Duplicate** is unavailable, ask the owner to duplicate the artifact. Then run `/design-sync` again and confirm.
 
+To sync to a new artifact instead, ask for a new Design System artifact when Claude asks where to sync. If the old design system has moved or moves later, you have two artifacts for one design system.
+
 ### Check why `/design-sync` didn't publish an artifact
 
-If `/design-sync` says it can't publish, offers only to build locally, or uploads to standalone Claude Design when you didn't choose that, find the requirement you're missing in this table. Fix it, start a new session, and run `/design-sync` again.
+If `/design-sync` says it can't publish, offers only to build locally, or ends by saying it can't reach standalone projects, fix whichever of these requirements you're missing. Then start a new session and run `/design-sync` again.
 
 | Check | What you need |
 | :- | :- |
@@ -433,9 +442,9 @@ Each artifact is served under a strict Content Security Policy (CSP) that limits
 | Other external requests | The CSP blocks all other third-party scripts. An image from your server or a `fetch`, XHR, or WebSocket call to your API fails. Claude therefore loads any library the page needs from one of the allowed CDNs, inlines all other CSS and JavaScript, and embeds images as data URIs. [Connector calls](#pull-live-data-with-mcp-connectors) go through claude.ai, which makes the network call itself. |
 | No backend | An artifact is a static page. It can't authenticate viewers itself. |
 | Downloads | To let people save a file the page generates, Claude declares the downloads capability. See [Offer a file download](#offer-a-file-download). |
-| Source file types | The published file must be `.html`, `.htm`, or `.md`, and must decode as UTF-8, or as little-endian UTF-16 by its byte-order mark. Markdown files render as styled document pages with syntax-highlighted code. A file that doesn't decode, or that contains the replacement character `U+FFFD`, is [refused with the line and column to fix](https://code.claude.com/docs/en/errors.md#the-source-file-is-not-valid-utf-8-text). |
+| Source file types | Claude publishes the page from an HTML file saved as UTF-8. A file that doesn't decode, or that contains the replacement character `U+FFFD`, is [refused](https://code.claude.com/docs/en/errors.md#the-source-file-is-not-valid-utf-8-text). |
 | Source location | A file at a path that names a network host is refused without being read. See [Not published: that file is on a network share](https://code.claude.com/docs/en/errors.md#not-published-that-file-is-on-a-network-share) for which paths are refused and the mapped-drive exception on Windows. |
-| Rendered size | The rendered page must be 16 MiB or smaller. Large embedded images are the usual cause when a publish fails for size. |
+| Rendered size | The rendered page must be 23 MiB or smaller. A page over 16 MiB requires Claude Code v2.1.348 or later. Large embedded images are the usual cause when a publish fails for size. |
 
 Generating an artifact uses output tokens like any other response, and a styled page is more token-intensive than the same content as terminal text. Inline CSS, JavaScript for interactive controls, and especially images embedded as data URIs are the main contributors. To reduce an artifact's token cost:
 
@@ -453,7 +462,13 @@ Artifacts require every condition below. When one is not met, Claude writes a lo
 | Authentication | The session is backed by a claude.ai account: sign in with `/login` in the CLI or desktop app. Claude Tag sessions need no sign-in step. Sessions using an API key, [gateway token](https://code.claude.com/docs/en/llm-gateway), or cloud-provider credential cannot publish. |
 | Model provider | Anthropic API. Not available on [Amazon Bedrock](https://code.claude.com/docs/en/amazon-bedrock.md), [Google Cloud's Agent Platform](https://code.claude.com/docs/en/google-vertex-ai.md), or [Microsoft Foundry](https://code.claude.com/docs/en/microsoft-foundry.md). |
 | Organization policy | Customer-managed encryption keys (CMEK), HIPAA, and [Zero Data Retention](https://code.claude.com/docs/en/zero-data-retention.md) are not enabled for the organization. |
-| Surface | Claude Code CLI, or the Claude desktop app version 1.13576.0 or later. [Claude Tag](https://claude.com/docs/claude-tag/overview) sessions can also publish artifacts when both Claude Tag and artifacts are enabled for the organization. Sessions served by [`claude remote-control`](https://code.claude.com/docs/en/remote-control) can publish artifacts when you started the session yourself. Requires Claude Code v2.1.281 or later. Off by default in the [Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview.md), the GitHub Action, and MCP-server contexts, when you run Claude Code with [`-p`](https://code.claude.com/docs/en/headless) from your own terminal or scripts, and when [`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`](https://code.claude.com/docs/en/env-vars) is set. |
+| Surface | Claude Code CLI, [VS Code extension](https://code.claude.com/docs/en/vs-code.md), the Claude desktop app version 1.13576.0 or later, or a [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web.md). [Claude Tag](https://claude.com/docs/claude-tag/overview) sessions can also publish artifacts when both Claude Tag and artifacts are enabled for the organization. Sessions served by [`claude remote-control`](https://code.claude.com/docs/en/remote-control) can publish artifacts when you started the session yourself. Requires Claude Code v2.1.281 or later. |
+
+Artifacts are off by default in these cases:
+
+* In the [Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview.md), the GitHub Action, and MCP-server contexts
+* When you run Claude Code with the [`-p` flag](https://code.claude.com/docs/en/headless) from your own terminal or scripts
+* When the [`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`](https://code.claude.com/docs/en/env-vars) variable is set
 
 Whether artifacts are allowed for your organization comes from your organization's policy, which Claude Code loads from `api.anthropic.com`. When Claude Code can't load the policy, artifacts are unavailable. When you ask for one, Claude says why.
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/claude-projects
-fetched_at: 2026-12-14T15:05:48.300202+00:00
+fetched_at: 2026-12-21T06:41:42.618213+00:00
 fetch_method: mintlify_md
 ---
 
@@ -89,12 +89,12 @@ Here is how those parts connect, from you through the conversation to the thread
 
 ## Create a project
 
-You create and use projects at [claude.ai/code](https://claude.ai/code), in the Code tab of the desktop app, or in the Claude mobile app for [iOS](https://apps.apple.com/us/app/claude-by-anthropic/id6473753684) and [Android](https://play.google.com/store/apps/details?id=com.anthropic.claude). In the browser and the desktop app there are two ways to start a project:
+You create and use projects at [claude.ai/code](https://claude.ai/code), in the Code tab of the desktop app, or in the Claude mobile app for [iOS](https://apps.apple.com/us/app/claude-by-anthropic/id6473753684) and [Android](https://play.google.com/store/apps/details?id=com.anthropic.claude). In the browser and the desktop app, you can start a project in these ways:
 
 * **From scratch**, when you know the stream of work you want Claude to run: open the **New project** dialog and name it. [Start a new project from scratch](#start-a-new-project-from-scratch) walks through the dialog.
 * **From a cloud session that's already doing the work**: on a Pro, Max, or Ultra plan, open that session's sidebar menu and choose **Continue in project**, then **Continue as new project**. Claude proposes the project's setup from what the session was doing. See [Start from an existing cloud session](#start-from-an-existing-cloud-session).
 
-Either way, [check the prerequisites](#check-the-prerequisites) first.
+[Check the prerequisites](#check-the-prerequisites) first.
 
 ### Prerequisites
 
@@ -156,7 +156,7 @@ A session on your own machine gets the same sidebar menu at claude.ai/code once 
 
 If you don't see the **Continue in project** option in a session's sidebar menu, [start a project from scratch](#start-a-new-project-from-scratch) or open an existing one. Then either describe the session's work in the project conversation, or push the session's branch, add its repository to the project, and tell Claude the branch name.
 
-Do the same for a session on your own machine if:
+Do the same for a session on your own machine if you don't see the **Move to project** option and one of these applies:
 
 * The [**Require trusted devices**](https://code.claude.com/docs/en/remote-control.md#trusted-devices) setting is on for your account.
 * You don't use Remote Control.
@@ -172,9 +172,19 @@ The new thread starts from a copy, and the original is archived:
 * **A chat**: the thread includes the chat's messages and files. You find the original under **Archived** in your chats list, where you can delete it but can't unarchive it.
 * **A cloud session**: the thread includes the session's messages but not its attachments. You find the original with your [archived sessions](https://code.claude.com/docs/en/claude-code-on-the-web.md#find-an-archived-session), where you can delete or unarchive it.
 
-If you delete the project, or choose **Delete thread** in the thread's menu, the archived original is usually deleted too. If it's still in your archive, delete it there. If you delete only the original, the thread and its files stay in the project.
+If you delete the project, or choose **Delete thread** in the thread's menu, the archived chat or cloud session is usually deleted too. If it's still in your archive, delete it there. If you delete only the original, the thread and its files stay in the project.
 
 If you delete the thread, the project conversation and other threads keep what Claude already read from it.
+
+#### Move a local session from the desktop app
+
+To move a local session into a project as a thread, use the session's menu in the desktop app. If the session has a worktree, first see [Keep uncommitted changes when a session is archived](https://code.claude.com/docs/en/desktop.md#keep-uncommitted-changes-when-a-session-is-archived). Then open the menu and choose the **Move to project** option if you see it there or in the **Move** submenu.
+
+When you move a local session, the app copies part of it and archives the original:
+
+* **What moves**: your messages, including anything you pasted, Claude's replies, and details such as the session's title, folder path, remote host, and tool names. Files that you attached can move too, apart from code and text files in the session's folder. The app also sends the repository's address and any remote host name to Anthropic when you open the menu and when you move the session.
+* **What doesn't move**: tool output and the folder's code and text files. To bring your code, [push the branch and add the repository](#bring-work-into-a-project-yourself) before you move the session. After the move, tell Claude the branch name.
+* **The original session**: the app archives it, but can leave it open if part of it couldn't be moved. Deleting the thread or project doesn't delete it.
 
 ### Set up GitHub access
 
@@ -288,9 +298,9 @@ Claude saves preferences like these to [project memory](#give-a-project-standing
 
 ### Unblock a thread waiting on approval
 
-When a thread needs your approval, the prompt is inside that thread and the thread waits until you answer it there. If you tell Claude in the project conversation to proceed, the thread keeps waiting.
+When a thread needs your approval, the prompt is inside that thread and the thread waits until you answer it. If you tell Claude in the project conversation to proceed, the thread keeps waiting.
 
-Threads run in [auto mode](https://code.claude.com/docs/en/permission-modes.md#eliminate-prompts-with-auto-mode) when it's available, so most tool calls run without asking you. Cloud threads don't read [permission rules](https://code.claude.com/docs/en/permissions.md) from a repository's `.claude/settings.json`, so you rely on auto mode and on the approvals you give inside each thread.
+Threads run in [auto mode](https://code.claude.com/docs/en/permission-modes.md#eliminate-prompts-with-auto-mode) when it's available, so most tool calls run without asking you. Cloud threads don't read [permission rules](https://code.claude.com/docs/en/permissions.md) from a repository's `.claude/settings.json`, so you rely on auto mode and on the approvals you give.
 
 ### Run a thread on your own computer
 
@@ -308,7 +318,7 @@ On Team and Enterprise plans, [Remote Control must be on for the organization](h
 
 On the computer that has the folder the task needs, make it available through Remote Control in one of two ways. Both need Claude Code v2.1.302 or later on that computer.
 
-* **In the Claude desktop app**: open **Settings > Code** or **Settings > Claude Code** and turn on **Let your phone and claude.ai start sessions here**. Add the folder to the list under that switch. Threads can run on this computer while the app is open.
+* **In the Claude desktop app**: set the [Remote Control dropdown](https://code.claude.com/docs/en/desktop.md#choose-what-remote-control-does) to **Continue and start new sessions** or **Only start new sessions**. Add the folder to the **Folders** list in the app's settings. Threads can run on this computer while the app is open. If you don't see the dropdown, connect from a terminal instead.
 * **In a terminal**: run `claude remote-control` in the folder and leave it running. In a git repository, add `--spawn worktree` to give each thread there its own [worktree](https://code.claude.com/docs/en/worktrees.md) instead of the folder itself.
 
 **2. Ask for the task**
@@ -328,7 +338,7 @@ To run the thread in another mode, start `claude remote-control` with [`--settin
 While the thread runs, a laptop icon in its header shows whether your computer is connected. Click it to see which folder the thread is using or to turn the connection off. The thread pauses while that computer is asleep, and stops if the desktop app or `claude remote-control` quits.
 
 * **To get the thread going again**: see [Lost contact with your folder](#lost-contact-with-your-folder)
-* **To keep the computer from sleeping on its own**: in the desktop app, turn on **Keep this computer awake for Remote Control** in **Settings > Code** or **Settings > Claude Code**
+* **To keep the computer from sleeping on its own**: in the desktop app, set the **Keep computer awake for Claude Code** dropdown to **While Remote Control is on** in **Settings > Code** or **Settings > Claude Code**
 
 ## Give a project standing context
 
@@ -340,7 +350,11 @@ Project memory, project instructions, and the project's repositories, files, and
 | Project instructions | Text sent to each new thread and to Claude in the project conversation, up to 16,000 characters. [Write project instructions](#write-project-instructions) covers what to put in it | **Project settings > General > Project instructions**, or ask Claude to change the instructions |
 | Repositories, files, and environment | The repositories every cloud thread clones, the folders and files it can read under `/mnt/project-files`, and the cloud environment it runs in | Repositories and environment in **Project settings > Environment**, or ask Claude in the conversation to add a repository to the project. [Files and folders](#add-files-and-folders) in the project's [**Context** tab](#see-what-needs-you-in-overview) |
 
-**Project settings > Memory** lists these files under **Auto memory**, because Claude writes them itself as it works in the project. They're separate from the [auto memory](https://code.claude.com/docs/en/memory.md) Claude Code keeps on your machine, even though both use a `MEMORY.md` index. Project memory is also separate from the `CLAUDE.md` files in the project's repositories. Each cloud thread still reads those `CLAUDE.md` files from its clone when it starts, so put instructions about a repository in its `CLAUDE.md` and notes about the project in project memory.
+> [!NOTE]
+>
+> Project memory is separate from the [auto memory](https://code.claude.com/docs/en/memory.md) of your local sessions. Its files appear under **Auto memory** in **Project settings > Memory**.
+
+Each cloud thread also reads the `CLAUDE.md` files in the project's repositories when it starts. Put instructions about a repository in its `CLAUDE.md`, and notes about the project in project memory.
 
 If memory is off in your [claude.ai settings](https://claude.ai/settings/capabilities?highlight=memory), Claude can't read or save project memory. Turn it on there, then [restart Claude](#claude-hasnt-responded) and start a new thread.
 
@@ -457,7 +471,7 @@ After you pause or archive the project, a [thread on your computer](#run-a-threa
 
 ## Turn Projects on for your organization
 
-To turn Projects on for a Team or Enterprise organization, an [Owner](https://code.claude.com/docs/en/server-managed-settings.md#access-control) needs to turn on three settings in this order: **Cloud sessions**, **Chat and Cowork unified**, and **Project coordinator**. Some organizations can't use Projects, so check the [organization and seat requirements](#organization-and-seat-requirements) before you start.
+To turn Projects on for a Team or Enterprise organization, an [Owner](https://code.claude.com/docs/en/server-managed-settings.md#access-control) needs to turn on three settings in this order: **Cloud sessions**, **Chat and Cowork unified**, and **Project coordinator**. On a Team plan, the **Project coordinator** setting can be on by default, and you can [turn it off](#turn-projects-off). Some organizations can't use Projects, so check the [organization and seat requirements](#organization-and-seat-requirements) before you start.
 
 **1. Turn on Cloud sessions**
 
@@ -523,10 +537,6 @@ When you turn the **Project coordinator** setting off, threads that are already 
 * **Cloud threads**: [pause their projects](#pause-archive-or-delete-a-project), then resume them after you turn the **Project coordinator** setting back on.
 * **Threads on their own computer**: [quit the desktop app or `claude remote-control`](#run-a-thread-on-your-own-computer), whichever they connected the folder with.
 
-#### Keep Projects off on a Team plan
-
-If a notice under the **Project coordinator** toggle says Projects will be turned on for your team, select **Keep disabled** under the notice to keep them off.
-
 ## Usage and cost
 
 A thread that stops at your plan's limit waits and by default continues on its own when the limit resets. Its work then counts against your next usage window. To keep threads from continuing, see [A thread hit the usage limit](#usage-limit-reached).
@@ -563,7 +573,7 @@ Several Claude Code features let more than one session work at the same time, so
 * **Cloud sessions**: every thread is a [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web.md) unless you let Claude run it on your machine. Either way, Claude starts and tracks it instead of you. You can also [bring the work of a cloud session you started yourself into a project](#start-from-an-existing-cloud-session).
 * **Scheduled tasks**: when you ask for scheduled work in a project, Claude creates a [cloud scheduled task](https://code.claude.com/docs/en/routines.md) that runs as threads in that project and appears in its **Scheduled tasks** view. Scheduled tasks you create outside a project keep working on their own.
 * **Remote Control**: [Remote Control](https://code.claude.com/docs/en/remote-control.md) connects claude.ai to a Claude Code session running on your machine. A project [uses it to run a thread on your computer](#run-a-thread-on-your-own-computer).
-* **Local sessions and agent view**: a session you start yourself in your terminal, IDE, or the desktop app's local environment stays outside your projects, though you can [bring its work into one](#start-from-an-existing-cloud-session). [Agent view](https://code.claude.com/docs/en/agent-view.md) is a screen for tracking several local sessions side by side, and you still start each one and give it its task yourself.
+* **Local sessions and agent view**: a session you start yourself in your terminal or IDE stays outside your projects, though you can [bring its work into one](#start-from-an-existing-cloud-session). [Agent view](https://code.claude.com/docs/en/agent-view.md) is a screen for tracking several local sessions side by side, and you still start each one and give it its task yourself.
 * **Worktrees**: a [worktree](https://code.claude.com/docs/en/worktrees.md) gives each local session its own working copy of a repository. Cloud threads don't need them: each clones its repositories into its own cloud sandbox and works on its own branch.
 * **Agent teams**: an [agent team](https://code.claude.com/docs/en/agent-teams.md) is one terminal session that starts teammate sessions for a single task.
 * **Subagents**: a [subagent](https://code.claude.com/docs/en/sub-agents.md) runs inside one session, does a side task in its own context window, and returns a summary to that session. A project's threads are whole sessions that Claude starts and that report back to the project conversation, and a thread can still use subagents for its own side tasks.
@@ -578,7 +588,6 @@ A classic project is the earlier kind of project in claude.ai chat and Cowork. I
 
 * With a Claude account, projects are available at claude.ai/code, in the desktop app, and in the Claude mobile app. They aren't available in the terminal CLI, the VS Code extension, or the JetBrains plugin.
 * Project threads are [cloud sessions](https://code.claude.com/docs/en/claude-code-on-the-web.md), or sessions on your own machine connected through [Remote Control](https://code.claude.com/docs/en/remote-control.md). [Security](https://code.claude.com/docs/en/security.md) and [Data usage](https://code.claude.com/docs/en/data-usage.md) cover how cloud sessions are isolated and what's retained, and [Connection and security](https://code.claude.com/docs/en/remote-control.md#connection-and-security) covers how a thread on your machine connects and what's stored.
-* You can't add a session you started yourself on your machine to a project, though you can [bring its work into one](#start-from-an-existing-cloud-session).
 * A cloud thread's sandbox pauses between turns and resumes when the thread continues. If the sandbox can't be resumed, the thread continues from a fresh clone, so uncommitted changes can be lost. On long tasks, ask Claude to commit and push work in progress.
 * A project belongs to one user. You can't share a project with another user.
 * A thread belongs to one project. You can't move or copy a thread to another project, or move it out to stand alone. To bring work in, choose [**Move to project**](#move-into-a-project) for a chat or cloud session, or [**Continue in project**](#start-from-an-existing-cloud-session) where a session's menu shows that instead. You can't merge two projects into one.
@@ -626,7 +635,7 @@ A thread or the project conversation made a request your plan covers only with u
 
 A thread running on your computer shows this when the Claude Code session there stopped responding, usually because the computer went to sleep or the desktop app or `claude remote-control` quit. Wake the computer. If the desktop app or `claude remote-control` is no longer running there, start it again:
 
-* **Desktop app**: reopen the app and confirm **Let your phone and claude.ai start sessions here** is still on under **Settings > Code** or **Settings > Claude Code**
+* **Desktop app**: reopen the app and confirm the [Remote Control dropdown](https://code.claude.com/docs/en/desktop.md#choose-what-remote-control-does) is still set to **Continue and start new sessions** or **Only start new sessions**
 * **Terminal**: run `claude remote-control` again in the same folder
 
 ### Other messages

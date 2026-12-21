@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/features-overview
-fetched_at: 2026-12-14T15:05:48.620891+00:00
+fetched_at: 2026-12-21T06:41:42.930864+00:00
 fetch_method: mintlify_md
 ---
 
@@ -312,7 +312,7 @@ Each feature loads at different points in your session. The tabs below explain w
 >
 > **What loads:** Fresh, isolated context containing:
 >
-> * The agent's own system prompt, not the Claude Code system prompt
+> * The agent's own system prompt
 > * Full content of skills listed in the agent's `skills:` field
 > * CLAUDE.md and git status. The built-in Explore and Plan agents [start with neither](https://code.claude.com/docs/en/sub-agents.md#what-loads-at-startup), and an agent whose definition sets [`omitClaudeMd`](https://code.claude.com/docs/en/sub-agents#supported-frontmatter-fields) starts without the user, project, and local CLAUDE.md files.
 > * Whatever context the lead agent passes in the prompt

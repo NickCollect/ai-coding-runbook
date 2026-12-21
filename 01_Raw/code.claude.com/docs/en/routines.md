@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/routines
-fetched_at: 2026-12-14T15:05:49.315205+00:00
+fetched_at: 2026-12-21T06:41:43.629066+00:00
 fetch_method: mintlify_md
 ---
 
@@ -82,13 +82,13 @@ Scheduled tasks belong to your individual claude.ai account. They are not shared
 
 **1. Open the creation dialog**
 
-Go to [claude.ai/code/routines](https://claude.ai/code/routines) and click **New task** or **New** to open the **New scheduled task** dialog. Check for these screens before you continue:
+Go to [claude.ai/code/routines](https://claude.ai/code/routines), or click **Scheduled** in the sidebar of the Desktop app's **Code** tab or in the sidebar's **More** menu.
 
-* In the Desktop app, if a menu with **Local** and **Cloud** opens, go to [Full-page form](#full-page-form).
+Click **New task** or **New** to open the **New scheduled task** dialog. Check for these screens before you continue:
+
+* If a menu with **Local** and **Cloud** opens in the Desktop app, select **Cloud**.
 * If a menu with **Set up manually** opens, select **Set up manually** to open the dialog.
 * If a full page opens in place of the dialog, go to [Full-page form](#full-page-form).
-
-If **Repositories** and **Environment** are already showing when the dialog opens, see [how that dialog differs](#dialog-with-repositories-and-environment-in-the-main-view).
 
 **2. Name the task and write the prompt**
 
@@ -148,15 +148,9 @@ Click **Create**. The dialog closes and the new task's detail page opens. The ta
 
 To see what a run did, click it in the **History** list on the detail page. The run [opens as a full session](#view-and-interact-with-runs), a new one for each run, where you can see what Claude did, review changes, and create a pull request.
 
-#### Dialog with Repositories and Environment in the main view
-
-Follow the [steps to create from the web](#create-from-the-web), and fill in each field in the dialog's main view rather than under **Advanced settings**. This dialog creates only Claude Code tasks.
-
-Select the repository before you add a GitHub event trigger, because that trigger is unavailable until a repository is selected.
-
 #### Full-page form
 
-In the Desktop app, if a menu with **Local** and **Cloud** opens, select **Cloud**. A page titled **New scheduled task** opens. Fill in its fields:
+If a page titled **New scheduled task** opens in place of the dialog, fill in its fields:
 
 * **Name**: enter one.
 * **Instructions**: enter the prompt. In the same box, select the model, the effort level if the model offers one, the repositories, and the environment. For what each one controls, see the steps under [Create from the web](#create-from-the-web).
@@ -374,6 +368,8 @@ From the detail page you can:
 * Open the menu next to the task's name and select **Edit** to change the name, prompt, repositories, environment, connectors, or any of the task's triggers. The **Edit scheduled task** dialog opens with the same layout as the [creation dialog](#create-from-the-web). To add a trigger, click **+** in the **Trigger** row. Click **Save changes** to apply your edits. API token actions take effect immediately, without **Save changes**.
 * Open the same menu and select **Delete** to delete the task.
 
+If a scheduled task turns itself off, such as after a [one-off run](#schedule-a-one-off-run), and stays off for 30 days, the task may be deleted automatically.
+
 ### Manage scheduled tasks from the CLI
 
 Run `/schedule list` to see your scheduled tasks, `/schedule update` to change one, or `/schedule run` to start one immediately.
@@ -449,6 +445,10 @@ In every other case, including a run that an API or GitHub trigger starts, Claud
 ### Environments and network access
 
 Each scheduled task uses a [cloud environment](https://code.claude.com/docs/en/cloud-environments.md) that controls network access, environment variables, and setup scripts. The task inherits the environment's network policy on every run.
+
+> [!NOTE]
+>
+> If your organization has the unified HIPAA configuration applied, the default allowlist and the steps in this section don't apply. Follow [Network access with the unified HIPAA configuration](https://code.claude.com/docs/en/cloud-environments.md#network-access-with-the-unified-hipaa-configuration). A run that starts a new session uses the change you make there.
 
 The **Default** environment uses **Limited** access with **Allow package managers** checked, so its runs reach the [default allowlist](https://code.claude.com/docs/en/cloud-environments.md#default-allowed-domains). A request to a blocked host fails with [an error such as a `403` or `ENOTFOUND`](https://code.claude.com/docs/en/errors#host-not-allowed-in-a-cloud-session).
 

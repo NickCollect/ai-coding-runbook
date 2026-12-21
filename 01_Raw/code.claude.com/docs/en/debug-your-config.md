@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/debug-your-config
-fetched_at: 2026-12-14T15:05:48.484159+00:00
+fetched_at: 2026-12-21T06:41:42.790426+00:00
 fetch_method: mintlify_md
 ---
 
@@ -34,7 +34,7 @@ For detail on a specific category, follow up with the dedicated command:
 
 | Command | Shows |
 | :- | :- |
-| `/memory` | Memory file locations across user and project scopes with the option to open each in your editor, plus access to the auto memory folder and the auto memory toggle |
+| `/memory` | Memory file locations across user and project scopes with the option to open each in your editor, plus access to saved memories and the auto memory toggle |
 | `/skills` | Available skills from project, user, and plugin sources |
 | `/hooks` | Active hook configurations |
 | `/mcp` | Connected MCP servers and their status |

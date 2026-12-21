@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/common-workflows
-fetched_at: 2026-12-14T15:05:48.411887+00:00
+fetched_at: 2026-12-21T06:41:42.743000+00:00
 fetch_method: mintlify_md
 ---
 
@@ -419,12 +419,12 @@ Pick a scheduling option based on where you want the task to run:
 
 ### Ask Claude about its capabilities
 
-Claude can answer questions about its own features and limitations. It looks up the answers in the current Claude Code documentation, so they aren't limited to the version you're running.
+Claude can answer questions about its own features and limitations. To get an answer from the current documentation, ask it to check the Claude Code docs.
 
 #### Example questions
 
 ```text wrap theme={null}
-can Claude Code create pull requests?
+check the Claude Code docs: can Claude Code create pull requests?
 ```
 
 ```text wrap theme={null}
@@ -449,7 +449,7 @@ what are the limitations of Claude Code?
 
 > [!NOTE]
 >
-> Claude provides documentation-based answers to these questions. For hands-on demonstrations, run `/powerup` for interactive lessons with animated demos, or refer to the specific workflow sections above.
+> Run `/powerup` in the terminal for interactive lessons with animated demos.
 
 > [!TIP]
 >
@@ -488,7 +488,7 @@ For changes you want to review first, switch to plan mode. Claude reads files an
 claude --permission-mode plan
 ```
 
-You can also press `Shift+Tab` mid-session until the status bar shows `⏸ plan mode on`. See [Plan mode](https://code.claude.com/docs/en/permission-modes.md#analyze-before-you-edit-with-plan-mode) for the approval flow and editing the plan in your text editor.
+See [Plan mode](https://code.claude.com/docs/en/permission-modes.md#analyze-before-you-edit-with-plan-mode) for the approval flow and editing the plan in your text editor.
 
 ## Delegate research to subagents
 

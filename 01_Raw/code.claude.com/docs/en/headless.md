@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/headless
-fetched_at: 2026-12-14T15:05:48.723411+00:00
+fetched_at: 2026-12-21T06:41:43.018213+00:00
 fetch_method: mintlify_md
 ---
 
@@ -44,7 +44,7 @@ This example asks Claude a question about your codebase and prints the response:
 claude -p "What does the auth module do?"
 ```
 
-Claude Code exits with code 0 on success and a non-zero code when the run fails, so your scripts can branch on the exit status. If you pass an invalid flag, Claude Code reports the error to stderr before the run starts. When a failure happens inside the run, such as missing authentication, Claude Code prints the failure as the result on stdout.
+Claude Code exits with code 0 on success and a non-zero code when the run fails. If you pass an invalid flag, Claude Code reports the error to stderr before the run starts. Some failures inside the run, such as missing authentication, print as the result on stdout.
 
 ### Start faster with bare mode
 
@@ -108,7 +108,26 @@ Background work can stop before it finishes or times out, for example:
 * **Closed stdout**: if your program passes the `--input-format stream-json` flag and closes both stdin and stdout, background commands and Monitor watches can stop, with `Nothing reads the output any more` on stderr. To let them finish, keep reading stdout until the run exits.
 * **Budget cap**: if you set a [`--max-budget-usd`](https://code.claude.com/docs/en/cli-reference#cli-flags) cap and the run reaches it, Claude Code stops the remaining background work instead of waiting.
 
-When background work starts another turn, the run prints each turn's result with the default `text` output and the last turn's result with `json` output. Before v2.1.295, the run printed only the last turn's result with `text` output too.
+#### Read answers when background work starts another turn
+
+When background work starts another turn, the `result` field in `json` output contains only the last turn's text. On Claude Code v2.1.353 or later, the `earlier_results` array lists Claude's answers from earlier turns as strings, oldest first. Claude Code includes the array only when Claude answered in an earlier turn.
+
+This command uses [jq](https://jqlang.org/) to print the earlier answers, then the last turn's text:
+
+```bash theme={null}
+claude -p "Run the test suite in the background and report the result" \
+  --allowedTools "Bash" \
+  --output-format json \
+  | jq -r '.earlier_results[]?, .result'
+```
+
+With the default `text` output, Claude Code prints each turn's result. Before v2.1.295, it printed only the last turn's result.
+
+#### Check whether `claude -p` stopped waiting for a subagent
+
+If a `claude -p` run exits with code 0 but its answer is missing a background subagent's work, check stderr for a line that starts with `Background tasks still running`. That line means that Claude Code reached the [10-minute cap on waiting for background work](#background-tasks-at-exit) and stopped the work that the line names.
+
+To make the run wait longer, raise the [`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`](https://code.claude.com/docs/en/env-vars) environment variable, for example `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=1800000 claude -p "<prompt>"` for 30 minutes.
 
 #### Give a long subagent command more time
 
@@ -195,6 +214,10 @@ This example returns a project summary as JSON with session metadata, with the t
 ```bash theme={null}
 claude -p "Summarize this project" --output-format json
 ```
+
+To avoid treating an error as Claude's answer, check the `is_error` field before you use the `result` field. If an [API error](https://code.claude.com/docs/en/agent-sdk/agent-loop.md#handle-the-result) such as a failed sign-in or a rate limit ends the run, `is_error` is `true`. The `subtype` field is still `"success"`.
+
+The `result` field can contain a short follow-up when [background work](#background-tasks-at-exit) starts another turn. In Claude Code v2.1.353 or later, look for Claude's earlier answer in the [`earlier_results`](#read-answers-when-background-work-starts-another-turn) array.
 
 To get output conforming to a specific schema, use `--output-format json` with `--json-schema` and a [JSON Schema](https://json-schema.org/) definition. The response includes metadata about the request (session ID, usage, etc.) with the structured output in the `structured_output` field.
 
@@ -288,6 +311,7 @@ When an API request fails with a retryable error, Claude Code emits a `system/ap
 | `retry_delay_ms` | integer | milliseconds until the next attempt |
 | `error_status` | integer or null | HTTP status code of the failed attempt, or `null` when the attempt got no HTTP response from the API |
 | `no_response` | object, optional | present only when the failed attempt got [no response headers in time](https://code.claude.com/docs/en/errors.md#no-response-from-api). `waited_ms` is how long that attempt waited and `retry_wait_ms` is how long the retry will wait. Requires Claude Code v2.1.261 or later |
+| `usage_limit` | object, optional | present only while the retry waits for a [usage limit](https://code.claude.com/docs/en/errors.md#youve-hit-your-session-limit) to reset, with [`CLAUDE_CODE_RETRY_WATCHDOG`](https://code.claude.com/docs/en/errors#tune-retry-behavior) set. `resets_at` is the reset time in Unix seconds. The optional `rate_limit_type` names the limit, such as `seven_day`. Requires Claude Code v2.1.348 or later |
 | `error` | string | error category: `authentication_failed`, `oauth_org_not_allowed`, `account_on_hold`, `billing_error`, `rate_limit`, `overloaded`, `invalid_request`, `model_not_found`, `server_error`, `max_output_tokens`, `cloud_credential_error`, or `unknown` |
 | `uuid` | string | unique event identifier |
 | `session_id` | string | session the event belongs to |
@@ -312,7 +336,7 @@ Use the plugin fields in the `system/init` event to catch a plugin that didn't l
 
 When a `--plugin-dir` directory or archive itself fails to load, its `plugin_errors` entry includes the resolved absolute path as `path`. Use it to tell which of several `--plugin-dir` values failed. The `path` field requires Claude Code v2.1.283 or later.
 
-Use the MCP server fields the same way. When you pass [`--mcp-config`](https://code.claude.com/docs/en/cli-reference#cli-flags) with `-p`, Claude Code waits for still-pending servers before running the first turn, up to the [`MCP_TIMEOUT`](https://code.claude.com/docs/en/env-vars) startup timeout, 30 seconds by default. A remote server with a [cached tool list](https://code.claude.com/docs/en/agent-sdk/mcp.md#connection-timing) skips the wait, shows `pending` in `system/init`, and connects on its first tool call. In a [self-hosted environment](https://code.claude.com/docs/en/self-hosted-environments-configuration.md#connection-timing), a shorter wait applies instead. The wait requires Claude Code v2.1.221 or later.
+Use the MCP server fields the same way. When you pass [`--mcp-config`](https://code.claude.com/docs/en/cli-reference#cli-flags) with `-p`, Claude Code waits for still-pending servers before running the first turn, up to the [`MCP_TIMEOUT`](https://code.claude.com/docs/en/env-vars) startup timeout, 30 seconds by default. A remote server with a [cached tool list](https://code.claude.com/docs/en/agent-sdk/mcp.md#connection-timing) skips the wait and shows `pending` in `system/init`. In a [self-hosted environment](https://code.claude.com/docs/en/self-hosted-environments-configuration.md#connection-timing), a shorter wait applies instead. The wait requires Claude Code v2.1.221 or later.
 
 Claude Code validates each `--mcp-config` entry at startup and skips entries that fail validation, for example a `url` entry with no `type`. The run continues and exits cleanly, so check these fields to catch a server that never loaded:
 

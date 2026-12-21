@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/code-review-customize
-fetched_at: 2026-12-14T15:05:48.375505+00:00
+fetched_at: 2026-12-21T06:41:42.690754+00:00
 fetch_method: mintlify_md
 ---
 
@@ -236,7 +236,10 @@ Code Review counts these settings as protection:
 * **Default branch**: a classic branch protection rule or a ruleset
 * **Any other branch**: a ruleset only
 
-For a ruleset to count, set it to restrict updates or to require pull requests with at least one approval. If you choose pull requests, also set it to dismiss that approval on a new push or require the approval to come after the last push.
+For a ruleset to count, turn on one of these rules:
+
+* **Restrict updates**
+* **Require a pull request before merging**, with at least one required approval. On branches other than the default, also dismiss approvals on a new push or require approval of the last push.
 
 #### What a review reads for each branch setup
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/pr-steward-pull-requests
-fetched_at: 2026-12-14T15:05:49.236017+00:00
+fetched_at: 2026-12-21T06:41:43.548999+00:00
 fetch_method: mintlify_md
 ---
 
@@ -121,7 +121,7 @@ Go to [**PR Steward**](https://claude.ai/settings/claude-code#pr-steward) in **S
 | :- | :- |
 | **Off** | Starts only when you add the `claude-pr-steward-watching` label or comment `@claude steward` yourself |
 | **Only when tagged** | Starts only when you or a teammate with write access adds the `claude-pr-steward-watching` label or comments `@claude steward` |
-| **Act on its own** | Starts on each [eligible pull request](https://code.claude.com/docs/en/pr-steward.md#when-pr-steward-starts), including in repositories that an Owner [set to **Manual**](https://code.claude.com/docs/en/pr-steward-setup.md#choose-when-pr-steward-starts-in-each-repository) |
+| **Act on its own** | Starts on each [eligible pull request](https://code.claude.com/docs/en/pr-steward.md#when-pr-steward-starts), including in repositories that an Owner or [Claude Ship admin](https://code.claude.com/docs/en/claude-ship.md#delegate-claude-ship-administration) [set to **Manual**](https://code.claude.com/docs/en/pr-steward-setup.md#choose-when-pr-steward-starts-in-each-repository) |
 | **Customize** | Follows each repository's own setting for when to start. You [choose what it works on](#choose-what-pr-steward-works-on) |
 
 Before you choose an option, the settings page shows **Act on its own** as selected. Until you choose one, PR Steward follows each repository's own setting.
@@ -155,7 +155,9 @@ While the **Failing CI and merge conflicts** toggle is on, you can also say when
 
 ### Save PR Steward instructions for every pull request you open
 
-To give PR Steward the same instructions on every pull request that you open, go to [**PR Steward**](https://claude.ai/settings/claude-code#pr-steward) in **Settings > Code** on claude.ai. Under **Instructions for Steward**, enter up to 1,000 characters.
+To give PR Steward the same instructions on every pull request that you open, go to [**PR Steward**](https://claude.ai/settings/claude-code#pr-steward) in **Settings > Code** on claude.ai.
+
+If you selected the **Off** option, [select another one](#turn-off-or-limit-pr-steward-on-all-your-pull-requests) to show the **Edit** button. Click **Edit** next to the **Instructions for Steward** setting, enter up to 1,000 characters, and click **Save changes**.
 
 These instructions ask PR Steward to keep commits small and let you answer reviewers:
 
