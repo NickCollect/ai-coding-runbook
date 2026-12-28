@@ -32,6 +32,8 @@ impl ChatWidget {
             }
             self.thread_stream_disconnected = false;
             self.pending_cloud_thread = None;
+            // Cold Cloud rows install their editor before the session is available.
+            self.bottom_pane.set_task_mentions_enabled(/*enabled*/ true);
             self.set_composer_restricted_input_mode(/*mode*/ None);
             if !self.has_cloud_task_submission() {
                 self.set_footer_hint_override(/*items*/ None);
@@ -54,17 +56,18 @@ impl ChatWidget {
     }
 
     pub(super) fn block_recovered_recall(&mut self) -> bool {
-        if self.thread_params_mode == crate::ThreadParamsMode::Cloud
+        let cloud_recovery = self.thread_params_mode == crate::ThreadParamsMode::Cloud
             && (self.read_only_history
-                || self.input_queue.recovered_queue
                 || self.input_queue.recovered_answers
+                || self.input_queue.has_unconfirmed_messages());
+        if !self.composer_is_empty()
+            && (self.input_queue.recovered_queue
+                || cloud_recovery
                 || self
                     .input_queue
                     .queued_user_messages
                     .iter()
-                    .any(|message| message.protect_draft_on_recall)
-                || self.input_queue.has_unconfirmed_messages())
-            && !self.composer_is_empty()
+                    .any(|message| message.protect_draft_on_recall))
         {
             self.add_warning_message(
                 "Save or clear your draft before editing a recovered message.".to_string(),

@@ -246,7 +246,7 @@ async fn cancelled_startup_does_not_record_unselected_review_evidence() {
         .set_session_startup_prewarm(
             crate::session::startup_prewarm::SessionStartupPrewarmHandle::new(
                 tokio::spawn(std::future::pending()),
-                /*warmup_claimed*/ Arc::default(),
+                /*warmup_claim*/ Arc::default(),
                 std::time::Instant::now(),
                 crate::client::WEBSOCKET_CONNECT_TIMEOUT,
                 /*producer_span_link*/ None,
@@ -254,14 +254,13 @@ async fn cancelled_startup_does_not_record_unselected_review_evidence() {
         )
         .await;
     session
-        .spawn_task(
+        .spawn_agent_turn(
             turn,
             vec![TurnInput::UserInput {
                 metadata: Default::default(),
                 content,
                 client_id: None,
             }],
-            crate::tasks::RegularTask::new(),
         )
         .await;
     let started = tokio::time::timeout(std::time::Duration::from_secs(5), events.recv())
@@ -269,7 +268,7 @@ async fn cancelled_startup_does_not_record_unselected_review_evidence() {
         .unwrap()
         .unwrap();
     assert!(matches!(started.msg, EventMsg::TurnStarted(_)));
-    session.abort_all_tasks(TurnAbortReason::Interrupted).await;
+    session.abort_turn(TurnAbortReason::Interrupted).await;
 
     let history = session.clone_history().await;
     let recorded = history.raw_items().collect::<Vec<_>>();
@@ -445,7 +444,7 @@ async fn one_mail_batch_keeps_confirmed_assistant_delivery_even_if_older_mail_ar
 }
 
 #[tokio::test]
-async fn mail_can_retry_history_that_did_not_fit() -> anyhow::Result<()> {
+async fn mail_retry_requires_posts_but_can_defer_history() -> anyhow::Result<()> {
     let (session, turn) = crate::session::tests::make_session_and_context().await;
     let session = Arc::new(session);
     let step = session
@@ -484,8 +483,9 @@ async fn mail_can_retry_history_that_did_not_fit() -> anyhow::Result<()> {
         (available / 2, HistoryTruncation::Preserve, Ok(()), Some(1)),
     ] {
         let mut input = GuardianInput::Mail {
-            transcript: Arc::clone(&transcript),
+            transcript: Some(Arc::clone(&transcript)),
             mail_tokens,
+            posts: Some(OptionalReviewInputs::default()),
         };
         let result = input.finalize(&session, &step, truncation).await;
         assert_eq!(result.map_err(|e| e.to_codex_protocol_error()), outcome);
@@ -505,9 +505,11 @@ async fn mail_can_retry_history_that_did_not_fit() -> anyhow::Result<()> {
         )
         .await;
     let existing = existing_review_tokens(&session, &step, history, /*pending_call*/ None).await?;
+    let available = limit - super::super::request_budget::INPUT_TOKEN_MARGIN - existing;
     let mut repeat = GuardianInput::Mail {
-        transcript,
-        mail_tokens: limit - super::super::request_budget::INPUT_TOKEN_MARGIN - existing,
+        transcript: Some(transcript),
+        mail_tokens: available,
+        posts: Some(OptionalReviewInputs::default()),
     };
     repeat
         .finalize(&session, &step, HistoryTruncation::Preserve)
@@ -516,6 +518,34 @@ async fn mail_can_retry_history_that_did_not_fit() -> anyhow::Result<()> {
         session.clone_history().await.annotated_items(),
         window.annotated_items()
     );
+
+    // A warning could fit, but the subscribed post is one token over budget.
+    let mut stop = optional_evidence(format!("Stop the release. {}", "x".repeat(1024)));
+    stop.set_id(Some(session.context_ids.next_item("fco")));
+    Session::stamp_response_item_for_history(&mut stop, &step.turn.sub_id);
+    let mut pending = GuardianInput::Mail {
+        transcript: None,
+        mail_tokens: available + 1 - review_input_tokens(&stop),
+        posts: Some(OptionalReviewInputs {
+            items: vec![stop.clone()],
+            has_more: false,
+        }),
+    };
+    for truncation in [HistoryTruncation::Preserve, HistoryTruncation::Allow] {
+        assert!(matches!(
+            pending.finalize(&session, &step, truncation).await,
+            Err(error) if matches!(error.details(), CodexErrorDetails::ContextWindowExceeded)
+        ));
+    }
+    // After older history is cleared, retry must still deliver the original post.
+    session
+        .replace_history(Vec::new(), /*reference_context_item*/ None)
+        .await;
+    pending
+        .finalize(&session, &step, HistoryTruncation::Allow)
+        .await?;
+    let history = session.clone_history().await;
+    assert_eq!(history.raw_items().collect::<Vec<_>>(), [&stop]);
     Ok(())
 }
 
@@ -656,14 +686,13 @@ async fn optional_inputs_survive_a_budget_retry(overflow: bool) {
         elastic: None,
     });
     session
-        .spawn_task(
+        .spawn_agent_turn(
             turn,
             vec![TurnInput::UserInput {
                 metadata: Default::default(),
                 content: vec![ResolvedUserInput::text("pending".into())],
                 client_id: None,
             }],
-            crate::tasks::RegularTask::new(),
         )
         .await;
     loop {
@@ -745,10 +774,34 @@ async fn compacted_review_restores_originals_once_and_persists_the_request_prefi
         )
         .await
         .expect("record review input");
+    // A snapshot captured under an earlier elastic policy can exceed the fixed
+    // per-instruction limit. It must still be restored as one delivery.
+    const SENDER_PADDING_BYTES: usize = 4_000;
+    let sender = match budgeting {
+        ContextBudgeting::Fixed => {
+            format!("Sender: staging only. {}", "x".repeat(SENDER_PADDING_BYTES))
+        }
+        ContextBudgeting::Elastic => "Sender: staging only.".to_owned(),
+    };
+    let mut history = session.clone_history().await;
+    history.replay_annotated_item(
+        &ResponseItemEnvelope {
+            item: optional_evidence("Inspect.".to_owned()),
+            metadata: Some(codex_history::CodexHarnessMetadata {
+                sender_user_messages: Some(Box::new(codex_history::SenderUserMessages {
+                    receiver_turn_id: step.turn.sub_id.clone(),
+                    receiver_message_id: "delivery".to_owned(),
+                    text: sender.clone(),
+                })),
+                ..Default::default()
+            }),
+        },
+        step.settings.model_info.truncation_policy.into(),
+    );
     let collected = super::super::prompt::collect_guardian_prompt_items_with_parent_turn(
         &session,
         super::super::prompt::GuardianTranscriptHistory::Retained(
-            session.conversation_history_snapshot().await.as_ref(),
+            history.conversation_history_snapshot().as_ref(),
         ),
         /*parent_context*/ None,
         super::super::ApprovalRequestReasons {
@@ -801,6 +854,7 @@ async fn compacted_review_restores_originals_once_and_persists_the_request_prefi
         .await
         .unwrap();
     let restored = serde_json::to_string(&prompt.input).unwrap();
+    assert_eq!(restored.matches(sender.as_str()).count(), 1);
     assert!(restored.contains("Do not publish."));
     assert_eq!(
         restored.contains("<truncated"),

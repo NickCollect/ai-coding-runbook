@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::history_cell::AgentMarkdownCell;
+use crate::markdown_render::preferences;
 use crate::motion::MotionMode;
 use crate::transcript_view::tests;
 use pretty_assertions::assert_eq;
@@ -289,7 +290,7 @@ fn hover_links_match_wrapped_click_targets_and_refresh_after_scrolling() {
 
 #[test]
 fn hovering_a_streamed_link_after_resize_includes_already_emitted_rows() {
-    crate::markdown_render::preferences::set_document_links(/*enabled*/ true);
+    preferences::set_document_links(preferences::DocumentLinks::Local);
     let mut stream = crate::streaming::controller::StreamController::new(
         /*width*/ Some(12),
         std::path::Path::new("/"),
@@ -358,6 +359,37 @@ fn hovering_a_wrapped_link_only_highlights_that_occurrence() {
             .collect::<Vec<_>>();
         assert_eq!(hovered, links);
     }
+}
+
+fn highlighted_text(view: &mut TranscriptView, cells: &[Arc<dyn HistoryCell>]) -> String {
+    let mut buf = Buffer::empty(view.area);
+    let render = || view.render(view.area, &mut buf, cells);
+    crate::terminal_palette::with_test_default_colors(/*colors*/ None, render);
+    let mut text = String::new();
+    for point in buf.area.positions() {
+        let cell = &buf[point];
+        if cell.modifier.contains(Modifier::REVERSED) {
+            text.push_str(cell.symbol());
+        } else if cell.modifier.contains(Modifier::BOLD) && view.raw_link_at(point).is_some() {
+            text.push_str(&format!("[{}]", cell.symbol()));
+        }
+    }
+    crate::terminal_hyperlinks::strip_osc8(&text)
+}
+
+#[test]
+fn select_cursor_stands_out_on_only_the_current_wrapped_link() {
+    use KeyCode::*;
+
+    let url = "https://example.com/notes";
+    let (mut view, cells) = transcript(&format!("See {url}\n\n{url}"), /*width*/ 16);
+    assert!(view.begin_select_mode(&cells));
+    let mut frames = vec![highlighted_text(&mut view, &cells)];
+    for key in [Right, Up, Char('v'), Esc, Char('g')] {
+        view.handle_key(key.into(), &cells);
+        frames.push(highlighted_text(&mut view, &cells));
+    }
+    insta::assert_snapshot!(frames.join(" | "), @"https://exampl[e].com/notes | https://example[.]com/notes | h[t]tps://example.com/notes | t | h[t]tps://example.com/notes | S");
 }
 
 #[test]
@@ -441,6 +473,8 @@ fn agent_activity_underlines_the_full_wrapped_label() {
         .collect::<Vec<_>>()
         .join("\n");
     insta::assert_snapshot!(picture);
+    assert!(view.begin_select_mode(&cells));
+    insta::assert_snapshot!(highlighted_text(&mut view, &cells), @"`/root/reviewer/verify_the_sidebar_lay[o]ut`");
 }
 
 #[test]
@@ -448,7 +482,7 @@ fn terminal_file_links_resolve_visible_document_labels_without_reading_files() {
     use crate::custom_terminal::osc8_hyperlink_parts;
     use codex_utils_path_uri::PathUri;
 
-    crate::markdown_render::preferences::set_document_links(/*enabled*/ true);
+    preferences::set_document_links(preferences::DocumentLinks::Local);
     let root = if cfg!(windows) {
         "file:///C:"
     } else {
@@ -512,7 +546,7 @@ fn terminal_file_links_resolve_visible_document_labels_without_reading_files() {
 fn transcript_file_clicks_use_the_target_and_keep_source_locations_in_the_reader() {
     use crate::sidebar_file::transcript_action;
 
-    crate::markdown_render::preferences::set_document_links(/*enabled*/ true);
+    preferences::set_document_links(preferences::DocumentLinks::Local);
     let (mut view, cells) = transcript(
         "[README.md](./Q4%20Report.HTM) [Source](./index.html#L3) [Code](lib.rs) \
          [Notes](docs.md) [Data](data.csv) [Plot](plot.png) [Demo](demo.gif) \
@@ -576,7 +610,7 @@ fn workspace_file_links_show_the_title_with_subtle_hover_and_open_the_same_locat
     use crate::markdown_render::SourceLocation;
     use ratatui::style::Modifier;
 
-    crate::markdown_render::preferences::set_document_links(/*enabled*/ true);
+    preferences::set_document_links(preferences::DocumentLinks::Local);
     let (mut view, cells) = transcript(
         "[Guide](./guide.md#L3C2) and [](./guide.md#L3C2)",
         /*width*/ 32,
@@ -610,14 +644,17 @@ fn workspace_file_links_show_the_title_with_subtle_hover_and_open_the_same_locat
             .to_string(),
     ];
 
+    let find_hit = (title.x + 1, title.y);
     for (name, point) in [("title", title), ("filename", path)] {
         let mut hovered = idle.clone();
-        view.paint_document_links(&mut hovered, Some(point));
+        hovered[find_hit].modifier.insert(Modifier::REVERSED);
+        TranscriptView::paint_link_hover(&mut hovered, &view.link_areas_at(point));
         observations.push(format!(
-            "{name}: underline={}, hover bold={}, background unchanged={}",
+            "{name}: underline={}, hover reversed={}, background unchanged={}, Find hit={:?}",
             hovered[point].modifier.contains(Modifier::UNDERLINED),
-            hovered[point].modifier.contains(Modifier::BOLD),
+            hovered[point].modifier.contains(Modifier::REVERSED),
             hovered[point].bg == idle[point].bg,
+            hovered[find_hit].modifier,
         ));
         view.handle_mouse(
             mouse(MouseEventKind::Down(MouseButton::Left), point.x, point.y),
@@ -634,14 +671,18 @@ fn workspace_file_links_show_the_title_with_subtle_hover_and_open_the_same_locat
             FileLink {
                 path: "./guide.md".to_string(),
                 location: Some(SourceLocation::single(/*line*/ 3, Some(2))),
+                environment: None,
             },
         );
     }
     insta::assert_snapshot!(observations.join("\n"), @"
     • Guide and ./guide.md:3:2
-    title: underline=true, hover bold=true, background unchanged=true
-    filename: underline=false, hover bold=true, background unchanged=true
+    title: underline=false, hover reversed=false, background unchanged=true, Find hit=UNDERLINED | REVERSED
+    filename: underline=false, hover reversed=false, background unchanged=true, Find hit=UNDERLINED | REVERSED
     ");
+    assert!(view.begin_select_mode(&cells));
+    view.handle_key(KeyCode::Char('g').into(), &cells);
+    insta::assert_snapshot!(highlighted_text(&mut view, &cells), @"[G]uide");
 }
 
 #[test]
@@ -781,6 +822,33 @@ fn ordinary_click_opens_bare_and_markdown_links_on_release() {
             assert!(view.handle_mouse(up, &cells).is_none());
         }
     }
+}
+
+#[test]
+fn same_cell_motion_on_a_table_link_does_not_select_a_glyph() {
+    let (mut view, cells) = transcript(
+        "| Name | Link |\n|---|---|\n| Manual | [guide](https://example.org) |",
+        /*width*/ 40,
+    );
+    let area = view.area;
+    let hit = area
+        .positions()
+        .find(|p| view.link_at(p.x, p.y).is_some())
+        .expect("table link");
+    for kind in [
+        MouseEventKind::Down(MouseButton::Left),
+        MouseEventKind::Drag(MouseButton::Left),
+    ] {
+        view.handle_mouse(mouse(kind, hit.x, hit.y), &cells);
+        view.render(area, &mut Buffer::empty(area), &cells);
+        assert_eq!(view.selected_text(&cells), None);
+    }
+    let up = mouse(MouseEventKind::Up(MouseButton::Left), hit.x, hit.y);
+    assert!(matches!(
+        view.handle_mouse(up, &cells),
+        Some(ViewAction::OpenLink(_))
+    ));
+    assert!(view.is_following());
 }
 
 #[test]
@@ -930,7 +998,7 @@ fn file_ranges_open_from_wrapped_prose_and_table_fragments() {
     use crate::terminal_hyperlinks::ReaderLink;
     use ratatui::style::Modifier;
 
-    crate::markdown_render::preferences::set_document_links(/*enabled*/ true);
+    preferences::set_document_links(preferences::DocumentLinks::Local);
     let left = "src/app/(auth)/search_results.tsx:42-44";
     let right = "src/components/search_filters.tsx#L5-L7";
     let explicit = format!("[{right}]({right})");

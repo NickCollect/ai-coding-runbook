@@ -832,6 +832,9 @@ impl App {
             };
         self.finish_thread_selection(tui, previous_thread_id, thread_id, mode)
             .await;
+        if previous_thread_id != Some(thread_id) {
+            self.refresh_visible_snapshot(app_server);
+        }
         Ok(())
     }
 
@@ -1285,8 +1288,9 @@ impl App {
                 let thread_id = started.session.thread_id;
                 if started.task_tools_available {
                     app_server.remember_task_tool_thread(thread_id);
-                    self.chat_widget.set_task_mentions_enabled(/*enabled*/ true);
                 }
+                self.chat_widget
+                    .set_task_mentions_enabled(started.task_tools_available);
                 self.startup_events.retain(|event| match event {
                     ThreadBufferedEvent::Notification(notification) => matches!(
                         server_notification_thread_target(notification),
@@ -1433,6 +1437,7 @@ impl App {
             }
             return;
         }
+        self.cancel_cloud_selection();
         self.cancel_cloud_inventory_refresh(app_server).await;
         // Resolve trust before loading defaults and applying explicit permission choices.
         if self.current_displayed_thread_id().is_none() {
@@ -1642,6 +1647,7 @@ impl App {
         if self.reject_pending_permission_root_switch() {
             return Ok(());
         }
+        self.cancel_cloud_selection();
         self.cancel_cloud_inventory_refresh(app_server).await;
         let prepared = match self
             .prepare_fresh_session(app_server, Some(ThreadStartSource::Clear))
@@ -1858,7 +1864,7 @@ impl App {
         init.initial_plan_type = account.plan;
     }
 
-    async fn replace_chat_widget_with_account(
+    pub(super) async fn replace_chat_widget_with_account(
         &mut self,
         tui: &mut tui::Tui,
         started: AppServerStartedThread,
@@ -1883,7 +1889,8 @@ impl App {
                 .overview
                 .blank_sessions
                 .contains_key(&thread_id)
-                || self.chat_widget.has_unsent_input())
+                || self.chat_widget.has_unsent_input()
+                || self.chat_widget.needs_question_answer_history())
             && let Some(input) = self.chat_widget.capture_thread_input_state()
         {
             self.threads
@@ -2161,6 +2168,16 @@ impl App {
             tui.frame_requester().schedule_frame();
             return Ok(AppRunControl::Continue);
         }
+        self.attach_task_root(tui, app_server, target_session).await
+    }
+
+    /// Attach a target from this server even if it is already displayed as a child.
+    pub(super) async fn attach_task_root(
+        &mut self,
+        tui: &mut tui::Tui,
+        app_server: &mut AppServerSession,
+        target_session: SessionTarget,
+    ) -> Result<AppRunControl> {
         if self.windows_sandbox_blocks_thread_switch() {
             self.chat_widget.add_info_message(
                 "Finish Windows sandbox setup before switching threads.".to_string(),
@@ -2172,6 +2189,7 @@ impl App {
         if self.reject_pending_permission_root_switch() {
             return Ok(AppRunControl::Continue);
         }
+        self.cancel_cloud_selection();
         let key = target_session.backend_id.thread(target_session.thread_id);
         if let Some(control) = self
             .select_loaded_root(tui, app_server, key, /*from_picker*/ true)

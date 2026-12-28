@@ -94,6 +94,9 @@ export interface FunctionToolCallArgumentsDeltaEvent {
   /** The name of the function being called. */
   name: string;
 
+  /** The index of the completion choice containing this tool call. */
+  choice_index: number;
+
   /** The position of this tool call within the assistant message. */
   index: number;
 
@@ -107,15 +110,18 @@ export interface FunctionToolCallArgumentsDeltaEvent {
   arguments_delta: string;
 }
 
-/** The final raw and parsed arguments for a completed function-tool call. */
+/** Function arguments at choice completion or a non-strict call switch. */
 export interface FunctionToolCallArgumentsDoneEvent {
   /** The name of the function being called. */
   name: string;
 
+  /** The index of the completion choice containing this tool call. */
+  choice_index: number;
+
   /** The position of this tool call within the assistant message. */
   index: number;
 
-  /** The complete JSON argument string produced for the tool call. */
+  /** The raw argument string. An interleaved non-strict call can receive more fragments. */
   arguments: string;
 
   /** The fully parsed arguments when the matching tool supports parsing. */
@@ -169,7 +175,7 @@ export interface ChatCompletionStreamEvents<ParsedT = null> extends AbstractChat
 
   /** Called when another JSON argument fragment arrives for a function tool. */
   'tool_calls.function.arguments.delta': (props: FunctionToolCallArgumentsDeltaEvent) => void;
-  /** Called once a function tool's complete arguments are available. */
+  /** Called at choice completion or when switching away from a non-strict function call. */
   'tool_calls.function.arguments.done': (props: FunctionToolCallArgumentsDoneEvent) => void;
 
   /** Called when assistant-content token probabilities arrive. */
@@ -284,7 +290,7 @@ interface ChoiceEventState {
   logprobs_content_done: boolean;
   logprobs_refusal_done: boolean;
   current_tool_call_index: number | null;
-  done_tool_calls: Set<number>;
+  pending_tool_calls: Set<number>;
   tool_call_parse_states: Map<number, PartialJSONParseState>;
   tool_call_identities: Map<number, ToolCallIdentity>;
 }
@@ -296,6 +302,7 @@ interface CapturedToolCallDeltaFrame {
 
 interface CapturedChoiceToolCallFrames {
   readonly index: number;
+  readonly finished: boolean;
   readonly tool_calls: readonly CapturedToolCallDeltaFrame[];
 }
 
@@ -1387,7 +1394,7 @@ export class ChatCompletionStream<ParsedT = null>
       refusal_done: false,
       logprobs_content_done: false,
       logprobs_refusal_done: false,
-      done_tool_calls: new Set(),
+      pending_tool_calls: new Set(),
       current_tool_call_index: null,
       tool_call_parse_states: new Map(),
       tool_call_identities: new Map(),
@@ -1407,7 +1414,8 @@ export class ChatCompletionStream<ParsedT = null>
 
     for (const choice of chunk.choices) {
       const capturedChoice = capturedChoiceFrames.get(choice);
-      const choiceSnapshot = completion.choices[capturedChoice?.index ?? choice.index]!;
+      const choiceIndex = capturedChoice?.index ?? choice.index;
+      const choiceSnapshot = completion.choices[choiceIndex]!;
       const capturedToolCalls = capturedChoice?.tool_calls ?? [];
       const { delta } = choice;
       const structuredResponse = isParseableResponseFormat(this.#params?.response_format);
@@ -1454,26 +1462,16 @@ export class ChatCompletionStream<ParsedT = null>
       }
 
       const state = this.#getChoiceEventState(choiceSnapshot);
-
-      if (choiceSnapshot.finish_reason) {
+      const previous = state.current_tool_call_index;
+      const last = capturedToolCalls[capturedToolCalls.length - 1];
+      if (capturedChoice?.finished || capturedToolCalls.some((call) => call.index !== previous)) {
         this.#emitContentDoneEvents(choiceSnapshot);
-
-        if (state.current_tool_call_index != null) {
-          this.#emitToolCallDoneEvent(choiceSnapshot, state.current_tool_call_index);
-        }
       }
 
-      for (const toolCall of capturedToolCalls) {
-        if (state.current_tool_call_index !== toolCall.index) {
-          this.#emitContentDoneEvents(choiceSnapshot);
-
-          // new tool call started, the previous one is done
-          if (state.current_tool_call_index != null) {
-            this.#emitToolCallDoneEvent(choiceSnapshot, state.current_tool_call_index);
-          }
-        }
-
-        state.current_tool_call_index = toolCall.index;
+      // Preserve the switch notification before the next call when this frame has no more
+      // deltas for the previous index. Interleaved calls can resume in a later frame.
+      if (last && previous != null && !capturedToolCalls.some((call) => call.index === previous)) {
+        this.#emitToolCallDoneEvent(choiceSnapshot, choiceIndex, previous);
       }
 
       for (const toolCallDelta of capturedToolCalls) {
@@ -1483,6 +1481,10 @@ export class ChatCompletionStream<ParsedT = null>
         }
 
         if (toolCallSnapshot.type === 'function') {
+          // The ID and type can arrive before the first function fragment.
+          if (!toolCallSnapshot.function) {
+            continue;
+          }
           const boundIdentity = state.tool_call_identities.get(toolCallDelta.index);
           let argumentsSnapshot: string;
           if (boundIdentity?.parseable) {
@@ -1496,6 +1498,7 @@ export class ChatCompletionStream<ParsedT = null>
           }
           this._emit('tool_calls.function.arguments.delta', {
             name: toolCallSnapshot.function.name,
+            choice_index: choiceIndex,
             index: toolCallDelta.index,
             arguments: argumentsSnapshot,
             parsed_arguments: toolCallSnapshot.function.parsed_arguments,
@@ -1505,75 +1508,89 @@ export class ChatCompletionStream<ParsedT = null>
           assertNever(toolCallSnapshot);
         }
       }
+
+      // The snapshot already includes every delta in this frame. Deliver them before
+      // notifying listeners about any of the indices that contributed to it.
+      if (capturedChoice?.finished && state.pending_tool_calls.size > 0) {
+        // Validate the batch once and parse only the captured strings. Rescanning the
+        // entire snapshot for each pending index would exhaust the parse-work budget.
+        const validated = this.#hasAutoParseableTool
+          ? this.#validateStructuredSnapshots(completion).get(choiceSnapshot)
+          : undefined;
+        for (const index of state.pending_tool_calls) {
+          this.#emitToolCallDoneEvent(choiceSnapshot, choiceIndex, index, validated?.toolCalls.get(index));
+        }
+      } else if (last) {
+        state.current_tool_call_index = last.index;
+        for (const { index } of capturedToolCalls) {
+          if (index !== last.index) {
+            this.#emitToolCallDoneEvent(choiceSnapshot, choiceIndex, index);
+          }
+        }
+      }
     }
   }
 
-  #emitToolCallDoneEvent(choiceSnapshot: ChatCompletionSnapshot.Choice, toolCallIndex: number) {
+  #emitToolCallDoneEvent(
+    choiceSnapshot: ChatCompletionSnapshot.Choice,
+    choiceIndex: number,
+    toolCallIndex: number,
+    validated?: ValidatedToolCallSnapshot,
+  ) {
     const state = this.#getChoiceEventState(choiceSnapshot);
-    if (state.done_tool_calls.has(toolCallIndex)) {
-      // we've already fired the done event
+    if (!state.pending_tool_calls.has(toolCallIndex)) {
       return;
     }
 
-    const messageSnapshot = this.#hasAutoParseableTool
-      ? captureStructuredMessageSnapshot(choiceSnapshot)
-      : choiceSnapshot.message;
-    const toolCallSnapshot = messageSnapshot.tool_calls?.[toolCallIndex];
-    if (!toolCallSnapshot) {
-      throw new Error('no tool call snapshot');
-    }
-    const boundIdentity = state.tool_call_identities.get(toolCallIndex);
-    if (boundIdentity) {
-      assertBoundToolCallIdentity(toolCallSnapshot, boundIdentity);
-    }
-
-    if (!toolCallSnapshot.type) {
-      throw new Error('tool call snapshot missing `type`');
-    }
-
-    if (toolCallSnapshot.type === 'function') {
-      // SAFETY: The find predicate verifies the function-tool discriminator before matching its name; the cast carries that refinement through find.
+    let args: { name: string; arguments: string };
+    // oxlint-disable-next-line anti-slop/no-known-value-widening -- The initial null is replaced with an arbitrary tool-parser result after snapshot validation.
+    let parsedArguments: unknown = null;
+    if (validated) {
+      args = validated;
       const inputTool = this.#params?.tools?.find(
-        (tool) => isChatCompletionFunctionTool(tool) && tool.function.name === toolCallSnapshot.function.name,
-      ) as ChatCompletionFunctionTool | undefined; // TS doesn't narrow based on isChatCompletionTool
-
-      // oxlint-disable-next-line anti-slop/no-known-value-widening -- The initial null is replaced with an arbitrary tool-parser result after snapshot validation.
-      let parsedArguments: unknown = null;
-      const parseable = isAutoParsableTool(inputTool) || inputTool?.function.strict === true;
-      let argumentsSnapshot: string;
-      if (parseable) {
-        if (this.#currentChatCompletionSnapshot) {
-          this.#validateStructuredSnapshots(this.#currentChatCompletionSnapshot);
-        }
-        const capturedArguments = captureStructuredJSONSnapshot(toolCallSnapshot.function, 'arguments');
-        if (typeof capturedArguments !== 'string') {
-          throw new OpenAIError('Chat completion stream contains an unsafe structured JSON snapshot');
-        }
-        argumentsSnapshot = capturedArguments;
-      } else {
-        argumentsSnapshot = toolCallSnapshot.function.arguments;
-      }
+        (tool): tool is ChatCompletionFunctionTool =>
+          isChatCompletionFunctionTool(tool) && tool.function.name === validated.name,
+      );
       if (isAutoParsableTool(inputTool)) {
-        parsedArguments = inputTool.$parseRaw(validateStructuredJSONSnapshot(argumentsSnapshot));
+        parsedArguments = inputTool.$parseRaw(validated.arguments);
       } else if (inputTool?.function.strict) {
         parsedArguments = parseResponseFormatContent(
           { type: 'json_schema', $parseRaw: undefined },
-          validateStructuredJSONSnapshot(argumentsSnapshot),
+          validated.arguments,
         );
       }
-
-      if (choiceSnapshot.finish_reason) {
-        state.done_tool_calls.add(toolCallIndex);
+    } else {
+      // A switch can precede more arguments or even the tool name. Only send
+      // early notifications for known, non-parseable functions.
+      const identity = state.tool_call_identities.get(toolCallIndex);
+      if (identity?.parseable) {
+        return;
       }
-      this._emit('tool_calls.function.arguments.done', {
-        name: toolCallSnapshot.function.name,
-        index: toolCallIndex,
-        arguments: argumentsSnapshot,
-        parsed_arguments: parsedArguments,
-      });
-    } else if (toolCallSnapshot.type !== 'custom') {
-      assertNever(toolCallSnapshot);
+      const message = this.#hasAutoParseableTool
+        ? captureStructuredMessageSnapshot(choiceSnapshot)
+        : choiceSnapshot.message;
+      const toolCall = message.tool_calls?.[toolCallIndex];
+      if (identity && toolCall) {
+        assertBoundToolCallIdentity(toolCall, identity);
+      }
+      if (toolCall?.type !== 'function' || !toolCall.function?.name || toolCall.function.arguments == null) {
+        // Finalization reports incomplete tool calls with their choice and tool indices.
+        return;
+      }
+      if (!identity && this.#hasAutoParseableTool && shouldParseToolCall(this.#params, toolCall)) {
+        return;
+      }
+      args = toolCall.function;
     }
+
+    state.pending_tool_calls.delete(toolCallIndex);
+    this._emit('tool_calls.function.arguments.done', {
+      name: args.name,
+      choice_index: choiceIndex,
+      index: toolCallIndex,
+      arguments: args.arguments,
+      parsed_arguments: parsedArguments,
+    });
   }
 
   #emitContentDoneEvents(choiceSnapshot: ChatCompletionSnapshot.Choice) {
@@ -1908,7 +1925,10 @@ export class ChatCompletionStream<ParsedT = null>
     for (const chunkChoice of chunk.choices) {
       const { delta, finish_reason, index, logprobs = null, ...other } = chunkChoice;
       const capturedToolCalls: CapturedToolCallDeltaFrame[] = [];
-      capturedChoiceFrames.set(chunkChoice, Object.freeze({ index, tool_calls: capturedToolCalls }));
+      capturedChoiceFrames.set(
+        chunkChoice,
+        Object.freeze({ index, finished: finish_reason != null, tool_calls: capturedToolCalls }),
+      );
       if (!Number.isSafeInteger(index) || index < 0 || index >= maxChoices) {
         throw new OpenAIError(`Chat completion stream contains an invalid choice index: ${index}`);
       }
@@ -2107,6 +2127,15 @@ export class ChatCompletionStream<ParsedT = null>
             }
           }
           if (fn) {
+            const argumentFragment = fn.arguments;
+            // Reopen a notified non-strict call only when its payload changes.
+            if (
+              !tool_call.function ||
+              (argumentFragment != null && argumentFragment.length > 0) ||
+              (functionName && functionName !== tool_call.function.name)
+            ) {
+              this.#getChoiceEventState(choice).pending_tool_calls.add(index);
+            }
             const functionSnapshot = (tool_call.function ??= { name: functionName ?? '', arguments: '' });
             if (functionName) {
               functionSnapshot.name = functionName;
@@ -2140,7 +2169,6 @@ export class ChatCompletionStream<ParsedT = null>
                 }
               }
             }
-            const argumentFragment = fn.arguments;
             if (argumentFragment != null) {
               argumentsDelta = argumentFragment;
               if (eventState && boundIdentity?.parseable !== false) {

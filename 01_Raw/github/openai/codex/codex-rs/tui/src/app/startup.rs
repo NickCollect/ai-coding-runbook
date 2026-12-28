@@ -4,13 +4,20 @@
 //! remains isolated from protected interactive requests until the initialized composer owns it.
 //! Queued resume history replaces the provisional loading frame only when it is ready to render.
 //! Explicit local launch permissions remain runtime overrides across new sessions only.
+//!
+//! Start background work in a synchronous handler with `Task::spawn(async move { ... })`
+//! and add `Some(value) = task(&mut slot) => { … }` to `wait::select!`.
+
+mod wait;
 
 use super::backend_selection::NewBackendSession;
 use super::reconnect::ReconnectState;
 use super::startup_bootstrap::bootstrap_server_owned_start;
 use super::startup_bootstrap::uses_server_owned_fresh_bootstrap;
 use super::*;
+use crate::app_event::AgentsOverviewAction;
 use crate::app_server_session::confirm_added_directories;
+use crate::reactive::Task;
 use crate::session_start::SessionStartAction;
 use crate::session_start::SessionStartConfig;
 use crate::session_start::SessionStartOutcome;
@@ -284,11 +291,15 @@ impl App {
         tui: &tui::Tui,
         app_event_rx: &mpsc::UnboundedReceiver<AppEvent>,
     ) -> bool {
+        let archives = &self.threads.overview.pending_archives;
         self.focus_updates.is_empty()
             && self.pending_input_drain.is_none()
             && self.pending_thread_switch_resets == 0
+            && archives.values().all(|job| job.resume.is_none())
             && (app_event_rx.is_empty()
                 || (!self.chat_widget.has_pending_submission()
+                    // Apply the previous toggle before the next key reads the checkbox.
+                    && !self.chat_widget.plugin_list_is_active()
                     // Apply earlier effort changes before a trial can switch models.
                     && self.presented_trial().is_none()
                     && !self.backtrack.revert_queued
@@ -420,6 +431,7 @@ impl App {
         mut config: Config,
         local_settings: crate::local_settings::LocalSettings,
         statusline_metrics: crate::statusline_metrics::StatuslineMetrics,
+        log_user_prompt: bool,
         launch_cwd: PathBuf,
         backend_preference_context: backend_selection::BackendPreferenceContext,
         cli_kv_overrides: Vec<(String, TomlValue)>,
@@ -480,6 +492,7 @@ impl App {
             initial: mut app_server,
             others: mut other_backends,
             mut discover_cloud,
+            check_cloud_login,
         } = initial_backends;
         // Preserve singleton error propagation while releasing all sessions on multi-backend exits.
         macro_rules! startup_try {
@@ -731,7 +744,7 @@ impl App {
         }
         let mut check_daemon_update =
             matches!(app_server_target, AppServerTarget::LocalDaemon { .. })
-                && config.check_for_update_on_startup
+                && local_settings.check_for_update_on_startup
                 && config.features.enabled(Feature::DaemonUpdates)
                 && app_server.server_version().is_some_and(|server| {
                     crate::update_versions::server_version_notice_kind(CODEX_CLI_VERSION, server)
@@ -853,7 +866,7 @@ impl App {
             bootstrap.account_email.clone(),
             auth_mode,
             codex_login::default_client::originator().value,
-            config.otel.log_user_prompt,
+            log_user_prompt,
             user_agent(),
             serde_json::from_value(serde_json::json!("cli"))
                 .unwrap_or_else(|err| panic!("cli session source should deserialize: {err}")),
@@ -1349,7 +1362,10 @@ See the Codex keymap documentation for supported actions and examples."
         });
         let runtime_keymap = startup_try!(runtime_keymap);
         #[cfg(not(debug_assertions))]
-        let upgrade_version = crate::updates::get_upgrade_version(&config);
+        let upgrade_version = crate::updates::get_upgrade_version(
+            &local_settings,
+            environment_manager.http_client_factory().network_policy(),
+        );
 
         let agents_overview =
             agents_overview::AgentsOverviewState::new(local_settings.tui.agents_overview_grouping);
@@ -1432,6 +1448,7 @@ See the Codex keymap documentation for supported actions and examples."
                     .map(AppServerSession::backend_id)
                     .collect(),
             ),
+            navigation: Default::default(),
             agents_overview,
             saved_openings,
             model_preview_load: None,
@@ -1464,8 +1481,7 @@ See the Codex keymap documentation for supported actions and examples."
             rate_limit_refresh_state: Default::default(),
             pending_mcp_login_start: None,
             active_mcp_login_ids: HashMap::new(),
-            pending_plugin_enabled_writes: HashMap::new(),
-            pending_hook_enabled_writes: HashMap::new(),
+            pending_toggles: Default::default(),
             #[cfg(test)]
             _test_codex_home: None,
         };
@@ -1498,6 +1514,8 @@ See the Codex keymap documentation for supported actions and examples."
                 /*server_version*/ None,
             );
         }
+        // The MCP bridge and dynamic tools share the persistent completion mailbox.
+        app.backend_registry.cloud_task_routing = app.saved_openings.tx.cloud_task_routing.clone();
         app.backend_registry.connect(&app_server);
         if let Some(started) = &initial_started_thread {
             app.backend_registry
@@ -1655,10 +1673,6 @@ See the Codex keymap documentation for supported actions and examples."
         let mut cloud_inventory_poll = tokio::time::interval(Duration::from_secs(/*secs*/ 10));
         cloud_inventory_poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         let mut cloud_inventory_owner = None;
-        let mut reconnect = None;
-        let mut cloud_environment_picker: Option<
-            futures::future::LocalBoxFuture<'static, crate::bottom_pane::SelectionViewParams>,
-        > = None;
         let mut waiting_for_initial_session_configured = wait_for_initial_session_configured;
         let mut waiting_for_initial_session_header = true;
 
@@ -1693,32 +1707,37 @@ See the Codex keymap documentation for supported actions and examples."
         }
 
         let discovered_cloud_id = crate::backend_id::BackendId::new();
-        let mut cloud_discovery = None;
         let mut parked_side_completions = HashMap::<_, Vec<AppEvent>>::new();
         let mut previous_owner = app.selected_backend_id();
         let mut previous_view = app.chat_widget.view_id().clone();
         let update_shutdown = CancellationToken::new();
         let mut notice_poll_at = tokio::time::Instant::now() + Duration::from_secs(60);
-        let mut notice_fetch: Option<
-            futures::future::BoxFuture<
-                'static,
-                Result<codex_app_server_protocol::GetWorkspaceMessagesResponse>,
-            >,
-        > = Some(Box::pin(crate::gateway_organization_notice::read(
-            backends
-                .session_at(backends.registered_slot(previous_owner))
-                .request_handle(),
-        )));
         let mut displayed_notice = None;
 
         let exit_reason_result = if let Some(exit_reason) = pre_loop_exit_reason {
             Ok(exit_reason)
         } else {
+            // Only poll completions here. Drop these tasks before shutting down the backends.
+            let fetch_notice = |session: &AppServerSession| {
+                Task::spawn(crate::gateway_organization_notice::read(
+                    session.request_handle(),
+                ))
+            };
+            let mut notice_fetch = Some(fetch_notice(
+                backends.session_at(backends.registered_slot(previous_owner)),
+            ));
+            let mut cloud_discovery = None;
+            let mut candidate = None;
+            let mut cloud_login = None;
+            let mut cloud_environment_picker = None;
+            let mut reconnect = None;
             // Leave the hint for stderr if startup fails or the user exits from Agents.
             let mut awaiting_first_chat = true;
             loop {
                 if std::mem::take(&mut backends.rediscover_cloud) {
-                    cloud_discovery = discover_cloud.as_mut().map(|discover| discover());
+                    candidate = None;
+                    cloud_login = None;
+                    cloud_discovery = discover_cloud.as_mut().map(|start| Task::spawn(start()));
                 }
                 if awaiting_first_chat && app.ready_for_migration_hint() {
                     awaiting_first_chat = false;
@@ -1749,6 +1768,21 @@ See the Codex keymap documentation for supported actions and examples."
                     app.repaint_agents_overview();
                 }
                 app.release_abandoned_startup(&mut backends).await;
+                app.record_main_view();
+                if let Some(direction) = app.navigation.pending.take() {
+                    match Box::pin(app.navigate_views(tui, &mut backends, direction)).await {
+                        Ok(AppRunControl::Continue) => {}
+                        Ok(AppRunControl::Exit(reason)) => break Ok(reason),
+                        Err(err) if app.recover_transport_error(&err) => {}
+                        Err(err) => break Err(err),
+                    }
+                    if app.chat_widget.has_active_modal()
+                        && let Err(err) = app.render_startup_frame(tui, &app_event_rx)
+                    {
+                        break Err(err);
+                    }
+                    continue;
+                }
                 let displayed_owner = app.selected_backend_id();
                 let displayed_session = backends.registered_slot(displayed_owner);
                 app.refresh_model_policy(backends.session_at(displayed_session));
@@ -1762,9 +1796,7 @@ See the Codex keymap documentation for supported actions and examples."
                         .sync_gateway_organization_notice(/*notice*/ None);
                     displayed_notice = None;
                     gateway_notices_enabled = false;
-                    notice_fetch = Some(Box::pin(crate::gateway_organization_notice::read(
-                        backends.session_at(displayed_session).request_handle(),
-                    )));
+                    notice_fetch = Some(fetch_notice(backends.session_at(displayed_session)));
                 }
                 if app.chat_widget.view_id() != &previous_view
                     && let Some(parent) = app.sidebar_parent()
@@ -1845,10 +1877,7 @@ See the Codex keymap documentation for supported actions and examples."
                 }) {
                     app.reconnect.cloud_resume = None;
                 }
-                // Process archive completions before the picker can list or mutate those threads.
-                if app.pending_open_resume_picker
-                    && app.threads.overview.pending_archives.is_empty()
-                {
+                if app.pending_open_resume_picker && app.resume_picker_ready() {
                     app.pending_open_resume_picker = false;
                     match Box::pin(app.open_resume_picker_for_backends(tui, &mut backends)).await {
                         Ok(AppRunControl::Continue) => {}
@@ -1909,7 +1938,7 @@ See the Codex keymap documentation for supported actions and examples."
                     let attempt = crate::boxed_future!(
                         app.prepare_reconnect(backends.session_at(displayed_session))
                     );
-                    let future = Box::pin(async move {
+                    reconnect = Some(Task::spawn(async move {
                         if let reconnect::ReconnectPresentation::Startup(deadline) = presentation
                             && wait_for_drain
                         {
@@ -1919,8 +1948,7 @@ See the Codex keymap documentation for supported actions and examples."
                             );
                         }
                         attempt.await
-                    });
-                    reconnect = Some(future);
+                    }));
                 }
                 if let Err(err) = app.protect_new_view_input(&mut previous_view, tui, &app_event_rx)
                 {
@@ -1967,9 +1995,7 @@ See the Codex keymap documentation for supported actions and examples."
                 // The screen cache is physical geometry, not the inline viewport. This also
                 // notices the final size after returning from a standalone nested screen.
                 let size = tui.terminal.last_known_screen_size;
-                if !crate::terminal_size_telemetry::enabled(&app.config)
-                    || app.terminal_size_tags.is_empty()
-                {
+                if app.terminal_size_tags.labels.is_empty() {
                     pending_resize = None;
                     settled_size_tags = crate::terminal_size_telemetry::tags(size);
                 } else if size != last_screen_size {
@@ -2005,24 +2031,20 @@ See the Codex keymap documentation for supported actions and examples."
                     app.can_read_terminal_after_thread_switch(tui, &app_event_rx);
                 let current_root = app.task_root;
                 let thread_view = app.thread_views.current_mut();
-                let control = select! {
-                    () = app.threads.overview.wait_for_blank_release(current_root) => AppRunControl::Continue,
-                    (key, result) = app.agents_overview.cloud_rows.next() => {
+                let control = wait::select! {
+                    () = blank_release(&mut app.threads.overview, current_root) => {
+                        AppRunControl::Continue
+                    }
+                    (key, result) = rows(&mut app.agents_overview.cloud_rows) => {
                         crate::boxed_future!(app.finish_cloud_row(tui, &mut backends, key, result)).await;
                         AppRunControl::Continue
                     }
-                    _ = tokio::time::sleep_until(notice_poll_at), if gateway_notices_enabled
+                    _ = sleep_until(notice_poll_at), if gateway_notices_enabled
                         && notice_fetch.is_none() && tui.is_terminal_focused() => {
-                        notice_fetch = Some(Box::pin(crate::gateway_organization_notice::read(backends.session_at(displayed_session).request_handle())));
+                        notice_fetch = Some(fetch_notice(backends.session_at(displayed_session)));
                         AppRunControl::Continue
                     }
-                    response = async {
-                        match notice_fetch.as_mut() {
-                            Some(future) => future.await,
-                            None => std::future::pending().await,
-                        }
-                    }, if notice_fetch.is_some() => {
-                        notice_fetch = None;
+                    Some(response) = task(&mut notice_fetch) => {
                         notice_poll_at = tokio::time::Instant::now() + Duration::from_secs(60);
                         gateway_notices_enabled = match &response {
                             Ok(response) => response.gateway.is_some(),
@@ -2039,47 +2061,41 @@ See the Codex keymap documentation for supported actions and examples."
                     }
 
                     // Leave the previous frame visible and let other app work run between batches.
-                    Some(transition) = std::future::ready(app.pending_input_drain), if app.pending_input_drain.is_some() => {
+                    Some(transition) = drain(app.pending_input_drain) => {
                         app.finish_thread_input_drain(tui, transition);
                         AppRunControl::Continue
                     }
-                    Some(()) = async {
-                        tui.terminal_resume.as_mut()?.check_save().await
-                    } => AppRunControl::Continue,
-                    result = async {
-                        match app.daemon_restart.as_mut() {
-                            Some(task) => task.await,
-                            None => std::future::pending().await,
-                        }
-                    }, if app.daemon_restart.is_some() => {
+                    Some(()) = saved_chat(tui.terminal_resume.as_deref_mut()) => { AppRunControl::Continue }
+                    Some(result) = joined(&mut app.daemon_restart) => {
                         app.daemon_restart = None;
                         if let Err(err) = result.unwrap_or_else(|err| Err(err.into())) {
                             app.chat_widget.add_error_message(format!("Could not restart the background server: {err:#}"));
                         }
                         AppRunControl::Continue
                     }
-                    Some(result) = futures::future::OptionFuture::from(cloud_discovery.as_mut()) => {
-                        cloud_discovery = None;
-                        if let Some(backend) = result {
-                            let (client, config) = *backend;
+                    Some((backend, valid)) = discovery(
+                        &mut cloud_discovery, &mut candidate, &mut cloud_login, check_cloud_login,
+                    ) => {
+                        let (client, config) = *backend;
+                        if valid {
                             app.register_discovered_cloud(&mut backends, discovered_cloud_id, client, config);
+                        } else {
+                            tokio::spawn(client.shutdown());
                         }
                         AppRunControl::Continue
                     }
-                    Some(view) = futures::future::OptionFuture::from(cloud_environment_picker.as_mut()) => {
-                        cloud_environment_picker = None;
+                    Some((handle, mut environments, source)) = task(&mut cloud_environment_picker) => {
+                        let current = codex_app_server_client::CloudRequestHandle::model_catalog_is_current(&handle);
+                        if !current && Result::is_ok(&environments) {
+                            environments = Err("Cloud environment catalog is unavailable".into());
+                        }
+                        let view = super::cloud_environments::cloud_environment_picker(environments, source);
                         app.chat_widget.replace_selection_view_if_present(
                             super::cloud_environments::LOADING_VIEW_ID, view,
                         );
                         AppRunControl::Continue
                     }
-                    Some(event) = async {
-                        if has_deferred_view_events {
-                            Some(None)
-                        } else {
-                            app.saved_openings.next_event(&mut app_event_rx).await.map(Some)
-                        }
-                    } => {
+                    Some(event) = mailbox(&mut app.saved_openings, &mut app_event_rx, has_deferred_view_events) => {
                         // Pop only after this branch wins; older accepted work precedes the mailbox.
                         let Some(event) = app.pop_deferred_view_event().or(event) else { continue };
                         let Some(event) = app.accept_backend_completion(event) else { continue };
@@ -2100,9 +2116,9 @@ See the Codex keymap documentation for supported actions and examples."
                                     && let AppServerRequestHandle::Cloud(handle) = backends.session_at(displayed_session).request_handle()
                                 {
                                     app.chat_widget.show_selection_view(super::cloud_environments::loading_view());
-                                    cloud_environment_picker = Some(Box::pin(async move {
+                                    cloud_environment_picker = Some(Task::spawn(async move {
                                         let environments = handle.list_saved_environments().await.map_err(|error| error.to_string());
-                                        super::cloud_environments::cloud_environment_picker(environments, displayed_owner.thread(source))
+                                        (handle, environments, displayed_owner.thread(source))
                                     }));
                                 }
                                 continue;
@@ -2163,11 +2179,23 @@ See the Codex keymap documentation for supported actions and examples."
                         let event_session = match &event {
                             // Account-wide reports use the local server even while viewing a Cloud thread.
                             AppEvent::OpenAnalytics { .. } => local_session.unwrap_or(displayed_session),
+                            AppEvent::RunAgentsOverviewAction { thread_id, action: AgentsOverviewAction::Archive } => {
+                                match app.overview_archive_session(&backends, *thread_id).await {
+                                    Ok(slot) => slot,
+                                    Err(message) => {
+                                        app.add_agents_overview_error(message.into());
+                                        tui.frame_requester().schedule_frame();
+                                        continue;
+                                    }
+                                }
+                            }
                             AppEvent::SideCreated { backend_id, .. } if *backend_id != displayed_owner => {
                                 parked_side_completions.entry(*backend_id).or_default().push(event);
                                 continue;
                             }
                             AppEvent::DynamicToolThreadStarted { backend_id: Some(backend_id), .. }
+                            | AppEvent::DynamicToolResumeFailed { backend_id: Some(backend_id), .. }
+                            | AppEvent::ResolveCloudTaskRead { caller: crate::backend_id::ThreadKey { backend_id, .. }, .. }
                             | AppEvent::TaskToolsAvailable { backend_id, .. }
                             | AppEvent::OlderThreadHistoryLoaded { key: crate::backend_id::ThreadKey { backend_id, .. }, .. }
                             | AppEvent::UserVerificationFinished { backend_id, .. }
@@ -2222,7 +2250,7 @@ See the Codex keymap documentation for supported actions and examples."
                     }
                     // Pop inside the selected branch so a competing draw or key
                     // never consumes a queued event.
-                    () = std::future::ready(()), if App::should_handle_active_thread_events(
+                    () = ready(), if App::should_handle_active_thread_events(
                         waiting_for_initial_session_configured,
                         has_queued_thread_events
                     ) && !has_pending_app_events && !app.reconnect.offline => {
@@ -2233,7 +2261,7 @@ See the Codex keymap documentation for supported actions and examples."
                         }
                         AppRunControl::Continue
                     }
-                    event = tui_events.next_event(draw_only), if can_read_terminal
+                    event = terminal(&mut tui_events, draw_only), if can_read_terminal
                         && (app.reconnect.offline || !block_terminal_input_for_pending_startup_events) => {
                         if let Some(crate::tui::TerminalInput::SelectMention) = event {
                             if app.overlay.is_none() {
@@ -2281,7 +2309,7 @@ See the Codex keymap documentation for supported actions and examples."
                             app.handle_exit_mode(backends.session_at_mut(displayed_session), ExitMode::ShutdownFirst).await
                         }
                     }
-                    update = backends.next_update(displayed_owner, paused_backend) => {
+                    update = backend(&mut backends, displayed_owner, paused_backend) => {
                         use super::backend_sessions::BackendUpdate;
                         let (owner, app_server_event) = match update {
                             BackendUpdate::Reconnected(owner, result) => {
@@ -2337,21 +2365,11 @@ See the Codex keymap documentation for supported actions and examples."
                         }
                         AppRunControl::Continue
                     }
-                    result = async {
-                        match thread_view.chat_widget.pending_cloud_status.as_mut() {
-                            Some(crate::chatwidget::PendingCloudStatus::CheckingIdle(_, task)) => task.await.ok(),
-                            _ => std::future::pending().await,
-                        }
-                    }, if !thread_view.chat_widget.thread_stream_disconnected && !has_pending_app_events => {
+                    result = idle(&mut thread_view.chat_widget.pending_cloud_status), if !thread_view.chat_widget.thread_stream_disconnected && !has_pending_app_events => {
                         app.finish_cloud_idle_check(backends.session_at_mut(displayed_session), result).await;
                         AppRunControl::Continue
                     }
-                    result = async {
-                        match app.reconnect.cloud_resume.as_mut() {
-                            Some(resume) => (&mut resume.task).await,
-                            None => std::future::pending().await,
-                        }
-                    }, if app.reconnect.cloud_resume.is_some() && !has_pending_app_events => {
+                    Some(result) = resume(&mut app.reconnect.cloud_resume), if !has_pending_app_events => {
                         let Some(attempt) = app.reconnect.cloud_resume.take() else { continue };
                         let outcome = result.unwrap_or_else(|error| Err(error.into()));
                         match Box::pin(app.finish_cloud_resume(
@@ -2364,8 +2382,7 @@ See the Codex keymap documentation for supported actions and examples."
                             Err(err) => break Err(err),
                         }
                     }
-                    result = async { match reconnect.as_mut() { Some(future) => future.await, None => std::future::pending().await } }, if reconnect.is_some() && !has_pending_app_events => {
-                        reconnect = None;
+                    Some(result) = task(&mut reconnect), if !has_pending_app_events => {
                         match result {
                             Ok(connected) => {
                                 if let Err(err) = crate::boxed_future!(app.finish_reconnect(tui, backends.session_at_mut(displayed_session), &mut app_event_rx, connected, CODEX_CLI_VERSION)).await {
@@ -2373,9 +2390,7 @@ See the Codex keymap documentation for supported actions and examples."
                                 }
                                 backends.resume_events(displayed_owner);
                                 // Reconnect retains the backend ID, so rediscover notices on the new connection.
-                                notice_fetch = Some(Box::pin(crate::gateway_organization_notice::read(
-                                    backends.session_at(displayed_session).request_handle(),
-                                )));
+                                notice_fetch = Some(fetch_notice(backends.session_at(displayed_session)));
                                 waiting_for_initial_session_configured = app.pending_startup_thread_start;
                                 if app.pending_startup_thread_start {
                                     app.provider_fallback = None;
@@ -2417,14 +2432,8 @@ See the Codex keymap documentation for supported actions and examples."
                         }
                         AppRunControl::Continue
                     }
-                    () = async {
-                        match pending_resize {
-                            Some((_, deadline)) => tokio::time::sleep_until(tokio::time::Instant::from_std(deadline)).await,
-                            None => std::future::pending().await,
-                        }
-                    } => {
+                    Some(_) = deadline(pending_resize.map(|(_, at)| at)) => {
                         if let Some((expected, _)) = pending_resize.take()
-                            && crate::terminal_size_telemetry::enabled(&app.config)
                         {
                             let actual = crate::terminal_size_telemetry::read_size();
                             if actual != expected {
@@ -2432,25 +2441,18 @@ See the Codex keymap documentation for supported actions and examples."
                             } else {
                                 let tags = crate::terminal_size_telemetry::tags(actual);
                                 if tags != settled_size_tags {
-                                    crate::terminal_size_telemetry::record(&app.terminal_size_tags, &app.config, "resize", actual);
+                                    crate::terminal_size_telemetry::record(&app.terminal_size_tags, "resize", actual);
                                 }
                                 settled_size_tags = tags;
                             }
                         }
                         AppRunControl::Continue
                     }
-                    () = async {
-                        match rate_limit_poll_deadline {
-                            Some(deadline) => {
-                                tokio::time::sleep_until(tokio::time::Instant::from_std(deadline)).await;
-                            }
-                            None => std::future::pending().await,
-                        }
-                    }, if backends.is_listening(displayed_owner) => {
+                    Some(_) = deadline(rate_limit_poll_deadline), if backends.is_listening(displayed_owner) => {
                         app.refresh_rate_limits(backends.session_at(displayed_session), RateLimitRefreshOrigin::Periodic);
                         AppRunControl::Continue
                     }
-                    _ = cloud_inventory_poll.tick(), if cloud_owner.is_some() => {
+                    Some(_) = tick(Some(&mut cloud_inventory_poll)), if cloud_owner.is_some() => {
                         if let Some(session) = cloud_owner.and_then(|owner| backends.session(owner))
                             && let AppServerRequestHandle::Cloud(handle) = session.request_handle()
                         {
@@ -2458,26 +2460,12 @@ See the Codex keymap documentation for supported actions and examples."
                         }
                         AppRunControl::Continue
                     }
-                    () = async {
-                        match title_refresh {
-                            Some(deadline) => {
-                                tokio::time::sleep_until(tokio::time::Instant::from_std(deadline)).await;
-                            }
-                            None => std::future::pending().await,
-                        }
-                    } => {
+                    Some(_) = deadline(title_refresh) => {
                         app.chat_widget.refresh_goal_status_indicator_for_time_tick();
                         app.chat_widget.refresh_terminal_title();
                         AppRunControl::Continue
                     }
-                    () = async {
-                        match thread_view.commit_animation.as_mut() {
-                            Some(interval) => {
-                                interval.tick().await;
-                            }
-                            None => std::future::pending().await,
-                        }
-                    }, if !has_pending_app_events => {
+                    Some(_) = tick(thread_view.commit_animation.as_mut()), if !has_pending_app_events => {
                         app.chat_widget.on_commit_tick();
                         AppRunControl::Continue
                     }
@@ -2542,7 +2530,6 @@ See the Codex keymap documentation for supported actions and examples."
         // Let the pending terminal poll unwind while the app server shuts down.
         tui.pause_events();
         update_shutdown.cancel();
-        drop(cloud_discovery);
         app.chat_widget.cancel_image_paste();
         app.reconnect.cloud_resume = None;
         app.agents_overview.cloud_rows.reset();

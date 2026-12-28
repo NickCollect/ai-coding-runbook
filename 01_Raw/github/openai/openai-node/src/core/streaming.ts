@@ -2,7 +2,7 @@ import { OpenAIError, APIError } from './error';
 import type { ReadableStream } from '../internal/shim-types';
 import { makeReadableStream, ReadableStreamToAsyncIterable } from '../internal/shims';
 import { findDoubleNewlineIndex, LineDecoder } from '../internal/decoders/line';
-import { isAbortError } from '../internal/errors';
+import { isAbortError, redactedSyntaxError } from '../internal/errors';
 import { jsonStreams, mappedSSEIterators, sseReaderAborts, teeSources } from '../internal/stream-utils';
 import { encodeUTF8 } from '../internal/utils/bytes';
 import { loggerFor } from '../internal/utils/log';
@@ -128,7 +128,7 @@ export class Stream<Item> implements AsyncIterable<Item> {
       } catch {
         logger.error(`Could not parse message into JSON:`);
         logger.error(`From chunk:`);
-        throw new SyntaxError('Error reading response: malformed server-sent event JSON.');
+        throw redactedSyntaxError('Error reading response: malformed server-sent event JSON.');
       }
 
       if (streamMode === 'legacy') {
@@ -246,7 +246,7 @@ export class Stream<Item> implements AsyncIterable<Item> {
               data = JSON.parse(line) as Item;
             } catch (error) {
               if (error instanceof SyntaxError) {
-                throw new SyntaxError('Error reading response: malformed newline-delimited JSON.');
+                throw redactedSyntaxError('Error reading response: malformed newline-delimited JSON.');
               }
 
               throw error;
@@ -883,7 +883,12 @@ class SSEDecoder {
     }
 
     if (!line) {
-      // empty line and we didn't previously encounter any messages
+      // Only raw readers expose event-only blocks. An explicit empty data field
+      // still counts as a field and must reach the JSON parser.
+      if (!this.keepRaw && this.data.length === 0) {
+        this.event = null;
+        return null;
+      }
       if (!this.event && !this.data.length) {
         return null;
       }

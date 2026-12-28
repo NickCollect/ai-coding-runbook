@@ -412,7 +412,7 @@ pub(crate) fn create_filesystem_args(
         file_system_sandbox_policy,
         cwd,
         options,
-        /*previous*/ None,
+        MountPlanning::Launch,
     )?
     .args)
 }
@@ -423,12 +423,36 @@ pub(crate) struct FilesystemPlan {
     pub(crate) masks: Arc<DaemonMasks>,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum MountPlanning<'a> {
+    Launch,
+    Reuse {
+        previous: Option<&'a Arc<DaemonMasks>>,
+        cancelled: &'a (dyn Fn() -> bool + Sync),
+    },
+}
+
+impl MountPlanning<'_> {
+    fn check_cancelled(self) -> Result<()> {
+        if let Self::Reuse { cancelled, .. } = self
+            && cancelled()
+        {
+            return Err(io::Error::from(io::ErrorKind::Interrupted).into());
+        }
+        Ok(())
+    }
+}
+
 pub(crate) fn create_filesystem_plan(
     file_system_sandbox_policy: &FileSystemSandboxPolicy,
     cwd: &Path,
     options: BwrapOptions<'_>,
-    previous: Option<&Arc<DaemonMasks>>,
+    planning: MountPlanning<'_>,
 ) -> Result<FilesystemPlan> {
+    let previous = match planning {
+        MountPlanning::Launch => None,
+        MountPlanning::Reuse { previous, .. } => previous,
+    };
     let masks = DaemonMasks::inspect(
         options
             .mask_wslg_distro
@@ -492,10 +516,11 @@ pub(crate) fn create_filesystem_plan(
     // to the existing matches we can see before constructing the mount overlay;
     // core tool helpers still evaluate the original patterns directly at read time.
     unreadable_roots.extend(
-        expand_unreadable_globs(
+        expand_globs(
             &resolved.unreadable_globs,
             cwd,
             options.glob_scan_max_depth.or(resolved.glob_scan_max_depth),
+            planning,
         )?
         .into_iter()
         .map(AbsolutePathBuf::into_path_buf),
@@ -1600,6 +1625,15 @@ pub fn expand_unreadable_globs(
     cwd: &Path,
     max_depth: Option<usize>,
 ) -> Result<Vec<AbsolutePathBuf>> {
+    expand_globs(patterns, cwd, max_depth, MountPlanning::Launch)
+}
+
+fn expand_globs(
+    patterns: &[String],
+    cwd: &Path,
+    max_depth: Option<usize>,
+    planning: MountPlanning<'_>,
+) -> Result<Vec<AbsolutePathBuf>> {
     if patterns.is_empty() || max_depth == Some(0) {
         return Ok(Vec::new());
     }
@@ -1609,6 +1643,7 @@ pub fn expand_unreadable_globs(
     // lets one walk handle all patterns under the same root.
     let mut patterns_by_search_root: BTreeMap<AbsolutePathBuf, Vec<String>> = BTreeMap::new();
     for pattern in patterns {
+        planning.check_cancelled()?;
         let Some((search_root, glob)) = split_glob_pattern(pattern, cwd) else {
             return Err(CodexErr::Fatal(format!(
                 "unreadable glob `{pattern}` cannot be safely expanded; use a pattern with a non-root directory prefix"
@@ -1643,8 +1678,9 @@ pub fn expand_unreadable_globs(
     // bypassing an unreadable glob match.
     let mut expanded_paths = BTreeSet::new();
     for (search_root, globs) in patterns_by_search_root {
-        let paths = glob_files(search_root.as_path(), &globs, max_depth)?;
+        let paths = glob_files(search_root.as_path(), &globs, max_depth, planning)?;
         for path in paths {
+            planning.check_cancelled()?;
             if let Some(target) = canonical_target_if_symlinked_path(path.as_path()) {
                 expanded_paths.insert(AbsolutePathBuf::from_absolute_path_checked(target)?);
             }
@@ -1694,6 +1730,7 @@ fn glob_files(
     search_root: &Path,
     globs: &[String],
     max_depth: Option<usize>,
+    planning: MountPlanning<'_>,
 ) -> Result<Vec<AbsolutePathBuf>> {
     let mut builder = OverrideBuilder::new(search_root);
     builder.allow_unclosed_class(/*yes*/ true);
@@ -1718,6 +1755,8 @@ fn glob_files(
     })?;
 
     let paths = Mutex::new(Ok(Vec::new()));
+
+    let rechecking = matches!(planning, MountPlanning::Reuse { .. });
     let threads = std::thread::available_parallelism()
         .map_or(1, usize::from)
         .min(12);
@@ -1728,18 +1767,28 @@ fn glob_files(
         .standard_filters(/*yes*/ false)
         .follow_links(/*yes*/ false)
         .max_depth(max_depth)
-        .overrides(overrides)
         .threads(threads);
+    // Match after polling cancellation so a directory full of nonmatches
+    // cannot hide the entire walk inside a single iterator step.
+    if !rechecking {
+        walker.overrides(overrides.clone());
+    }
     let visit = |entry: std::result::Result<ignore::DirEntry, ignore::Error>| {
-        let path = match entry {
-            Ok(entry) => {
-                if !entry.file_type().is_some_and(|kind| kind.is_file()) {
+        let path = match (planning.check_cancelled(), entry) {
+            (Err(err), _) => Err(err),
+            (Ok(()), Ok(entry)) => {
+                if !entry.file_type().is_some_and(|kind| kind.is_file())
+                    || (rechecking
+                        && overrides
+                            .matched(entry.path(), /*is_dir*/ false)
+                            .is_ignore())
+                {
                     return WalkState::Continue;
                 }
                 AbsolutePathBuf::from_absolute_path_checked(entry.into_path())
                     .map_err(CodexErr::from)
             }
-            Err(err) => Err(CodexErr::Fatal(format!(
+            (Ok(()), Err(err)) => Err(CodexErr::Fatal(format!(
                 "failed to enumerate unreadable glob paths under {}: {err}",
                 search_root.display()
             ))),
@@ -1749,8 +1798,15 @@ fn glob_files(
         };
         match path {
             Ok(path) => {
-                if let Ok(paths) = &mut *paths {
-                    paths.push(path);
+                if let Ok(matches) = &mut *paths {
+                    if matches.len() == MAX_UNREADABLE_GLOB_MATCHES {
+                        *paths = Err(CodexErr::Fatal(format!(
+                            "unreadable glob expansion for {} matched more than {MAX_UNREADABLE_GLOB_MATCHES} paths",
+                            search_root.display()
+                        )));
+                        return WalkState::Quit;
+                    }
+                    matches.push(path);
                 }
             }
             Err(err) => {
@@ -1998,11 +2054,16 @@ fn mask_denial(
     unreadable_root: &Path,
     allowed_write_paths: &[PathBuf],
 ) -> Result<()> {
+    use rustix::fs::Access;
+    use rustix::fs::AtFlags;
+    use rustix::io::Errno;
+
     validate_unreadable_root(unreadable_root, allowed_write_paths)?;
     // Missing siblings can share a sealed parent, including an automatic
     // metadata mask. Only synthetic mounts hide future children. Live
     // read-only binds can still gain new children on the host.
-    if let Some(mount) = sources.covering(unreadable_root, &bwrap_args.mounts)
+    let covering = sources.covering(unreadable_root, &bwrap_args.mounts);
+    if let Some(mount) = covering
         && mount.dest != unreadable_root
         && matches!(mount.op, Op::EmptyFile | Op::Tmpfs(_))
     {
@@ -2029,6 +2090,41 @@ fn mask_denial(
                 return Err(CodexErr::Fatal(
                     "missing deny mount path must be valid UTF-8".into(),
                 ));
+            }
+            // An owner could chmod the parent. Even a non-owner could move it
+            // by renaming an unmounted ancestor. Check the pinned directory
+            // itself and distinguish a missing name from a dangling symlink.
+            if let Some(Mount {
+                dest,
+                op: Op::Read(Source::Fd(dir)) | Op::Write(Source::Fd(dir)),
+            }) = covering
+                && missing.parent() == Some(dest.as_path())
+                && let Some(name) = missing.file_name()
+                && dir.metadata()?.uid() != rustix::process::geteuid().as_raw()
+                && matches!(
+                    rustix::fs::statat(dir.as_ref(), name, AtFlags::SYMLINK_NOFOLLOW),
+                    Err(Errno::NOENT)
+                )
+                && matches!(
+                    rustix::fs::accessat(
+                        dir.as_ref(),
+                        ".",
+                        Access::WRITE_OK | Access::EXEC_OK,
+                        AtFlags::EACCESS,
+                    ),
+                    Err(Errno::ACCESS | Errno::ROFS)
+                )
+                // Another bind can be writable or map the owner to the caller.
+                && crate::daemon_mounts::has_single_mount_path(dir, missing).unwrap_or(false)
+                && dest.ancestors().skip(1).all(|path| {
+                    path.parent().is_none()
+                        || sources
+                            .covering(path, &bwrap_args.mounts)
+                            .is_some_and(|mount| mount.dest == path)
+                })
+            {
+                // This live bind can still expose later host creations.
+                return Ok(());
             }
             // A missing ancestor must remain a directory. A file there can
             // make concurrent sandbox setup fail with ENOTDIR while walking

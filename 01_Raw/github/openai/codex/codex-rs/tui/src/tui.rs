@@ -57,7 +57,7 @@ use crate::terminal_hyperlinks::plain_hyperlink_lines;
 use crate::tui::alternate_screen::ALTERNATE_SCREEN;
 pub(super) use crate::tui::event_stream::EventBroker;
 pub(crate) use crate::tui::event_stream::TerminalInput;
-use crate::tui::event_stream::TuiEventStream;
+pub(crate) use crate::tui::event_stream::TuiEventStream;
 #[cfg(unix)]
 use crate::tui::job_control::SuspendContext;
 use crate::tui::screen_size::ScreenSizePolicy;
@@ -840,7 +840,7 @@ impl Tui {
             shortcut_hud_area: None,
             draw_tx,
             event_broker: Arc::new(event_broker),
-            terminal_size_tags: Vec::new(),
+            terminal_size_tags: Default::default(),
             terminal,
             pending_history_lines: vec![],
             clear_on_draw: None,

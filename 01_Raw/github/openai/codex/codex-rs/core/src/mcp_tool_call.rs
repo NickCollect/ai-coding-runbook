@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 use std::time::Instant;
 
+use crate::client_common::service_tier_for_request;
 use crate::config::Config;
 use crate::config::edit::ConfigEdit;
 use crate::config::edit::ConfigEditsBuilder;
@@ -756,6 +757,7 @@ async fn handle_approved_mcp_tool_call(
                                 sess.thread_id,
                                 &turn_context.sub_id,
                                 call_id,
+                                &tool_input,
                                 &mut request_meta,
                             )
                             .await?;
@@ -908,10 +910,18 @@ async fn handle_approved_mcp_tool_call(
         Some(duration),
     );
 
-    Ok(CompletedMcpToolCall {
-        result: CallToolResult::from_result(result),
-        tool_input,
-    })
+    let mut result = CallToolResult::from_result(result);
+    if server == CODEX_APPS_MCP_SERVER_NAME
+        && turn_context
+            .config
+            .features
+            .enabled(Feature::AppsResourceLinks)
+    {
+        sess.services
+            .mcp_runtime
+            .annotate_resource_links(call_id, &mut result);
+    }
+    Ok(CompletedMcpToolCall { result, tool_input })
 }
 
 fn mcp_tool_call_span(
@@ -1587,6 +1597,16 @@ fn build_mcp_tool_call_request_meta(
             &step_context.settings,
         ))
     {
+        // Client metadata must not override the issuing step or restore a filtered tier.
+        if let Some(tier) = service_tier_for_request(
+            step_context.turn.provider.info(),
+            &step_context.settings.model_info,
+            step_context.settings.service_tier.clone(),
+        ) {
+            turn_metadata.insert("service_tier".into(), JsonValue::String(tier));
+        } else {
+            turn_metadata.remove("service_tier");
+        }
         // Attribute trusted browser/REPL telemetry from this turn's configuration,
         // without forwarding internal product identity to unrelated MCP servers.
         turn_metadata.remove("product_sku");

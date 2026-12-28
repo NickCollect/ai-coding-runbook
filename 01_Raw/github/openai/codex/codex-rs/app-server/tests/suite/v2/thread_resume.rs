@@ -239,6 +239,7 @@ async fn external_goal_uses_current_daybreak_setting(
     model.available_access_programs = programs.map(|programs| ModelAccessPrograms {
         cyber: programs.to_vec(),
         daybreak_availability: Default::default(),
+        has_unknown_cyber_programs: false,
     });
     std::fs::write(&catalog_path, serde_json::to_vec(&catalog)?)?;
     std::fs::write(
@@ -4770,10 +4771,14 @@ async fn append_compaction_with_context(path: &Path, cwd: &Path, turn_id: &str) 
     Ok(())
 }
 
-#[test_case(false; "explicit turn start")]
-#[test_case(true; "compaction inside the last turn")]
+#[test_case(false, false; "explicit turn start")]
+#[test_case(true, false; "compaction inside the last turn")]
+#[test_case(false, true; "unreadable history index")]
 #[tokio::test]
-async fn cold_paginated_resume_restores_usage_without_loading_turns(compacted: bool) -> Result<()> {
+async fn cold_paginated_resume_restores_usage_without_loading_turns(
+    compacted: bool,
+    corrupt_history: bool,
+) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
     let codex_home = TempDir::new()?;
     mock_responses_config(&server.uri()).write(codex_home.path())?;
@@ -4827,6 +4832,12 @@ async fn cold_paginated_resume_restores_usage_without_loading_turns(compacted: b
         })),
     )
     .await?;
+    let sqlite = codex_state::SqliteConfig::new_for_testing(codex_home.path().abs());
+    let history_path = sqlite.thread_history_db_path();
+    let damaged_header = [0xff; 512];
+    if corrupt_history {
+        std::fs::write(&history_path, damaged_header)?;
+    }
     let mut app_server = TestAppServer::builder()
         .with_codex_home(codex_home.path())
         .build_initialized()
@@ -4879,6 +4890,20 @@ async fn cold_paginated_resume_restores_usage_without_loading_turns(compacted: b
         .await?;
     let child: ThreadForkResponse = app_server.read_response(id).await?;
     app_server.shutdown_gracefully().await?;
+
+    if corrupt_history {
+        // Inspect the saved turn after shutdown, before a second server can replay it.
+        let recovered = sqlite
+            .open_read_only_pool(&history_path, /*busy_timeout*/ None)
+            .await?;
+        let saved: String =
+            sqlx::query_scalar("SELECT turn_id FROM thread_turns WHERE thread_id = ?")
+                .bind(&notification.thread_id)
+                .fetch_one(&recovered)
+                .await?;
+        assert_eq!(saved, canonical_turn_id);
+        recovered.close().await;
+    }
 
     let mut app_server = TestAppServer::builder()
         .with_codex_home(codex_home.path())
@@ -5396,6 +5421,7 @@ async fn thread_resume_prefers_persisted_git_metadata_for_local_threads() -> Res
         history_base: None,
         subagent_history_start_ordinal: None,
         multi_agent_version: None,
+        short_environment_ids: false,
         context_window: None,
     };
     std::fs::write(

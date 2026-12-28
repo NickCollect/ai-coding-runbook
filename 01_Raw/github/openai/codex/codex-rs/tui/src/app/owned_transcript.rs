@@ -449,15 +449,6 @@ impl App {
             .mouse
             .filter(|mouse| self.pane_resize.is_none() && !tui.shortcut_hud_contains(*mouse))
             .map(|mouse| (mouse.column, mouse.row).into());
-        let tui_link_position = pointer.filter(|_| {
-            tui.link_hover.mouse.is_some_and(|mouse| {
-                mouse.modifiers.is_empty()
-                    || mouse.modifiers.intersects(
-                        crossterm::event::KeyModifiers::CONTROL
-                            | crossterm::event::KeyModifiers::SUPER,
-                    )
-            })
-        });
         let mut sidebar_targets = Vec::new();
         let sidebar_parent = self.sidebar_parent();
         let center_focused = self.workspace_center_owns_input();
@@ -544,10 +535,6 @@ impl App {
                 .and_then(|id| self.backend_registry.owner(id))
                 .unwrap_or_else(|| self.selected_backend_id());
             let label_style = self.backend_registry.thread_label_style(owner);
-            let link_pointer =
-                tui_link_position.filter(|_| self.chat_widget.no_modal_or_popup_active());
-            self.transcript_view
-                .paint_document_links(frame.buffer, link_pointer);
             if let Some(source) = displayed
                 && let Some(files) = self.local_transcript_files(source)
             {
@@ -595,7 +582,10 @@ impl App {
                             view.cell_size,
                         ) = preferences;
                         crate::markdown_render::preferences::with_document_links(
-                            view.document_links,
+                            crate::markdown_render::preferences::DocumentLinks::for_session(
+                                self.app_server_target.thread_params_mode(),
+                                view.document_links,
+                            ),
                             || {
                                 panes.paint_companion(
                                     peer,
@@ -606,8 +596,6 @@ impl App {
                                 );
                             },
                         );
-                        peer.transcript_view
-                            .paint_document_links(frame.buffer, link_pointer);
                         if let Some(files) = local_files {
                             let source = panes.passive_thread;
                             peer.transcript_view
@@ -1016,7 +1004,7 @@ impl App {
             now,
             ..
         } = *prepared;
-        let (working_tip, completion_tip) = match prepared.turn_tip.as_ref() {
+        let (mut working_tip, completion_tip) = match prepared.turn_tip.as_ref() {
             Some((TipSurface::Working, tip)) => (Some(tip), None),
             Some((TipSurface::Completion, tip)) => (None, Some(tip)),
             None => (None, None),
@@ -1067,24 +1055,19 @@ impl App {
         // which can change the footer hint and the composer's measured height.
         let footer = view.footer_with_navigation(footer_width, motion, latest_navigation);
         let max_composer_height = side_pane::composer_height_limit(area.height);
-        let options = |interacting| ComposerRenderOptions {
+        let options = |interacting, working_tip| ComposerRenderOptions {
             unfocused,
             max_height: Some(max_composer_height),
             overlay_top: area.top(),
             floating_shortcuts: prepared.floating_shortcuts,
+            working_tip,
             command_popup_placement: if interacting || unfocused {
                 CommandPopupPlacement::Hidden
             } else {
                 CommandPopupPlacement::Overlay
             },
-            working_tip,
             ..Default::default()
         };
-        let bottom = chat_widget.bottom_pane_renderable(ComposerRenderOptions {
-            footer: prompt_footer.as_ref().or(footer.as_ref()),
-            composer_gap: composer_gap.as_ref(),
-            ..options(view.has_active_interaction())
-        });
         let measure_bottom = |bottom: &dyn Renderable| {
             if agents_overview_present {
                 area.height
@@ -1092,8 +1075,19 @@ impl App {
                 bottom.desired_height(area.width).min(area.height)
             }
         };
-        let bottom_height = measure_bottom(&bottom);
-        drop(bottom);
+        let initial_height = |tip| {
+            measure_bottom(&chat_widget.bottom_pane_renderable(ComposerRenderOptions {
+                footer: prompt_footer.as_ref().or(footer.as_ref()),
+                composer_gap: composer_gap.as_ref(),
+                ..options(view.has_active_interaction(), tip)
+            }))
+        };
+        let mut bottom_height = initial_height(working_tip);
+        // A tip must not take the last visible row of the response.
+        if working_tip.is_some() && bottom_height == area.height {
+            working_tip = None;
+            bottom_height = initial_height(working_tip);
+        }
         let rows_above_composer = area.height - bottom_height;
         let mut bottom_area = Rect::new(
             area.x,
@@ -1101,11 +1095,18 @@ impl App {
             area.width,
             bottom_height,
         );
+        // Leave room for an answer row and the two rows of completion metadata.
+        let reserve_gap = composer_gap.is_none()
+            || (rows_above_composer > 3
+                && self
+                    .threads
+                    .turn_tips
+                    .keep_working_tip_space(&thread_view.transcript_cells, transcript_width));
         let mut transcript_area = Rect::new(
             area.x,
             area.y,
             transcript_width,
-            rows_above_composer.saturating_sub(u16::from(composer_gap.is_none())),
+            rows_above_composer.saturating_sub(u16::from(reserve_gap)),
         );
         chat_widget.rendered_selection.borrow_mut().areas.clear();
         ratatui::widgets::Clear.render(area, frame.buffer);
@@ -1117,7 +1118,6 @@ impl App {
         );
         if let Some(gap) = composer_gap.as_mut() {
             gap.needs_separator = rows_above_composer > 1
-                // Keep the tip under the pointer when selection hints or copy feedback appear.
                 && prepared.turn_tip.is_none()
                 && chat_widget.no_modal_or_popup_active()
                 && view.composer_gap_has_content(transcript_width, hint, now);
@@ -1128,7 +1128,7 @@ impl App {
         let bottom = chat_widget.bottom_pane_renderable(ComposerRenderOptions {
             footer: footer.as_ref(),
             composer_gap: composer_gap.as_ref(),
-            ..options(view.has_active_interaction())
+            ..options(view.has_active_interaction(), working_tip)
         });
         let updated_bottom_height = measure_bottom(&bottom);
         let mut needs_redraw = updated_bottom_height != bottom_height;
@@ -1185,6 +1185,7 @@ impl App {
         // Revocable history belongs only to this frame, never to scrollback or exports.
         if let Some(reader) = reader {
             reader.set_presentation(view.is_detailed(), chat_widget.history_render_mode());
+            reader.sync_cloud_preview(settings.collapse_turn_details);
             reader.render_body(transcript_area, frame.buffer);
         }
         bottom.render(bottom_area, frame.buffer);
@@ -1380,9 +1381,7 @@ impl App {
             }
         }
         self.present_model_welcome(painted.welcome);
-        if let Some(surface) = painted.shown_tip {
-            self.threads.turn_tips.acknowledge(surface);
-        }
+        self.threads.turn_tips.acknowledge(painted.shown_tip);
         let frames = tui.frame_requester();
         if painted.needs_redraw {
             frames.schedule_frame();

@@ -50,6 +50,7 @@ use codex_config::types::ApprovalsReviewer;
 use codex_config::types::AuthCredentialsStoreMode;
 use codex_config::types::AuthKeyringBackendKind;
 use codex_config::types::History;
+use codex_config::types::ImageGenerationPromptGuidance;
 use codex_config::types::ImageGenerationSettings;
 use codex_config::types::McpServerConfig;
 use codex_config::types::McpServerTransportConfig;
@@ -222,6 +223,8 @@ pub use codex_config::ConstraintError;
 pub use codex_config::ConstraintResult;
 pub use codex_config::LoaderOverrides;
 pub use codex_config::ProjectLayers;
+pub use codex_config::config_toml::NotesToolConfig;
+pub use codex_config::config_toml::RecentNotes;
 pub use codex_network_proxy::NetworkProxyAuditMetadata;
 pub use codex_sandboxing::system_bwrap_warning;
 pub use managed_features::ManagedFeatures;
@@ -250,6 +253,7 @@ pub(crate) use permissions::is_builtin_permission_profile_name;
 pub use permissions::network_proxy_config_from_profile_network;
 pub use permissions::resolve_permission_profile;
 pub(crate) use resolved_permission_profile::PermissionProfileState;
+pub use token_budget_startup::HistoryNotesConfig;
 pub use token_budget_startup::TokenBudgetStartupConfig;
 pub use windows_sandbox_config::PreparedWindowsSandboxConfig;
 use windows_sandbox_config::config_allows_mxc;
@@ -365,12 +369,56 @@ pub(crate) async fn test_config() -> Config {
     .expect("load default test config")
 }
 
-/// Process-local launch directories for stdio servers supplied by the host.
+/// Process-local launch settings supplied by the host at startup.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct McpLaunchCwds {
-    pub plugins: HashMap<String, HashMap<String, AbsolutePathBuf>>,
+pub struct McpLaunchSettings {
+    pub plugins: HashMap<String, HashMap<String, PluginMcpLaunch>>,
     /// Server name, expected executable, and launch directory.
     pub configured: HashMap<String, (String, AbsolutePathBuf)>,
+}
+
+/// Overrides for a local plugin server. The plugin still owns its arguments,
+/// enablement, and any environment variables the host does not supply.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PluginMcpLaunch {
+    pub cwd: Option<AbsolutePathBuf>,
+    pub executable: Option<String>,
+    pub env: Option<HashMap<String, String>>,
+}
+
+impl PluginMcpLaunch {
+    fn apply(&self, server: &mut McpServerConfig, use_launch_cwds: bool) {
+        if !server.is_local_environment() {
+            return;
+        }
+        let McpServerTransportConfig::Stdio {
+            command, env, cwd, ..
+        } = &mut server.transport
+        else {
+            return;
+        };
+        if use_launch_cwds && let Some(path) = &self.cwd {
+            *cwd = Some(LegacyAppPathString::from_abs_path(path));
+        }
+        if server.auth != codex_config::McpServerAuth::OAuth {
+            return;
+        }
+        if let Some(executable) = &self.executable {
+            command.clone_from(executable);
+        }
+        let Some(overrides) = &self.env else {
+            return;
+        };
+        for (key, value) in overrides {
+            let env = env.get_or_insert_default();
+            #[cfg(windows)]
+            {
+                let upper = key.to_uppercase();
+                env.retain(|name, _| name.to_uppercase() != upper);
+            }
+            env.insert(key.clone(), value.clone());
+        }
+    }
 }
 
 /// Application configuration loaded from disk and merged with overrides.
@@ -1102,8 +1150,8 @@ pub struct Config {
     /// output will be hyperlinked using the specified URI scheme.
     pub file_opener: UriBasedFileOpener,
 
-    /// Process-local launch directories for stdio servers supplied by the host.
-    pub mcp_launch_cwds: Arc<McpLaunchCwds>,
+    /// Process-local launch settings supplied by the host at startup.
+    pub mcp_launch_settings: Arc<McpLaunchSettings>,
 
     /// Path to the current Codex executable. This cannot be set in the config
     /// file: it must be set in code via [`ConfigOverrides`].
@@ -1308,6 +1356,9 @@ pub struct Config {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct ToolRegistryConfig {
+    /// Native tool overrides. Omitted choices follow the active model.
+    pub history: Option<bool>,
+    pub notes: NotesToolConfig,
     /// Fail the turn when multiple tools share the same effective name.
     pub error_on_tool_collisions: bool,
     /// Include authoritative tool information in per-turn request metadata.
@@ -1577,12 +1628,21 @@ pub struct TerminalResizeReflowConfig {
 
 impl From<&Config> for ImageGenerationSettings {
     fn from(config: &Config) -> Self {
+        let features = &config.features;
         Self {
             provider: config.model_provider.clone(),
             http_client_factory: config.http_client_factory(),
-            gif_enabled: config.features.image_generation_animation_enabled(),
-            per_environment_context: config.features.enabled(Feature::PerEnvironmentContext),
-            deferred: config.features.defer_image_generation_enabled()
+            gif_enabled: features.image_generation_animation_enabled(),
+            prompt_guidance: match (
+                features.enabled(Feature::ImageGenerationPromptGuidance),
+                features.enabled(Feature::ImageGenerationMinimalRewrite),
+            ) {
+                (false, _) => ImageGenerationPromptGuidance::Control,
+                (true, false) => ImageGenerationPromptGuidance::Contextual,
+                (true, true) => ImageGenerationPromptGuidance::MinimalRewrite,
+            },
+            per_environment_context: features.enabled(Feature::PerEnvironmentContext),
+            deferred: features.defer_image_generation_enabled()
                 && !config
                     .code_mode
                     .excluded_tool_namespaces
@@ -2139,6 +2199,16 @@ impl Config {
             .enumerate()
         {
             let mut plugin_mcp_servers = plugin.mcp_servers.clone();
+            // Check managed requirements against the executable that will actually run.
+            if !plugin.is_agent_plugin()
+                && let Some(launches) = self.mcp_launch_settings.plugins.get(&plugin.config_name)
+            {
+                for (name, launch) in launches {
+                    if let Some(server) = plugin_mcp_servers.get_mut(name) {
+                        launch.apply(server, use_launch_cwds);
+                    }
+                }
+            }
             self.apply_plugin_mcp_server_requirements(&plugin.config_name, &mut plugin_mcp_servers);
             let attribution = if plugin.is_agent_plugin() {
                 McpPluginAttribution::agent_plugin(
@@ -2152,17 +2222,7 @@ impl Config {
                 )
             }
             .with_host_root(PathUri::from_abs_path(&plugin.root));
-            let launch_cwds = self.mcp_launch_cwds.plugins.get(&plugin.config_name);
-            for (name, mut plugin_server) in plugin_mcp_servers {
-                if use_launch_cwds
-                    && let Some(path) = launch_cwds.and_then(|cwds| cwds.get(&name))
-                    && plugin_server.is_local_environment()
-                    && !plugin.is_agent_plugin()
-                    && let McpServerTransportConfig::Stdio { cwd, .. } =
-                        &mut plugin_server.transport
-                {
-                    *cwd = Some(LegacyAppPathString::from_abs_path(path));
-                }
+            for (name, plugin_server) in plugin_mcp_servers {
                 let registration = McpServerRegistration::from_plugin(
                     name,
                     attribution.clone(),
@@ -2178,7 +2238,7 @@ impl Config {
         for (name, server) in self.mcp_servers.get() {
             let mut server = server.clone();
             if use_launch_cwds
-                && let Some((executable, path)) = self.mcp_launch_cwds.configured.get(name)
+                && let Some((executable, path)) = self.mcp_launch_settings.configured.get(name)
                 && server.is_local_environment()
                 && let McpServerTransportConfig::Stdio { command, cwd, .. } = &mut server.transport
                 && command == executable
@@ -2395,6 +2455,46 @@ pub fn resolve_profile_v2_config_path(
 pub struct ConfigTomlLoadResult {
     pub config_toml: ConfigToml,
     pub config_layer_stack: ConfigLayerStack,
+}
+
+pub fn validate_client_config(cfg: &ConfigToml) -> std::io::Result<()> {
+    if cfg.experimental_thread_store_endpoint.is_some() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "`experimental_thread_store_endpoint` is no longer supported; remove it from config.toml",
+        ));
+    }
+
+    if let Some(profile) = cfg.profile.as_deref() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!(
+                "legacy `profile = \"{profile}\"` config is no longer supported; use `--profile {profile}` with `{profile}.config.toml` instead"
+            ),
+        ));
+    }
+
+    if cfg.approval_policy == Some(AskForApproval::UnlessTrusted) {
+        return Err(std::io::Error::new(
+            ErrorKind::InvalidData,
+            UnsupportedUntrustedApprovalPolicyError,
+        ));
+    }
+    for (slot, dial) in cfg.tui.iter().flat_map(|tui| &tui.quick_dials) {
+        if !matches!(slot.as_bytes(), [b'0'..=b'9']) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                format!("tui.presets.{slot}: slot must be a single digit from 0 to 9"),
+            ));
+        }
+        dial.validate().map_err(|reason| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                format!("tui.presets.{slot}: {reason}"),
+            )
+        })?;
+    }
+    Ok(())
 }
 
 // Only a real override should prevent policy discovery from following the signed-in account.
@@ -3621,29 +3721,10 @@ impl Config {
         // Keep the large future off small test thread stacks and share its poll code across callers.
         async move {
         config_layer_stack.validate_project_mitm_profiles()?;
-        if cfg.experimental_thread_store_endpoint.is_some() {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidInput,
-                "`experimental_thread_store_endpoint` is no longer supported; remove it from config.toml",
-            ));
-        }
+        validate_client_config(&cfg)?;
 
         validate_model_providers(&cfg.model_providers)
             .map_err(|message| std::io::Error::new(std::io::ErrorKind::InvalidInput, message))?;
-        for (slot, dial) in cfg.tui.iter().flat_map(|tui| &tui.quick_dials) {
-            if !matches!(slot.as_bytes(), [b'0'..=b'9']) {
-                return Err(std::io::Error::new(
-                    std::io::ErrorKind::InvalidInput,
-                    format!("tui.presets.{slot}: slot must be a single digit from 0 to 9"),
-                ));
-            }
-            dial.validate().map_err(|reason| {
-                std::io::Error::new(
-                    std::io::ErrorKind::InvalidInput,
-                    format!("tui.presets.{slot}: {reason}"),
-                )
-            })?;
-        }
         if cfg.model_post_turn_compact_threshold_percent.is_some_and(|percent| percent > 100) {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
@@ -3798,15 +3879,6 @@ impl Config {
                 "`permission_profile` and `default_permissions` overrides cannot both be set",
             ));
         }
-        if let Some(profile) = cfg.profile.as_deref() {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                format!(
-                    "legacy `profile = \"{profile}\"` config is no longer supported; use `--profile {profile}` with `{profile}.config.toml` instead"
-                ),
-            ));
-        }
-
         let tool_suggest = resolve_tool_suggest_config(&cfg, &config_layer_stack);
         let feature_overrides = FeatureOverrides {
             web_search_request: override_tools_web_search_request,
@@ -4287,12 +4359,6 @@ impl Config {
             candidate_permission_profile: &permission_profile,
             credential_broker_base_url: cfg.openai_base_url.as_deref(),
         });
-        if cfg.approval_policy == Some(AskForApproval::UnlessTrusted) {
-            return Err(std::io::Error::new(
-                ErrorKind::InvalidData,
-                UnsupportedUntrustedApprovalPolicyError,
-            ));
-        }
         let approval_policy_was_explicit =
             approval_policy_override.is_some() || cfg.approval_policy.is_some();
         let mut approval_policy = approval_policy_override
@@ -4329,6 +4395,8 @@ impl Config {
         let response_process_mode = cfg.responses.as_ref().and_then(|responses| responses.process_mode);
         let response_process_mode = response_process_mode.unwrap_or_default();
         let tool_registry = ToolRegistryConfig {
+            history: cfg.tools.as_ref().and_then(|tools| tools.history),
+            notes: cfg.tools.as_ref().and_then(|tools| tools.notes).unwrap_or_default(),
             error_on_tool_collisions: cfg
                 .features
                 .as_ref()
@@ -5077,7 +5145,7 @@ impl Config {
             extra_config: None,
             bypass_hook_trust,
             file_opener: cfg.file_opener.unwrap_or(UriBasedFileOpener::VsCode),
-            mcp_launch_cwds: Arc::default(),
+            mcp_launch_settings: Arc::default(),
             codex_self_exe,
             codex_linux_sandbox_exe,
             main_execve_wrapper_exe: None,

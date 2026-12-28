@@ -4,12 +4,14 @@
 //! use `AppEventSender::send_when_ready` to deliver a scoped completion. Keep the
 //! event loop free to handle input and draw while the worker is running.
 
+use super::config_toggles::Setting;
 use super::model_defaults::ModelSelectionScope;
 use super::rate_limit_refresh::RateLimitReadStatus;
 use super::rate_limit_refresh::RateLimitRefreshOutcome;
 use super::session_lifecycle::FreshSessionStart;
 use super::session_lifecycle::ThreadAttachPresentation;
 use super::*;
+use crate::app_event::AgentsOverviewAction;
 use crate::app_event::OverviewRemoval;
 use crate::app_event::RateLimitReadError;
 use crate::app_event::RecapTrigger;
@@ -24,6 +26,7 @@ use crate::external_agent_config_migration::flow::ExternalAgentConfigMigrationFl
 use crate::pager_overlay::TranscriptHistoryState;
 use crate::session_resume::cwds_differ;
 use codex_app_server_client::AppServerEvent;
+use codex_app_server_client::CloudRecoverySignInChanged;
 use codex_app_server_protocol::ThreadGoalStatus;
 use codex_app_server_protocol::ThreadStatus;
 #[cfg(target_os = "windows")]
@@ -144,7 +147,13 @@ impl App {
         }
         if self.reconnect.offline
             && self.selected_backend_id() == app_server.backend_id()
-            && matches!(&event, AppEvent::DynamicToolThreadStarted { .. } | AppEvent::TaskToolsAvailable { .. })
+            && matches!(
+                &event,
+                AppEvent::DynamicToolThreadStarted { .. }
+                    | AppEvent::DynamicToolResumeFailed { .. }
+                    | AppEvent::ResolveCloudTaskRead { .. }
+                    | AppEvent::TaskToolsAvailable { .. }
+            )
         {
             return Ok(Dispatch::Done(AppRunControl::Continue));
         }
@@ -216,9 +225,12 @@ impl App {
                     | AppEvent::FinishPromptRevert { .. }
                     | AppEvent::ManagedWorktreeCreated(_)
                     | AppEvent::AgentsOverviewWorktreeCreated(_)
+                    | AppEvent::ConfirmAgentsOverviewAction { action: AgentsOverviewAction::Archive, .. }
+                    | AppEvent::RunAgentsOverviewAction { action: AgentsOverviewAction::Archive, .. }
                     | AppEvent::ToggleAgentsOverviewPin { .. }
                     | AppEvent::AgentsOverviewPinToggled { .. }
                     | AppEvent::ThreadNameSaved { .. }
+                    | AppEvent::ConfigToggleSaved(_)
                     | AppEvent::ArchivePrimaryChecked(..)
                     | AppEvent::ArchiveFinished { .. }
                     | AppEvent::ResetRemovedVoice(..)
@@ -235,6 +247,8 @@ impl App {
                     | AppEvent::UserVerificationFinished { .. }
                     | AppEvent::DynamicToolCallCompleted { .. }
                     | AppEvent::DynamicToolThreadStarted { .. }
+                    | AppEvent::DynamicToolResumeFailed { .. }
+                    | AppEvent::ResolveCloudTaskRead { .. }
                     | AppEvent::TaskToolsAvailable { .. }
                     | AppEvent::ThreadTitleStarted { .. }
                     | AppEvent::GeneratedThreadTitle { .. }
@@ -506,6 +520,31 @@ impl App {
                     }
                 }
             }
+            AppEvent::DynamicToolResumeFailed { backend_id, thread_id, release } => {
+                let key = app_server.backend_id().thread(thread_id);
+                // A selected side chat or root can be replay-only. Prefer the
+                // channel's attachment state once the view has a channel.
+                let live = match self.threads.thread_event_channels.get(&thread_id) {
+                    Some(channel) => channel.attachment() == ThreadEventAttachment::Live
+                        && channel.backend_id.is_none_or(|owner| owner == key.backend_id)
+                        && !self.saved_openings.created_channel(key, channel),
+                    None => self.root_thread_id() == Some(thread_id)
+                        || self.threads.side_threads.contains_key(&thread_id)
+                        || self.thread_views.get(key).is_some(),
+                };
+                if backend_id.is_none_or(|owner| owner == key.backend_id)
+                    && !live
+                    && !self.threads.parked_stores.contains_key(&key)
+                    && !self.threads.overview.dispatched_requests.contains_key(&thread_id)
+                {
+                    // The worker waits for any in-flight foreground attempt.
+                    // Never block the event loop on a resume or unsubscribe.
+                    let _ = release.send(app_server.resume_locks.for_thread(thread_id));
+                }
+            }
+            AppEvent::ResolveCloudTaskRead { caller, target, cloud_epoch, reply } => {
+                self.resolve_cloud_task_read(app_server, caller, target, cloud_epoch, reply);
+            }
             AppEvent::DynamicToolThreadStarted {
                 backend_id, thread,
                 task_tools_available,
@@ -594,10 +633,10 @@ impl App {
                 let result = tui.copy_transcript_selection(&text, crate::clipboard_copy::CopyFormat::PlainText);
                 self.chat_widget.show_selection_copy_result(result);
             }
-            AppEvent::OpenTranscriptExportFilePrompt { alternative_to } => {
+            AppEvent::OpenTranscriptExportFilePrompt { alternative_to, loaded_only } => {
                 match alternative_to {
-                    Some(path) => self.chat_widget.show_transcript_checkpoint_prompt(&path),
-                    None => self.chat_widget.show_transcript_export_file_prompt(),
+                    Some(path) => self.chat_widget.show_transcript_checkpoint_prompt(&path, loaded_only),
+                    None => self.chat_widget.show_transcript_export_file_prompt(loaded_only),
                 }
             }
             AppEvent::ResumeQueuedInput(hold) => {
@@ -1165,7 +1204,8 @@ impl App {
                 plugin_id,
                 enabled,
             } => {
-                self.set_plugin_enabled(app_server, cwd, plugin_id, enabled);
+                let choice = self.chat_widget.track_plugin_toggle(cwd, plugin_id.clone(), enabled);
+                self.set_enabled(app_server, Setting::Plugin(plugin_id), enabled, Some(choice));
             }
             AppEvent::PluginInstallLoaded {
                 owner,
@@ -1205,43 +1245,7 @@ impl App {
                     }
                 }
             }
-            AppEvent::PluginEnabledSet {
-                owner,
-                cwd,
-                plugin_id,
-                enabled,
-                result,
-            } => {
-                if result.is_ok() {
-                    self.refresh_parked_plugin_inventory(owner);
-                }
-                let queued_enabled = self
-                    .pending_plugin_enabled_writes
-                    .get_mut(&plugin_id)
-                    .and_then(Option::take);
-                let should_apply_result = if let Some(queued_enabled) = queued_enabled
-                    && (result.is_err() || queued_enabled != enabled)
-                {
-                    self.spawn_plugin_enabled_write(
-                        app_server,
-                        cwd.clone(),
-                        plugin_id.clone(),
-                        queued_enabled,
-                    );
-                    false
-                } else {
-                    true
-                };
-                if should_apply_result {
-                    self.pending_plugin_enabled_writes.remove(&plugin_id);
-                    let update_succeeded = result.is_ok();
-                    if update_succeeded {
-                        self.refresh_plugin_mentions_after_config_write();
-                    }
-                    self.chat_widget
-                        .on_plugin_enabled_set(cwd, plugin_id, enabled, result);
-                }
-            }
+            AppEvent::ConfigToggleSaved(saved) => self.finish_config_toggle(saved),
             AppEvent::FetchMcpInventory { detail, thread_id } => {
                 self.fetch_mcp_inventory(app_server, detail, thread_id);
             }
@@ -1311,13 +1315,15 @@ impl App {
             }
             AppEvent::TaskSearchResult {
                 thread_id,
+                cloud_epoch,
                 query,
                 matches,
             } => {
                 if self.active_thread_id() == Some(thread_id)
-                    && app_server.task_tools_available(thread_id)
+                    && self.chat_widget.task_mentions_enabled()
+                    && cloud_epoch.as_ref().is_none_or(|epoch| epoch.strong_count() > 0)
                 {
-                    self.chat_widget.on_task_search_result(&query, matches);
+                    self.chat_widget.on_task_search_result(Some(&query), cloud_epoch.is_some(), matches);
                 }
             }
             AppEvent::RefreshRateLimits { origin } => {
@@ -1511,12 +1517,8 @@ impl App {
             AppEvent::RealtimeConversationStateChanged => {
                 self.repaint_agents_overview();
             }
-            AppEvent::ResetRemovedVoice(key, thread_id, ready) => {
-                if let Some(job) = self.threads.overview.pending_archives.get_mut(&key).filter(|j| !j.restored.contains(&thread_id)) {
-                    job.targets.insert(thread_id);
-                    let owned = self.voice_owner_thread_id() == Some(thread_id);
-                    let _ = ready.send(owned && self.take_voice_stop().is_some());
-                }
+            AppEvent::ResetRemovedVoice(key, thread_id, revoked, ready) => {
+                self.reset_removed_voice(key, thread_id, revoked, ready);
             }
             AppEvent::RealtimeSleepStopTimeout { thread_id, attempt_id } => {
                 if let Some(owner) = self.voice_widget_for_thread(thread_id) {
@@ -2080,9 +2082,16 @@ impl App {
                     && doc.backend == backend_id
                 {
                     let snapshot = model_load && doc.model_loading() && app_server.backend_id() == backend_id;
-                    if snapshot || doc.watch.as_ref().is_some_and(|(id, _)| *id == request) {
-                        doc.path_actions.set_local_file(local_file.map(|file| file.for_preview(&result)));
-                        doc.loaded(result);
+                    if snapshot || doc.watch.as_ref().is_some_and(|watch| watch.request == request) {
+                        if doc.is_cloud_file()
+                            && let Err(error) = &result
+                            && error.is::<CloudRecoverySignInChanged>()
+                        {
+                            self.cloud_account_access_lost(backend_id);
+                        } else {
+                            doc.path_actions.set_local_file(local_file.map(|file| file.for_preview(&result)));
+                            doc.loaded(result);
+                        }
                         tui.frame_requester().schedule_frame();
                     }
                 }
@@ -2115,37 +2124,13 @@ impl App {
                 self.chat_widget.open_manage_skills_popup();
             }
             AppEvent::SetHookEnabled { key, enabled } => {
-                self.set_hook_enabled(app_server, key, enabled);
+                self.set_enabled(app_server, Setting::Hook(key), enabled, /*plugin*/ None);
             }
             AppEvent::TrustHook { key, current_hash } => {
                 self.trust_hook(app_server, key, current_hash);
             }
             AppEvent::TrustHooks { updates } => {
                 self.trust_hooks(app_server, updates);
-            }
-            AppEvent::HookEnabledSet {
-                key,
-                enabled,
-                result,
-            } => {
-                let queued_enabled = self
-                    .pending_hook_enabled_writes
-                    .get_mut(&key)
-                    .and_then(Option::take);
-                let should_apply_result = if let Some(queued_enabled) = queued_enabled
-                    && (result.is_err() || queued_enabled != enabled)
-                {
-                    self.spawn_hook_enabled_write(app_server, key.clone(), queued_enabled);
-                    false
-                } else {
-                    true
-                };
-                if should_apply_result {
-                    self.pending_hook_enabled_writes.remove(&key);
-                    if let Err(err) = result {
-                        self.chat_widget.add_error_message(err);
-                    }
-                }
             }
             AppEvent::HookTrusted { result } => {
                 if let Err(err) = result {
@@ -2321,13 +2306,7 @@ impl App {
             }
             AppEvent::GenerateRecap { thread_id } => {
                 if self.current_displayed_thread_id() == Some(thread_id) {
-                    if self.chat_widget.is_user_turn_pending_or_running() {
-                        self.chat_widget.add_error_message(
-                            "Wait for the current task to finish before running /recap.".to_string(),
-                        );
-                    } else {
-                        self.request_recap(app_server, thread_id, RecapTrigger::Manual);
-                    }
+                    self.request_recap(app_server, thread_id, RecapTrigger::Manual);
                 }
             }
             AppEvent::CheckRecap { thread_id } => {
@@ -2468,7 +2447,6 @@ impl App {
             | AppEvent::PersistModelSelection { .. }
             | AppEvent::PersistDaybreakSelection { .. }
             | AppEvent::SwitchToDaybreakModel { .. }
-            | AppEvent::DisableUnavailableDaybreak { .. }
             | AppEvent::SelectSessionModel { .. }
             | AppEvent::SaveQuickDial { .. }
             | AppEvent::OpenRealtimeSettings
@@ -2880,6 +2858,27 @@ impl App {
         {
             drop(hold);
             self.chat_widget.maybe_send_next_queued_input();
+        }
+    }
+
+    pub(super) fn reset_removed_voice(
+        &mut self,
+        key: ThreadKey,
+        thread_id: ThreadId,
+        revoked: Option<tokio_util::sync::CancellationToken>,
+        ready: tokio::sync::oneshot::Sender<bool>,
+    ) {
+        if let Some(job) = self
+            .threads
+            .overview
+            .pending_archives
+            .get_mut(&key)
+            .filter(|j| !j.restored.contains(&thread_id))
+        {
+            job.targets.insert(thread_id);
+            let owned = self.voice_owner_thread_id() == Some(thread_id)
+                && !revoked.is_some_and(|login| login.is_cancelled());
+            let _ = ready.send(owned && self.take_voice_stop().is_some());
         }
     }
 

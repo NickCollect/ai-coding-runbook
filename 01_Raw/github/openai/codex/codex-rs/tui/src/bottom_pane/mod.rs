@@ -58,7 +58,7 @@ use crate::render::renderable::RenderableItem;
 use crate::terminal_palette::effective_stdout_color_level;
 use crate::terminal_program_status::ProgramStatusKind;
 use crate::tui::FrameRequester;
-pub(crate) const ARCHIVE_CONFIRMATION_VIEW_ID: &str = "archive-confirmation";
+pub(crate) const SESSION_CONFIRMATION_VIEW_ID: &str = "session-confirmation";
 pub(crate) const STATUS_VIEW_ID: &str = "status";
 pub(crate) use bottom_pane_view::BottomPaneView;
 pub(crate) use bottom_pane_view::ViewCompletion;
@@ -584,16 +584,21 @@ impl BottomPane {
         self.request_redraw();
     }
 
+    pub(crate) fn restart_open_search(&self) {
+        self.composer.restart_open_search();
+    }
+
     pub(crate) fn task_mentions_enabled(&self) -> bool {
         self.composer.task_mentions_enabled()
     }
 
     pub(crate) fn on_task_search_result(
         &mut self,
-        query: &str,
+        query: Option<&str>,
+        cloud: bool,
         matches: Vec<crate::task_mentions::TaskMention>,
     ) {
-        self.composer.on_task_search_result(query, matches);
+        self.composer.on_task_search_result(query, cloud, matches);
         self.request_redraw();
     }
 
@@ -839,6 +844,25 @@ impl BottomPane {
         self.view_stack.last().map(std::convert::AsRef::as_ref)
     }
 
+    /// A temporary dialog can cover the current screen without leaving it.
+    pub(crate) fn main_screen(&self) -> Option<crate::app::MainScreen> {
+        self.view_stack
+            .iter()
+            .rev()
+            .find_map(|view| view.main_screen())
+    }
+
+    pub(crate) fn dismiss_main_screen(&mut self) {
+        if self
+            .active_view()
+            .and_then(BottomPaneView::main_screen)
+            .is_some()
+        {
+            self.pop_active_view_with_completion(/*completion*/ None);
+            self.request_redraw();
+        }
+    }
+
     pub(crate) fn current_patch_approval(&self) -> Option<&ApplyPatchApprovalRequest> {
         self.view_stack
             .iter()
@@ -851,11 +875,15 @@ impl BottomPane {
             self.cancel_vim_count();
         }
         self.key_chord_reset_requested = true;
-        // A prompt replacing an archive decision must not consume its keys or
-        // reveal an armed archive choice when the new prompt closes.
-        if self.active_view_id() == Some(ARCHIVE_CONFIRMATION_VIEW_ID) {
+        // A prompt replacing a session decision must not consume its keys or
+        // reveal an armed destructive choice when the new prompt closes.
+        if self.active_view_id() == Some(SESSION_CONFIRMATION_VIEW_ID) {
             self.view_stack.pop();
             self.prompt_needs_redraw = true;
+        }
+        // History already owns the return path between main screens.
+        if view.main_screen().is_some() {
+            self.dismiss_main_screen();
         }
         self.view_stack.push(view);
         self.schedule_active_view_frame();
@@ -866,7 +894,7 @@ impl BottomPane {
         if let Some(view) = self.view_stack.pop() {
             // Input can still target the last frame even if another prompt arrives
             // and resolves before the next draw.
-            self.prompt_needs_redraw |= view.view_id() == Some(ARCHIVE_CONFIRMATION_VIEW_ID);
+            self.prompt_needs_redraw |= view.view_id() == Some(SESSION_CONFIRMATION_VIEW_ID);
             match completion {
                 Some(ViewCompletion::Accepted) => {
                     while self
@@ -988,7 +1016,7 @@ impl BottomPane {
             self.handle_draft_handoff_key(key, /*allow_submit*/ false);
             return InputResult::None;
         }
-        self.prompt_needs_redraw |= self.active_view_id() == Some(ARCHIVE_CONFIRMATION_VIEW_ID);
+        self.prompt_needs_redraw |= self.active_view_id() == Some(SESSION_CONFIRMATION_VIEW_ID);
         self.view_stack.clear();
         self.warnings_view = None;
         self.clear_delayed_prompts();
@@ -1094,10 +1122,10 @@ impl BottomPane {
                 )
             };
 
-            let archive_complete =
-                view_complete && self.active_view_id() == Some(ARCHIVE_CONFIRMATION_VIEW_ID);
-            if archive_complete || self.queued_prompt_needs_draw() {
-                let suppression = if archive_complete {
+            let confirmation_complete =
+                view_complete && self.active_view_id() == Some(SESSION_CONFIRMATION_VIEW_ID);
+            if confirmation_complete || self.queued_prompt_needs_draw() {
+                let suppression = if confirmation_complete {
                     ActivationKeySuppression::PressOnlyFallback
                 } else {
                     ActivationKeySuppression::ViewTransition
@@ -1170,7 +1198,7 @@ impl BottomPane {
             return view.keymap_contexts();
         }
         if let Some(view) = self.view_stack.last() {
-            view.keymap_contexts()
+            view.active_keymap_contexts()
         } else if let Some(questions) = self.questions.as_ref().filter(|q| q.expanded) {
             questions.keymap_contexts()
         } else {
@@ -2237,7 +2265,7 @@ impl BottomPane {
 
     pub(crate) fn prepare_composer_mouse(&mut self, event: crossterm::event::MouseEvent) -> bool {
         if event.kind != crossterm::event::MouseEventKind::Moved
-            && self.active_view_id() != Some(ARCHIVE_CONFIRMATION_VIEW_ID)
+            && self.active_view_id() != Some(SESSION_CONFIRMATION_VIEW_ID)
         {
             self.view_transition_key_guard = None;
         }
@@ -2269,7 +2297,12 @@ impl BottomPane {
         let reported_repeats_only = match suppression {
             ActivationKeySuppression::ViewTransition => self.enhanced_keys_supported,
             ActivationKeySuppression::ReportedRepeats => true,
-            ActivationKeySuppression::PressOnlyFallback => self.reports_key_releases(),
+            ActivationKeySuppression::PressOnlyFallback => {
+                // Enhanced terminals can still send held Enter and Backspace as plain CR and DEL.
+                self.reports_key_releases()
+                    && key != key_hint::plain(KeyCode::Enter)
+                    && key != key_hint::plain(KeyCode::Backspace)
+            }
         };
         self.view_transition_key_guard = Some(ActivationKeyGuard::new_at(
             key,
@@ -2907,9 +2940,7 @@ impl BottomPane {
             // Clip spacing and hints before activity and previews when the composer is tall.
             let above_composer = if let Some(gap) = options.composer_gap {
                 let mut column = FlexRenderable::new();
-                // A working tip uses the spare row in the activity block. This keeps
-                // the block the same height as the completion summary that replaces it.
-                if has_status_or_footer && working_tip.is_none() {
+                if has_status_or_footer {
                     column.push(/*flex*/ 1, RenderableItem::Owned("".into()));
                 }
                 column.push(/*flex*/ 0, RenderableItem::Owned(activity));
@@ -3125,6 +3156,7 @@ mod tests {
     fn exec_request() -> ApprovalRequest {
         ApprovalRequest::Exec(ExecApprovalRequest {
             kind: Default::default(),
+            has_command_row: false,
             thread_id: codex_protocol::ThreadId::new(),
             thread_label: None,
             id: "1".to_string(),

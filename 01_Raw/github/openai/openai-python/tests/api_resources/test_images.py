@@ -69,20 +69,31 @@ class TestImages:
     @parametrize
     def test_method_edit_overload_1(self, client: OpenAI) -> None:
         image = client.images.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
         )
         assert_matches_type(ImagesResponse, image, path=["response"])
 
     @parametrize
     def test_method_edit_with_all_params_overload_1(self, client: OpenAI) -> None:
         image = client.images.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
             background="transparent",
             complexity="low",
+            encrypted_edit_state="encrypted_edit_state",
             frame_count=2,
             frame_duration_ms=20,
+            image=b"Example data",
+            images=[
+                {
+                    "file_id": "file-abc123",
+                    "image_url": "https://example.com/source-image.png",
+                }
+            ],
             input_fidelity="high",
             markup=b"Example data",
             mask=b"Example data",
@@ -92,10 +103,12 @@ class TestImages:
             output_compression=100,
             output_format="png",
             partial_images=1,
+            previous_request_id="req_123",
             quality="high",
             response_format="url",
             safety_identifier="user-1234",
             size="1024x1024",
+            store=True,
             stream=False,
             svg={
                 "model": "x",
@@ -108,8 +121,12 @@ class TestImages:
     @parametrize
     def test_raw_response_edit_overload_1(self, client: OpenAI) -> None:
         response = client.images.with_raw_response.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
         )
 
         assert response.is_closed is True
@@ -120,8 +137,12 @@ class TestImages:
     @parametrize
     def test_streaming_response_edit_overload_1(self, client: OpenAI) -> None:
         with client.images.with_streaming_response.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
         ) as response:
             assert not response.is_closed
             assert response.http_request.headers.get("X-Stainless-Lang") == "python"
@@ -134,35 +155,48 @@ class TestImages:
     @parametrize
     def test_method_edit_overload_2(self, client: OpenAI) -> None:
         image_stream = client.images.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
             stream=True,
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
         )
         image_stream.response.close()
 
     @parametrize
     def test_method_edit_with_all_params_overload_2(self, client: OpenAI) -> None:
         image_stream = client.images.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
             stream=True,
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
             background="transparent",
             complexity="low",
+            encrypted_edit_state="encrypted_edit_state",
             frame_count=2,
             frame_duration_ms=20,
+            images=[
+                {
+                    "file_id": "file-abc123",
+                    "image_url": "https://example.com/source-image.png",
+                }
+            ],
             input_fidelity="high",
             markup=b"Example data",
             mask=b"Example data",
-            model="gpt-image-2.6-flare",
             moderation="auto",
             n=1,
             output_compression=100,
             output_format="png",
             partial_images=1,
-            quality="high",
             response_format="url",
             safety_identifier="user-1234",
-            size="1024x1024",
+            store=True,
             svg={
                 "model": "x",
                 "reasoning": {"effort": "none"},
@@ -174,9 +208,13 @@ class TestImages:
     @parametrize
     def test_raw_response_edit_overload_2(self, client: OpenAI) -> None:
         response = client.images.with_raw_response.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
             stream=True,
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
         )
 
         assert response.http_request.headers.get("X-Stainless-Lang") == "python"
@@ -187,9 +225,13 @@ class TestImages:
     @parametrize
     def test_streaming_response_edit_overload_2(self, client: OpenAI) -> None:
         with client.images.with_streaming_response.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
             stream=True,
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
         ) as response:
             assert not response.is_closed
             assert response.http_request.headers.get("X-Stainless-Lang") == "python"
@@ -380,20 +422,31 @@ class TestAsyncImages:
     @parametrize
     async def test_method_edit_overload_1(self, async_client: AsyncOpenAI) -> None:
         image = await async_client.images.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
         )
         assert_matches_type(ImagesResponse, image, path=["response"])
 
     @parametrize
     async def test_method_edit_with_all_params_overload_1(self, async_client: AsyncOpenAI) -> None:
         image = await async_client.images.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
             background="transparent",
             complexity="low",
+            encrypted_edit_state="encrypted_edit_state",
             frame_count=2,
             frame_duration_ms=20,
+            image=b"Example data",
+            images=[
+                {
+                    "file_id": "file-abc123",
+                    "image_url": "https://example.com/source-image.png",
+                }
+            ],
             input_fidelity="high",
             markup=b"Example data",
             mask=b"Example data",
@@ -403,10 +456,12 @@ class TestAsyncImages:
             output_compression=100,
             output_format="png",
             partial_images=1,
+            previous_request_id="req_123",
             quality="high",
             response_format="url",
             safety_identifier="user-1234",
             size="1024x1024",
+            store=True,
             stream=False,
             svg={
                 "model": "x",
@@ -419,8 +474,12 @@ class TestAsyncImages:
     @parametrize
     async def test_raw_response_edit_overload_1(self, async_client: AsyncOpenAI) -> None:
         response = await async_client.images.with_raw_response.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
         )
 
         assert response.is_closed is True
@@ -431,8 +490,12 @@ class TestAsyncImages:
     @parametrize
     async def test_streaming_response_edit_overload_1(self, async_client: AsyncOpenAI) -> None:
         async with async_client.images.with_streaming_response.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
         ) as response:
             assert not response.is_closed
             assert response.http_request.headers.get("X-Stainless-Lang") == "python"
@@ -445,35 +508,48 @@ class TestAsyncImages:
     @parametrize
     async def test_method_edit_overload_2(self, async_client: AsyncOpenAI) -> None:
         image_stream = await async_client.images.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
             stream=True,
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
         )
         await image_stream.response.aclose()
 
     @parametrize
     async def test_method_edit_with_all_params_overload_2(self, async_client: AsyncOpenAI) -> None:
         image_stream = await async_client.images.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
             stream=True,
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
             background="transparent",
             complexity="low",
+            encrypted_edit_state="encrypted_edit_state",
             frame_count=2,
             frame_duration_ms=20,
+            images=[
+                {
+                    "file_id": "file-abc123",
+                    "image_url": "https://example.com/source-image.png",
+                }
+            ],
             input_fidelity="high",
             markup=b"Example data",
             mask=b"Example data",
-            model="gpt-image-2.6-flare",
             moderation="auto",
             n=1,
             output_compression=100,
             output_format="png",
             partial_images=1,
-            quality="high",
             response_format="url",
             safety_identifier="user-1234",
-            size="1024x1024",
+            store=True,
             svg={
                 "model": "x",
                 "reasoning": {"effort": "none"},
@@ -485,9 +561,13 @@ class TestAsyncImages:
     @parametrize
     async def test_raw_response_edit_overload_2(self, async_client: AsyncOpenAI) -> None:
         response = await async_client.images.with_raw_response.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
             stream=True,
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
         )
 
         assert response.http_request.headers.get("X-Stainless-Lang") == "python"
@@ -498,9 +578,13 @@ class TestAsyncImages:
     @parametrize
     async def test_streaming_response_edit_overload_2(self, async_client: AsyncOpenAI) -> None:
         async with async_client.images.with_streaming_response.edit(
-            image=b"Example data",
             prompt="Add a watercolor effect to this image",
             stream=True,
+            image=b"Example data",
+            model="gpt-image-2.6-flare",
+            previous_request_id="req_123",
+            quality="high",
+            size="1024x1024",
         ) as response:
             assert not response.is_closed
             assert response.http_request.headers.get("X-Stainless-Lang") == "python"

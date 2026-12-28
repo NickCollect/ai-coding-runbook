@@ -41,6 +41,7 @@ use crate::tools::handlers::multi_agents_common::thread_spawn_source;
 use crate::tools::handlers::multi_agents_v2::SendMessageHandler;
 use crate::tools::registry::ToolExecutor;
 use assert_matches::assert_matches;
+use codex_core_plugins::CompositePluginProvider;
 use codex_extension_api::ExtensionDataInit;
 use codex_extension_api::Instructions;
 use codex_extension_api::LoadInstructionsFuture;
@@ -547,7 +548,7 @@ async fn persist_thread_for_tree_resume(thread: &Arc<CodexThread>, message: &str
     // unrelated active turn.
     thread
         .session
-        .abort_all_tasks(TurnAbortReason::Interrupted)
+        .abort_turn(TurnAbortReason::Interrupted)
         .await;
     thread
         .inject_response_items(vec![user_message(message)])
@@ -3551,8 +3552,18 @@ async fn spawn_agent_fork_strips_parent_usage_hints_from_compacted_history() {
     parent_config.developer_instructions = Some("Parent developer instructions.".to_string());
     parent_config.multi_agent_v2.root_agent_usage_hint_text =
         Some("Parent root guidance.".to_string());
-    parent_config.multi_agent_v2.subagent_usage_hint_text =
-        Some("Parent subagent guidance.".to_string());
+    let _ = parent_config.features.enable(Feature::ConfigTools);
+    parent_config.multi_agent_v2.disable_native_tools = true;
+    // Older forks could store a worker role without markers and with the lead's
+    // settings invitation. Recreate that original body without role markers.
+    let legacy_worker_role = MultiAgentRoleInstructions::concurrency_only(
+        parent_config
+            .multi_agent_v2
+            .max_concurrent_threads_per_session,
+        /*config_tools_enabled*/ true,
+    )
+    .body()
+    .expect_text();
     let mut child_config = harness.config.clone();
     child_config.multi_agent_v2.preserve_fork_prefix = false;
     let _ = child_config.features.enable(Feature::MultiAgentV2);
@@ -3645,6 +3656,9 @@ async fn spawn_agent_fork_strips_parent_usage_hints_from_compacted_history() {
                 ContentItem::InputText {
                     text: "<multi_agent_mode>Proactive multi-agent delegation is active.</multi_agent_mode>"
                         .to_string(),
+                },
+                ContentItem::InputText {
+                    text: legacy_worker_role.clone(),
                 },
                 ContentItem::InputText {
                     text: "Preserved compacted developer context.".to_string(),
@@ -3799,6 +3813,10 @@ async fn spawn_agent_fork_strips_parent_usage_hints_from_compacted_history() {
             .raw_items()
             .any(|item| matches!(item, ResponseItem::AgentMessage { .. })),
         "forked child history should not inherit compacted parent agent messages"
+    );
+    assert!(
+        !history_contains_text(history.raw_items(), &legacy_worker_role),
+        "a fork retained its parent's unmarked worker role"
     );
     assert!(
         !history_contains_text(history.raw_items(), "Previous parent root guidance."),
@@ -4056,6 +4074,7 @@ async fn spawn_agent_full_fork_legacy_compaction_rebuilds_child_instructions_onc
                 )),
             ),
             crate::CodexAppsToolsCache::default(),
+            Arc::new(CompositePluginProvider::local_and_remote()),
             SessionSource::Exec,
             Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
             empty_extension_registry(),
@@ -5137,6 +5156,7 @@ async fn resume_thread_subagent_restores_stored_metadata() {
             Arc::new(ModelCatalogSettings::disk(config.codex_home.to_path_buf())),
         ),
         crate::CodexAppsToolsCache::default(),
+        Arc::new(CompositePluginProvider::local_and_remote()),
         SessionSource::Exec,
         Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
         empty_extension_registry(),

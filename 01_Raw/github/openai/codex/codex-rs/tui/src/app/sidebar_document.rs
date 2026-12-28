@@ -1,4 +1,5 @@
-//! Sidebar files and working tree diffs share a reader. Only file tabs subscribe to changes.
+//! Files, folders and diffs share sidebar tabs. Folder visits stay within their tab,
+//! separate from the link history used to restore the sidebar when a tab closes.
 
 mod desktop_request;
 mod diff;
@@ -8,21 +9,29 @@ mod open_error;
 mod path_actions;
 mod watch;
 
+#[cfg(test)]
+#[path = "sidebar_document/cloud_tests.rs"]
+mod cloud_tests;
+
 pub(super) use self::path_actions::FileAction;
 use self::path_actions::PathActions;
 use super::sidebar::PaneFocus;
 use super::sidebar::SidebarContent;
 use super::*;
 use crate::app_server_session::fs::ManualOpen;
+use crate::app_server_session::fs::ResolvedDocument;
 use crate::app_server_session::fs::same_document_path;
 use crate::custom_terminal::Frame;
 use crate::footer_hint::Hint;
 use crate::footer_hint::HintFocus;
 use crate::keymap::RuntimeKeymap;
 use crate::markdown_render::FileLink;
+use crate::markdown_render::PreviewTarget;
 use crate::markdown_render::SourceLocation;
 use crate::motion::MotionMode;
 use crate::pets::ImageProtocol;
+use crate::sidebar_chooser::ChooserScroll;
+use crate::sidebar_chooser::Directory;
 use crate::sidebar_image::DocumentContent;
 use crate::sidebar_image::SidebarImage;
 use crate::sidebar_tab_strip::SidebarTab;
@@ -30,11 +39,12 @@ use crate::terminal_hyperlinks::HyperlinkLine;
 use crate::terminal_hyperlinks::visible_lines;
 use crate::transcript_view::DocumentPosition;
 use crate::transcript_view::DocumentTarget;
+use crate::transcript_view::SourceTarget;
 use crate::transcript_view::TranscriptView;
 use crate::transcript_view::ViewAction;
 use codex_app_server_client::AppServerPath;
-use codex_utils_path_uri::LegacyAppPathString;
 use codex_utils_path_uri::PathUri;
+use codex_utils_path_uri::RegisteredPath;
 use color_eyre::eyre::eyre;
 use ratatui::layout::Position;
 use ratatui::widgets::Widget;
@@ -64,6 +74,7 @@ async fn decode_document(
     if !(FileLink {
         path: path.inferred_native_path_string(),
         location,
+        environment: None,
     })
     .is_image()
     {
@@ -104,12 +115,7 @@ impl HistoryCell for FileCell {
                 .map(HyperlinkLine::new)
                 .collect();
         }
-        crate::markdown_render::render_markdown_lines_with_width_cwd_and_hidden_link_destinations(
-            &self.source,
-            Some(width.into()),
-            /*cwd*/ None,
-            &crate::markdown_render::hide_reader_link_destination,
-        )
+        crate::markdown_render::render_markdown_document(&self.source, width)
     }
 
     fn raw_lines(&self) -> Vec<Line<'static>> {
@@ -135,6 +141,14 @@ pub(super) enum DocumentOrigin {
     Model,
 }
 
+// Keep only the location and cursor. Returning always reads a fresh listing.
+struct FolderVisit {
+    path: PathUri,
+    original_path: AppServerPath,
+    choice: usize,
+    scroll: ChooserScroll,
+}
+
 enum DocumentAccess {
     User,
     // Dropping the tab or replacing the backend cancels a pending snapshot.
@@ -145,18 +159,22 @@ enum DocumentSource {
     File {
         thread: ThreadId,
         original_path: AppServerPath,
+        cloud_root: Option<RegisteredPath>,
     },
     Diff(diff::DiffSource),
 }
 
 pub(super) struct Document {
     source: DocumentSource,
-    /// The file path, or the working directory of the conversation that ran `/diff`.
+    parents: Vec<FolderVisit>,
+    // Keep checking the listing identity until a child preview first succeeds.
+    row_parent: Option<Arc<(u64, u64)>>,
+    /// The preview path, or the working directory of the conversation that ran `/diff`.
     pub(super) path: PathUri,
-    pub(super) watch: Option<(uuid::Uuid, tokio::sync::watch::Sender<()>)>,
+    pub(super) watch: Option<watch::Subscription>,
     pub(super) backend: crate::backend_id::BackendId,
     link: Option<usize>,
-    location: Option<SourceLocation>,
+    target: PreviewTarget,
     highlight_dismissed: bool,
     state: State,
     pub(super) path_actions: PathActions,
@@ -164,12 +182,13 @@ pub(super) struct Document {
 }
 
 enum State {
-    Loading(Instant),
+    Loading(Instant, Option<DocumentPosition>),
     Failed {
         error: color_eyre::Report,
         position: Option<DocumentPosition>,
     },
     Image(Box<SidebarImage>),
+    Directory(Box<Directory>),
     Ready {
         view: Box<TranscriptView>,
         cells: Vec<Arc<dyn HistoryCell>>,
@@ -178,22 +197,86 @@ enum State {
     },
 }
 
+fn remember_file(opened: &mut Vec<PathUri>, path: &PathUri) {
+    if !opened
+        .iter()
+        .any(|previous| same_document_path(previous, path))
+    {
+        opened.push(path.clone());
+    }
+}
+
+// A column or range selects literal syntax. A line alone navigates the rendered document.
+fn render_markdown(title: &str, location: Option<SourceLocation>) -> bool {
+    crate::markdown_render::is_markdown_file(title)
+        && location.is_none_or(|loc| loc.start.column.is_none() && loc.end.is_none())
+}
+
 impl Document {
+    fn navigate(&mut self, action: FileAction, opened: &mut Vec<PathUri>) -> Result<bool> {
+        let DocumentSource::File { original_path, .. } = &mut self.source else {
+            return Ok(false);
+        };
+        let target = match (action, &self.state) {
+            (FileAction::OpenEntry(index), State::Directory(dir)) => {
+                let Some((file, name)) = dir.visible_entry(index) else {
+                    return Ok(false);
+                };
+                let child = self.path.to_abs_path()?.join_literal(name.as_ref());
+                let path = PathUri::from_abs_path(&child);
+                let original = original_path.join(name);
+                let target = if *file {
+                    remember_file(opened, &path);
+                    PreviewTarget::File(None)
+                } else {
+                    PreviewTarget::Folder
+                };
+                self.parents.push(FolderVisit {
+                    path: std::mem::replace(&mut self.path, path),
+                    original_path: std::mem::replace(original_path, original),
+                    choice: index,
+                    scroll: dir.scroll,
+                });
+                self.row_parent = Some(Arc::new(dir.identity));
+                self.state = State::Loading(Instant::now(), /*position*/ None);
+                target
+            }
+            (FileAction::Back, _) => {
+                let Some(folder) = self.parents.pop() else {
+                    return Ok(false);
+                };
+                let listing =
+                    Directory::returning(self.path.basename(), folder.choice, folder.scroll);
+                self.state = State::Directory(Box::new(listing));
+                self.path = folder.path;
+                *original_path = folder.original_path;
+                self.row_parent = None;
+                PreviewTarget::Folder
+            }
+            _ => return Ok(false),
+        };
+        self.path_actions = PathActions::default();
+        self.go_to(target);
+        Ok(true)
+    }
+
     fn new(
         source: DocumentSource,
         path: PathUri,
         backend: crate::backend_id::BackendId,
-        location: Option<SourceLocation>,
+        target: PreviewTarget,
         state: State,
         access: DocumentAccess,
     ) -> Self {
         Self {
             source,
+            parents: Vec::new(),
+            row_parent: None,
             path,
             watch: None,
             backend,
             link: None,
-            location,
+            target,
             highlight_dismissed: false,
             state,
             access,
@@ -203,6 +286,48 @@ impl Document {
 
     pub(super) fn is_diff(&self) -> bool {
         matches!(self.source, DocumentSource::Diff(_))
+    }
+
+    pub(super) fn is_cloud_file(&self) -> bool {
+        matches!(&self.source, DocumentSource::File { cloud_root, .. } if cloud_root.is_some())
+    }
+
+    fn same_file(&self, path: &PathUri, root: Option<&RegisteredPath>) -> bool {
+        let DocumentSource::File { cloud_root, .. } = &self.source else {
+            return false;
+        };
+        match (cloud_root, root) {
+            (None, None) => same_document_path(&self.path, path),
+            // Windows directories can be case-sensitive even when the TUI runs on Linux.
+            (Some(a), Some(b)) => {
+                a.environment_id == b.environment_id
+                    && a.path.to_url() == b.path.to_url()
+                    && self.path.to_url() == path.to_url()
+            }
+            _ => false,
+        }
+    }
+
+    fn can_go_back(&self) -> bool {
+        !self.parents.is_empty()
+            && self.path_actions.scroll.is_none()
+            && self.path_actions_available()
+    }
+
+    pub(super) fn back_key_available(&self, keymap: &RuntimeKeymap) -> bool {
+        self.can_go_back()
+            && if self.directory().is_some() {
+                keymap.list.action_for(KeyCode::Backspace.into()).is_none()
+            } else {
+                footer::key_available(keymap)(KeyCode::Backspace)
+            }
+    }
+
+    pub(super) fn directory(&self) -> Option<&Directory> {
+        match &self.state {
+            State::Directory(directory) if self.path_actions.scroll.is_none() => Some(directory),
+            _ => None,
+        }
     }
 
     pub(super) fn link_view(&self) -> Option<&TranscriptView> {
@@ -276,7 +401,7 @@ impl Document {
                 self.link.is_none() && !self.owns_interaction_key(KeyCode::Enter.into())
             }
             State::Failed { error, .. } => error.is::<ManualOpen>(),
-            State::Loading(_) => false,
+            State::Loading(..) | State::Directory(_) => false,
         }
     }
 
@@ -295,7 +420,7 @@ impl Document {
         if let DocumentAccess::Model { load } = &mut self.access {
             *load = None;
         }
-        if matches!(self.state, State::Loading(_)) {
+        if self.is_cloud_file() || matches!(self.state, State::Loading(..)) {
             self.state = State::Failed {
                 error: eyre!("Connection changed. Reopen this file to try again."),
                 position: None,
@@ -305,9 +430,9 @@ impl Document {
 
     fn position(&self) -> Option<DocumentPosition> {
         match &self.state {
-            State::Ready { view, .. } => Some(view.document_position()),
-            State::Failed { position, .. } => *position,
-            State::Loading(_) | State::Image(_) => None,
+            State::Ready { view, .. } => view.document_position(),
+            State::Loading(_, position) | State::Failed { position, .. } => *position,
+            State::Image(_) | State::Directory(_) => None,
         }
     }
 
@@ -320,15 +445,19 @@ impl Document {
         let mut view = Box::<TranscriptView>::default();
         view.document_links = !self.is_diff();
         view.show_follow_control = false;
-        match self.position() {
-            Some(position) => view.restore_document_position(&cells, position),
-            None => view.jump_to_offset(&cells, target.map_or(0, |target| target.offset)),
+        if let Some(position) = self.position() {
+            view.restore_document_position(&cells, position);
+        } else {
+            view.jump_to_offset(&cells, /*offset*/ 0);
+            if self.target.location().is_some() {
+                view.queue_document_jump(target);
+            }
         }
         State::Ready {
             view,
             cells,
             line_starts,
-            target,
+            target: target.filter(|_| !self.highlight_dismissed),
         }
     }
 
@@ -338,6 +467,16 @@ impl Document {
         }
         let position = self.position();
         self.state = match result {
+            Ok(DocumentContent::Directory(identity, entries)) => {
+                self.target = PreviewTarget::Folder;
+                let mut directory = match &mut self.state {
+                    State::Directory(previous) => std::mem::take(previous),
+                    _ => Box::<Directory>::default(),
+                };
+                directory.identity = identity;
+                directory.replace(entries);
+                State::Directory(directory)
+            }
             Ok(DocumentContent::Image(image)) => State::Image(image),
             Ok(DocumentContent::Text(source)) => {
                 if let State::Ready { cells, .. } = &self.state
@@ -347,10 +486,10 @@ impl Document {
                 }
                 self.link = None;
                 let title = self.title();
-                let code =
-                    self.location.is_some() || !crate::markdown_render::is_markdown_file(&title);
+                let code = !render_markdown(&title, self.target.location());
                 const MAX_SOURCE_BYTES: usize = 1024 * 1024;
-                if code && source.len() > MAX_SOURCE_BYTES {
+                let cloud_markdown = !code && self.is_cloud_file();
+                if (code || cloud_markdown) && source.len() > MAX_SOURCE_BYTES {
                     self.state = State::Failed {
                         error: eyre!("Source preview limit is 1 MiB"),
                         position,
@@ -372,7 +511,9 @@ impl Document {
                     Vec::new()
                 };
                 const MAX_SOURCE_LINES: usize = 10_000;
-                if line_starts.len() > MAX_SOURCE_LINES {
+                if line_starts.len() > MAX_SOURCE_LINES
+                    || (cloud_markdown && source.lines().nth(MAX_SOURCE_LINES).is_some())
+                {
                     self.state = State::Failed {
                         error: eyre!("Source preview limit is {MAX_SOURCE_LINES} lines"),
                         position,
@@ -386,9 +527,9 @@ impl Document {
                         .to_owned()
                 });
                 let target = self
-                    .location
-                    .filter(|_| !self.highlight_dismissed)
-                    .and_then(|loc| source_target(&source, &line_starts, loc));
+                    .target
+                    .location()
+                    .and_then(|loc| document_target(&source, &line_starts, loc));
                 self.ready(
                     vec![Arc::new(FileCell { source, language })],
                     line_starts,
@@ -397,16 +538,26 @@ impl Document {
             }
             Err(error) => State::Failed { error, position },
         };
+        if !matches!(self.state, State::Failed { .. }) {
+            self.row_parent = None;
+        }
     }
 
-    fn go_to(&mut self, location: Option<SourceLocation>) {
-        let restore_markdown = location.is_none()
-            && self.location.is_some()
-            && crate::markdown_render::is_markdown_file(&self.title());
-        self.location = location;
+    fn go_to(&mut self, target: PreviewTarget) {
+        let location = target.location();
+        let title = self.title();
+        let markdown = render_markdown(&title, location);
+        let change_mode = markdown != render_markdown(&title, self.target.location());
+        self.target = target;
         self.highlight_dismissed = false;
         self.link = None;
         self.path_actions.dismiss();
+        // A new line target or a switch back to rendered Markdown needs fresh offsets.
+        if (location.is_some() || change_mode)
+            && let State::Loading(_, position) = &mut self.state
+        {
+            *position = None;
+        }
         let State::Ready {
             view,
             cells,
@@ -419,18 +570,19 @@ impl Document {
         let Some(source) = cells[0].copy_source() else {
             return;
         };
-        if restore_markdown || (location.is_some() && line_starts.is_empty()) {
-            // Coordinate links show source. Plain Markdown links restore rendering.
+        if change_mode {
             let source = source.to_owned();
-            self.state = State::Loading(Instant::now());
+            self.state = State::Loading(Instant::now(), /*position*/ None);
             self.loaded(Ok(DocumentContent::Text(source)));
         } else {
-            *target = location.and_then(|location| source_target(source, line_starts, location));
-            if let Some(target) = target {
+            *target = location.and_then(|location| document_target(source, line_starts, location));
+            if location.is_some() {
                 view.end_select_mode();
                 view.end_selection(cells);
                 view.cancel_search();
-                view.jump_to_offset(cells, target.offset);
+                view.queue_document_jump(*target);
+            } else {
+                view.cancel_beginning();
             }
         }
     }
@@ -466,6 +618,7 @@ impl Document {
                         Vec::new(),
                         footer,
                         /*max_rows*/ 1,
+                        keymap,
                         |_| true,
                         hint_focus,
                     )
@@ -494,6 +647,12 @@ impl Document {
         }
         let path_actions_available = self.path_actions_available() && body.height > 2;
         let footer_limit = self.path_actions.footer_limit();
+        let mut back = self.can_go_back().then(|| Hint::Button {
+            key: self.back_key_available(keymap).then(|| "⌫".to_owned()),
+            label: "back",
+            action: FileAction::Back,
+            before_focus: true,
+        });
         if !matches!(self.state, State::Ready { .. }) {
             let close = || {
                 Hint::Key(
@@ -501,7 +660,12 @@ impl Document {
                     "close".into(),
                 )
             };
-            let (base, max_rows) = match &self.state {
+            let (mut base, max_rows) = match &mut self.state {
+                State::Directory(directory) => {
+                    // Hiding Open for an offscreen selection must not move that row back into view.
+                    let reserved = body.height.saturating_sub(2).min(footer_limit);
+                    (directory.hints(keymap, body.height - reserved), reserved)
+                }
                 State::Image(_) => (
                     vec![close(), Hint::Key("←/→".into(), "tabs".into())],
                     body.height.saturating_sub(1).min(footer_limit),
@@ -516,7 +680,7 @@ impl Document {
                             .min(footer_limit),
                     )
                 }
-                State::Loading(_) => (Vec::new(), body.height.saturating_sub(1).min(2)),
+                State::Loading(..) => (Vec::new(), body.height.saturating_sub(1).min(2)),
                 State::Ready { .. } => unreachable!(),
             };
             if let Some(hint) = resize_hint {
@@ -524,20 +688,45 @@ impl Document {
                 footer::paint(&mut body, vec![line], buf);
             } else if max_rows > 0 {
                 let lines = if path_actions_available {
+                    if let Some(back) = back.take() {
+                        base.insert(0, back);
+                    }
+                    let folder = self.directory().is_some();
                     self.path_actions.footer_lines(
                         base,
                         body,
                         usize::from(max_rows),
-                        path_actions::available(keymap),
+                        keymap,
+                        |code| {
+                            let key = code.into();
+                            path_actions::available(keymap)(code)
+                                && (!folder
+                                    || (keymap.list.action_for(key).is_none()
+                                        && !keymap.list.reveal_in_file_manager.is_pressed(key)))
+                        },
                         hint_focus,
                     )
                 } else {
                     hint_focus.render_lines(base, body.width, usize::from(max_rows.min(1)))
                 };
                 footer::paint(&mut body, lines, buf);
+                if self.directory().is_some() {
+                    body.height = area.height.saturating_sub(max_rows);
+                }
             }
         }
         match &mut self.state {
+            State::Directory(dir) => dir.paint(
+                body,
+                buf,
+                &self.path,
+                hint_focus.is_active(),
+                |index, rect| {
+                    self.path_actions
+                        .targets
+                        .push((FileAction::OpenEntry(index), rect));
+                },
+            ),
             State::Image(image) => {
                 let actions = (path_actions_available && resize_hint.is_none() && !resize_preview)
                     .then_some(&mut self.path_actions);
@@ -549,7 +738,7 @@ impl Document {
                     |area, buf| image_actions::paint(area, buf, actions),
                 ));
             }
-            State::Loading(started) => {
+            State::Loading(started, _) => {
                 let glyph = crate::motion::loading_glyph(*started, motion, frames);
                 Line::from(vec![
                     ratatui::text::Span::styled(glyph, crate::style::accent_style()),
@@ -600,7 +789,8 @@ impl Document {
                         "close"
                     };
                     let esc = crate::key_hint::plain(KeyCode::Esc).display_label();
-                    let mut hints = vec![Hint::Key(esc, escape.into())];
+                    let mut hints: Vec<_> = back.into_iter().collect();
+                    hints.push(Hint::Key(esc, escape.into()));
                     let available = footer::key_available(keymap);
                     if self.link.is_some() && available(KeyCode::Enter) {
                         hints.push(Hint::Key("enter".into(), "open link".into()));
@@ -619,6 +809,7 @@ impl Document {
                                 hints,
                                 body,
                                 max_rows,
+                                keymap,
                                 |code| available(code) && path_actions::available(keymap)(code),
                                 hint_focus,
                             )
@@ -651,7 +842,7 @@ impl Document {
                     buf,
                     cells,
                     line_starts,
-                    target.filter(|_| !view.has_active_interaction()),
+                    target.filter(|_| self.link.is_none() && !view.has_active_interaction()),
                 );
                 if let Some(index) = self.link {
                     view.paint_document_link(cells, index, buf);
@@ -686,17 +877,53 @@ impl Document {
     }
 }
 
-fn source_target(
+fn document_target(
     source: &str,
     starts: &[usize],
     location: SourceLocation,
 ) -> Option<DocumentTarget> {
+    if starts.is_empty() && !source.is_empty() {
+        let line_end = source
+            .split_inclusive('\n')
+            .take(location.start.line)
+            .map(str::len)
+            .sum();
+        return Some(DocumentTarget::Markdown { line_end });
+    }
+    source_target(source, starts, location).map(DocumentTarget::Source)
+}
+
+fn source_target(source: &str, starts: &[usize], location: SourceLocation) -> Option<SourceTarget> {
     let index = (location.start.line - 1).min(starts.len().saturating_sub(1));
+    let offset = source_offset(source, starts, index, location.start.column.unwrap_or(1))?;
+    let mark_column = location.end.is_none() || location.start.column.is_some();
+    let (last_line, last_offset) = if let Some(end) = location.end {
+        let line = end.line.min(starts.len());
+        let last = match end.column {
+            Some(column) if end.line == line => source_offset(source, starts, line - 1, column)?,
+            // A missing column or a range past EOF includes the entire last line.
+            Some(_) | None => starts.get(line).map_or(usize::MAX, |next| next - 1),
+        };
+        (line, last)
+    } else {
+        (index + 1, offset)
+    };
+    Some(SourceTarget {
+        first_line: index + 1,
+        last_line,
+        offset,
+        last_offset,
+        mark_column,
+    })
+}
+
+// Both endpoints use the reader's normalized newlines and grapheme boundaries.
+fn source_offset(source: &str, starts: &[usize], index: usize, column: usize) -> Option<usize> {
     let start = *starts.get(index)?;
     let line = source.lines().nth(index)?;
     let column = line
         .char_indices()
-        .nth(location.start.column.unwrap_or(1) - 1)
+        .nth(column - 1)
         .map_or(line.len(), |(byte, _)| byte);
     let column = if column == line.len() {
         column
@@ -706,14 +933,7 @@ fn source_target(
             .last()
             .map_or(0, |(byte, _)| byte)
     };
-    Some(DocumentTarget {
-        first_line: index + 1,
-        last_line: location
-            .end
-            .map_or(index + 1, |end| end.line.min(starts.len())),
-        offset: start + column,
-        mark_column: location.end.is_none() || location.start.column.is_some(),
-    })
+    Some(start + column)
 }
 
 impl App {
@@ -746,14 +966,18 @@ impl App {
     ) -> bool {
         self.conversation_focus_available(tui)
             && self.sidebar_chooser_available()
-            && (server.supports_document_previews() || server.supports_local_windows_file_tabs())
+            && (server.thread_params_mode() == crate::ThreadParamsMode::Cloud
+                || server.supports_document_previews()
+                || server.supports_local_windows_file_tabs())
             && self.current_displayed_thread_id().is_some()
     }
 
     pub(super) fn refresh_transcript_document_links(&self) {
         crate::markdown_render::preferences::set_document_links(
-            self.local_settings.workspace_enabled(&self.config)
-                && self.app_server_target.thread_params_mode() != crate::ThreadParamsMode::Cloud,
+            crate::markdown_render::preferences::DocumentLinks::for_session(
+                self.app_server_target.thread_params_mode(),
+                self.local_settings.workspace_enabled(&self.config),
+            ),
         );
     }
 
@@ -791,7 +1015,7 @@ impl App {
             && let Ok(path) = crate::app_server_session::fs::resolve_preview_path(&original, &cwd)
         {
             let request = desktop_request::DesktopRequest::start(
-                tui, server, source, original, path, /*preview*/ None, action,
+                tui, server, source, original, path, /*desktop_preview*/ None, action,
             );
             let tx = self.app_event_tx.clone();
             let backend_id = server.backend_id();
@@ -856,7 +1080,7 @@ impl App {
         source: ThreadId,
         link: FileLink,
     ) {
-        let location = link.location;
+        let target = link.target();
         let path = AppServerPath::from_app_server(link.path);
         let Some(focused_thread) = self.current_displayed_thread_id() else {
             return;
@@ -872,8 +1096,9 @@ impl App {
         pane.desktop_click = None;
         pane.focus_document_request = Some(request);
         self.app_event_tx.send_when_ready(async move {
+            let environment = link.environment.as_ref().and_then(|slot| slot.get());
             let resolved = resolver
-                .resolve_thread_file(source, &path)
+                .resolve_document(source, &path, environment)
                 .await
                 .map_err(|error| format!("{error:#}"));
             AppEvent::SidebarDocumentResolved {
@@ -884,7 +1109,7 @@ impl App {
                 request,
                 original_path: path,
                 path: resolved,
-                location,
+                target,
             }
         });
         tui.frame_requester().schedule_frame();
@@ -900,8 +1125,8 @@ impl App {
         server: &mut AppServerSession,
         source: ThreadId,
         original_path: AppServerPath,
-        path: PathUri,
-        location: Option<SourceLocation>,
+        path: ResolvedDocument,
+        target: PreviewTarget,
         focus: bool,
     ) -> Result<()> {
         if let Some(id) = self.open_document_tab(
@@ -909,7 +1134,7 @@ impl App {
             source,
             original_path,
             path,
-            location,
+            target,
             DocumentOrigin::User { focus },
         ) {
             if !focus {
@@ -925,27 +1150,53 @@ impl App {
         Ok(())
     }
 
+    fn document_event_sender(&mut self, server: &AppServerSession) -> AppEventSender {
+        // Reconnecting a local daemon replaces the UI queue while Cloud reads are in flight.
+        if server.thread_params_mode() == crate::ThreadParamsMode::Cloud {
+            self.backend_completion_sender(server.backend_id())
+        } else {
+            self.app_event_tx.clone()
+        }
+    }
+
     pub(super) fn open_document_tab(
         &mut self,
         server: &AppServerSession,
         source: ThreadId,
         original_path: AppServerPath,
-        path: PathUri,
-        location: Option<SourceLocation>,
+        resolved: ResolvedDocument,
+        target: PreviewTarget,
         origin: DocumentOrigin,
     ) -> Option<uuid::Uuid> {
+        let ResolvedDocument { path, cloud_root } = resolved;
         let parent = self.sidebar_parent()?;
         let backend_id = server.backend_id();
-        let tx = self.app_event_tx.clone();
+        let tx = self.document_event_sender(server);
+        // Direct links never take over a tab browsing another folder.
         let existing = self.sidebar().and_then(|pane| {
-            pane.documents
-                .iter()
-                .find(|(_, doc)| {
-                    !doc.is_diff()
+            pane.visible_content()
+                .and_then(SidebarContent::tab)
+                .into_iter()
+                .chain(pane.chat_tabs().ids.iter().copied())
+                .find_map(|tab| {
+                    let SidebarTab::Document(id) = tab else {
+                        return None;
+                    };
+                    let doc = pane.documents.get(&id)?;
+                    let compatible = match target {
+                        PreviewTarget::Folder => doc.target == PreviewTarget::Folder,
+                        PreviewTarget::File(_) => doc.target != PreviewTarget::Folder,
+                        PreviewTarget::Unknown => {
+                            doc.target != PreviewTarget::Folder
+                                || matches!(doc.state, State::Directory(_))
+                        }
+                    };
+                    (compatible
+                        && doc.parents.is_empty()
                         && doc.backend == backend_id
-                        && same_document_path(&doc.path, &path)
+                        && doc.same_file(&path, cloud_root.as_ref()))
+                    .then_some(id)
                 })
-                .map(|(&id, _)| id)
         });
         if let Some(id) = existing {
             let doc = self.sidebar_mut().documents.get_mut(&id)?;
@@ -954,14 +1205,31 @@ impl App {
                 (DocumentOrigin::User { focus: true }, DocumentAccess::User)
                     if !matches!(doc.state, State::Failed { .. }) =>
                 {
-                    doc.go_to(location);
+                    if doc.target == PreviewTarget::Folder {
+                        doc.go_to(PreviewTarget::Folder);
+                        doc.source = DocumentSource::File {
+                            thread: source,
+                            original_path,
+                            cloud_root,
+                        };
+                    } else if cloud_root.is_some() {
+                        // Retain only the reading position while the login is rechecked.
+                        doc.state = State::Loading(Instant::now(), doc.position());
+                        doc.go_to(target);
+                        doc.subscribe(id, parent, server, tx);
+                    } else {
+                        doc.go_to(target);
+                    }
                     return Some(id);
                 }
                 (DocumentOrigin::Model, DocumentAccess::User) if matches!(doc.source, DocumentSource::File { thread, .. } if thread == source) =>
                 {
+                    if matches!(doc.state, State::Directory(_)) {
+                        return None;
+                    }
                     // Keep the existing live tab and its watch.
-                    if location.is_some() {
-                        doc.go_to(location);
+                    if target.location().is_some() {
+                        doc.go_to(target);
                     }
                     return Some(id);
                 }
@@ -1001,7 +1269,8 @@ impl App {
                         &task_path,
                         &mut local_file,
                     );
-                    let result = load_model_document(read, canceled, &task_path, location).await;
+                    let result =
+                        load_model_document(read, canceled, &task_path, target.location()).await;
                     let local_file = reader
                         .file_system()
                         .verified_file(source, &task_original, &task_path, local_file)
@@ -1020,28 +1289,49 @@ impl App {
         };
         let pane = self.sidebar_mut();
         if matches!(access, DocumentAccess::User)
-            && !pane
-                .opened_files
-                .iter()
-                .any(|opened| same_document_path(opened, &path))
+            && cloud_root.is_none()
+            && target != PreviewTarget::Folder
         {
-            pane.opened_files.push(path.clone());
+            remember_file(&mut pane.opened_files, &path);
         }
         let mut doc = Document::new(
             DocumentSource::File {
                 thread: source,
                 original_path,
+                cloud_root,
             },
             path,
             backend_id,
-            location,
-            State::Loading(Instant::now()),
+            target,
+            State::Loading(Instant::now(), /*position*/ None),
             access,
         );
         doc.subscribe(request, parent, server, tx);
         pane.documents.insert(request, doc);
         pane.add_document_tab(request);
         Some(request)
+    }
+
+    pub(super) fn refresh_visible_snapshot(&mut self, server: &AppServerSession) {
+        let tx = self.document_event_sender(server);
+        if let Some(parent) = self.sidebar_parent()
+            && let Some(pane) = self.threads.sidebars.get_mut(&Some(parent))
+            && let Some(SidebarContent::Document(id)) = pane.visible_content()
+            && let Some(doc) = pane.documents.get_mut(&id)
+            && doc.backend == server.backend_id()
+            && ((doc.is_cloud_file() && !matches!(doc.state, State::Loading(..)))
+                || matches!(doc.state, State::Directory(_))
+                || doc
+                    .watch
+                    .as_ref()
+                    .is_some_and(watch::Subscription::folder_complete))
+        {
+            if doc.is_cloud_file() {
+                // Keep the reading position, but hide the bytes until access is rechecked.
+                doc.state = State::Loading(Instant::now(), doc.position());
+            }
+            doc.subscribe(id, parent, server, tx);
+        }
     }
 
     pub(super) async fn handle_document_input(
@@ -1086,7 +1376,10 @@ impl App {
                     return true;
                 }
                 let escape = crate::key_hint::plain(KeyCode::Esc).is_press(*key);
-                if key.kind != KeyEventKind::Press && (escape || key.code == KeyCode::Enter) {
+                if doc.directory().is_none()
+                    && key.kind != KeyEventKind::Press
+                    && (escape || key.code == KeyCode::Enter)
+                {
                     return true;
                 }
                 if escape && doc.path_actions.desktop.cancel() {
@@ -1114,16 +1407,10 @@ impl App {
                 {
                     doc.access = DocumentAccess::User;
                     if matches!(doc.state, State::Failed { .. }) {
-                        doc.state = State::Loading(Instant::now());
+                        doc.state = State::Loading(Instant::now(), /*position*/ None);
                     }
                     doc.subscribe(id, parent, server, self.app_event_tx.clone());
-                    if !pane
-                        .opened_files
-                        .iter()
-                        .any(|opened| same_document_path(opened, &doc.path))
-                    {
-                        pane.opened_files.push(doc.path.clone());
-                    }
+                    remember_file(&mut pane.opened_files, &doc.path);
                     tui.frame_requester().schedule_frame();
                     return true;
                 }
@@ -1134,7 +1421,12 @@ impl App {
                     self.handle_file_action(tui, server, action);
                     return true;
                 }
-                if let State::Ready {
+                if let State::Directory(directory) = &mut doc.state
+                    && let Some(action) = self.keymap.list.action_for(*key)
+                {
+                    directory.navigate(action);
+                    None
+                } else if let State::Ready {
                     view,
                     cells,
                     target,
@@ -1250,6 +1542,13 @@ impl App {
                         doc.path_actions.scroll_path(panel, &doc.path, action);
                     }
                     None
+                } else if let State::Directory(directory) = &mut doc.state {
+                    match mouse.kind {
+                        MouseEventKind::ScrollUp => directory.wheel(/*delta*/ -3),
+                        MouseEventKind::ScrollDown => directory.wheel(/*delta*/ 3),
+                        _ => {}
+                    }
+                    None
                 } else if let State::Ready { view, cells, .. } = &mut doc.state {
                     doc.link = None;
                     let thread_view = self.thread_views.current();
@@ -1275,28 +1574,37 @@ impl App {
         match action {
             Some(ViewAction::OpenDocument(link)) => {
                 if let Some(doc) = pane.documents.get(&id)
-                    && let DocumentSource::File { thread: source, .. } = doc.source
+                    && let DocumentSource::File {
+                        thread: source,
+                        ref cloud_root,
+                        ..
+                    } = doc.source
                     && let Some(parent) = doc.path.parent()
                 {
-                    let result = match LegacyAppPathString::from_string(link.path)
-                        .resolve_against(&parent, /*user_home_dir*/ None)
-                    {
-                        Ok(path) if !path.to_url().has_host() => {
+                    let target = link.target();
+                    let original = AppServerPath::from_app_server(link.path);
+                    let result = match crate::app_server_session::fs::resolve_preview_path(
+                        &original, &parent,
+                    ) {
+                        Ok(path) => {
                             let original_path =
                                 AppServerPath::from_app_server(path.inferred_native_path_string());
+                            let resolved = ResolvedDocument {
+                                path,
+                                cloud_root: cloud_root.clone(),
+                            };
                             self.open_resolved_document(
                                 tui,
                                 server,
                                 source,
                                 original_path,
-                                path,
-                                link.location,
+                                resolved,
+                                target,
                                 /*focus*/ true,
                             )
                             .await
                         }
-                        Ok(_) => Ok(()),
-                        Err(error) => Err(error.into()),
+                        Err(error) => Err(error),
                     };
                     if let Err(error) = result {
                         self.chat_widget.add_error_message(error.to_string());

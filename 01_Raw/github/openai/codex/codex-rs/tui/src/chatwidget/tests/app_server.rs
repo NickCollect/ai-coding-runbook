@@ -211,6 +211,12 @@ async fn session_and_settings_sync_server_provider_id() {
         .insert(first.model_provider_id.clone(), provider);
     chat.handle_thread_session(first.clone());
     assert!(chat.daybreak_account_eligible());
+    let models = [first.model.as_str(), "gpt-5.4"].map(|model| ModelPreset {
+        model: model.to_owned(),
+        available_access_programs: Some(crate::test_support::DAYBREAK_PROGRAMS.clone()),
+        ..crate::test_support::TEST_MODEL_PRESETS[0].clone()
+    });
+    set_test_model_catalog(&mut chat, models.into());
     let displayed = status(&mut chat);
     assert!(displayed.contains("Model provider:") && displayed.contains("server-ollama"));
     assert!(!displayed.contains("local-provider.example"));
@@ -494,6 +500,7 @@ async fn safety_buffering_retry_does_not_enable_daybreak() {
     faster.model = "red-only".into();
     faster.available_access_programs = Some(codex_protocol::openai_models::ModelAccessPrograms {
         daybreak_availability: Default::default(),
+        has_unknown_cyber_programs: false,
         cyber: vec![codex_protocol::turn_input::CyberAccessProgram::DaybreakRed],
     });
     set_test_model_catalog(&mut chat, vec![faster]);

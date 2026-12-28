@@ -99,8 +99,12 @@ impl App {
                         .is_none()
                 })
         };
-        // Legacy terminals encode Alt+character and Escape+character identically. Active
-        // bindings and either stroke of a chord win; inactive bindings do not consume input.
+        // Legacy terminals encode Alt+character and Escape+character identically.
+        // Keep Esc h/l as Vim motions unless the user explicitly binds them.
+        let global = &self.local_settings.tui.keymap.global;
+        let implicit_navigation = active_contexts.allows_view_navigation()
+            && ((global.back.is_none() && self.keymap.app.back.is_pressed(key_event))
+                || (global.forward.is_none() && self.keymap.app.forward.is_pressed(key_event)));
         cfg!(unix)
             && !self.enhanced_keys_supported
             && !self.overlay_owns_input()
@@ -111,7 +115,7 @@ impl App {
             && (key_event.modifiers == KeyModifiers::ALT
                 || key_event.modifiers == (KeyModifiers::ALT | KeyModifiers::SHIFT))
             && !self.fixed_composer_shortcut(key_event)
-            && !self.keymap.has_single_binding(key_event, active_contexts)
+            && (implicit_navigation || !self.keymap.has_single_binding(key_event, active_contexts))
             && match self.key_chord_matcher.clone().advance(
                 key_event,
                 &self.keymap.chords,
@@ -431,7 +435,9 @@ impl App {
             && let Some(view) = &self.agents_overview.workspace.view
         {
             use crate::bottom_pane::BottomPaneView;
-            return view.keymap_contexts().with_voice_toggle(&self.keymap);
+            return view
+                .active_keymap_contexts()
+                .with_voice_toggle(&self.keymap);
         }
         use crate::keymap::KeymapContext;
         use crate::keymap::KeymapContextSet;
@@ -456,7 +462,9 @@ impl App {
         if self.chat_widget.no_modal_or_popup_active()
             && let Some(doc) = self.focused_document()
         {
-            return if doc.path_actions.scroll.is_some() {
+            return if doc.directory().is_some() && doc.path_actions.can_reveal_folder() {
+                KeymapContextSet::sidebar_folder()
+            } else if doc.path_actions.scroll.is_some() || doc.directory().is_some() {
                 KeymapContextSet::new(KeymapContext::List)
             } else if doc.is_search_editing() {
                 KeymapContextSet::new(KeymapContext::Editor)
@@ -496,9 +504,9 @@ impl App {
                     .displayed_docked_agent()
                     .is_some_and(|(_, agent)| self.agents().is_parent_owned(agent))
             {
-                contexts.with_chat_scroll()
+                contexts.with_chat_scroll().with_view_navigation()
             } else {
-                contexts
+                contexts.with_view_navigation()
             };
             if voice_available {
                 contexts.with(KeymapContext::Voice)

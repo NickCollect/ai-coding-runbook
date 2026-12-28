@@ -105,7 +105,6 @@ use codex_app_server_protocol::ClientRequest;
 use codex_app_server_protocol::CodexErrorInfo as AppServerCodexErrorInfo;
 use codex_app_server_protocol::ConfigBatchWriteParams;
 use codex_app_server_protocol::ConfigReadResponse;
-use codex_app_server_protocol::ConfigValueWriteParams;
 use codex_app_server_protocol::ConfigWriteResponse;
 use codex_app_server_protocol::FeedbackParams;
 use codex_app_server_protocol::GetAccountRateLimitsResponse;
@@ -114,7 +113,6 @@ use codex_app_server_protocol::ListMcpServerStatusParams;
 use codex_app_server_protocol::ListMcpServerStatusResponse;
 use codex_app_server_protocol::McpServerStatus;
 use codex_app_server_protocol::McpServerStatusDetail;
-use codex_app_server_protocol::MergeStrategy;
 use codex_app_server_protocol::PluginInstallParams;
 use codex_app_server_protocol::PluginInstallResponse;
 use codex_app_server_protocol::PluginListMarketplaceKind;
@@ -186,7 +184,6 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 use std::time::Instant;
-use tokio::select;
 use tokio::sync::Mutex;
 use tokio::sync::mpsc;
 use tokio::sync::mpsc::unbounded_channel;
@@ -229,12 +226,14 @@ mod cloud_environments;
 mod cloud_open;
 mod cloud_rows;
 mod cloud_switch_wait;
+mod cloud_task_reads;
 mod dynamic_tool_tasks;
 #[cfg(test)]
 pub(crate) use cloud_switch_wait::wait_for_cloud_switch;
 mod composer_hints;
 mod config_panel;
 mod config_persistence;
+pub(crate) mod config_toggles;
 mod connector_mentions;
 mod conversation_workspace;
 mod daemon_menu;
@@ -344,6 +343,7 @@ mod user_verification;
 mod user_verification_errors;
 mod user_verification_requests;
 mod view_history;
+mod view_navigation;
 mod view_routing;
 mod voice_owner;
 #[cfg(test)]
@@ -368,6 +368,7 @@ use self::thread_events::*;
 use self::thread_views::ParkedView;
 use self::thread_views::ThreadView;
 use self::thread_views::ThreadViews;
+pub(crate) use self::view_navigation::MainScreen;
 
 const EXTERNAL_EDITOR_HINT: &str = "Save and close external editor to continue.";
 const THREAD_EVENT_CHANNEL_CAPACITY: usize = 32768;
@@ -684,6 +685,7 @@ pub(crate) struct App {
     /// Track title generation across thread switches and deduplicate automatic requests.
     /// Each pending Cloud title or dynamic-tool reply holds a receiver until its write finishes.
     cloud_title_shutdown: tokio::sync::watch::Sender<()>,
+    navigation: view_navigation::Navigation,
     agents_overview: agents_overview::AgentsOverviewState,
     saved_openings: sidebar_loading::Openings,
     model_preview_load: Option<uuid::Uuid>,
@@ -723,13 +725,7 @@ pub(crate) struct App {
     pending_mcp_login_start: Option<PendingMcpLoginStart>,
     // Login ID -> requested server and environment. Retrying one target keeps other logins alive.
     active_mcp_login_ids: HashMap<String, (String, Option<String>)>,
-    // Serialize plugin enablement writes per plugin so stale completions cannot
-    // overwrite a newer toggle, even if the plugin is toggled from different
-    // cwd contexts.
-    pending_plugin_enabled_writes: HashMap<String, Option<bool>>,
-    // Serialize hook enablement writes per hook so stale completions cannot
-    // persist an older toggle after a newer one.
-    pending_hook_enabled_writes: HashMap<String, Option<bool>>,
+    pending_toggles: config_toggles::PendingToggles,
     // App fixtures keep their home alive across widget replacement; drop it last.
     #[cfg(test)]
     _test_codex_home: Option<tempfile::TempDir>,
@@ -890,6 +886,9 @@ impl App {
         app_server: &AppServerSession,
         mut event: TuiEvent,
     ) -> Option<IncomingEvent> {
+        if matches!(event, TuiEvent::Resume) {
+            self.cancel_cloud_selection();
+        }
         #[cfg(unix)]
         if let Some(message) = tui.event_broker.take_suspend_timeout_message() {
             self.chat_widget.add_error_message(message.into());
@@ -924,6 +923,8 @@ impl App {
             }
             _ => self.sidebar_press = None,
         }
+        self.transcript_view.preloaded_cloud = self.chat_widget.dot_room.is_none()
+            && app_server.pages_on_demand(self.chat_widget.thread_id());
         self.transcript_view.primary_selection = tui.primary_selection_available();
         self.transcript_view.bidi_layout = tui.terminal.bidi_layout;
         self.transcript_view.agent_links = self
@@ -939,8 +940,13 @@ impl App {
             peer.transcript_view.document_links =
                 previews && peer.chat_widget.has_preview_workspace();
         }
+        // A popup can temporarily own input while Cloud is streaming. Retained
+        // rows still need their file targets when the popup closes.
+        let mode = app_server.thread_params_mode();
+        let render_links = self.transcript_view.document_links
+            || (mode == crate::ThreadParamsMode::Cloud && self.side_retention_enabled(tui));
         crate::markdown_render::preferences::set_document_links(
-            self.transcript_view.document_links,
+            crate::markdown_render::preferences::DocumentLinks::for_session(mode, render_links),
         );
         let view = self.thread_views.current_mut();
         view.transcript_view
@@ -1666,13 +1672,10 @@ impl App {
                         self.finish_thread_input_drain(tui, ThreadTransition::DiscardTypeahead);
                     }
                     if tui.is_owned_screen()
-                        && (!app_server.pages_on_demand(self.chat_widget.thread_id())
-                            || self.browsing_needs_history()
-                            || self.transcript_view.has_active_interaction())
                         && self.transcript_view.history
                             != crate::pager_overlay::TranscriptHistoryState::Failed
                     {
-                        self.request_owned_history(tui, app_server);
+                        self.refill_after_draw(tui, app_server);
                     }
                     if !had_active_modal
                         && self.chat_widget.has_active_modal()

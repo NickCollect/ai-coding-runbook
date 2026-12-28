@@ -87,9 +87,10 @@ mod inline_directives;
 mod list_spacing;
 mod local_links;
 pub(crate) use local_links::FileLink;
+pub(crate) use local_links::PreviewTarget;
 pub(crate) use local_links::SourceLocation;
 pub(crate) use local_links::is_markdown_file;
-pub(crate) use local_links::sidebar_file_link;
+pub(crate) use local_links::trim_trailing_local_path_separator;
 mod math;
 mod question_preview;
 pub(crate) use question_preview::question_preview;
@@ -118,6 +119,70 @@ mod list_spacing_tests;
 mod task_list_tests;
 pub(crate) use web_links::hide_web_link_destination;
 
+/// Protect standalone displays even when a link or code span prevents typesetting.
+/// Prose such as "echo $$" affects streaming lookahead but must not hide a question.
+#[cfg(test)]
+pub(crate) fn question_math_ranges(input: &str, options: Options) -> Vec<Range<usize>> {
+    let mut ranges = Vec::new();
+    if input.contains("$$") || input.contains("\\[") {
+        math::MathMarkdown::scan(
+            input,
+            options,
+            /*width*/ None,
+            /*render_math*/ false,
+            |range| ranges.push(range),
+        );
+    }
+    ranges
+}
+
+/// Markdown that must not be reinterpreted as directives or math, in source order.
+/// Report enclosing tags during the same pass so each caller can use its own
+/// boundaries (e.g. individual list items for question markers).
+pub(crate) fn literal_ranges(
+    input: &str,
+    options: Options,
+    mut on_container: impl FnMut(Tag<'_>, Range<usize>),
+) -> Vec<Range<usize>> {
+    // RefDefs keeps only the first definition per label. All definitions, even
+    // duplicates, are omitted from the event stream, including inside lists.
+    let definition_gap = |start: usize, end: usize| {
+        let mut gap = input.get(start..end)?;
+        // The next text event can omit a leading escape such as the '\' in '\['.
+        // Only protect whole lines, including an unterminated final definition.
+        if end != input.len() {
+            gap = gap.rsplit_once(['\r', '\n'])?.0;
+        }
+        gap.contains("]:").then_some(start..start + gap.len())
+    };
+    let mut literals = Vec::new();
+    let mut covered = 0;
+    for (event, range) in Parser::new_ext(input, options).into_offset_iter() {
+        // Only lists and quotes can contain definitions. Other blocks cover
+        // even source the parser omits, such as extra cells in a table row.
+        let (start, end) = match event {
+            Event::Start(Tag::List(_) | Tag::Item | Tag::BlockQuote) => (range.start, range.start),
+            Event::End(_) => (range.end, range.end),
+            _ => (range.start, range.end),
+        };
+        literals.extend(definition_gap(covered, start));
+        covered = covered.max(end);
+        match event {
+            Event::Code(_)
+            | Event::Html(_)
+            | Event::InlineHtml(_)
+            | Event::Start(Tag::CodeBlock(_) | Tag::Link { .. } | Tag::Image { .. }) => {
+                literals.push(range);
+            }
+            Event::Start(tag) => on_container(tag, range),
+            _ => {}
+        }
+    }
+    literals.extend(definition_gap(covered, input.len()));
+    literals.sort_unstable_by_key(|range| range.start);
+    literals
+}
+
 /// Find file destinations in source order, including Codex file citations.
 pub(crate) fn file_links(input: &str, cwd: Option<&Path>) -> Vec<FileLink> {
     let options = Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TABLES;
@@ -131,7 +196,7 @@ pub(crate) fn file_links(input: &str, cwd: Option<&Path>) -> Vec<FileLink> {
     for (event, range) in DecodedTextMerge::new(events) {
         match event {
             Event::Start(Tag::Link { dest_url, .. } | Tag::Image { dest_url, .. }) => {
-                links.extend(sidebar_file_link(&dest_url));
+                links.extend(local_links::sidebar_file_link(&dest_url));
                 literal_depth += 1;
             }
             Event::Start(Tag::CodeBlock(_)) => literal_depth += 1,
@@ -150,11 +215,29 @@ pub(crate) fn file_links(input: &str, cwd: Option<&Path>) -> Vec<FileLink> {
             _ => {}
         }
     }
+    links.retain(|link| link.target() != PreviewTarget::Folder);
     links
 }
 
+/// Only the Cloud reader understands sandbox paths. Keep the scheme out of
+/// the local image loader and the local Files chooser.
+pub(crate) fn sidebar_file_link(destination: &str) -> Option<FileLink> {
+    let Some(path) = destination.strip_prefix("sandbox:") else {
+        return local_links::sidebar_file_link(destination);
+    };
+    // Do not let native path normalization turn a POSIX filename into a subdirectory.
+    if preferences::document_links() != preferences::DocumentLinks::Cloud
+        || !path.starts_with('/')
+        || path.len() > 8192
+        || urlencoding::decode(path).ok()?.contains('\\')
+    {
+        return None;
+    }
+    local_links::sidebar_file_link(path)
+}
+
 pub(crate) fn hide_reader_link_destination(destination: &str) -> bool {
-    hide_web_link_destination(destination) || local_links::sidebar_file_link(destination).is_some()
+    hide_web_link_destination(destination) || sidebar_file_link(destination).is_some()
 }
 use web_links::style_bare_links;
 
@@ -394,6 +477,8 @@ impl TableState {
 struct RenderedTableLines {
     table_lines: Vec<HyperlinkLine>,
     table_lines_prewrapped: bool,
+    /// The source delimiter follows the header, even if the header wraps to several rows.
+    header_separator: Option<usize>,
     spillover_lines: Vec<(HyperlinkLine, crate::markdown_copy::CopyLine)>,
 }
 
@@ -505,6 +590,37 @@ pub(crate) fn render_markdown_lines_with_list_spacing(
     is_hidden_link_destination: &dyn Fn(&str) -> bool,
     list_spacing: ListSpacing,
 ) -> Vec<HyperlinkLine> {
+    render_lines(
+        input,
+        width,
+        cwd,
+        is_hidden_link_destination,
+        RenderMode::Message(list_spacing),
+    )
+}
+
+pub(crate) fn render_markdown_document(input: &str, width: u16) -> Vec<HyperlinkLine> {
+    render_lines(
+        input,
+        Some(width.into()),
+        /*cwd*/ None,
+        &hide_reader_link_destination,
+        RenderMode::Document,
+    )
+}
+
+enum RenderMode {
+    Message(ListSpacing),
+    Document,
+}
+
+fn render_lines(
+    input: &str,
+    width: Option<usize>,
+    cwd: Option<&Path>,
+    is_hidden_link_destination: &dyn Fn(&str) -> bool,
+    mode: RenderMode,
+) -> Vec<HyperlinkLine> {
     let mut options = Options::empty();
     options.insert(Options::ENABLE_STRIKETHROUGH);
     options.insert(Options::ENABLE_TABLES);
@@ -515,7 +631,10 @@ pub(crate) fn render_markdown_lines_with_list_spacing(
         math.events(Parser::new_ext(&math.markdown, options).into_offset_iter()),
     ));
     let mut w = Writer::new(input, width, cwd, is_hidden_link_destination);
-    w.list_spacing = list_spacing;
+    match mode {
+        RenderMode::Message(spacing) => w.list_spacing = spacing,
+        RenderMode::Document => w.document_start = Some(0),
+    }
     // Drop the consumed parser before the rendering state, including on unwind.
     let mut parser = parser;
     w.run(&mut parser);
@@ -537,6 +656,12 @@ struct LinkState {
     local_label: Vec<(Span<'static>, Vec<crate::markdown_copy::Inline>)>,
 }
 
+/// The first child bounds the source prefix where pulldown-cmark can omit a task marker.
+struct ListItemPrefix {
+    end: usize,
+    own_line: bool,
+}
+
 /// Stateful pulldown-cmark event consumer that builds styled `ratatui` output.
 ///
 /// Tracks inline style nesting, indent/blockquote context, list numbering,
@@ -553,6 +678,7 @@ struct Writer<'a, 'policy> {
     copy_inline: Vec<crate::markdown_copy::Inline>,
     blocks: crate::markdown_copy::block::Stack,
     copy_line: crate::markdown_copy::CopyLine,
+    document_start: Option<usize>,
     image_depth: usize,
     image: Option<MarkdownImage>,
     quote_sources: Vec<std::sync::Arc<str>>,
@@ -567,6 +693,7 @@ struct Writer<'a, 'policy> {
     link: Option<LinkState>,
     needs_newline: bool,
     pending_marker_line: bool,
+    pending_marker_start: Option<usize>,
     last_task_marker_end: usize,
     in_paragraph: bool,
     in_code_block: bool,
@@ -604,6 +731,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
             copy_inline: Vec::new(),
             blocks: Default::default(),
             copy_line: Default::default(),
+            document_start: None,
             image_depth: 0,
             image: None,
             quote_sources: Vec::new(),
@@ -618,6 +746,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
             link: None,
             needs_newline: false,
             pending_marker_line: false,
+            pending_marker_start: None,
             last_task_marker_end: 0,
             in_paragraph: false,
             in_code_block: false,
@@ -645,16 +774,36 @@ impl<'a, 'policy> Writer<'a, 'policy> {
     where
         I: Iterator<Item = (Event<'a>, Range<usize>)>,
     {
-        while let Some((ev, range)) = iter.next() {
-            self.handle_event(ev, range, iter);
+        let mut events = iter.peekable();
+        while let Some((event, range)) = events.next() {
+            let item_prefix = if matches!(event, Event::Start(Tag::Item)) {
+                events.peek().map(|(first, child_range)| match first {
+                    Event::End(TagEnd::Item) => ListItemPrefix {
+                        end: range.end,
+                        own_line: true,
+                    },
+                    _ => ListItemPrefix {
+                        end: child_range.start,
+                        own_line: matches!(
+                            first,
+                            Event::Start(Tag::List(_) | Tag::HtmlBlock) | Event::Rule
+                        ),
+                    },
+                })
+            } else {
+                None
+            };
+            self.handle_event(event, range, item_prefix);
         }
         self.flush_current_line();
     }
 
-    fn handle_event<I>(&mut self, event: Event<'a>, range: Range<usize>, iter: &mut I)
-    where
-        I: Iterator<Item = (Event<'a>, Range<usize>)>,
-    {
+    fn handle_event(
+        &mut self,
+        event: Event<'a>,
+        range: Range<usize>,
+        item_prefix: Option<ListItemPrefix>,
+    ) {
         let source = self
             .code_sources
             .iter()
@@ -668,6 +817,12 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         if !same_source {
             self.flush_current_line();
             self.transformed_code_source = source;
+        }
+        if let Some(start) = &mut self.document_start {
+            *start = match event {
+                Event::SoftBreak | Event::HardBreak => range.end,
+                _ => range.start,
+            };
         }
         self.prepare_for_event(&event);
         let copy_inline =
@@ -688,7 +843,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                     let prefix = self.copy_prefix(/*pending_marker_line*/ false).len();
                     self.blocks.push(kind, prefix);
                 }
-                self.start_tag(tag, range, iter);
+                self.start_tag(tag, range, item_prefix);
             }
             Event::End(tag) => {
                 self.end_tag(tag, range);
@@ -705,7 +860,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                     self.code_block_content.start = self.code_block_content.start.min(range.start);
                     self.code_block_content.end = range.end;
                 }
-                self.text(text, range.start);
+                self.text(text, range);
             }
             Event::Code(code) => self.code(code),
             Event::SoftBreak => self.soft_break(),
@@ -755,10 +910,12 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         self.push_line(Line::default());
     }
 
-    fn start_tag<I>(&mut self, tag: Tag<'a>, range: Range<usize>, iter: &mut I)
-    where
-        I: Iterator<Item = (Event<'a>, Range<usize>)>,
-    {
+    fn start_tag(
+        &mut self,
+        tag: Tag<'a>,
+        range: Range<usize>,
+        item_prefix: Option<ListItemPrefix>,
+    ) {
         match tag {
             Tag::Paragraph => self.start_paragraph(),
             Tag::Heading { level, .. } => self.start_heading(level),
@@ -796,35 +953,22 @@ impl<'a, 'policy> Writer<'a, 'policy> {
             }
             Tag::Item => {
                 self.start_item();
-                if let Some((next, next_range)) = iter.next() {
-                    // Recover markers consumed without an event before block content or empty items.
-                    let content_start = if matches!(next, Event::End(TagEnd::Item)) {
-                        range.end
-                    } else {
-                        next_range.start
-                    };
-                    if preferences::current().lists
-                        && let Some(prefix) = self.input.get(range.start..content_start)
-                        && let Some(prefix) = prefix.lines().next()
-                        && let Some((_, marker)) = prefix.trim().split_once(char::is_whitespace)
-                        && let Some(checked) = match marker.trim() {
-                            "[ ]" => Some(false),
-                            "[x]" | "[X]" => Some(true),
-                            _ => None,
-                        }
-                    {
-                        self.last_task_marker_end = content_start;
-                        self.task_list_marker(checked);
-                        if matches!(
-                            next,
-                            Event::Start(Tag::List(_) | Tag::HtmlBlock)
-                                | Event::End(TagEnd::Item)
-                                | Event::Rule
-                        ) {
-                            self.push_line(Line::default());
-                        }
+                if let Some(item_prefix) = item_prefix
+                    && preferences::current().lists
+                    && let Some(prefix) = self.input.get(range.start..item_prefix.end)
+                    && let Some(prefix) = prefix.lines().next()
+                    && let Some((_, marker)) = prefix.trim().split_once(char::is_whitespace)
+                    && let Some(checked) = match marker.trim() {
+                        "[ ]" => Some(false),
+                        "[x]" | "[X]" => Some(true),
+                        _ => None,
                     }
-                    self.handle_event(next, next_range, iter);
+                {
+                    self.last_task_marker_end = item_prefix.end;
+                    self.task_list_marker(checked);
+                    if item_prefix.own_line {
+                        self.push_line(Line::default());
+                    }
                 }
             }
             Tag::Emphasis => self.push_inline_style(self.styles.emphasis),
@@ -945,7 +1089,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
             return;
         }
         if self.needs_newline {
-            self.push_line(Line::default());
+            self.push_spacing_line();
             self.needs_newline = false;
         }
         let heading_style = match level {
@@ -995,7 +1139,8 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         self.needs_newline = true;
     }
 
-    fn text(&mut self, text: CowStr<'a>, mut source: usize) {
+    fn text(&mut self, text: CowStr<'a>, range: Range<usize>) {
+        let mut source = range.start;
         if self.buffer_link_label(&text) {
             let style = self.inline_styles.last().copied().unwrap_or_default();
             for (index, line) in text.lines().enumerate() {
@@ -1041,13 +1186,28 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                 self.push_line(Line::default());
             }
         }
+        // Verbatim math can span many source lines. Rendered math and decoded entities
+        // can instead generate several display rows from a single source line.
+        let literal_lines = self.in_code_block
+            || (self.document_start.is_some() && self.input.get(range) == Some(text.as_ref()));
         for (i, line) in text.lines().enumerate() {
             if self.needs_newline {
                 self.push_line(Line::default());
                 self.needs_newline = false;
             }
             if i > 0 {
+                if literal_lines {
+                    self.advance_document_line();
+                } else {
+                    // Keep any heading or list marker before this text event.
+                    self.document_start = self.copy_line.document_start.or(self.document_start);
+                }
                 self.push_line(Line::default());
+            } else if self.in_code_block
+                && self.document_start == Some(self.code_block_content.start)
+                && let Some(fence) = self.fence_start
+            {
+                self.copy_line.document_start = Some(fence);
             }
             let style = self.inline_styles.last().copied().unwrap_or_default();
             let annotated = self.annotate_text_span(line, style, source);
@@ -1079,6 +1239,15 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         self.start_pending_inline_line();
         let span = Span::from(code.into_string()).style(self.styles.code);
         self.push_span(span);
+    }
+
+    // Decoded text can omit CRs and quote/list prefixes. Advance in the original file.
+    fn advance_document_line(&mut self) {
+        if let Some(start) = &mut self.document_start
+            && let Some(newline) = self.input[*start..].find('\n')
+        {
+            *start += newline + 1;
+        }
     }
 
     fn html(&mut self, html: CowStr<'a>, inline: bool) {
@@ -1116,6 +1285,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                 self.needs_newline = false;
             }
             if i > 0 {
+                self.advance_document_line();
                 self.push_line(Line::default());
             }
             let style = self.inline_styles.last().copied().unwrap_or_default();
@@ -1159,7 +1329,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
 
     fn start_list(&mut self, index: Option<u64>) {
         if self.list_indices.is_empty() && self.needs_newline {
-            self.push_line(Line::default());
+            self.push_spacing_line();
         }
         self.list_indices.push(index);
         self.list_needs_blank_before_next_item.push(false);
@@ -1213,6 +1383,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         }
         self.list_item_start_line_counts.push(self.text.len());
         self.pending_marker_line = true;
+        self.pending_marker_start = self.document_start;
         let depth = self.list_indices.len();
         let is_ordered = self
             .list_indices
@@ -1316,9 +1487,9 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                 let code_language: Option<std::sync::Arc<str>> = diagram
                     .is_none()
                     .then(|| lang.split('`').next().unwrap_or_default().into());
-                let highlighted = match diagram {
-                    Some(diagram) => diagram,
-                    None => highlight_code_to_lines(&code, &lang),
+                let (highlighted, source_start) = match diagram {
+                    Some(preview) => (preview.lines, preview.source_start),
+                    None => (highlight_code_to_lines(&code, &lang), Some(0)),
                 };
                 let source = if literal_markdown_fence
                     && let Some(crate::markdown::CopyTarget::Code { content, .. }) =
@@ -1330,8 +1501,22 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                 } else {
                     code.into()
                 };
-                for hl_line in highlighted {
+                // The opening fence anchors a diagram, a fallback notice, or the first
+                // line of ordinary code. After a notice even the first source row has its own anchor.
+                for (index, hl_line) in highlighted.into_iter().enumerate() {
                     self.push_line(Line::default());
+                    if self.document_start.is_some()
+                        && let Some(first) = source_start
+                        && index >= first
+                    {
+                        if index == first {
+                            self.document_start = Some(self.code_block_content.start);
+                            if first > 0 {
+                                self.copy_line.document_start = self.document_start;
+                            }
+                        }
+                        self.advance_document_line();
+                    }
                     self.copy_line.code_source = Some(std::sync::Arc::clone(&source));
                     self.copy_line.code_language = code_language.clone();
                     for span in hl_line.spans {
@@ -1374,10 +1559,16 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         let RenderedTableLines {
             table_lines,
             table_lines_prewrapped,
+            header_separator,
             spillover_lines,
         } = self.render_table_lines(table_state, &table);
         let mut pending_marker_line = self.pending_marker_line;
-        for mut line in table_lines {
+        let table_start = self.document_start;
+        for (index, mut line) in table_lines.into_iter().enumerate() {
+            self.document_start = table_start;
+            if header_separator == Some(index) {
+                self.advance_document_line();
+            }
             if line
                 .source
                 .as_ref()
@@ -1403,9 +1594,11 @@ impl<'a, 'policy> Writer<'a, 'policy> {
             }
             pending_marker_line = false;
         }
+        self.document_start = table_start;
         self.pending_marker_line = false;
         for (line, copy) in spillover_lines {
             self.push_hyperlink_line(line);
+            self.copy_line.document_start = copy.document_start;
             self.copy_line.take_inline_from(copy);
             self.flush_current_line();
         }
@@ -1420,19 +1613,10 @@ impl<'a, 'policy> Writer<'a, 'policy> {
     }
 
     fn end_table_head(&mut self) {
-        let Some(table_state) = self.table_state.as_mut() else {
-            return;
-        };
-        if let Some(current_cell) = table_state.current_cell.take() {
-            table_state
-                .current_row
-                .get_or_insert_with(Vec::new)
-                .push(current_cell);
+        self.end_table_row();
+        if let Some(table_state) = &mut self.table_state {
+            table_state.in_header = false;
         }
-        if let Some(row) = table_state.current_row.take() {
-            table_state.header = Some(row);
-        }
-        table_state.in_header = false;
     }
 
     fn start_table_row(&mut self, source_range: Range<usize>) {
@@ -1463,10 +1647,20 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                 .push(current_cell);
         }
 
-        let Some(row) = table_state.current_row.take() else {
+        let Some(mut row) = table_state.current_row.take() else {
             return;
         };
 
+        // The grid and stacked layouts both retain the original cells' copy metadata.
+        if self.document_start.is_some() {
+            for cell in &mut row {
+                // Empty cells still represent a row that a line link can target.
+                cell.ensure_line();
+                for copy in &mut cell.copies {
+                    copy.document_start = self.document_start;
+                }
+            }
+        }
         if table_state.in_header {
             table_state.header = Some(row);
         } else {
@@ -1573,6 +1767,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
             return RenderedTableLines {
                 table_lines: Vec::new(),
                 table_lines_prewrapped: true,
+                header_separator: None,
                 spillover_lines: Vec::new(),
             };
         }
@@ -1642,6 +1837,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                         separator_style,
                     ),
                     table_lines_prewrapped: true,
+                    header_separator: None,
                     spillover_lines,
                 };
             }
@@ -1652,6 +1848,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                     &table_state.alignments,
                 ),
                 table_lines_prewrapped: false,
+                header_separator: Some(1),
                 spillover_lines,
             };
         };
@@ -1667,6 +1864,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                     separator_style,
                 ),
                 table_lines_prewrapped: true,
+                header_separator: None,
                 spillover_lines,
             };
         }
@@ -1678,6 +1876,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
             &table_state.alignments,
             header_style,
         ));
+        let header_separator = out.len();
         out.push(Self::render_table_separator(
             &column_widths,
             TABLE_HEADER_SEPARATOR_CHAR,
@@ -1738,6 +1937,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         RenderedTableLines {
             table_lines: out,
             table_lines_prewrapped: true,
+            header_separator: Some(header_separator),
             spillover_lines,
         }
     }
@@ -2448,7 +2648,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         if let Some(mut link) = self.link.take() {
             if link.style_label
                 && !link.has_visible_label
-                && local_links::sidebar_file_link(&link.destination).is_some()
+                && sidebar_file_link(&link.destination).is_some()
             {
                 link.local_target_display = Some(
                     render_local_link_target(&link.destination, self.cwd.as_deref())
@@ -2546,7 +2746,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
 
     fn label_document_path(&self) -> Option<FileLink> {
         let link = self.link.as_ref().filter(|link| link.style_label)?;
-        local_links::sidebar_file_link(&link.destination)
+        sidebar_file_link(&link.destination)
     }
 
     fn document_label_span(&self, span: Span<'static>, path: FileLink) -> HyperlinkLine {
@@ -2742,6 +2942,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
             .cloned()
             .unwrap_or_default();
         copy.block = self.blocks.current();
+        copy.document_start = self.document_start;
         copy.code_source = self.transformed_code_source.clone();
         copy.quote_source = self.quote_sources.first().cloned();
         copy.prefix = self.copy_prefix(pending_marker_line);
@@ -2775,6 +2976,12 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         self.current_line_style = style;
         self.copy_line = crate::markdown_copy::CopyLine::default();
         self.copy_line.block = self.blocks.current();
+        // A nested list can cause its parent's standalone marker to be emitted.
+        self.copy_line.document_start = if was_pending {
+            self.pending_marker_start
+        } else {
+            self.document_start
+        };
         self.copy_line.prefix = self.copy_prefix(was_pending);
         self.copy_line.continuation = self.copy_prefix(/*pending_marker_line*/ false);
         self.copy_line.item_prefix = self.copy_prefix(/*pending_marker_line*/ true);
@@ -2880,12 +3087,22 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         }
     }
 
+    // Only synthetic spacing lacks a navigation target. A literal blank row
+    // (for example inside HTML) or a standalone list marker still has one.
+    fn push_spacing_line(&mut self) {
+        let marker = self.pending_marker_line;
+        self.push_line(Line::default());
+        if !marker {
+            self.copy_line.document_start = None;
+        }
+    }
+
     fn push_blank_line(&mut self) {
         self.flush_current_line();
         if self.indent_stack.iter().all(|ctx| ctx.is_list) {
             self.push_output_line(HyperlinkLine::new(Line::default()));
         } else {
-            self.push_line(Line::default());
+            self.push_spacing_line();
             self.flush_current_line();
         }
     }

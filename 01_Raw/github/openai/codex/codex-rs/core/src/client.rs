@@ -134,7 +134,7 @@ use crate::client_common::Prompt;
 use crate::client_common::ResponseEvent;
 use crate::client_common::ResponseStream;
 use crate::client_common::SamplingStream;
-use crate::client_common::provider_allows_service_tier;
+use crate::client_common::service_tier_for_request;
 use crate::context::BaseInstructionsFragment;
 use crate::context::ContextualUserFragment;
 use crate::cyber_access_program;
@@ -388,7 +388,7 @@ pub struct ModelClient {
     budget_policy: Option<crate::rollout_budget::ThreadBudgetPolicy>,
     executed_tool_calls: Option<ExecutedToolCalls>,
     // Resolved once when the session is created, like other session feature flags.
-    api_key_cyber_access_programs: cyber_access_program::ApiKeyCyberAccessPrograms,
+    cyber_policy: cyber_access_program::SessionPolicy,
     required_cyber_access_programs: Option<Arc<cyber_access_program::RequiredCyberAccessPrograms>>,
 }
 
@@ -759,8 +759,7 @@ impl ModelClient {
             request_contributors,
             budget_policy: None,
             executed_tool_calls: None,
-            api_key_cyber_access_programs:
-                cyber_access_program::ApiKeyCyberAccessPrograms::UnsupportedProvider,
+            cyber_policy: cyber_access_program::SessionPolicy::DETACHED,
             required_cyber_access_programs: None,
         }
     }
@@ -789,13 +788,30 @@ impl ModelClient {
         self
     }
 
+    /// Stage-one extraction runs outside a thread. Give its dedicated client the
+    /// same access policy as the memory consolidation agent. Use the catalog
+    /// that resolved the extraction model, without inheriting a turn selection.
+    pub fn with_memory_access_policy(
+        mut self,
+        config: &crate::config::Config,
+        thread: &crate::CodexThread,
+    ) -> Self {
+        self.cyber_policy = cyber_access_program::SessionPolicy::for_session(
+            config,
+            &SessionSource::Internal(InternalSessionSource::MemoryConsolidation),
+            codex_extension_api::SessionIsolation::Inherit,
+            &thread.session.services.models_manager,
+        );
+        self
+    }
+
     pub(crate) fn with_session_context(
         mut self,
         prompt_cache_key: PromptCacheKey,
         session_id_override: Option<String>,
         event_sender: Sender<ProtocolEvent>,
         thread_extension_data: &codex_extension_api::ExtensionData,
-        api_key_cyber_access_programs: cyber_access_program::ApiKeyCyberAccessPrograms,
+        cyber_policy: cyber_access_program::SessionPolicy,
         required_cyber_access_programs: Option<
             Arc<cyber_access_program::RequiredCyberAccessPrograms>,
         >,
@@ -811,7 +827,7 @@ impl ModelClient {
             .get::<UsageAttributionPolicy>()
             .map(|policy| *policy)
             .unwrap_or_default();
-        self.api_key_cyber_access_programs = api_key_cyber_access_programs;
+        self.cyber_policy = cyber_policy;
         self.required_cyber_access_programs = required_cyber_access_programs;
         self
     }
@@ -820,20 +836,24 @@ impl ModelClient {
         &self,
         prompt: &Prompt,
         setup: &CurrentClientSetup,
+        generation_model: Option<&ModelInfo>,
     ) -> Result<Option<codex_api::AccessPrograms>> {
         if let Some(saved) = &prompt.saved_program
             && setup.auth_owner.as_ref() != Some(saved.validate()?)
         {
             return Err(CodexErr::TurnAborted);
         }
-        let programs = cyber_access_program::for_auth(
+        let programs = self.cyber_policy.resolve(
             setup.auth.as_ref(),
             prompt
                 .retry_route
                 .as_ref()
                 .map(|_| cyber_fallback::TARGET_PROGRAM)
                 .or(prompt.cyber_access_program),
-            self.api_key_cyber_access_programs,
+            // A host requirement or saved choice must never be satisfied by a default.
+            generation_model.filter(|_| {
+                self.required_cyber_access_programs.is_none() && prompt.saved_program.is_none()
+            }),
         )?;
         self.validate_required_cyber_access_program(programs)?;
         Ok(programs)
@@ -1002,7 +1022,7 @@ impl ModelClient {
             // The voice WebSocket defaults to OpenAI. Clearing usage_url below also enables
             // voice for existing gateways, so check their destination before sending credentials.
             if let Some(gateway) = &info.gateway_oauth
-                && (gateway.openai_delivery().is_some() || info.usage_url.is_some())
+                && (gateway.forwards_credentials() || info.usage_url.is_some())
                 && info
                     .base_url
                     .as_deref()
@@ -1075,18 +1095,14 @@ impl ModelClient {
                 &setup.api_provider.headers,
             )
             .await?;
-            setup.api_auth = provider
-                .compose_auth(codex_model_provider::ResolvedProviderAuth {
-                    credential: Some(selected.auth().clone()),
-                    auth: selected.clone().into_auth_provider(*mode),
-                    agent_identity_telemetry: setup.agent_identity_telemetry.clone(),
-                    runtime: Some(selected.clone()),
-                })
-                .await?
-                .auth;
+            let mut resolved =
+                codex_model_provider::ResolvedProviderAuth::for_runtime(selected.clone(), *mode);
+            resolved.agent_identity_telemetry = setup.agent_identity_telemetry.clone();
+            let resolved = provider.compose_auth(resolved).await?;
+            setup.auth_owner = resolved.auth_owner(/*primary*/ None);
+            setup.api_auth = resolved.auth;
             setup.auth = Some(selected.auth().clone());
             setup.auth_revision = Some(selected.change_state().generation);
-            setup.auth_owner = Some(selected.auth_owner().clone());
             setup.runtime_id = Some(selected.runtime().id().to_string());
             setup.http_client_factory = selected
                 .bind_http_client_factory(setup.http_client_factory)
@@ -1160,6 +1176,10 @@ impl ModelClient {
         http_client_factory: HttpClientFactory,
     ) -> Result<(SharedAuthProvider, ApiHeaderMap, HttpClientFactory)> {
         let provider = self.state.provider.info();
+        // Voice Backend must not inherit gateway credentials, headers or query parameters.
+        let voice_backend_provider = crate::is_voice_backend_url(base_url)
+            .then(|| ModelProviderInfo::create_openai_provider(Some(base_url.to_owned())));
+        let provider = voice_backend_provider.as_ref().unwrap_or(provider);
         let setup = self
             .realtime_client_setup(
                 provider,
@@ -1170,6 +1190,16 @@ impl ModelClient {
                 /*call_setup*/ None,
             )
             .await?;
+        if voice_backend_provider.is_some()
+            && !setup
+                .auth
+                .as_ref()
+                .is_some_and(|auth| auth.is_chatgpt_auth() && auth.get_account_id().is_some())
+        {
+            return Err(CodexErr::InvalidRequest(
+                "Voice Backend requires a signed-in ChatGPT account".into(),
+            ));
+        }
         if let Some(header_value) = self.generate_attestation_header_for().await {
             extra_headers.insert(X_OAI_ATTESTATION_HEADER, header_value);
         }
@@ -1500,11 +1530,8 @@ impl ModelClient {
             &prompt.output_schema,
             prompt.output_schema_strict,
         );
-        let service_tier = model_info
-            .service_tier_for_request(service_tier)
-            .filter(|tier| {
-                provider_allows_service_tier(self.state.provider.info(), model_info, tier)
-            });
+        let service_tier =
+            service_tier_for_request(self.state.provider.info(), model_info, service_tier);
         if !include_internal {
             let captures_result_bodies = self.captures_result_bodies();
             for item in &mut input {
@@ -2412,7 +2439,9 @@ impl ResponsesHttpExecutor<'_> {
                     .extra_headers
                     .insert(X_CODEX_ROUTING_HINT_HEADER, header_value);
             }
-            request.access_programs = self.client.request_access_programs(prompt, &client_setup)?;
+            request.access_programs =
+                self.client
+                    .request_access_programs(prompt, &client_setup, Some(model_info))?;
             let history_ids = inference_trace.stripped_output_ids(&request.input);
             self.client
                 .prepare_response_items_for_request(&mut request.input);
@@ -2635,7 +2664,11 @@ impl ModelClientSession {
             if is_guardian_reviewer(&responses_headers) {
                 request.service_tier = None;
             }
-            request.access_programs = self.client.request_access_programs(prompt, &client_setup)?;
+            request.access_programs = self.client.request_access_programs(
+                prompt,
+                &client_setup,
+                (!warmup).then_some(model_info),
+            )?;
             let mut websocket_metadata = responses_metadata.clone();
             websocket_metadata.routing_hint = self.client.build_routing_hint_header(
                 client_setup.auth.as_ref(),

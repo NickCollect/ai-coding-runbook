@@ -420,6 +420,7 @@ impl App {
                     params.proposed_network_policy_amendments.clone();
                 let approval = ExecApprovalRequest {
                     kind: params.kind,
+                    has_command_row: false,
                     thread_id,
                     thread_label,
                     id: params
@@ -1006,8 +1007,22 @@ impl App {
                             AppServerRequestHandle::Cloud(cloud) => {
                                 crate::realtime_call::CallBackend::Cloud(cloud)
                             }
-                            AppServerRequestHandle::InProcess(_)
-                            | AppServerRequestHandle::Remote(_) => {
+                            AppServerRequestHandle::InProcess(_) => {
+                                let live_call = crate::realtime_call::LiveCall::for_thread(
+                                    &config,
+                                    &server,
+                                    &thread,
+                                    || {
+                                        codex_statsig::Gate::new("codex-cli-voice-vb-enabled")
+                                            .is_enabled()
+                                    },
+                                );
+                                live_call.map_or(
+                                    crate::realtime_call::CallBackend::Local,
+                                    crate::realtime_call::CallBackend::LocalLive,
+                                )
+                            }
+                            AppServerRequestHandle::Remote(_) => {
                                 crate::realtime_call::CallBackend::Local
                             }
                         };
@@ -2367,8 +2382,7 @@ impl App {
 
     pub(super) fn handle_thread_event_now(&mut self, event: ThreadBufferedEvent) {
         // Replay has its own handler; suppress repeated notifications for the current turn.
-        if crate::terminal_size_telemetry::enabled(&self.config)
-            && !self.terminal_size_tags.is_empty()
+        if !self.terminal_size_tags.labels.is_empty()
             && let ThreadBufferedEvent::Notification(notification) = &event
             && let ServerNotification::TurnStarted(started) = notification.as_ref()
             && self
@@ -2378,7 +2392,6 @@ impl App {
         {
             crate::terminal_size_telemetry::record(
                 &self.terminal_size_tags,
-                &self.config,
                 "turn_start",
                 crate::terminal_size_telemetry::read_size(),
             );

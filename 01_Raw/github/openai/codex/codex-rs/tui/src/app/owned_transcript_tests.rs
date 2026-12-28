@@ -7,6 +7,7 @@ use crate::app_event::ConsolidationScrollbackReflow;
 use crate::chatwidget::tests::helpers::normalize_snapshot_paths;
 use crate::history_cell::HistoryCell;
 use crate::history_cell::UserHistoryCell;
+use crate::markdown_render::preferences;
 use crate::session_state::ThreadSessionState;
 use crate::test_support::test_path_buf;
 use codex_app_server_protocol::AskForApproval;
@@ -2767,17 +2768,18 @@ async fn fullscreen_composer_remote_images_leave_an_editable_prompt_row() -> Res
 
 #[tokio::test]
 async fn clickable_transcript_foreground_follows_mouse_motion() -> Result<()> {
+    use ratatui::style::Modifier;
     use ratatui::style::Stylize;
 
     let mut app = crate::app::test_support::make_test_app().await;
     let mut server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;
-    let mut tui = crate::tui::test_support::make_test_tui()?;
+    let size = Size::new(/*width*/ 80, /*height*/ 28);
+    let mut tui = crate::tui::test_support::make_test_tui_with_size(size)?;
     tui.set_owned_screen(/*owned*/ true)?;
-    let size = tui.terminal.size()?;
     app.transcript_cells = vec![
         user_cell("See https://prompt.example/ for context."),
         Arc::new(history_cell::AgentMarkdownCell::new(
-            "Plain text. [guide](https://example.com/docs) [日本語](https://example.com/ja).\n\n| Item |\n| --- |\n| [Table guide](https://example.com/table) |".into(),
+            "Plain text. [guide](https://example.com/docs) [日本語](https://example.com/ja).\n\na\u{200b}b [more](https://example.com/more)\n\n| Item |\n| --- |\n| [Table guide](https://example.com/table) |".into(),
             app.config.cwd.as_path(),
         )),
         Arc::new(history_cell::empty_mcp_output()),
@@ -2844,6 +2846,8 @@ async fn clickable_transcript_foreground_follows_mouse_motion() -> Result<()> {
         ("https://prompt.example/", 1, KeyModifiers::NONE),
         ("guide", 1, KeyModifiers::NONE),
         ("日本語", 6, KeyModifiers::NONE),
+        // The zero-width space in the source keeps this row from getting a terminal marker.
+        ("more", 1, KeyModifiers::NONE),
         ("Table guide", 1, KeyModifiers::NONE),
         ("MCP docs", 1, KeyModifiers::NONE),
         ("Running", 1, KeyModifiers::NONE),
@@ -2874,13 +2878,23 @@ async fn clickable_transcript_foreground_follows_mouse_motion() -> Result<()> {
                 "Running" | "1 warning" => assert_eq!(footer(&hover), footer(&rest)),
                 _ => {}
             }
+            let is_control = matches!(label, "Running" | "1 warning");
             for target in area.positions() {
-                assert_ne!(hover[target].fg, rest[target].fg, "{name} at {pointer:?}");
-                let mut hovered_cell = hover[target].clone();
-                hovered_cell.fg = rest[target].fg;
-                assert_eq!(hovered_cell, rest[target]);
+                let mut expected = rest[target].clone();
+                if is_control {
+                    expected.fg = hover[target].fg;
+                } else {
+                    expected.modifier.remove(Modifier::UNDERLINED);
+                }
+                assert_eq!(hover[target], expected, "{name} at {pointer:?}");
             }
-            if pointer == start {
+            if pointer == start && !is_control {
+                styles.push(format!(
+                    "{name}: underline {} → {}",
+                    rest[start].modifier.contains(Modifier::UNDERLINED),
+                    hover[start].modifier.contains(Modifier::UNDERLINED),
+                ));
+            } else if pointer == start {
                 styles.push(format!(
                     "{name}: {:?} → {:?}",
                     rest[start].fg, hover[start].fg
@@ -2912,7 +2926,7 @@ async fn link_preview_tracks_repaint_without_mouse_motion() -> Result<()> {
     let mut tui = crate::tui::test_support::make_test_tui_with_size(size)?;
     tui.set_owned_screen(/*owned*/ true)?;
     app.transcript_view.document_links = true;
-    crate::markdown_render::preferences::set_document_links(/*enabled*/ true);
+    preferences::set_document_links(preferences::DocumentLinks::Local);
     app.chat_widget.apply_external_edit("draft".into());
     app.chat_widget.set_status_line(Some("Ready".into()));
     let mut previews = Vec::new();

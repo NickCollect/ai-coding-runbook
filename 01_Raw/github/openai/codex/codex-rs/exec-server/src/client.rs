@@ -84,7 +84,6 @@ use crate::protocol::FS_GET_METADATA_METHOD;
 use crate::protocol::FS_OPEN_METHOD;
 use crate::protocol::FS_READ_BLOCK_METHOD;
 use crate::protocol::FS_READ_DIRECTORY_METHOD;
-use crate::protocol::FS_READ_FILE_METHOD;
 use crate::protocol::FS_REMOVE_METHOD;
 use crate::protocol::FS_WALK_METHOD;
 use crate::protocol::FS_WRITE_BLOCK_METHOD;
@@ -108,8 +107,6 @@ use crate::protocol::FsReadBlockParams;
 use crate::protocol::FsReadBlockResponse;
 use crate::protocol::FsReadDirectoryParams;
 use crate::protocol::FsReadDirectoryResponse;
-use crate::protocol::FsReadFileParams;
-use crate::protocol::FsReadFileResponse;
 use crate::protocol::FsRemoveParams;
 use crate::protocol::FsRemoveResponse;
 use crate::protocol::FsWalkParams;
@@ -140,7 +137,6 @@ use crate::protocol::WireFsCreateDirectoryParams;
 use crate::protocol::WireFsGetMetadataParams;
 use crate::protocol::WireFsOpenParams;
 use crate::protocol::WireFsReadDirectoryParams;
-use crate::protocol::WireFsReadFileParams;
 use crate::protocol::WireFsRemoveParams;
 use crate::protocol::WireFsWalkParams;
 use crate::protocol::WireFsWriteFileParams;
@@ -155,6 +151,7 @@ use codex_http_client::HttpClientFactory;
 
 #[path = "client/accepted.rs"]
 pub(crate) mod accepted;
+pub(crate) mod file_read;
 pub(crate) mod http_client;
 mod network_policy_audit;
 #[cfg(test)]
@@ -873,6 +870,7 @@ impl ExecServerClient {
             initialize_timeout,
             resume_session_id,
         } = options;
+        let supports_binary_frames = noise_context.is_some();
         let timeout_for_error = noise_context
             .as_ref()
             .map_or(initialize_timeout, |context| context.timeout_for_error);
@@ -931,6 +929,10 @@ impl ExecServerClient {
             rpc_client
                 .notify(INITIALIZED_METHOD, &serde_json::json!({}))
                 .await?;
+            rpc_client.checked_binary_file_read.store(
+                supports_binary_frames && response.checked_binary_file_read,
+                Ordering::Release,
+            );
             Ok(response)
         })
         .await
@@ -1101,14 +1103,6 @@ impl ExecServerClient {
             RpcCallTimeout::None,
         )
         .await
-    }
-
-    pub async fn fs_read_file(
-        &self,
-        params: FsReadFileParams,
-    ) -> Result<FsReadFileResponse, ExecServerError> {
-        self.call(FS_READ_FILE_METHOD, &WireFsReadFileParams::from(params))
-            .await
     }
 
     pub(crate) async fn supports_file_write_streaming(&self) -> Result<bool, ExecServerError> {
@@ -2349,6 +2343,7 @@ mod tests {
                     id: initialize.id,
                     result: serde_json::to_value(InitializeResponse {
                         session_id: "trace-test".to_string(),
+                        checked_binary_file_read: false,
                         environment_info: None,
                     })
                     .expect("initialize response should serialize"),
@@ -2531,6 +2526,7 @@ mod tests {
                 id: request.id,
                 result: serde_json::to_value(InitializeResponse {
                     session_id: session_id.to_string(),
+                    checked_binary_file_read: false,
                     environment_info,
                 })
                 .expect("initialize response should serialize"),
@@ -2600,16 +2596,27 @@ mod tests {
     #[cfg(windows)]
     #[tokio::test]
     async fn connect_stdio_command_initializes_json_rpc_client_on_windows() {
+        let fixture = tempfile::tempdir().expect("create stdio server fixture");
+        // Use the built-in command interpreter. Read the initialize request before responding,
+        // then keep stdin open until the client closes it; no separate sleeping process is needed.
+        std::fs::write(
+            fixture.path().join("server.cmd"),
+            concat!(
+                "@echo off\r\n",
+                "set /p request= || exit /b 1\r\n",
+                "echo {\"id\":1,\"result\":{\"sessionId\":\"stdio-test\"}}\r\n",
+                ":drain\r\n",
+                "set /p message= || exit /b 0\r\n",
+                "goto drain\r\n",
+            ),
+        )
+        .expect("write stdio server fixture");
         let client = ExecServerClient::connect_stdio_command(StdioExecServerConnectArgs {
             command: StdioExecServerCommand {
-                program: "powershell".to_string(),
-                args: vec![
-                    "-NoProfile".to_string(),
-                    "-Command".to_string(),
-                    "$null = [Console]::In.ReadLine(); [Console]::Out.WriteLine('{\"id\":1,\"result\":{\"sessionId\":\"stdio-test\"}}'); $null = [Console]::In.ReadLine(); Start-Sleep -Seconds 60".to_string(),
-                ],
+                program: "cmd.exe".to_string(),
+                args: ["/d", "/q", "/c", "server.cmd"].map(str::to_owned).into(),
                 env: HashMap::new(),
-                cwd: None,
+                cwd: Some(fixture.path().to_path_buf()),
             },
             client_name: "stdio-test-client".to_string(),
             initialize_timeout: DEFAULT_REMOTE_EXEC_SERVER_INITIALIZE_TIMEOUT,
@@ -2790,6 +2797,7 @@ mod tests {
                     id: request.id,
                     result: serde_json::to_value(InitializeResponse {
                         session_id: "session-1".to_string(),
+                        checked_binary_file_read: false,
                         environment_info: None,
                     })
                     .expect("initialize response should serialize"),
@@ -2936,6 +2944,7 @@ mod tests {
                     id: request.id,
                     result: serde_json::to_value(InitializeResponse {
                         session_id: "session-1".to_string(),
+                        checked_binary_file_read: false,
                         environment_info: None,
                     })
                     .expect("initialize response should serialize"),
@@ -3236,6 +3245,13 @@ mod tests {
             HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
         );
         let client = remote.get().await?;
+        // The legacy server expects its first file RPC to be the write below.
+        assert!(
+            client
+                .fs_read_file_stream(&read_open.path, &sandbox)
+                .await?
+                .is_none()
+        );
         let fs = RemoteFileSystem::new(remote);
         // A source error precedes any legacy write, so the server must see only the complete file.
         let broken = futures::stream::iter([
@@ -3600,6 +3616,7 @@ mod tests {
                     id: request.id,
                     result: serde_json::to_value(InitializeResponse {
                         session_id: "session-1".to_string(),
+                        checked_binary_file_read: false,
                         environment_info: None,
                     })
                     .expect("initialize response should serialize"),
@@ -4046,6 +4063,7 @@ mod tests {
                     id: request.id,
                     result: serde_json::to_value(InitializeResponse {
                         session_id: "session-1".to_string(),
+                        checked_binary_file_read: false,
                         environment_info: None,
                     })
                     .expect("initialize response should serialize"),

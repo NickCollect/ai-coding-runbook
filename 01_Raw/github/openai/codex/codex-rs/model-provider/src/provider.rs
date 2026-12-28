@@ -258,12 +258,11 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
             let mut redirect_policy = ClientRedirectPolicy::Default;
             // Workspace routing can choose a different server. Keep forwarded credentials at the gateway.
             if provider_uses_first_party_auth_path(self.info())
-                && self
+                && !self
                     .info()
                     .gateway_oauth
                     .as_ref()
-                    .and_then(GatewayOAuthConfig::openai_delivery)
-                    .is_none()
+                    .is_some_and(GatewayOAuthConfig::forwards_credentials)
                 && self.info().supports_codex_backend_routes()
                 && let Some(auth) = auth.filter(|auth| auth.is_chatgpt_auth())
                 && let Some(auth_manager) = self.auth_manager()
@@ -572,8 +571,7 @@ impl ModelProvider for ConfiguredModelProvider {
             .info
             .gateway_oauth
             .as_ref()
-            .and_then(GatewayOAuthConfig::openai_delivery)
-            .is_some()
+            .is_some_and(GatewayOAuthConfig::forwards_credentials)
             && let ApiError::Transport(TransportError::Build(message)) = error
         {
             return CodexErr::InvalidRequest(message);
@@ -673,7 +671,13 @@ impl ModelProvider for ConfiguredModelProvider {
     {
         Box::pin(async move {
             let resolved = self.resolve_auth(scope).await?;
-            let provider = self.api_provider_for_auth(resolved.credential.as_ref())?;
+            let mut provider = self.api_provider_for_auth(resolved.credential.as_ref())?;
+            if codex_http_client::is_openai_api_url(&provider.base_url) {
+                provider.headers.insert(
+                    "version",
+                    http::HeaderValue::from_static(env!("CARGO_PKG_VERSION")),
+                );
+            }
             Ok((provider, resolved))
         })
     }

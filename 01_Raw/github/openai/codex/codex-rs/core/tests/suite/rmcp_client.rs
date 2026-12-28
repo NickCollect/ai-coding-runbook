@@ -122,7 +122,6 @@ use core_test_support::test_codex::test_codex;
 use core_test_support::test_codex::test_env;
 use core_test_support::test_codex::turn_permission_fields;
 use core_test_support::test_docker_container_name;
-use core_test_support::tracing::NamedTraceEvents;
 use core_test_support::wait_for_event;
 use core_test_support::wait_for_mcp_server;
 use http::StatusCode;
@@ -2029,8 +2028,26 @@ async fn startup_prewarm_connects_before_delayed_mcp_tools_then_reuses_socket(
         responses::ev_completed("turn-1"),
     ];
     let turn_during_discovery = scenario == PrewarmMcpScenario::TurnDuringDiscovery;
-    let mut claimed =
-        turn_during_discovery.then(|| NamedTraceEvents::subscribe("codex.startup_prewarm.claimed"));
+    // Only a real turn invokes this callback, under the catalog lock and before
+    // waiting for the delayed MCP server to finish starting.
+    #[derive(Default)]
+    struct ForegroundStep(tokio::sync::Notify);
+
+    impl codex_extension_api::TurnLifecycleContributor for ForegroundStep {
+        fn refresh_catalog_for_step<'a>(
+            &'a self,
+            _: codex_extension_api::CatalogRefreshInput<'a>,
+        ) -> codex_extension_api::ExtensionFuture<'a, bool> {
+            Box::pin(async move {
+                self.0.notify_one();
+                false
+            })
+        }
+    }
+
+    let foreground = Arc::new(ForegroundStep::default());
+    let mut extensions = codex_extension_api::ExtensionRegistryBuilder::new();
+    extensions.turn_lifecycle_contributor(foreground.clone());
     let requests = if turn_during_discovery {
         vec![turn_events]
     } else {
@@ -2046,6 +2063,7 @@ async fn startup_prewarm_connects_before_delayed_mcp_tools_then_reuses_socket(
     let command = stdio_server_bin()?;
     let service_tier = ServiceTier::Fast.request_value();
     let fixture = test_codex()
+        .with_extensions(Arc::new(extensions.build()))
         .with_model("gpt-5.4")
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
         .with_model_info_override("gpt-5.4", move |model| {
@@ -2110,9 +2128,11 @@ async fn startup_prewarm_connects_before_delayed_mcp_tools_then_reuses_socket(
             "the eager socket must close before MCP discovery is released"
         );
     }
-    if let Some(claimed) = &mut claimed {
+    if turn_during_discovery {
         fixture.start_text_turn("hello").await?;
-        claimed.next().await?;
+        tokio::time::timeout(Duration::from_secs(5), foreground.0.notified())
+            .await
+            .context("the first turn should start its own capture while MCP startup is blocked")?;
     }
     std::fs::write(
         fixture.workspace_path("allow-prewarm-mcp-initialize"),
@@ -3419,6 +3439,85 @@ async fn stdio_encrypted_content_responses_round_trip() -> anyhow::Result<()> {
         ]
     );
     server.verify().await;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn oversized_executor_reply_fails_only_that_call() -> anyhow::Result<()> {
+    skip_if_no_network!(Ok(()));
+
+    let server = start_mock_server().await;
+    // Always exercise executor stdio, even when the test runner defaults to local stdio.
+    let executor = core_test_support::exec_server::ExecServerProcess::start().await?;
+    let command = stdio_server_bin()?;
+    let dir = tempdir()?;
+    let starts = dir.path().join("process-starts");
+    let env = HashMap::from([
+        ("MCP_TEST_OVERSIZED_INVALID_IMAGE".into(), "1".into()),
+        (
+            "MCP_TEST_PROCESS_START_LOG".into(),
+            starts.to_string_lossy().into_owned(),
+        ),
+    ]);
+    let test = test_codex()
+        .with_exec_server_url(&executor.websocket_url)
+        .with_config(move |config| {
+            insert_mcp_server(
+                config,
+                "probe",
+                stdio_transport(command, Some(env), Vec::new()),
+                TestMcpServerOptions {
+                    environment_id: REMOTE_MCP_ENVIRONMENT.into(),
+                    ..Default::default()
+                },
+            );
+        })
+        .with_model_info_override("gpt-5.5", |model| {
+            model.tool_mode = Some(ToolMode::Direct);
+            model.supports_search_tool = false;
+            model.use_responses_lite = false;
+        })
+        .build(&server)
+        .await?;
+    wait_for_mcp_server(&test.codex, "probe").await?;
+    let initial_starts = fs::read_to_string(&starts)?;
+
+    let call = |id, tool, args| {
+        responses::sse(vec![
+            responses::ev_response_created(id),
+            responses::ev_function_call_with_namespace(id, "mcp__probe", tool, args),
+            responses::ev_completed(id),
+        ])
+    };
+    let model = responses::mount_sse_sequence(
+        &server,
+        vec![
+            call(
+                "large",
+                "image_scenario",
+                r#"{"scenario":"invalid_image_bytes_then_image"}"#,
+            ),
+            call("small", "echo", r#"{"message":"still here"}"#),
+            responses::sse_completed("done"),
+        ],
+    )
+    .await;
+    test.submit_text_turn("Show the image, then check the connection.")
+        .await?;
+
+    let requests = model.requests();
+    let [_, after_image, after_echo] = requests.as_slice() else {
+        anyhow::bail!("expected one model request per tool result");
+    };
+    let error = after_image.function_call_output("large")["output"].to_string();
+    assert!(error.contains("exceeded 8 MiB"), "{error}");
+    assert!(error.contains("may already have completed"), "{error}");
+    let echo = after_echo
+        .function_call_output_text("small")
+        .expect("echo output");
+    let output: Value = serde_json::from_str(split_wall_time_wrapped_output(&echo))?;
+    assert_eq!(output["echo"], "ECHOING: still here");
+    assert_eq!(fs::read_to_string(starts)?, initial_starts);
     Ok(())
 }
 

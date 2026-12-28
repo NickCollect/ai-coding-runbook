@@ -334,6 +334,9 @@ pub(crate) struct CloudTaskFocus {
     pub(crate) close_dock_id: Option<Uuid>,
 }
 
+pub(crate) type CloudReadRoute =
+    Result<Option<(OriginRequestHandle, std::sync::Weak<()>)>, &'static str>;
+
 pub(crate) struct OriginRequestHandle(pub(crate) codex_app_server_client::AppServerRequestHandle);
 
 impl std::fmt::Debug for OriginRequestHandle {
@@ -593,8 +596,8 @@ pub(crate) enum AppEvent {
         focused_thread: ThreadId,
         request: uuid::Uuid,
         original_path: codex_app_server_client::AppServerPath,
-        path: std::result::Result<codex_utils_path_uri::PathUri, String>,
-        location: Option<crate::markdown_render::SourceLocation>,
+        path: std::result::Result<crate::app_server_session::fs::ResolvedDocument, String>,
+        target: crate::markdown_render::PreviewTarget,
     },
     SidebarDocumentLoaded {
         backend_id: crate::backend_id::BackendId,
@@ -690,6 +693,7 @@ pub(crate) enum AppEvent {
     /// Open the filename prompt for an on-demand Markdown transcript export.
     OpenTranscriptExportFilePrompt {
         alternative_to: Option<PathBuf>,
+        loaded_only: bool,
     },
     /// Open retained warnings without changing the draft or transcript position.
     OpenWarnings,
@@ -707,9 +711,10 @@ pub(crate) enum AppEvent {
         kept: Vec<crate::history_cell::WarningEntry>,
     },
 
-    /// Export all current-thread history to the selected destination.
+    /// Never widen a live export to older pages if the turn ends in a prompt.
     ExportTranscript {
         destination: TranscriptExportDestination,
+        loaded_only: bool,
     },
 
     /// Select a response or block directly in the owned transcript.
@@ -837,12 +842,28 @@ pub(crate) enum AppEvent {
         cloud_environment: Option<codex_app_server_client::SavedEnvironment>,
     },
 
+    /// Resolve a local read after the app has processed any pending submission.
+    ResolveCloudTaskRead {
+        caller: ThreadKey,
+        target: ThreadId,
+        /// A retry after waiting for history must not inherit a new login.
+        cloud_epoch: Option<std::sync::Weak<()>>,
+        reply: tokio::sync::oneshot::Sender<CloudReadRoute>,
+    },
+
     /// Register a tool-created or resumed background thread and its overview metadata.
     DynamicToolThreadStarted {
         backend_id: Option<crate::backend_id::BackendId>,
         thread: Thread,
         task_tools_available: bool,
         registered: tokio::sync::oneshot::Sender<()>,
+    },
+
+    /// Release a failed background resume only if this connection has no other owner.
+    DynamicToolResumeFailed {
+        backend_id: Option<crate::backend_id::BackendId>,
+        thread_id: ThreadId,
+        release: tokio::sync::oneshot::Sender<crate::app_server_session::ResumeLock>,
     },
 
     /// Return a completed client-owned dynamic tool call to app server.
@@ -1009,9 +1030,10 @@ pub(crate) enum AppEvent {
         matches: Vec<FileMatch>,
     },
 
-    /// Same-host task results for the active unified mention query.
+    /// Task results for the active unified mention query, including connected Cloud chats.
     TaskSearchResult {
         thread_id: ThreadId,
+        cloud_epoch: Option<std::sync::Weak<()>>,
         query: String,
         matches: Vec<crate::task_mentions::TaskMention>,
     },
@@ -1433,14 +1455,8 @@ pub(crate) enum AppEvent {
         enabled: bool,
     },
 
-    /// Result of enabling or disabling a plugin.
-    PluginEnabledSet {
-        owner: BackendId,
-        cwd: PathBuf,
-        plugin_id: String,
-        enabled: bool,
-        result: Result<(), String>,
-    },
+    /// A hook or plugin write completed on its original connection.
+    ConfigToggleSaved(crate::app::config_toggles::Saved),
 
     /// Refresh plugin mention bindings from the current config.
     RefreshPluginMentions,
@@ -1575,7 +1591,12 @@ pub(crate) enum AppEvent {
         control: VoiceControl,
     },
     RealtimeConversationStateChanged,
-    ResetRemovedVoice(ThreadKey, ThreadId, tokio::sync::oneshot::Sender<bool>),
+    ResetRemovedVoice(
+        ThreadKey,
+        ThreadId,
+        Option<CancellationToken>,
+        tokio::sync::oneshot::Sender<bool>,
+    ),
     RealtimeSleepStopTimeout {
         thread_id: ThreadId,
         attempt_id: u64,
@@ -1608,6 +1629,7 @@ pub(crate) enum AppEvent {
         phase: Option<codex_protocol::models::MessagePhase>,
         interrupted_item: Option<(String, String)>,
         completed_item_id: Option<String>,
+        file_environment: Option<crate::terminal_hyperlinks::FileEnvironment>,
         source: String,
         copy_source: Option<String>,
         cwd: PathBuf,
@@ -1805,11 +1827,6 @@ pub(crate) enum AppEvent {
     },
     /// Switch models and enable Daybreak for this thread without resending the refused request.
     SwitchToDaybreakModel {
-        thread_id: ThreadId,
-        model: String,
-    },
-    /// Disable Daybreak after explicit account-scoped metadata excludes it for the selected model.
-    DisableUnavailableDaybreak {
         thread_id: ThreadId,
         model: String,
     },
@@ -2020,13 +2037,6 @@ pub(crate) enum AppEvent {
     /// Trust the current definitions for one or more hooks by stable hook key.
     TrustHooks {
         updates: Vec<crate::hooks_rpc::HookTrustUpdate>,
-    },
-
-    /// Result of persisting hook enabled state.
-    HookEnabledSet {
-        key: String,
-        enabled: bool,
-        result: Result<(), String>,
     },
 
     /// Result of persisting hook trust state.

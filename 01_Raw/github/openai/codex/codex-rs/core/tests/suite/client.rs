@@ -1,5 +1,6 @@
 use codex_config::test_support::CloudConfigBundleFixture;
 use codex_config::types::AuthCredentialsStoreMode;
+use codex_core::CompositePluginProvider;
 use codex_core::ModelClient;
 use codex_core::NewThread;
 use codex_core::Prompt;
@@ -783,7 +784,21 @@ async fn response_item_ids_persist_across_resume_and_preserve_server_ids() -> an
         .clone()
         .expect("rollout path");
 
-    initial.submit_turn("before resume").await?;
+    let request = TurnInputRequest::user_input(vec![UserInput::Text {
+        text: "before resume".to_string(),
+        text_elements: Vec::new(),
+    }]);
+    let codex_core::TurnInputSubmission::Started {
+        user_item_uuid: Some(uuid),
+        ..
+    } = initial.codex.start_or_steer_turn(request).await?
+    else {
+        anyhow::bail!("expected a user item ID");
+    };
+    wait_for_event(&initial.codex, |event| {
+        matches!(event, EventMsg::TurnComplete(_))
+    })
+    .await;
     initial.codex.submit(Op::Shutdown).await?;
     wait_for_event(&initial.codex, |event| {
         matches!(event, EventMsg::ShutdownComplete)
@@ -796,13 +811,8 @@ async fn response_item_ids_persist_across_resume_and_preserve_server_ids() -> an
     let requests = response_mock.requests();
     assert_eq!(requests.len(), 2);
     let user_id = response_message_item_id(&requests[0], "user", "before resume");
-    let user_uuid = user_id
-        .strip_prefix("msg_")
-        .expect("message ID should have the Responses API prefix");
-    assert_eq!(
-        Uuid::parse_str(user_uuid)?.get_version(),
-        Some(uuid::Version::SortRand)
-    );
+    assert_eq!(uuid.get_version(), Some(uuid::Version::SortRand));
+    assert_eq!(user_id, format!("msg_input_{uuid}"));
     assert_eq!(
         response_message_item_id(&requests[1], "user", "before resume"),
         user_id
@@ -2236,6 +2246,7 @@ async fn prefers_apikey_when_config_prefers_apikey_even_with_chatgpt_tokens() {
             Arc::new(ModelCatalogSettings::disk(config.codex_home.to_path_buf())),
         ),
         codex_core::CodexAppsToolsCache::default(),
+        Arc::new(CompositePluginProvider::local_and_remote()),
         SessionSource::Exec,
         Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
         empty_extension_registry(),
@@ -2841,11 +2852,23 @@ async fn omits_environment_context_when_configured_off() {
 #[cfg(windows)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn powershell_shell_version_is_model_visible_only_when_enabled() -> anyhow::Result<()> {
-    core_test_support::skip_if_remote!(Ok(()), "requires local Windows PowerShell execution");
+    core_test_support::skip_if_remote!(Ok(()), "shell version is only probed for local shells");
 
-    let shell_path = codex_shell_command::powershell::try_find_powershell_executable_blocking()
-        .ok_or_else(|| anyhow::anyhow!("Windows PowerShell is unavailable"))?
-        .to_path_buf();
+    // Exercise the real version probe and rendering without depending on how quickly the host
+    // can cold-start Windows PowerShell within the production probe's best-effort deadline.
+    let fixture = TempDir::new()?;
+    let shell_path = fixture.path().join("powershell.cmd");
+    std::fs::write(
+        &shell_path,
+        concat!(
+            "@echo off\r\n",
+            "if not \"%~1\"==\"-NoProfile\" exit /b 1\r\n",
+            "if not \"%~2\"==\"-NonInteractive\" exit /b 1\r\n",
+            "if not \"%~3\"==\"-Command\" exit /b 1\r\n",
+            "if not \"%~4\"==\"$PSVersionTable.PSVersion.ToString()\" exit /b 1\r\n",
+            "echo 7.42.1\r\n",
+        ),
+    )?;
     for enabled in [false, true] {
         let server = MockServer::start().await;
         let response = mount_sse_once(&server, sse(vec![ev_completed("done")])).await;
@@ -2871,8 +2894,13 @@ async fn powershell_shell_version_is_model_visible_only_when_enabled() -> anyhow
             "user",
             "<shell>powershell</shell>"
         ));
+        let version_marker = if enabled {
+            "<shell_version>7.42</shell_version>"
+        } else {
+            "<shell_version"
+        };
         assert_eq!(
-            message_input_text_contains(&request, "user", "<shell_version>5.1</shell_version>"),
+            message_input_text_contains(&request, "user", version_marker),
             enabled,
             "PowerShell shell version must follow its feature flag"
         );

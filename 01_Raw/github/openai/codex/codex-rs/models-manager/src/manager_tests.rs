@@ -380,6 +380,7 @@ async fn file_cache_implements_models_cache_contract() {
         models: vec![ModelInfo {
             available_access_programs: Some(ModelAccessPrograms {
                 daybreak_availability: DaybreakAvailability::EnrollmentRequired,
+                has_unknown_cyber_programs: false,
                 cyber: vec![CyberAccessProgram::Standard],
             }),
             ..remote_model("file-cached", "File Cached", /*priority*/ 0)
@@ -1106,12 +1107,18 @@ async fn get_model_info_rejects_multi_segment_namespace_suffix_matching() {
 
 #[tokio::test]
 async fn fresh_provider_models_requires_a_current_unexpired_provider_snapshot() {
-    let catalog = vec![remote_model_with_visibility(
+    let mut model = remote_model_with_visibility(
         "provider-only",
         "Provider only",
         /*priority*/ 1,
         "hide",
-    )];
+    );
+    model.available_access_programs = Some(ModelAccessPrograms {
+        cyber: vec![CyberAccessProgram::Standard],
+        daybreak_availability: DaybreakAvailability::UnavailableForModel,
+        has_unknown_cyber_programs: false,
+    });
+    let catalog = vec![model.clone()];
     let home = tempdir().expect("temp dir");
     let endpoint = TestModelsEndpoint::new(vec![catalog.clone()]);
     let manager = openai_manager_for_tests(home.path().to_path_buf(), endpoint.clone());
@@ -1123,17 +1130,20 @@ async fn fresh_provider_models_requires_a_current_unexpired_provider_snapshot() 
         .expect("refresh");
     // The ordinary picker merges this hidden-only catalog with bundled models.
     assert_eq!(manager.fresh_provider_models(), Some(catalog));
+    assert!(manager.confirms_access_programs(&model));
     manager.catalog_updates.send_modify(|catalog| {
         let update = Arc::get_mut(catalog.as_mut().unwrap()).unwrap();
         update.identity = "another-account".into();
     });
     assert_eq!(manager.fresh_provider_models(), None);
+    assert!(!manager.confirms_access_programs(&model));
     manager.catalog_updates.send_modify(|catalog| {
         let update = Arc::get_mut(catalog.as_mut().unwrap()).unwrap();
         update.identity = endpoint.identity().unwrap();
         update.fetched_at = Utc::now() - chrono::Duration::hours(1);
     });
     assert_eq!(manager.fresh_provider_models(), None);
+    assert!(!manager.confirms_access_programs(&model));
     assert_eq!(endpoint.fetch_count(), 1);
 }
 
@@ -1612,6 +1622,7 @@ async fn online_refresh_updates_access_programs_with_unchanged_etag() {
     let granted_model = ModelInfo {
         available_access_programs: Some(ModelAccessPrograms {
             daybreak_availability: Default::default(),
+            has_unknown_cyber_programs: false,
             cyber: vec![
                 CyberAccessProgram::Standard,
                 CyberAccessProgram::DaybreakBlue,
@@ -1623,6 +1634,7 @@ async fn online_refresh_updates_access_programs_with_unchanged_etag() {
         available_access_programs: Some(ModelAccessPrograms {
             cyber: Vec::new(),
             daybreak_availability: Default::default(),
+            has_unknown_cyber_programs: false,
         }),
         ..granted_model.clone()
     };
@@ -1636,7 +1648,7 @@ async fn online_refresh_updates_access_programs_with_unchanged_etag() {
     let manager = openai_manager_for_tests(codex_home.path().to_path_buf(), endpoint.clone());
 
     // Caller-specific access can change without changing the catalog ETag.
-    for model in [granted_model, revoked_model] {
+    for model in [granted_model.clone(), revoked_model] {
         let mut expected = ModelPreset::from(model.clone());
         expected.is_default = true;
         assert_eq!(
@@ -1646,6 +1658,10 @@ async fn online_refresh_updates_access_programs_with_unchanged_etag() {
             vec![expected.clone()]
         );
         assert_eq!(manager.fresh_provider_models(), Some(vec![model.clone()]));
+        assert_eq!(
+            manager.confirms_access_programs(&granted_model),
+            model == granted_model
+        );
         assert_eq!(manager.get_remote_models().await, vec![model]);
         assert_eq!(
             manager.remote_models.read().await.entry.etag.as_deref(),
@@ -1673,6 +1689,7 @@ async fn online_refresh_updates_access_programs_with_unchanged_etag() {
         );
         assert_eq!(cache_endpoint.fetch_count(), 0);
         assert_eq!(cache_manager.fresh_provider_models(), None);
+        assert!(!cache_manager.confirms_access_programs(&granted_model));
         assert_eq!(
             cache_manager
                 .remote_models
@@ -2185,6 +2202,51 @@ async fn catalog_lookup_records_one_final_outcome_per_caller() {
         ]
     );
     assert_eq!(endpoint.fetch_count(), 2);
+}
+
+fn gateway_revoking_access() -> TestModelsEndpoint {
+    TestModelsEndpoint {
+        supports_gateway_catalog: true,
+        responses: Mutex::new(
+            [
+                Ok(vec![remote_model(
+                    "private", "Private", /*priority*/ 0,
+                )]),
+                Err(catalog_http_error(/*status*/ 403)),
+                Err(CodexErr::RequestTimeout),
+            ]
+            .into(),
+        ),
+        ..TestModelsEndpoint::default()
+    }
+}
+
+#[tokio::test]
+async fn gateway_denial_wins_over_a_concurrent_cache_read() {
+    let manager = OpenAiModelsManager::new_with_cache(
+        Arc::new(TestModelsCache::default()),
+        Arc::new(gateway_revoking_access()),
+        /*auth_manager*/ None,
+    );
+    manager
+        .raw_model_catalog(RefreshStrategy::Online, DEFAULT_HTTP_CLIENT_FACTORY)
+        .await;
+
+    // Queue the picker's initial read first. Releasing the lock lets the
+    // turn queue its denial before the picker can publish the old disk entry.
+    let guard = manager.remote_models.write().await;
+    let (picker, ()) = tokio::join!(
+        biased;
+        manager.raw_model_catalog(RefreshStrategy::OnlineIfUncached, DEFAULT_HTTP_CLIENT_FACTORY),
+        async {
+            drop(guard);
+            apply_hint(&manager, EtagHint::Catalog("changed".into())).await;
+        }
+    );
+
+    let bundled = load_remote_models_from_file().unwrap();
+    assert_eq!(picker.models, bundled);
+    assert_eq!(manager.get_remote_models().await, bundled);
 }
 
 #[tokio::test]
