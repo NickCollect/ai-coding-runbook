@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/claude_code/managed_settings/rbac_groups/set
-fetched_at: 2026-12-21T06:41:54.196233+00:00
+fetched_at: 2026-12-28T07:38:11.369924+00:00
 fetch_method: mintlify_md
 ---
 
@@ -152,6 +152,10 @@ A write that returns `503` may have applied. Retrying it is safe.
   - `"mcp-client-2026-11-21"`
 
   - `"platform-efs-attestation-2026-11-05"`
+
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

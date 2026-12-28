@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/files
-fetched_at: 2026-12-21T06:41:50.765435+00:00
+fetched_at: 2026-12-28T07:38:05.416684+00:00
 fetch_method: mintlify_md
 ---
 
@@ -138,6 +138,10 @@ Upload File
   - `"mcp-client-2026-11-21"`
 
   - `"platform-efs-attestation-2026-11-05"`
+
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -278,6 +282,37 @@ curl https://api.anthropic.com/v1/files \
     "type": "session"
   }
 }
+```
+
+### Example (Claude Platform on AWS)
+
+```bash
+curl https://aws-external-anthropic.$AWS_REGION.api.aws/v1/files \
+    -H 'Content-Type: multipart/form-data' \
+    -H 'anthropic-version: 2026-10-21' \
+    -H "Authorization: Bearer $ANTHROPIC_AWS_API_KEY" \
+    -H "anthropic-workspace-id: $ANTHROPIC_AWS_WORKSPACE_ID" \
+    -F 'file=@/path/to/file'
+```
+
+### Example (Google Cloud, Anthropic managed)
+
+```bash
+curl https://claude.googleapis.com/v1/projects/$ANTHROPIC_GOOGLE_CLOUD_PROJECT/locations/global/workspaces/$ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID/invoke/v1/files \
+    -H 'Content-Type: multipart/form-data' \
+    -H 'anthropic-version: 2026-10-21' \
+    -H "Authorization: Bearer $(gcloud auth application-default print-access-token)" \
+    -F 'file=@/path/to/file'
+```
+
+### Example (Microsoft Foundry)
+
+```bash
+curl https://$ANTHROPIC_FOUNDRY_RESOURCE.services.ai.azure.com/anthropic/v1/files \
+    -H 'Content-Type: multipart/form-data' \
+    -H 'anthropic-version: 2026-10-21' \
+    -H "api-key: $ANTHROPIC_FOUNDRY_API_KEY" \
+    -F 'file=@/path/to/file'
 ```
 
 ## List Files
@@ -430,6 +465,10 @@ List Files
 
   - `"platform-efs-attestation-2026-11-05"`
 
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
 - `"anthropic-workspace-id": optional string`
@@ -560,6 +599,33 @@ curl https://api.anthropic.com/v1/files \
   ],
   "next_page": "next_page"
 }
+```
+
+### Example (Claude Platform on AWS)
+
+```bash
+curl https://aws-external-anthropic.$AWS_REGION.api.aws/v1/files \
+    -H 'anthropic-version: 2026-10-21' \
+    --aws-sigv4 "aws:amz:$AWS_REGION:aws-external-anthropic" \
+    --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" \
+    -H "x-amz-security-token: $AWS_SESSION_TOKEN" \
+    -H "anthropic-workspace-id: $ANTHROPIC_AWS_WORKSPACE_ID"
+```
+
+### Example (Google Cloud, Anthropic managed)
+
+```bash
+curl https://claude.googleapis.com/v1/projects/$ANTHROPIC_GOOGLE_CLOUD_PROJECT/locations/global/workspaces/$ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID/invoke/v1/files \
+    -H 'anthropic-version: 2026-10-21' \
+    -H "Authorization: Bearer $(gcloud auth application-default print-access-token)"
+```
+
+### Example (Microsoft Foundry)
+
+```bash
+curl https://$ANTHROPIC_FOUNDRY_RESOURCE.services.ai.azure.com/anthropic/v1/files \
+    -H 'anthropic-version: 2026-10-21' \
+    -H "api-key: $ANTHROPIC_FOUNDRY_API_KEY"
 ```
 
 ## Download File
@@ -696,6 +762,10 @@ Download File
 
   - `"platform-efs-attestation-2026-11-05"`
 
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
 - `"anthropic-workspace-id": optional string`
@@ -740,6 +810,33 @@ Each code below is the value of `error.details.error_code` in the response body.
 curl https://api.anthropic.com/v1/files/$FILE_ID/content \
     -H 'anthropic-version: 2026-10-21' \
     -H "Authorization: Bearer $ANTHROPIC_API_KEY"
+```
+
+### Example (Claude Platform on AWS)
+
+```bash
+curl https://aws-external-anthropic.$AWS_REGION.api.aws/v1/files/$FILE_ID/content \
+    -H 'anthropic-version: 2026-10-21' \
+    --aws-sigv4 "aws:amz:$AWS_REGION:aws-external-anthropic" \
+    --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" \
+    -H "x-amz-security-token: $AWS_SESSION_TOKEN" \
+    -H "anthropic-workspace-id: $ANTHROPIC_AWS_WORKSPACE_ID"
+```
+
+### Example (Google Cloud, Anthropic managed)
+
+```bash
+curl https://claude.googleapis.com/v1/projects/$ANTHROPIC_GOOGLE_CLOUD_PROJECT/locations/global/workspaces/$ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID/invoke/v1/files/$FILE_ID/content \
+    -H 'anthropic-version: 2026-10-21' \
+    -H "Authorization: Bearer $(gcloud auth application-default print-access-token)"
+```
+
+### Example (Microsoft Foundry)
+
+```bash
+curl https://$ANTHROPIC_FOUNDRY_RESOURCE.services.ai.azure.com/anthropic/v1/files/$FILE_ID/content \
+    -H 'anthropic-version: 2026-10-21' \
+    -H "api-key: $ANTHROPIC_FOUNDRY_API_KEY"
 ```
 
 ## Get File Metadata
@@ -876,6 +973,10 @@ Get File Metadata
 
   - `"platform-efs-attestation-2026-11-05"`
 
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
 - `"anthropic-workspace-id": optional string`
@@ -995,6 +1096,33 @@ curl https://api.anthropic.com/v1/files/$FILE_ID \
     "type": "session"
   }
 }
+```
+
+### Example (Claude Platform on AWS)
+
+```bash
+curl https://aws-external-anthropic.$AWS_REGION.api.aws/v1/files/$FILE_ID \
+    -H 'anthropic-version: 2026-10-21' \
+    --aws-sigv4 "aws:amz:$AWS_REGION:aws-external-anthropic" \
+    --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" \
+    -H "x-amz-security-token: $AWS_SESSION_TOKEN" \
+    -H "anthropic-workspace-id: $ANTHROPIC_AWS_WORKSPACE_ID"
+```
+
+### Example (Google Cloud, Anthropic managed)
+
+```bash
+curl https://claude.googleapis.com/v1/projects/$ANTHROPIC_GOOGLE_CLOUD_PROJECT/locations/global/workspaces/$ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID/invoke/v1/files/$FILE_ID \
+    -H 'anthropic-version: 2026-10-21' \
+    -H "Authorization: Bearer $(gcloud auth application-default print-access-token)"
+```
+
+### Example (Microsoft Foundry)
+
+```bash
+curl https://$ANTHROPIC_FOUNDRY_RESOURCE.services.ai.azure.com/anthropic/v1/files/$FILE_ID \
+    -H 'anthropic-version: 2026-10-21' \
+    -H "api-key: $ANTHROPIC_FOUNDRY_API_KEY"
 ```
 
 ## Delete File
@@ -1131,6 +1259,10 @@ Delete File
 
   - `"platform-efs-attestation-2026-11-05"`
 
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
 - `"anthropic-workspace-id": optional string`
@@ -1193,6 +1325,36 @@ curl https://api.anthropic.com/v1/files/$FILE_ID \
   "id": "file_011CNha8iCJcU1wXNR6q4V8w",
   "type": "file_deleted"
 }
+```
+
+### Example (Claude Platform on AWS)
+
+```bash
+curl https://aws-external-anthropic.$AWS_REGION.api.aws/v1/files/$FILE_ID \
+    -X DELETE \
+    -H 'anthropic-version: 2026-10-21' \
+    --aws-sigv4 "aws:amz:$AWS_REGION:aws-external-anthropic" \
+    --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" \
+    -H "x-amz-security-token: $AWS_SESSION_TOKEN" \
+    -H "anthropic-workspace-id: $ANTHROPIC_AWS_WORKSPACE_ID"
+```
+
+### Example (Google Cloud, Anthropic managed)
+
+```bash
+curl https://claude.googleapis.com/v1/projects/$ANTHROPIC_GOOGLE_CLOUD_PROJECT/locations/global/workspaces/$ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID/invoke/v1/files/$FILE_ID \
+    -X DELETE \
+    -H 'anthropic-version: 2026-10-21' \
+    -H "Authorization: Bearer $(gcloud auth application-default print-access-token)"
+```
+
+### Example (Microsoft Foundry)
+
+```bash
+curl https://$ANTHROPIC_FOUNDRY_RESOURCE.services.ai.azure.com/anthropic/v1/files/$FILE_ID \
+    -X DELETE \
+    -H 'anthropic-version: 2026-10-21' \
+    -H "api-key: $ANTHROPIC_FOUNDRY_API_KEY"
 ```
 
 ## Domain types

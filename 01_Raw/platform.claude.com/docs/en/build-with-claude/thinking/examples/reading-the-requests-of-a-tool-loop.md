@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/thinking/examples/reading-the-requests-of-a-tool-loop
-fetched_at: 2026-12-21T06:41:40.377201+00:00
+fetched_at: 2026-12-28T07:37:47.098175+00:00
 fetch_method: mintlify_md
 ---
 
@@ -21,8 +21,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -50,7 +52,7 @@ The request defines the tool and asks the question.
 
 ```json Request
 {
-  "model": "claude-opus-5-5",
+  "model": "claude-opus-5-6",
   "max_tokens": 4096,
   "tools": [
     {
@@ -82,7 +84,7 @@ Claude thinks, calls the tool, and stops.
       "input": { "city": "San Francisco" }
     }
   ],
-  "model": "claude-opus-5-5",
+  "model": "claude-opus-5-6",
   "stop_reason": "tool_use",
   "usage": { "input_tokens": 610, "output_tokens": 74 }
 }
@@ -94,7 +96,7 @@ The request repeats everything, then adds the responseâ€™s content and the toolâ
 
 ```json Request
 {
-  "model": "claude-opus-5-5",
+  "model": "claude-opus-5-6",
   "max_tokens": 4096,
   "tools": [
     {
@@ -140,7 +142,7 @@ The request repeats everything, then adds the responseâ€™s content and the toolâ
   "id": "msg_018gCsTGsXkYJVqYPxTgDHBU",
   "role": "assistant",
   "content": [{ "type": "text", "text": "Bring a windbreaker, sunglasses, and water." }],
-  "model": "claude-opus-5-5",
+  "model": "claude-opus-5-6",
   "stop_reason": "end_turn",
   "usage": { "input_tokens": 720, "output_tokens": 41 }
 }

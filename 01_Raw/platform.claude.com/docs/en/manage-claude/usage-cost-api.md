@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/usage-cost-api
-fetched_at: 2026-12-21T06:41:43.822949+00:00
+fetched_at: 2026-12-28T07:37:54.074250+00:00
 fetch_method: mintlify_md
 ---
 
@@ -144,7 +144,7 @@ bucket_width=1d" \
 curl "https://api.anthropic.com/v1/organizations/usage_report/messages?\
 starting_at=2025-01-15T00:00:00Z&\
 ending_at=2025-01-15T23:59:59Z&\
-models[]=claude-opus-5-5&\
+models[]=claude-opus-5-6&\
 service_tiers[]=batch&\
 context_window[]=0-200k&\
 bucket_width=1h" \

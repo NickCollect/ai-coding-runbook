@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/files
-fetched_at: 2026-12-21T06:41:41.397814+00:00
+fetched_at: 2026-12-28T07:37:48.739892+00:00
 fetch_method: mintlify_md
 ---
 
@@ -21,8 +21,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -223,7 +225,7 @@ Once uploaded, reference the file by passing the `id` from the upload response a
     -H "anthropic-version: 2026-10-21" \
     -H "content-type: application/json" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 1024,
       "messages": [
         {
@@ -248,7 +250,7 @@ Once uploaded, reference the file by passing the `id` from the upload response a
 
   ```bash CLI
   ant messages create <<YAML
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1024
   messages:
     - role: user
@@ -264,7 +266,7 @@ Once uploaded, reference the file by passing the `id` from the upload response a
 
   ```python Python
   response = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[
           {
@@ -287,7 +289,7 @@ Once uploaded, reference the file by passing the `id` from the upload response a
 
   ```typescript TypeScript
   const response = await client.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     messages: [
       {
@@ -316,7 +318,7 @@ Once uploaded, reference the file by passing the `id` from the upload response a
   var response = await client.Messages.Create(
       new MessageCreateParams
       {
-          Model = Model.ClaudeOpus5_5,
+          Model = Model.ClaudeOpus5_6,
           MaxTokens = 1024,
           Messages =
           [
@@ -340,7 +342,7 @@ Once uploaded, reference the file by passing the `id` from the upload response a
   ```go Go
   msg, err := client.Messages.New(context.Background(),
   	anthropic.MessageNewParams{
-  		Model:     anthropic.ModelClaudeOpus5_5,
+  		Model:     anthropic.ModelClaudeOpus5_6,
   		MaxTokens: 1024,
   		Messages: []anthropic.MessageParam{
   			anthropic.NewUserMessage(
@@ -360,7 +362,7 @@ Once uploaded, reference the file by passing the `id` from the upload response a
 
   ```java Java
   MessageCreateParams params = MessageCreateParams.builder()
-      .model(Model.CLAUDE_OPUS_5_5)
+      .model(Model.CLAUDE_OPUS_5_6)
       .maxTokens(1024)
       .addUserMessageOfContentBlockParams(List.of(
           ContentBlockParam.ofText(TextBlockParam.builder()
@@ -394,7 +396,7 @@ Once uploaded, reference the file by passing the `id` from the upload response a
               ],
           ],
       ],
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
   );
 
   echo $response;
@@ -402,7 +404,7 @@ Once uploaded, reference the file by passing the `id` from the upload response a
 
   ```ruby Ruby
   response = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     messages: [
       {
@@ -430,7 +432,7 @@ Once uploaded, reference the file by passing the `id` from the upload response a
       DocumentBlockParam::from_file_id(&file_id).into(),
   ]);
   let params = MessageCreateParams::builder()
-      .model(Model::ClaudeOpus5_5)
+      .model(Model::ClaudeOpus5_6)
       .max_tokens(1024)
       .messages([question])
       .build();
@@ -509,7 +511,7 @@ The following examples read a text file and send its contents as plain text:
     -H "anthropic-version: 2026-10-21" \
     -d @- <<EOF
   {
-    "model": "claude-opus-5-5",
+    "model": "claude-opus-5-6",
     "max_tokens": 1024,
     "messages": [
       {
@@ -527,7 +529,7 @@ The following examples read a text file and send its contents as plain text:
 
   ```bash CLI
   # The "@./path" reference inlines the file contents directly into the field.
-  ant messages create --model claude-opus-5-5 --max-tokens 1024 <<'YAML'
+  ant messages create --model claude-opus-5-6 --max-tokens 1024 <<'YAML'
   messages:
     - role: user
       content:
@@ -548,7 +550,7 @@ The following examples read a text file and send its contents as plain text:
       text_content = f.read()
 
   response = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[
           {
@@ -581,7 +583,7 @@ The following examples read a text file and send its contents as plain text:
   const textContent = await fs.readFile("document.txt", "utf-8");
 
   const response = await client.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     messages: [
       {
@@ -612,7 +614,7 @@ The following examples read a text file and send its contents as plain text:
 
   var parameters = new MessageCreateParams
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Messages = [new UserMessageParam
       {
@@ -646,7 +648,7 @@ The following examples read a text file and send its contents as plain text:
   }
 
   response, err := client.Messages.New(context.TODO(), anthropic.MessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1024,
   	Messages: []anthropic.MessageParam{
   		anthropic.NewUserMessage(anthropic.NewTextBlock(
@@ -672,7 +674,7 @@ The following examples read a text file and send its contents as plain text:
   String textContent = Files.readString(Path.of("document.txt"));
 
   MessageCreateParams params = MessageCreateParams.builder()
-      .model(Model.CLAUDE_OPUS_5_5)
+      .model(Model.CLAUDE_OPUS_5_6)
       .maxTokens(1024L)
       .addUserMessage(
           """
@@ -716,7 +718,7 @@ The following examples read a text file and send its contents as plain text:
               ]
           ]
       ],
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
   );
 
   foreach ($message->content as $block) {
@@ -733,7 +735,7 @@ The following examples read a text file and send its contents as plain text:
   text_content = File.read("document.txt")
 
   message = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     messages: [
       {
@@ -777,7 +779,7 @@ The following examples read a text file and send its contents as plain text:
   Please summarize this document."
       ));
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(1024)
           .messages([question])
           .build();

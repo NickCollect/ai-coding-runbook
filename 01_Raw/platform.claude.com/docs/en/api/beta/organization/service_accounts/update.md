@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/service_accounts/update
-fetched_at: 2026-12-21T06:41:52.025310+00:00
+fetched_at: 2026-12-28T07:38:07.349922+00:00
 fetch_method: mintlify_md
 ---
 
@@ -19,8 +19,10 @@ Update a service account.
 
 Only `description` and `organization_role` are mutable; `name` cannot be
 changed. Archived service accounts cannot be updated; this returns 400.
-Setting `organization_role` to `admin` (even when unchanged) requires an
-interactive credential (a user OAuth token or a Console session).
+To set `organization_role` to `admin` (even when unchanged), you may need an
+interactive credential (a user OAuth token or a Console session). See
+[Permissions and
+constraints](https://platform.claude.com/docs/en/manage-claude/wif-admin-api?sdk_languages=http#permissions-and-constraints).
 
 ## Path parameters
 
@@ -149,6 +151,10 @@ interactive credential (a user OAuth token or a Console session).
   - `"mcp-client-2026-11-21"`
 
   - `"platform-efs-attestation-2026-11-05"`
+
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

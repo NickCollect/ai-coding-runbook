@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/thinking/turn-off
-fetched_at: 2026-12-21T06:41:40.305288+00:00
+fetched_at: 2026-12-28T07:37:46.955791+00:00
 fetch_method: mintlify_md
 ---
 
@@ -62,7 +62,7 @@ Turn off thinking when you:
 * Have measured that a short task is still too slow at `low` effort
 * Run code that was built and tested with no thinking, until you can test it again
 
-Lower [effort](https://platform.claude.com/docs/en/build-with-claude/effort) when you want faster or cheaper responses, because Claude can still think about the rare hard request. When you only want to hide thinking text from users, set `display` to `"omitted"`, one of the [display values](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration#display-values) in Thinking configuration.
+Lower [effort](https://platform.claude.com/docs/en/build-with-claude/effort) when you want faster or cheaper responses, because Claude can still think about the rare hard request. When you only want to hide thinking text from users, set `display` to `"omitted"`, one of the [display values](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration#display-values) in Thinking configuration. Claude Sonnet 5.6 always thinks. To move to it from thinking off, [start at `low` effort](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide#turn-off-up-front-thinking).
 
 Turning off thinking is available only on the Messages API. With Managed Agents, lower [effort](https://platform.claude.com/docs/en/build-with-claude/effort) on the agent’s model.
 
@@ -706,6 +706,7 @@ Turning off thinking is available on select models and eligible for zero data re
 | Item | Zero data retention | HIPAA |
 | ----- | ----- | ----- |
 | Status | Eligible (restrictions apply to [Covered Models](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements)) | Eligible |
+| Details | — | Thinking titles aren’t HIPAA eligible. A request from a HIPAA-enabled organization that sends the `thinking-display-titles-2026-12-01` beta header returns a 400 error. |
 
 Applicable endpoints:
 

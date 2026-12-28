@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/organization/federation/rules/create
-fetched_at: 2026-12-07T09:17:21.923138+00:00
+fetched_at: 2026-12-28T07:38:00.673003+00:00
 fetch_method: mintlify_md
 ---
 
@@ -27,9 +27,11 @@ Rules on well-known shared issuers (GitHub Actions, GitLab, Buildkite,
 Terraform Cloud, Google) must constrain tenant identity via an
 identity-bearing claim, a tenant-pinning subject prefix (such as
 `repo:YOUR_ORG/...`), or a CEL condition referencing one of those
-identity claims (e.g. `claims.repository_owner`). OAuth callers may only
+identity claims (e.g. `claims.repository_owner`). With an OAuth token, you can
 manage rules whose `oauth_scope` is `workspace:developer` or
-`workspace:inference`; other scopes require a Console session.
+`workspace:inference`. For other scopes, you may need a Console session. See
+[Permissions and
+constraints](https://platform.claude.com/docs/en/manage-claude/wif-admin-api?sdk_languages=http#permissions-and-constraints).
 
 ## Headers
 
@@ -79,7 +81,7 @@ manage rules whose `oauth_scope` is `workspace:developer` or
 
 - `oauth_scope: string`
 
-  Space-separated OAuth scopes. OAuth callers may only set `workspace:developer` or `workspace:inference`; other scopes (such as `org:admin`) require a Console session.
+  Space-separated OAuth scopes. With an OAuth token, you can set `workspace:developer` or `workspace:inference`. To set other scopes, such as `org:admin`, you may need a Console session. See [Permissions and constraints](https://platform.claude.com/docs/en/manage-claude/wif-admin-api?sdk_languages=http#permissions-and-constraints).
 
   minLength: 1
 

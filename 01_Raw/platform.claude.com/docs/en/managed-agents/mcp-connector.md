@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/mcp-connector
-fetched_at: 2026-12-21T06:41:42.024634+00:00
+fetched_at: 2026-12-28T07:37:50.317191+00:00
 fetch_method: mintlify_md
 ---
 
@@ -25,8 +25,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -69,7 +71,7 @@ Each declared server also needs a matching `mcp_toolset` entry in the `tools` (c
     -H "content-type: application/json" \
     -d '{
       "name": "GitHub Assistant",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "mcp_servers": [
         {
           "type": "url",
@@ -93,7 +95,7 @@ Each declared server also needs a matching `mcp_toolset` entry in the `tools` (c
       ```markdown
       ---
       name: GitHub Assistant
-      model: claude-opus-5-5
+      model: claude-opus-5-6
       mcp_servers:
         - type: url
           name: github
@@ -110,7 +112,7 @@ Each declared server also needs a matching `mcp_toolset` entry in the `tools` (c
   ```python Python
   agent = client.beta.agents.create(
       name="GitHub Assistant",
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       mcp_servers=[
           {
               "type": "url",
@@ -128,7 +130,7 @@ Each declared server also needs a matching `mcp_toolset` entry in the `tools` (c
   ```typescript TypeScript
   const agent = await client.beta.agents.create({
     name: "GitHub Assistant",
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     mcp_servers: [
       {
         type: "url",
@@ -147,7 +149,7 @@ Each declared server also needs a matching `mcp_toolset` entry in the `tools` (c
   var agent = await client.Beta.Agents.Create(new()
   {
       Name = "GitHub Assistant",
-      Model = BetaManagedAgentsModel.ClaudeOpus5_5,
+      Model = BetaManagedAgentsModel.ClaudeOpus5_6,
       McpServers =
       [
           new() { Name = "github", Url = "https://api.githubcopilot.com/mcp/" },
@@ -164,7 +166,7 @@ Each declared server also needs a matching `mcp_toolset` entry in the `tools` (c
   agent, err := client.Beta.Agents.New(ctx, anthropic.BetaAgentNewParams{
   	Name: "GitHub Assistant",
   	Model: anthropic.BetaManagedAgentsModelConfigParams{
-  		ID: anthropic.BetaManagedAgentsModelClaudeOpus5_5,
+  		ID: anthropic.BetaManagedAgentsModelClaudeOpus5_6,
   	},
   	MCPServers: []anthropic.BetaManagedAgentsURLMCPServerParams{{
   		Name: "github",
@@ -190,7 +192,7 @@ Each declared server also needs a matching `mcp_toolset` entry in the `tools` (c
   var agent = client.beta().agents().create(
       AgentCreateParams.builder()
           .name("GitHub Assistant")
-          .model(BetaManagedAgentsModel.CLAUDE_OPUS_5_5)
+          .model(BetaManagedAgentsModel.CLAUDE_OPUS_5_6)
           .addMcpServer(
               BetaManagedAgentsUrlMcpServerParams.builder()
                   .name("github")
@@ -210,7 +212,7 @@ Each declared server also needs a matching `mcp_toolset` entry in the `tools` (c
   ```php PHP
   $agent = $client->beta->agents->create(
       name: 'GitHub Assistant',
-      model: BetaManagedAgentsModel::CLAUDE_OPUS_5_5,
+      model: BetaManagedAgentsModel::CLAUDE_OPUS_5_6,
       mcpServers: [
           BetaManagedAgentsURLMCPServerParams::with(
               name: 'github',
@@ -229,7 +231,7 @@ Each declared server also needs a matching `mcp_toolset` entry in the `tools` (c
   ```ruby Ruby
   agent = client.beta.agents.create(
     name: "GitHub Assistant",
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     mcp_servers: [
       {
         type: "url",
@@ -251,7 +253,7 @@ Each declared server also needs a matching `mcp_toolset` entry in the `tools` (c
       .build();
   let params = AgentCreateParams::builder()
       .name("GitHub Assistant")
-      .model(BetaManagedAgentsModel::ClaudeOpus5_5)
+      .model(BetaManagedAgentsModel::ClaudeOpus5_6)
       .add_mcp_server(server)
       .add_tool(BetaManagedAgentsAgentToolParams::agent_toolset_20260401())
       .add_tool(BetaManagedAgentsAgentToolParams::mcp_toolset("github"))
@@ -262,7 +264,7 @@ Each declared server also needs a matching `mcp_toolset` entry in the `tools` (c
   ```hcl Terraform
   resource "anthropic_beta_agent" "github_assistant" {
     name  = "GitHub Assistant"
-    model = { id = "claude-opus-5-5" }
+    model = { id = "claude-opus-5-6" }
     mcp_servers = [
       { url = { name = "github", url = "https://api.githubcopilot.com/mcp/" } },
     ]

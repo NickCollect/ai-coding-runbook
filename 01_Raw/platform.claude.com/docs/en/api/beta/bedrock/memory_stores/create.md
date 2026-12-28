@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/bedrock/memory_stores/create
-fetched_at: 2026-12-21T06:41:55.124530+00:00
+fetched_at: 2026-12-28T07:38:12.817372+00:00
 fetch_method: mintlify_md
 ---
 
@@ -136,6 +136,10 @@ Create a Memory Store
   - `"mcp-client-2026-11-21"`
 
   - `"platform-efs-attestation-2026-11-05"`
+
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

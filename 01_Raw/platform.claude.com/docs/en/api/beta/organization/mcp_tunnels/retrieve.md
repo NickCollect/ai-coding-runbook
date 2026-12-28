@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/mcp_tunnels/retrieve
-fetched_at: 2026-12-21T06:41:52.660211+00:00
+fetched_at: 2026-12-28T07:38:08.481797+00:00
 fetch_method: mintlify_md
 ---
 
@@ -147,6 +147,10 @@ Retrieve a single tunnel in the caller's organization by ID.
 
   - `"platform-efs-attestation-2026-11-05"`
 
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
 ## Returns
@@ -178,7 +182,8 @@ Retrieve a single tunnel in the caller's organization by ID.
 
   - `display_name: string or null`
 
-    Human-readable name for the Tunnel (1–255 characters), or `null` if unset.
+    Human-readable name for the Tunnel (1–255 characters), or `null` if unset or
+    withheld.
 
   - `domain: string`
 
@@ -190,6 +195,16 @@ Retrieve a single tunnel in the caller's organization by ID.
 
     ID of the Workspace this Tunnel belongs to. May be `null` for a Tunnel in
     the default Workspace. A Tunnel never moves to another Workspace.
+
+## Errors
+
+Any method can also return the general [HTTP errors](https://platform.claude.com/docs/en/api/errors?sdk_languages=http).
+
+Each code below is the value of `error.details.error_code` in the response body.
+
+- `sandbox_egress_restricted` (HTTP status 403)
+
+  The request came from a Claude sandbox with restricted network access, which is not allowed to make this request. Send it from outside the sandbox, or from a sandbox with unrestricted network access.
 
 ## Example
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/self-hosted-data-and-access
-fetched_at: 2026-12-21T06:41:42.733294+00:00
+fetched_at: 2026-12-28T07:37:51.763089+00:00
 fetch_method: mintlify_md
 ---
 
@@ -101,6 +101,8 @@ The server also keeps a record of each model reply, by default for 45 days, even
 Setting `store.model_request_retention_days` to `0` stops the records, and it permanently deletes them from your database, usually within 2 hours of the last restart. Backups keep their copies. Without the records, the server can’t find the session behind a reply. An earlier release fails to start with the setting, so [upgrade every server](https://platform.claude.com/docs/en/managed-agents/self-hosted/upgrade) to the latest release first. Then, set it and [restart your servers](https://platform.claude.com/docs/en/managed-agents/self-hosted/configuration-reference#apply-a-change-to-the-settings-file).
 
 Sessions and their history stay in your database until you delete them. The server doesn’t delete a session because of its age, archived or not. Deleting a session through the API removes the session and its history from your database, though the server keeps the session’s ID. The server can refuse the delete while a session is running. The delete doesn’t reach copies elsewhere, such as database backups, exported logs and traces, or what the agent wrote to a [memory store](https://platform.claude.com/docs/en/managed-agents/memory). On Kubernetes, the session’s `/workspace` volume can stay after the delete, as [Free a session’s volume](https://platform.claude.com/docs/en/managed-agents/self-hosted/kubernetes#free-a-sessions-volume) describes.
+
+On Docker Compose, each session’s `/workspace` files stay in a volume on the Docker host until [the stack removes that volume](https://platform.claude.com/docs/en/managed-agents/self-hosted/sandbox-files#how-long-files-last). A stopped stack removes no volumes. Everyone in the host’s `docker` group can read the files, including clones of private repositories.
 
 ### Terms for model calls
 

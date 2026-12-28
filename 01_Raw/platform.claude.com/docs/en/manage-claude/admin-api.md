@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/admin-api
-fetched_at: 2026-12-21T06:41:43.133980+00:00
+fetched_at: 2026-12-28T07:37:52.632862+00:00
 fetch_method: mintlify_md
 ---
 
@@ -25,7 +25,7 @@ If your company has a Claude Console organization, you can use the Admin API wit
 Claude Enterprise (claude.ai) organizations call the Admin API with an Enterprise Admin API key created in claude.ai. From this page, only the members, invites, and [organization info](https://platform.claude.com/docs/en/manage-claude/admin-api#accessing-organization-info) endpoints apply to them. Outside this page, they can also call the following APIs and endpoints:
 
 * The [Usage and Cost Analytics API](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api), which is in beta and takes a key with the `read:analytics` scope.
-* Enterprise-only endpoints: groups, custom-role reads, the [Spend Limits API](https://platform.claude.com/docs/en/manage-claude/spend-limits-api), and the [Plugins API](https://platform.claude.com/docs/en/manage-claude/plugins-api).
+* Enterprise-only endpoints: groups, custom-role reads, [Claude Academy enrollments](https://platform.claude.com/docs/en/manage-claude/academy-enrollments), the [Spend Limits API](https://platform.claude.com/docs/en/manage-claude/spend-limits-api), and the [Plugins API](https://platform.claude.com/docs/en/manage-claude/plugins-api).
 * The [Claude Tag API](https://platform.claude.com/docs/en/manage-claude/claude-tag-api), the [project tag endpoints](https://platform.claude.com/docs/en/manage-claude/project-tags), and the [Claude Code Managed Settings API](https://platform.claude.com/docs/en/api/beta/organization/claude_code/managed_settings), which are Enterprise-only and in beta.
 * The [IP allowlist endpoints](https://platform.claude.com/docs/en/manage-claude/ip-allowlist-api), which are in beta and are also available to Claude Console organizations.
 
@@ -277,7 +277,7 @@ To create an Admin API key for your organization type, see [Admin API keys and t
 
 ## How the Admin API works
 
-Authenticate with any credential from [Authentication](https://platform.claude.com/docs/en/manage-claude/admin-api#authentication), then manage the following resources:
+Authenticate with any credential from [Admin API authentication](https://platform.claude.com/docs/en/manage-claude/admin-api#authentication), then manage the following resources:
 
 * Organization members and their roles
 * Organization invites
@@ -2070,7 +2070,7 @@ Read the rate limits configured for your organization and its workspaces, and se
 
 ## Compliance API
 
-Retrieve audit and activity data for your organization with the [Compliance API](https://platform.claude.com/docs/en/manage-claude/compliance-api). Admin API keys can read only the Activity Feed. The exception is the [Safety Cases API](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/safety-cases-api#get-access): an Admin API key that you create while that API is available to your organization also reaches it. Through that API, the key can read flagged messages and respond to Safety Cases. For full access, see [Set up the Compliance API](https://platform.claude.com/docs/en/manage-claude/compliance-api-access).
+Retrieve audit and activity data for your organization with the [Compliance API](https://platform.claude.com/docs/en/manage-claude/compliance-api). A Console Admin API key reaches only part of that API. To compare the key types, see [Which key do you need?](https://platform.claude.com/docs/en/manage-claude/compliance-api-access#which-key-do-you-need) on the Compliance API setup page.
 
 ## Organization webhooks
 
@@ -2078,7 +2078,7 @@ Register webhook endpoints for events about enforcement actions on your organiza
 
 ## Cloud platforms
 
-On the following cloud platforms, send requests to the platform’s base URL. Use the platform’s credentials instead of the ones under [Authentication](https://platform.claude.com/docs/en/manage-claude/admin-api#authentication).
+On the following cloud platforms, send requests to the platform’s base URL. Use the platform’s credentials instead of the ones under [Admin API authentication](https://platform.claude.com/docs/en/manage-claude/admin-api#authentication).
 
 On [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), only these Admin API endpoints are available:
 
@@ -2111,7 +2111,7 @@ On [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.c
 
 <AccordionGroup>
   <Accordion title="What permissions are needed to use the Admin API?">
-    In a Claude Console organization, you need the admin organization role to create a Console Admin API key or to sign in with the `org:admin` scope. For every credential the Admin API accepts and how roles apply to each one, see the [Authentication](https://platform.claude.com/docs/en/manage-claude/admin-api#authentication) section. A Claude Enterprise organization uses an Enterprise Admin API key instead. See the [Admin API keys and tokens](https://platform.claude.com/docs/en/manage-claude/admin-api-keys) page.
+    In a Claude Console organization, you need the admin organization role to create a Console Admin API key or sign in with the `org:admin` scope. For every credential the Admin API accepts and how roles apply to each one, see the [Admin API authentication](https://platform.claude.com/docs/en/manage-claude/admin-api#authentication) section. A Claude Enterprise organization uses an Enterprise Admin API key instead. See the [Admin API keys and tokens](https://platform.claude.com/docs/en/manage-claude/admin-api-keys) page.
   </Accordion>
 
   <Accordion title="Can the Admin API create API keys?">

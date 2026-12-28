@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool
-fetched_at: 2026-12-21T06:41:40.778525+00:00
+fetched_at: 2026-12-28T07:37:47.717815+00:00
 fetch_method: mintlify_md
 ---
 
@@ -21,8 +21,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -84,7 +86,7 @@ Here’s an example that asks Claude to perform a calculation:
     -H "anthropic-version: 2026-10-21" \
     -H "content-type: application/json" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 4096,
       "messages": [
         {
@@ -103,7 +105,7 @@ Here’s an example that asks Claude to perform a calculation:
 
   ```bash CLI
   ant messages create \
-    --model claude-opus-5-5 \
+    --model claude-opus-5-6 \
     --max-tokens 4096 \
     --message '{
       role: user,
@@ -117,7 +119,7 @@ Here’s an example that asks Claude to perform a calculation:
   client = anthropic.Anthropic()
 
   response = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=4096,
       messages=[
           {
@@ -135,7 +137,7 @@ Here’s an example that asks Claude to perform a calculation:
   const client = new Anthropic();
 
   const response = await client.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 4096,
     messages: [
       {
@@ -155,7 +157,7 @@ Here’s an example that asks Claude to perform a calculation:
 
   var message = await client.Messages.Create(new()
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 4096,
       Messages = [new UserMessageParam { Content = "Use the code execution tool to calculate the mean and standard deviation of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]" }],
       Tools = [new CodeExecutionTool20250825()]
@@ -168,7 +170,7 @@ Here’s an example that asks Claude to perform a calculation:
   client := anthropic.NewClient()
 
   response, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 4096,
   	Messages: []anthropic.MessageParam{
   		anthropic.NewUserMessage(anthropic.NewTextBlock("Use the code execution tool to calculate the mean and standard deviation of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]")),
@@ -187,7 +189,7 @@ Here’s an example that asks Claude to perform a calculation:
   AnthropicClient client = AnthropicOkHttpClient.fromEnv();
 
   MessageCreateParams params = MessageCreateParams.builder()
-      .model(Model.CLAUDE_OPUS_5_5)
+      .model(Model.CLAUDE_OPUS_5_6)
       .maxTokens(4096L)
       .addUserMessage("Use the code execution tool to calculate the mean and standard deviation of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]")
       .addTool(CodeExecutionTool20250825.builder().build())
@@ -208,7 +210,7 @@ Here’s an example that asks Claude to perform a calculation:
               'content' => 'Use the code execution tool to calculate the mean and standard deviation of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]',
           ],
       ],
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       tools: [new CodeExecutionTool20250825()],
   );
 
@@ -219,7 +221,7 @@ Here’s an example that asks Claude to perform a calculation:
   client = Anthropic::Client.new
 
   message = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 4096,
     messages: [
       {
@@ -240,7 +242,7 @@ Here’s an example that asks Claude to perform a calculation:
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]";
   let question = MessageParam::user(prompt);
   let params = MessageCreateParams::builder()
-      .model(Model::ClaudeOpus5_5)
+      .model(Model::ClaudeOpus5_6)
       .max_tokens(4096)
       .messages([question])
       .add_tool(CodeExecutionTool20250825::new())
@@ -327,7 +329,7 @@ The Python environment can process various file types uploaded through the Files
     -H "anthropic-version: 2026-10-21" \
     -H "content-type: application/json" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 4096,
       "messages": [{
         "role": "user",
@@ -349,7 +351,7 @@ The Python environment can process various file types uploaded through the Files
 
   # Then use the file with code execution: FILE_ID is the ID from the upload response
   ant messages create <<YAML
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 4096
   messages:
     - role: user
@@ -372,7 +374,7 @@ The Python environment can process various file types uploaded through the Files
 
   # Use the file_id with code execution
   response = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=4096,
       messages=[
           {
@@ -401,7 +403,7 @@ The Python environment can process various file types uploaded through the Files
 
   // Use the file_id with code execution
   const response = await client.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 4096,
     messages: [
       {
@@ -435,7 +437,7 @@ The Python environment can process various file types uploaded through the Files
   // Use the file_id with code execution
   var parameters = new MessageCreateParams
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 4096,
       Messages = [
           new UserMessageParam
@@ -473,7 +475,7 @@ The Python environment can process various file types uploaded through the Files
 
   // Use the file_id with code execution
   response, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 4096,
   	Messages: []anthropic.MessageParam{
   		anthropic.NewUserMessage(
@@ -505,7 +507,7 @@ The Python environment can process various file types uploaded through the Files
   // Use the file_id with code execution
   Message response = client.messages().create(
       MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(4096L)
           .addUserMessageOfContentBlockParams(List.of(
               ContentBlockParam.ofText(TextBlockParam.builder()
@@ -532,7 +534,7 @@ The Python environment can process various file types uploaded through the Files
 
   // Use the file_id with code execution
   $response = $client->messages->create(
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       maxTokens: 4096,
       messages: [
           [
@@ -559,7 +561,7 @@ The Python environment can process various file types uploaded through the Files
 
   # Use the file_id with code execution
   response = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 4096,
     messages: [
       {
@@ -591,7 +593,7 @@ The Python environment can process various file types uploaded through the Files
       ContentBlockParam::container_upload(file.id),
   ]);
   let params = MessageCreateParams::builder()
-      .model(Model::ClaudeOpus5_5)
+      .model(Model::ClaudeOpus5_6)
       .max_tokens(4096)
       .messages([question])
       .add_tool(CodeExecutionTool20250825::new())
@@ -619,7 +621,7 @@ When Claude saves files to its output directory during code execution (see [How 
 
   # Request code execution that creates files
   response = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=4096,
       messages=[
           {
@@ -658,7 +660,7 @@ When Claude saves files to its output directory during code execution (see [How 
 
   // Request code execution that creates files
   const response = await client.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 4096,
     messages: [
       {
@@ -697,7 +699,7 @@ When Claude saves files to its output directory during code execution (see [How 
 
   var parameters = new MessageCreateParams
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 4096,
       Messages = [new UserMessageParam { Content = "Create a matplotlib visualization and save it as output.png" }],
       Tools = [new CodeExecutionTool20250825()]
@@ -736,7 +738,7 @@ When Claude saves files to its output directory during code execution (see [How 
   	ctx := context.Background()
 
   	response, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-  		Model:     anthropic.ModelClaudeOpus5_5,
+  		Model:     anthropic.ModelClaudeOpus5_6,
   		MaxTokens: 4096,
   		Messages: []anthropic.MessageParam{
   			anthropic.NewUserMessage(anthropic.NewTextBlock("Create a matplotlib visualization and save it as output.png")),
@@ -800,7 +802,7 @@ When Claude saves files to its output directory during code execution (see [How 
       AnthropicClient client = AnthropicOkHttpClient.fromEnv();
 
       MessageCreateParams params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(4096L)
           .addUserMessage("Create a matplotlib visualization and save it as output.png")
           .addTool(CodeExecutionTool20250825.builder().build())
@@ -852,7 +854,7 @@ When Claude saves files to its output directory during code execution (see [How 
               'content' => 'Create a matplotlib visualization and save it as output.png',
           ],
       ],
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       tools: [new CodeExecutionTool20250825()],
   );
 
@@ -893,7 +895,7 @@ When Claude saves files to its output directory during code execution (see [How 
   client = Anthropic::Client.new
 
   response = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 4096,
     messages: [
       {
@@ -945,7 +947,7 @@ When Claude saves files to its output directory during code execution (see [How 
   let question =
       MessageParam::user("Create a matplotlib visualization and save it as output.png");
   let params = MessageCreateParams::builder()
-      .model(Model::ClaudeOpus5_5)
+      .model(Model::ClaudeOpus5_6)
       .max_tokens(4096)
       .messages([question])
       .add_tool(CodeExecutionTool20250825::new())
@@ -1232,7 +1234,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
     -H "anthropic-version: 2026-10-21" \
     -H "content-type: application/json" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 4096,
       "messages": [{
         "role": "user",
@@ -1252,7 +1254,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
     -H "content-type: application/json" \
     -d '{
       "container": "'"$CONTAINER_ID"'",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 4096,
       "messages": [{
         "role": "user",
@@ -1268,7 +1270,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
   ```bash CLI
   # First request: Create a file with a random number
   ant messages create \
-    --model claude-opus-5-5 \
+    --model claude-opus-5-6 \
     --max-tokens 4096 \
     --message '{role: user, content: Write a file with a random number and save it to "/tmp/number.txt"}' \
     --tool '{type: code_execution_20250825, name: code_execution}'
@@ -1277,7 +1279,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
   # CONTAINER_ID is the container.id from the first response
   ant messages create \
     --container "$CONTAINER_ID" \
-    --model claude-opus-5-5 \
+    --model claude-opus-5-6 \
     --max-tokens 4096 \
     --message '{role: user, content: Read the number from "/tmp/number.txt" and calculate its square}' \
     --tool '{type: code_execution_20250825, name: code_execution}'
@@ -1288,7 +1290,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
 
   # First request: create a file with a random number in a new container
   response1 = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=4096,
       messages=[
           {
@@ -1302,7 +1304,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
   # Second request: pass the container ID back so Claude reuses the same container
   response2 = client.messages.create(
       container=response1.container.id,
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=4096,
       messages=[
           {
@@ -1321,7 +1323,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
 
   // First request: Claude creates a file inside a fresh code execution container
   const response1 = await client.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 4096,
     messages: [
       {
@@ -1340,7 +1342,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
   // Second request: pass the container ID back so it reuses the same container
   const response2 = await client.messages.create({
     container: response1.container.id,
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 4096,
     messages: [
       { role: "user", content: "Read the number from /tmp/number.txt and calculate its square" }
@@ -1357,7 +1359,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
   // First request: Claude creates a file inside a fresh code execution container
   var response1 = await client.Messages.Create(new()
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 4096,
       Messages = [new UserMessageParam { Content = "Write a file with a random number and save it to '/tmp/number.txt'" }],
       Tools = [new CodeExecutionTool20250825()]
@@ -1367,7 +1369,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
   var response2 = await client.Messages.Create(new()
   {
       Container = response1.Container!.ID,
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 4096,
       Messages = [new UserMessageParam { Content = "Read the number from '/tmp/number.txt' and calculate its square" }],
       Tools = [new CodeExecutionTool20250825()]
@@ -1386,7 +1388,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
 
   // First request: create a file with a random number in a new container
   response1, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 4096,
   	Messages: []anthropic.MessageParam{
   		anthropic.NewUserMessage(anthropic.NewTextBlock("Write a file with a random number and save it to '/tmp/number.txt'")),
@@ -1402,7 +1404,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
   	Container: anthropic.MessageCreateParamsContainerUnion{
   		OfString: anthropic.String(response1.Container.ID),
   	},
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 4096,
   	Messages: []anthropic.MessageParam{
   		anthropic.NewUserMessage(anthropic.NewTextBlock("Read the number from '/tmp/number.txt' and calculate its square")),
@@ -1421,7 +1423,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
 
   // First request: create a file with a random number in a new container
   MessageCreateParams params1 = MessageCreateParams.builder()
-      .model(Model.CLAUDE_OPUS_5_5)
+      .model(Model.CLAUDE_OPUS_5_6)
       .maxTokens(4096L)
       .addUserMessage("Write a file with a random number and save it to '/tmp/number.txt'")
       .addTool(CodeExecutionTool20250825.builder().build())
@@ -1432,7 +1434,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
   // Second request: pass the container ID back so it reuses the same container
   MessageCreateParams params2 = MessageCreateParams.builder()
       .container(response1.container().orElseThrow().id())
-      .model(Model.CLAUDE_OPUS_5_5)
+      .model(Model.CLAUDE_OPUS_5_6)
       .maxTokens(4096L)
       .addUserMessage("Read the number from '/tmp/number.txt' and calculate its square")
       .addTool(CodeExecutionTool20250825.builder().build())
@@ -1454,7 +1456,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
               'content' => "Write a file with a random number and save it to '/tmp/number.txt'",
           ],
       ],
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       tools: [new CodeExecutionTool20250825()],
   );
 
@@ -1468,7 +1470,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
               'content' => "Read the number from '/tmp/number.txt' and calculate its square",
           ],
       ],
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       tools: [new CodeExecutionTool20250825()],
   );
 
@@ -1480,7 +1482,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
 
   # First request: Claude creates the file inside a fresh code execution container
   response1 = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 4096,
     messages: [
       {
@@ -1494,7 +1496,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
   # Second request: pass the container ID back so Claude reuses the same container
   response2 = client.messages.create(
     container: response1.container.id,
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 4096,
     messages: [
       {
@@ -1517,7 +1519,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
       let question =
           MessageParam::user("Write a file with a random number and save it to '/tmp/number.txt'");
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(4096)
           .messages([question])
           .add_tool(CodeExecutionTool20250825::new())
@@ -1531,7 +1533,7 @@ Containers expire 30 days after creation. After about 5 minutes of inactivity a 
       let question =
           MessageParam::user("Read the number from '/tmp/number.txt' and calculate its square");
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(4096)
           .messages([question])
           .container(container.id)

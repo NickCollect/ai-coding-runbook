@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed
-fetched_at: 2026-12-21T06:41:41.999334+00:00
+fetched_at: 2026-12-28T07:37:50.146210+00:00
 fetch_method: mintlify_md
 ---
 
@@ -235,8 +235,8 @@ Install the package that provides the client:
     <Tabs>
       <Tab title="Gradle">
         ```kotlin
-        implementation("com.anthropic:anthropic-java:3.25.0")
-        implementation("com.anthropic:anthropic-java-google-cloud:3.25.0")
+        implementation("com.anthropic:anthropic-java:3.27.0")
+        implementation("com.anthropic:anthropic-java-google-cloud:3.27.0")
         ```
       </Tab>
 
@@ -245,12 +245,12 @@ Install the package that provides the client:
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>
-            <version>3.25.0</version>
+            <version>3.27.0</version>
         </dependency>
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java-google-cloud</artifactId>
-            <version>3.25.0</version>
+            <version>3.27.0</version>
         </dependency>
         ```
       </Tab>
@@ -315,7 +315,7 @@ One exception is request size: Messages and Token Counting requests have a lower
 
 Code samples elsewhere in this documentation create the Claude API client and read an API key. To run one with Claude Models on Google Cloud (Anthropic managed), replace its import and client constructor with the ones in the following examples. For a cURL sample, apply the three differences listed earlier.
 
-Before running these examples, complete the steps in [Before making API calls](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed#before-making-api-calls).
+Before running these examples, complete the steps in [Before making API calls](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed#before-making-api-calls). If you have a zero data retention (ZDR) arrangement, [check that it applies to Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed#data-retention) before you call that model.
 
 <CodeGroup>
   ```bash cURL
@@ -324,7 +324,7 @@ Before running these examples, complete the steps in [Before making API calls](h
     -H "content-type: application/json" \
     -H "anthropic-version: 2026-10-21" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 1024,
       "messages": [
         {"role": "user", "content": "Hello, Claude"}
@@ -334,7 +334,7 @@ Before running these examples, complete the steps in [Before making API calls](h
 
   ```bash CLI
   ant messages create \
-    --model claude-opus-5-5 \
+    --model claude-opus-5-6 \
     --max-tokens 1024 \
     --message '{role: user, content: "Hello, Claude"}'
   ```
@@ -345,7 +345,7 @@ Before running these examples, complete the steps in [Before making API calls](h
   client = AnthropicGoogleCloud()
 
   message = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[{"role": "user", "content": "Hello, Claude"}],
   )
@@ -358,7 +358,7 @@ Before running these examples, complete the steps in [Before making API calls](h
   const client = new AnthropicGoogleCloud();
 
   const message = await client.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     messages: [{ role: "user", content: "Hello, Claude" }]
   });
@@ -373,7 +373,7 @@ Before running these examples, complete the steps in [Before making API calls](h
 
   var parameters = new MessageCreateParams
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Messages = [new UserMessageParam { Content = "Hello, Claude" }]
   };
@@ -398,7 +398,7 @@ Before running these examples, complete the steps in [Before making API calls](h
   	}
 
   	message, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
-  		Model:     anthropic.ModelClaudeOpus5_5,
+  		Model:     anthropic.ModelClaudeOpus5_6,
   		MaxTokens: 1024,
   		Messages: []anthropic.MessageParam{
   			anthropic.NewUserMessage(anthropic.NewTextBlock("Hello, Claude")),
@@ -427,7 +427,7 @@ Before running these examples, complete the steps in [Before making API calls](h
 
       Message message = client.messages().create(
           MessageCreateParams.builder()
-              .model(Model.CLAUDE_OPUS_5_5)
+              .model(Model.CLAUDE_OPUS_5_6)
               .maxTokens(1024)
               .addUserMessage("Hello, Claude")
               .build()
@@ -444,7 +444,7 @@ Before running these examples, complete the steps in [Before making API calls](h
   $client = new Client();
 
   $message = $client->messages->create(
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       maxTokens: 1024,
       messages: [['role' => 'user', 'content' => 'Hello, Claude']],
   );
@@ -458,7 +458,7 @@ Before running these examples, complete the steps in [Before making API calls](h
   client = Anthropic::GoogleCloudClient.new
 
   message = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     messages: [{ role: "user", content: "Hello, Claude" }]
   )
@@ -475,7 +475,7 @@ Before running these examples, complete the steps in [Before making API calls](h
   let client = google_cloud::Client::from_env()?;
 
   let question = MessageParam::user("Hello, Claude");
-  let params = MessageCreateParams::new(Model::ClaudeOpus5_5, [question], 1024);
+  let params = MessageCreateParams::new(Model::ClaudeOpus5_6, [question], 1024);
   let message = client.messages().create(params).await?;
   println!("{message:#?}");
   ```
@@ -495,12 +495,14 @@ Claude Models on Google Cloud (Anthropic managed) uses the same model IDs as the
 | Claude Mythos 5.1 ([limited availability](https://support.claude.com/articles/14604842)) | `claude-mythos-5-1` |
 | Claude Fable 5 | `claude-fable-5` |
 | Claude Mythos 5 ([limited availability](https://support.claude.com/articles/14604842)) | `claude-mythos-5` |
+| Claude Opus 5.6 | `claude-opus-5-6` |
 | Claude Opus 5.5 | `claude-opus-5-5` |
 | Claude Opus 5 | `claude-opus-5` |
 | Claude Opus 4.8 | `claude-opus-4-8` |
 | Claude Opus 4.7 | `claude-opus-4-7` |
 | Claude Opus 4.6 | `claude-opus-4-6` |
 | Claude Opus 4.5 ([deprecated](https://platform.claude.com/docs/en/about-claude/model-deprecations)) | `claude-opus-4-5-20251101` |
+| Claude Sonnet 5.6 | `claude-sonnet-5-6` |
 | Claude Sonnet 5.5 | `claude-sonnet-5-5` |
 | Claude Sonnet 5 | `claude-sonnet-5` |
 | Claude Sonnet 4.6 | `claude-sonnet-4-6` |
@@ -674,6 +676,7 @@ The [Messages API](https://platform.claude.com/docs/en/api/messages/create), the
   * [Automatic caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#automatic-caching)
   * [Cache diagnostics](https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics)
   * [Explicit cache breakpoints](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#explicit-cache-breakpoints)
+* [Resumable Messages](https://platform.claude.com/docs/en/build-with-claude/resumption) (Beta)
 * [SDK middleware](https://platform.claude.com/docs/en/cli-sdks-libraries/middleware)
 * [Search results](https://platform.claude.com/docs/en/build-with-claude/search-results)
 * [Streaming refusals](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/handle-streaming-refusals)
@@ -688,6 +691,7 @@ The [Messages API](https://platform.claude.com/docs/en/api/messages/create), the
   * [Interleaved thinking](https://platform.claude.com/docs/en/build-with-claude/thinking/interleaved)
   * [Preserved thinking](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking)
   * [Progress updates](https://platform.claude.com/docs/en/build-with-claude/thinking/progress-updates) (Beta)
+  * [Thinking titles](https://platform.claude.com/docs/en/build-with-claude/thinking/titles) (Beta)
   * [Turning off thinking](https://platform.claude.com/docs/en/build-with-claude/thinking/turn-off)
 * [Threshold compaction](https://platform.claude.com/docs/en/build-with-claude/compaction-threshold) (Beta)
 * [Token counting](https://platform.claude.com/docs/en/build-with-claude/token-counting)
@@ -891,6 +895,8 @@ Claude Models on Google Cloud (Anthropic managed) follows the same [data retenti
 
 To request zero data retention (ZDR), contact your Anthropic account representative. A ZDR arrangement on another Anthropic organization doesn’t carry over to your organization for Claude Models on Google Cloud (Anthropic managed).
 
+A ZDR arrangement might not apply to every model. [Covered Models](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements), including Claude Opus 5.6, require 30-day data retention unless your organization qualifies to use them under ZDR. Ask your account representative whether you qualify. If you don’t qualify, keep workloads that need ZDR on a model without this requirement, or see the [other ways to use a Covered Model](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements).
+
 ### Monitoring and logging
 
 [Cloud Audit Logs](https://cloud.google.com/logging/docs/audit) records API activity for Claude Models on Google Cloud (Anthropic managed) in your project. The entries appear under the `claude.googleapis.com` service. They cover only requests that pass through that service. They show when someone opens the Claude Console (in the Admin Activity logs), but they can miss what happens after that. To record changes made in the Claude Console, [turn on the Compliance API](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed#compliance-api) and read its [Activity Feed](https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed).
@@ -942,7 +948,7 @@ To move to Claude Models on Google Cloud (Anthropic managed), complete the follo
 
     <CodeGroup exclude="shell:CLI">
       ```bash cURL
-      curl https://aiplatform.googleapis.com/v1/projects/MY_PROJECT_ID/locations/global/publishers/anthropic/models/claude-opus-5-5:rawPredict \
+      curl https://aiplatform.googleapis.com/v1/projects/MY_PROJECT_ID/locations/global/publishers/anthropic/models/claude-opus-5-6:rawPredict \
         -H "Authorization: Bearer $(gcloud auth print-access-token)" \
         -H "Content-Type: application/json" \
         -d '{
@@ -1056,7 +1062,7 @@ To move to Claude Models on Google Cloud (Anthropic managed), complete the follo
         -H "content-type: application/json" \
         -H "anthropic-version: 2026-10-21" \
         -d '{
-          "model": "claude-opus-5-5",
+          "model": "claude-opus-5-6",
           "max_tokens": 1024,
           "messages": [
             {"role": "user", "content": "Hello, Claude"}
@@ -1066,7 +1072,7 @@ To move to Claude Models on Google Cloud (Anthropic managed), complete the follo
 
       ```bash CLI
       ant messages create \
-        --model claude-opus-5-5 \
+        --model claude-opus-5-6 \
         --max-tokens 1024 \
         --message '{role: user, content: "Hello, Claude"}'
       ```

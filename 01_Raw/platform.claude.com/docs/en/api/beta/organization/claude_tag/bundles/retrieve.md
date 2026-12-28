@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/claude_tag/bundles/retrieve
-fetched_at: 2026-12-21T06:41:54.456198+00:00
+fetched_at: 2026-12-28T07:38:11.780033+00:00
 fetch_method: mintlify_md
 ---
 
@@ -13,7 +13,7 @@ url: https://platform.claude.com/docs/en/api/beta/organization/claude_tag/bundle
 
 **GET** `/v1/organizations/claude_tag/bundles/{bundle_id}`
 
-Get one Bundle. What the Bundle grants is not returned. Get Bundle Plugins and Get Bundle Repositories return its Plugins and repositories.
+Get one Bundle. What the Bundle grants is not returned. Get Bundle Plugins, Get Bundle Repositories, List Bundle Credentials, and List Bundle Domains return its Plugins, repositories, credentials (without any secret), and domains.
 
 ## Path parameters
 
@@ -143,13 +143,17 @@ Get one Bundle. What the Bundle grants is not returned. Get Bundle Plugins and G
 
   - `"platform-efs-attestation-2026-11-05"`
 
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
 ## Returns
 
 - `BetaClaudeTagBundle object`
 
-  A named set of access that Claude can use in a Slack channel or a Slack workspace: connectors, Plugins, repositories and credentials. Created and edited in claude.ai; this API also changes its instructions, Plugins and repositories.
+  A named set of access that Claude can use in a Slack channel or a Slack workspace: connectors, Plugins, repositories, credentials, and domains. You can create and edit a Bundle in claude.ai or through this API. You can change its connectors or delete the Bundle only in claude.ai.
 
   - `type: "bundle"`
 
@@ -165,11 +169,11 @@ Get one Bundle. What the Bundle grants is not returned. Get Bundle Plugins and G
 
   - `description: string or null`
 
-    What the Bundle is for. Null when it has none. Read-only.
+    What the Bundle is for. Null when it has none.
 
   - `display_name: string`
 
-    The Bundle's name. Always set. Read-only.
+    The Bundle's name. Always set.
 
   - `instructions: string or null`
 

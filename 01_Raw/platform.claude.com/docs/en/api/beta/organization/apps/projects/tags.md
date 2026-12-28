@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/apps/projects/tags
-fetched_at: 2026-12-21T06:41:54.066355+00:00
+fetched_at: 2026-12-28T07:38:11.124723+00:00
 fetch_method: mintlify_md
 ---
 
@@ -150,6 +150,10 @@ Every request must include the beta header `anthropic-beta: ce-project-tags-2026
   - `"mcp-client-2026-11-21"`
 
   - `"platform-efs-attestation-2026-11-05"`
+
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -349,6 +353,10 @@ A write that returns `503` may have applied. Retrying it is safe.
   - `"mcp-client-2026-11-21"`
 
   - `"platform-efs-attestation-2026-11-05"`
+
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

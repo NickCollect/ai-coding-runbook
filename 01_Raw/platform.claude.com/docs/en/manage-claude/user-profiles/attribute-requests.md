@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/user-profiles/attribute-requests
-fetched_at: 2026-12-21T06:41:43.361627+00:00
+fetched_at: 2026-12-28T07:37:53.495019+00:00
 fetch_method: mintlify_md
 ---
 
@@ -271,7 +271,7 @@ Take the ID from your own record of the signed-in end customer, never from a val
     -H "anthropic-user-profile-id: $PROFILE_ID" \
     -H "content-type: application/json" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 1024,
       "messages": [
         {"role": "user", "content": "Hello, Claude"}
@@ -281,7 +281,7 @@ Take the ID from your own record of the signed-in end customer, never from a val
 
   ```bash CLI
   ant messages create \
-    --model claude-opus-5-5 \
+    --model claude-opus-5-6 \
     --max-tokens 1024 \
     --message '{role: user, content: "Hello, Claude"}' \
     --user-profile-id "$PROFILE_ID"
@@ -291,7 +291,7 @@ Take the ID from your own record of the signed-in end customer, never from a val
   client = anthropic.Anthropic()
 
   message = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[{"role": "user", "content": "Hello, Claude"}],
       user_profile_id=profile_id,
@@ -304,7 +304,7 @@ Take the ID from your own record of the signed-in end customer, never from a val
   const client = new Anthropic();
 
   const message = await client.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     messages: [{ role: "user", content: "Hello, Claude" }],
     user_profile_id: profileId
@@ -318,7 +318,7 @@ Take the ID from your own record of the signed-in end customer, never from a val
 
   var parameters = new MessageCreateParams
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Messages = [new UserMessageParam { Content = "Hello, Claude" }],
       UserProfileID = profileId
@@ -332,7 +332,7 @@ Take the ID from your own record of the signed-in end customer, never from a val
   client := anthropic.NewClient()
 
   message, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1024,
   	Messages: []anthropic.MessageParam{
   		anthropic.NewUserMessage(anthropic.NewTextBlock("Hello, Claude")),
@@ -354,7 +354,7 @@ Take the ID from your own record of the signed-in end customer, never from a val
       AnthropicClient client = AnthropicOkHttpClient.fromEnv();
 
       var params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(1024L)
           .addUserMessage("Hello, Claude")
           .userProfileId(profileId)
@@ -371,7 +371,7 @@ Take the ID from your own record of the signed-in end customer, never from a val
   $message = $client->messages->create(
       maxTokens: 1024,
       messages: [['role' => 'user', 'content' => 'Hello, Claude']],
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       userProfileID: $profileId,
   );
 
@@ -382,7 +382,7 @@ Take the ID from your own record of the signed-in end customer, never from a val
   client = Anthropic::Client.new
 
   message = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     messages: [{ role: "user", content: "Hello, Claude" }],
     user_profile_id: profile_id
@@ -396,7 +396,7 @@ Take the ID from your own record of the signed-in end customer, never from a val
 
   let question = MessageParam::user("Hello, Claude");
   let params = MessageCreateParams::builder()
-      .model(Model::ClaudeOpus5_5)
+      .model(Model::ClaudeOpus5_6)
       .max_tokens(1024)
       .messages([question])
       .user_profile_id(&profile_id)
@@ -415,6 +415,7 @@ Here’s how the API handles the ID:
 
 * **No ID:** The request isn’t attributed to any end customer.
 * **A malformed or unrecognized ID:** The Claude API rejects the request with a `400`. See [If a request returns a `400`](https://platform.claude.com/docs/en/manage-claude/user-profiles/attribute-requests#if-a-request-returns-a-400).
+* **A mid-conversation switch to or from a `passthrough` ID:** The conversation can lose its earlier thinking blocks. See [If the ID changes during a conversation](https://platform.claude.com/docs/en/manage-claude/user-profiles/attribute-requests#if-the-id-changes-during-a-conversation).
 
 To bill a user profile’s requests to that customer’s own Claude organization, see [Linked billing](https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing).
 
@@ -437,6 +438,8 @@ You can also check in these ways, which don’t need the usage report:
 * **Spot-check one request:** On the Claude API, open a request on the [**Logs**](https://platform.claude.com/messages/logs) page in the Claude Console. If it carried a user profile ID, it shows the ID as **User profile**. The page lists Messages API requests from the last 30 days, but not batch, Claude Code, Claude Agent SDK, or Claude Managed Agents requests.
 * **Ask for confirmation:** Ask your account team what share of your end-customer requests carry a user profile ID.
 
+If you want to offer zero data retention, continue with [Offer zero data retention to your end customers](https://platform.claude.com/docs/en/manage-claude/user-profiles/offer-zero-data-retention).
+
 ## Rules and special cases
 
 ### Which role a credential needs
@@ -450,6 +453,16 @@ Once a workspace has a user profile attached, every inference request through it
 To [delete the user profile](https://platform.claude.com/docs/en/manage-claude/user-profiles/manage-profiles#delete-a-profile), you first have to archive the workspace, and archiving can’t be undone. See [If the user profile is attached to a workspace](https://platform.claude.com/docs/en/manage-claude/user-profiles/manage-profiles#if-the-user-profile-is-attached-to-a-workspace).
 
 You attach a user profile by setting `user_profile_id` in [Create Workspace](https://platform.claude.com/docs/en/api/organization/workspaces/create) or [Update Workspace](https://platform.claude.com/docs/en/api/organization/workspaces/update).
+
+### If the ID changes during a conversation
+
+Send the same `passthrough` user profile ID on every request in a conversation. A switch between that ID and any other ID, or no ID, has these effects:
+
+* **Thinking blocks:** The API can drop earlier blocks, as it does [blocks from another account](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking#account-bound-thinking). Claude then answers without that reasoning.
+* **Token counting:** The count can leave out those blocks, so send the ID when you count tokens too.
+* **Message threads:** If you use a [message thread](https://platform.claude.com/docs/en/build-with-claude/message-threads), a request to continue it returns a `404` error. The SDK thread helper then [replays the conversation in a new thread](https://platform.claude.com/docs/en/build-with-claude/message-threads#recover).
+
+When you first start sending an end customer’s `passthrough` ID, expect these effects in their conversations already in progress. Send the ID anyway.
 
 ### If a request returns a `400`
 

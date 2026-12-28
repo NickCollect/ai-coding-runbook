@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-platform/overview
-fetched_at: 2026-12-21T06:41:56.644220+00:00
+fetched_at: 2026-12-28T07:37:49.059164+00:00
 fetch_method: mintlify_md
 ---
 
@@ -22,8 +22,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -193,7 +195,7 @@ The URL’s host is `<subdomain>.<your-tunnel-domain>`. The path depends on your
     -H "anthropic-version: 2026-10-21" \
     -H "anthropic-beta: mcp-client-2025-11-20" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 1000,
       "messages": [{"role": "user", "content": "Use the hello tool to greet tunnel."}],
       "mcp_servers": [
@@ -209,7 +211,7 @@ The URL’s host is `<subdomain>.<your-tunnel-domain>`. The path depends on your
 
   ```bash CLI
   ant beta:messages create --beta mcp-client-2025-11-20 <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1000
   messages:
     - role: user
@@ -228,7 +230,7 @@ The URL’s host is `<subdomain>.<your-tunnel-domain>`. The path depends on your
   client = anthropic.Anthropic()
 
   response = client.beta.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1000,
       messages=[{"role": "user", "content": "Use the hello tool to greet tunnel."}],
       mcp_servers=[
@@ -249,7 +251,7 @@ The URL’s host is `<subdomain>.<your-tunnel-domain>`. The path depends on your
   const anthropic = new Anthropic();
 
   const response = await anthropic.beta.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1000,
     messages: [
       {
@@ -281,7 +283,7 @@ The URL’s host is `<subdomain>.<your-tunnel-domain>`. The path depends on your
 
   var parameters = new MessageCreateParams
   {
-      Model = Messages::Model.ClaudeOpus5_5,
+      Model = Messages::Model.ClaudeOpus5_6,
       MaxTokens = 1000,
       Messages = new List<BetaMessageParam>
       {
@@ -310,7 +312,7 @@ The URL’s host is `<subdomain>.<your-tunnel-domain>`. The path depends on your
   client := anthropic.NewClient()
 
   response, err := client.Beta.Messages.New(context.TODO(), anthropic.BetaMessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1000,
   	Messages: []anthropic.BetaMessageParam{
   		anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock("Use the hello tool to greet tunnel.")),
@@ -346,7 +348,7 @@ The URL’s host is `<subdomain>.<your-tunnel-domain>`. The path depends on your
       AnthropicClient client = AnthropicOkHttpClient.fromEnv();
 
       MessageCreateParams params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(1000L)
           .addUserMessage("Use the hello tool to greet tunnel.")
           .addMcpServer(BetaRequestMcpServerUrlDefinition.builder()
@@ -372,7 +374,7 @@ The URL’s host is `<subdomain>.<your-tunnel-domain>`. The path depends on your
       messages: [
           ['role' => 'user', 'content' => 'Use the hello tool to greet tunnel.']
       ],
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       mcpServers: [
           [
               'type' => 'url',
@@ -396,7 +398,7 @@ The URL’s host is `<subdomain>.<your-tunnel-domain>`. The path depends on your
   client = Anthropic::Client.new
 
   response = client.beta.messages.create(
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1000,
     messages: [
       { role: "user", content: "Use the hello tool to greet tunnel." }
@@ -429,7 +431,7 @@ The URL’s host is `<subdomain>.<your-tunnel-domain>`. The path depends on your
       .build();
   let question = BetaMessageParam::user("Use the hello tool to greet tunnel.");
   let params = MessageCreateParams::builder()
-      .model(Model::ClaudeOpus5_5)
+      .model(Model::ClaudeOpus5_6)
       .max_tokens(1000)
       .messages([question])
       .add_mcp_server(server)

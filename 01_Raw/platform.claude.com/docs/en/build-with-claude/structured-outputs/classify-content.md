@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/structured-outputs/classify-content
-fetched_at: 2026-12-21T06:41:39.985996+00:00
+fetched_at: 2026-12-28T07:37:46.504007+00:00
 fetch_method: mintlify_md
 ---
 
@@ -21,8 +21,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -58,7 +60,7 @@ This request asks for the feedback’s category, confidence score, tags, and sen
       -H "Authorization: Bearer $(ant auth print-credentials --access-token)" \
       -H "anthropic-version: 2026-10-21" \
       -d '{
-        "model": "claude-opus-5-5",
+        "model": "claude-opus-5-6",
         "max_tokens": 1024,
         "messages": [
           {
@@ -88,7 +90,7 @@ This request asks for the feedback’s category, confidence score, tags, and sen
 
   ```bash CLI
   ant messages create <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1024
   messages:
     - role: user
@@ -133,7 +135,7 @@ This request asks for the feedback’s category, confidence score, tags, and sen
 
   feedback_text = "Great product, but the delivery was slow."
   response = client.messages.parse(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       output_format=Classification,
       messages=[{"role": "user", "content": f"Classify this feedback: {feedback_text}"}],
@@ -157,7 +159,7 @@ This request asks for the feedback’s category, confidence score, tags, and sen
 
   const feedbackText = "Great product, but the delivery was slow.";
   const response = await client.messages.parse({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     output_config: { format: zodOutputFormat(ClassificationSchema) },
     messages: [{ role: "user", content: `Classify this feedback: ${feedbackText}` }]
@@ -173,7 +175,7 @@ This request asks for the feedback’s category, confidence score, tags, and sen
 
   var parameters = new MessageCreateParams
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Messages = [new UserMessageParam { Content = $"Classify this feedback: {feedbackText}" }],
       OutputConfig = new OutputConfig
@@ -219,7 +221,7 @@ This request asks for the feedback’s category, confidence score, tags, and sen
   }
 
   response, err := client.Messages.New(context.TODO(), anthropic.MessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1024,
   	OutputConfig: anthropic.OutputConfigParam{
   		Format: anthropic.JSONOutputFormatParam{
@@ -266,7 +268,7 @@ This request asks for the feedback’s category, confidence score, tags, and sen
       String feedbackText = "Great product, fast shipping!";
 
       StructuredMessageCreateParams<Classification> params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(1024L)
           .outputConfig(Classification.class)
           .addUserMessage("Classify this feedback: " + feedbackText)
@@ -303,7 +305,7 @@ This request asks for the feedback’s category, confidence score, tags, and sen
       messages: [
           ['role' => 'user', 'content' => "Classify this feedback: {$feedbackText}"]
       ],
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       outputConfig: ['format' => Classification::class],
   );
 
@@ -326,7 +328,7 @@ This request asks for the feedback’s category, confidence score, tags, and sen
   feedback_text = "Great product, fast shipping!"
 
   message = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     output_config: { format: Classification },
     messages: [
@@ -353,7 +355,7 @@ This request asks for the feedback’s category, confidence score, tags, and sen
       let feedback_text = "Great product, but the delivery was slow.";
       let question = MessageParam::user(format!("Classify this feedback: {feedback_text}"));
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(1024)
           .messages([question])
           .build();
@@ -368,10 +370,10 @@ This request asks for the feedback’s category, confidence score, tags, and sen
 
 <CardGroup cols={2}>
   <Card title="Structured outputs schema rules" icon="check" href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules">
-    Supported JSON Schema features, property order, complexity limits, and caching.
+    Supported JSON Schema features, property order, complexity limits, and schema compilation.
   </Card>
 
   <Card title="Troubleshooting structured outputs" icon="wrench" href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting">
-    Fix schema errors and output that doesn’t match your schema.
+    Fix cut-off JSON, schema errors, and unexpected values.
   </Card>
 </CardGroup>

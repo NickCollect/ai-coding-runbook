@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
-fetched_at: 2026-12-21T06:41:41.586849+00:00
+fetched_at: 2026-12-28T07:37:49.003049+00:00
 fetch_method: mintlify_md
 ---
 
@@ -22,8 +22,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -93,7 +95,7 @@ This example enables all tools from an MCP server with default configuration:
     -H "anthropic-version: 2026-10-21" \
     -H "anthropic-beta: mcp-client-2025-11-20" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 1000,
       "messages": [{"role": "user", "content": "What tools do you have available?"}],
       "mcp_servers": [
@@ -115,7 +117,7 @@ This example enables all tools from an MCP server with default configuration:
 
   ```bash CLI
   ant beta:messages create --beta mcp-client-2025-11-20 <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1000
   messages:
     - role: user
@@ -135,7 +137,7 @@ This example enables all tools from an MCP server with default configuration:
   client = anthropic.Anthropic()
 
   response = client.beta.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1000,
       messages=[{"role": "user", "content": "What tools do you have available?"}],
       mcp_servers=[
@@ -157,7 +159,7 @@ This example enables all tools from an MCP server with default configuration:
   const anthropic = new Anthropic();
 
   const response = await anthropic.beta.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1000,
     messages: [
       {
@@ -192,7 +194,7 @@ This example enables all tools from an MCP server with default configuration:
 
   var parameters = new MessageCreateParams
   {
-      Model = Messages::Model.ClaudeOpus5_5,
+      Model = Messages::Model.ClaudeOpus5_6,
       MaxTokens = 1000,
       Messages = new List<BetaMessageParam>
       {
@@ -222,7 +224,7 @@ This example enables all tools from an MCP server with default configuration:
   client := anthropic.NewClient()
 
   response, err := client.Beta.Messages.New(context.TODO(), anthropic.BetaMessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1000,
   	Messages: []anthropic.BetaMessageParam{
   		anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock("What tools do you have available?")),
@@ -259,7 +261,7 @@ This example enables all tools from an MCP server with default configuration:
       AnthropicClient client = AnthropicOkHttpClient.fromEnv();
 
       MessageCreateParams params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(1000L)
           .addUserMessage("What tools do you have available?")
           .addMcpServer(BetaRequestMcpServerUrlDefinition.builder()
@@ -286,7 +288,7 @@ This example enables all tools from an MCP server with default configuration:
       messages: [
           ['role' => 'user', 'content' => 'What tools do you have available?']
       ],
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       mcpServers: [
           [
               'type' => 'url',
@@ -311,7 +313,7 @@ This example enables all tools from an MCP server with default configuration:
   client = Anthropic::Client.new
 
   response = client.beta.messages.create(
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1000,
     messages: [
       { role: "user", content: "What tools do you have available?" }
@@ -362,7 +364,7 @@ This example enables all tools from an MCP server with default configuration:
           .build();
       let question = BetaMessageParam::user("What tools do you have available?");
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(1000)
           .messages([question])
           .add_mcp_server(server)
@@ -565,6 +567,10 @@ The API enforces these validation rules:
 * **Server must have one toolset:** Every MCP server defined in `mcp_servers` must be referenced by exactly one MCPToolset.
 * **Unknown tool names are allowed:** The API accepts a tool name in `configs` that doesn’t exist on the MCP server, because a server’s tools can change.
 
+On Claude Opus 5.6 and Claude Sonnet 5.6, the API also checks server names, including those in `mcp_tool_use` blocks that you send back. It rejects a name that is empty, is too long, or contains an unsupported character, such as the colon in `localhost:8080`. The 400 response has the [error code](https://platform.claude.com/docs/en/api/errors#error-codes) `mcp_server_name_invalid`, and its message gives the limits.
+
+To avoid the error, use a short name made of ASCII letters, digits, hyphens, and underscores, such as `example-mcp`. To rename a server in a running conversation, follow the [Claude Opus 5.6 migration guide](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide#mcp-server-names) or the [Claude Sonnet 5.6 migration guide](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide#mcp-server-names).
+
 ## Response content types
 
 When Claude uses MCP tools, the response includes these content block types:
@@ -677,7 +683,7 @@ The following example sends one request with an unpinned toolset, copies the ret
     -H "anthropic-version: 2026-10-21" \
     -H "anthropic-beta: mcp-client-2026-09-15" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 1024,
       "mcp_servers": [
         {
@@ -710,7 +716,7 @@ The following example sends one request with an unpinned toolset, copies the ret
     -H "anthropic-version: 2026-10-21" \
     -H "anthropic-beta: mcp-client-2026-09-15" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 1024,
       "mcp_servers": [
         {
@@ -750,7 +756,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   # First request: the toolset is not pinned, so the API asks the server for
   # its tools and the response starts with an mcp_tool_listing block.
   ant beta:messages create --beta mcp-client-2026-09-15 <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1024
   mcp_servers:
     - type: url
@@ -769,7 +775,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   # The API uses exactly these entries and does not ask the server for its tools
   # again, so the response has no mcp_tool_listing block.
   ant beta:messages create --beta mcp-client-2026-09-15 <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1024
   mcp_servers:
     - type: url
@@ -818,7 +824,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   # First request: the toolset isn't pinned, so the API asks the server for
   # its tools and the response starts with an mcp_tool_listing block.
   first = client.beta.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       betas=["mcp-client-2026-09-15"],
       mcp_servers=mcp_servers,
@@ -832,7 +838,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   # Pin the list: copy the block's tools into the toolset. The API uses
   # exactly these entries and doesn't ask the server again.
   second = client.beta.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       betas=["mcp-client-2026-09-15"],
       mcp_servers=mcp_servers,
@@ -875,7 +881,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   // First request: the toolset isn't pinned, so the API asks the server for
   // its tools and the response starts with an mcp_tool_listing block.
   const first = await client.beta.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     betas: ["mcp-client-2026-09-15"],
     mcp_servers: mcpServers,
@@ -892,7 +898,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   // Pin the list: copy the block's tools into the toolset. The API uses
   // exactly these entries and doesn't ask the server again.
   const second = await client.beta.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     betas: ["mcp-client-2026-09-15"],
     mcp_servers: mcpServers,
@@ -935,7 +941,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   // its tools and the response starts with an mcp_tool_listing block.
   var first = await client.Beta.Messages.Create(new MessageCreateParams
   {
-      Model = Messages::Model.ClaudeOpus5_5,
+      Model = Messages::Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Betas = [AnthropicBeta.McpClient2026_09_15],
       McpServers = mcpServers,
@@ -953,7 +959,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   // exactly these entries and doesn't ask the server again.
   var second = await client.Beta.Messages.Create(new MessageCreateParams
   {
-      Model = Messages::Model.ClaudeOpus5_5,
+      Model = Messages::Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Betas = [AnthropicBeta.McpClient2026_09_15],
       McpServers = mcpServers,
@@ -996,7 +1002,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   // First request: the toolset isn't pinned, so the API asks the server for
   // its tools and the response starts with an mcp_tool_listing block.
   first, err := client.Beta.Messages.New(context.TODO(), anthropic.BetaMessageNewParams{
-  	Model:      anthropic.ModelClaudeOpus5_5,
+  	Model:      anthropic.ModelClaudeOpus5_6,
   	MaxTokens:  1024,
   	Betas:      []anthropic.AnthropicBeta{anthropic.AnthropicBetaMCPClient2026_09_15},
   	MCPServers: mcpServers,
@@ -1032,7 +1038,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   fmt.Println(toolNames)
 
   second, err := client.Beta.Messages.New(context.TODO(), anthropic.BetaMessageNewParams{
-  	Model:      anthropic.ModelClaudeOpus5_5,
+  	Model:      anthropic.ModelClaudeOpus5_6,
   	MaxTokens:  1024,
   	Betas:      []anthropic.AnthropicBeta{anthropic.AnthropicBetaMCPClient2026_09_15},
   	MCPServers: mcpServers,
@@ -1078,7 +1084,7 @@ The following example sends one request with an unpinned toolset, copies the ret
       // First request: the toolset isn't pinned, so the API asks the server for
       // its tools and the response starts with an mcp_tool_listing block.
       BetaMessage first = client.beta().messages().create(MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(1024)
           .addBeta(AnthropicBeta.MCP_CLIENT_2026_09_15)
           .addMcpServer(mcpServer)
@@ -1097,7 +1103,7 @@ The following example sends one request with an unpinned toolset, copies the ret
       // Pin the list: copy the block's tools into the toolset. The API uses
       // exactly these entries and doesn't ask the server again.
       BetaMessage second = client.beta().messages().create(MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(1024)
           .addBeta(AnthropicBeta.MCP_CLIENT_2026_09_15)
           .addMcpServer(mcpServer)
@@ -1136,7 +1142,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   // First request: the toolset isn't pinned, so the API asks the server for
   // its tools and the response starts with an mcp_tool_listing block.
   $first = $client->beta->messages->create(
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       maxTokens: 1024,
       betas: [AnthropicBeta::MCP_CLIENT_2026_09_15],
       mcpServers: $mcpServers,
@@ -1150,7 +1156,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   // Pin the list: copy the block's tools into the toolset. The API uses
   // exactly these entries and doesn't ask the server again.
   $second = $client->beta->messages->create(
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       maxTokens: 1024,
       betas: [AnthropicBeta::MCP_CLIENT_2026_09_15],
       mcpServers: $mcpServers,
@@ -1191,7 +1197,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   # First request: the toolset isn't pinned, so the API asks the server for
   # its tools and the response starts with an mcp_tool_listing block.
   first = client.beta.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     betas: [Anthropic::AnthropicBeta::MCP_CLIENT_2026_09_15],
     mcp_servers:,
@@ -1205,7 +1211,7 @@ The following example sends one request with an unpinned toolset, copies the ret
   # Pin the list: copy the block's tools into the toolset. The API uses
   # exactly these entries and doesn't ask the server again.
   second = client.beta.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     betas: [Anthropic::AnthropicBeta::MCP_CLIENT_2026_09_15],
     mcp_servers:,
@@ -1249,7 +1255,7 @@ The following example sends one request with an unpinned toolset, copies the ret
           .build();
       let question = BetaMessageParam::user("What tools do you have available?");
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(1024)
           .messages([question])
           .add_beta(AnthropicBeta::McpClient2026_09_15)
@@ -1306,7 +1312,7 @@ This request asks for a chart. Replace the URL and token with those of an MCP se
     -H "anthropic-beta: mcp-client-2026-11-21" \
     -d @- <<'JSON'
   {
-    "model": "claude-opus-5-5",
+    "model": "claude-opus-5-6",
     "max_tokens": 4096,
     "messages": [{"role": "user", "content": "Chart our revenue by quarter."}],
     "mcp_servers": [
@@ -1329,7 +1335,7 @@ This request asks for a chart. Replace the URL and token with those of an MCP se
 
   ```bash CLI
   ant beta:messages create --beta mcp-client-2026-11-21 <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 4096
   messages:
     - role: user
@@ -1349,7 +1355,7 @@ This request asks for a chart. Replace the URL and token with those of an MCP se
   client = anthropic.Anthropic()
 
   response = client.beta.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=4096,
       messages=[{"role": "user", "content": "Chart our revenue by quarter."}],
       mcp_servers=[
@@ -1371,7 +1377,7 @@ This request asks for a chart. Replace the URL and token with those of an MCP se
   const client = new Anthropic();
 
   const response = await client.beta.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 4096,
     messages: [
       {
@@ -1408,7 +1414,7 @@ This request asks for a chart. Replace the URL and token with those of an MCP se
 
   var response = await client.Beta.Messages.Create(new MessageCreateParams
   {
-      Model = Messages::Model.ClaudeOpus5_5,
+      Model = Messages::Model.ClaudeOpus5_6,
       MaxTokens = 4096,
       Messages = [new BetaUserMessageParam { Content = "Chart our revenue by quarter." }],
       McpServers =
@@ -1431,7 +1437,7 @@ This request asks for a chart. Replace the URL and token with those of an MCP se
   client := anthropic.NewClient()
 
   response, err := client.Beta.Messages.New(context.TODO(), anthropic.BetaMessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 4096,
   	Messages: []anthropic.BetaMessageParam{
   		anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock("Chart our revenue by quarter.")),
@@ -1467,7 +1473,7 @@ This request asks for a chart. Replace the URL and token with those of an MCP se
       AnthropicClient client = AnthropicOkHttpClient.fromEnv();
 
       MessageCreateParams params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(4096)
           .addUserMessage("Chart our revenue by quarter.")
           .addMcpServer(BetaRequestMcpServerUrlDefinition.builder()
@@ -1497,7 +1503,7 @@ This request asks for a chart. Replace the URL and token with those of an MCP se
       messages: [
           ['role' => 'user', 'content' => 'Chart our revenue by quarter.']
       ],
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       mcpServers: [
           [
               'type' => 'url',
@@ -1522,7 +1528,7 @@ This request asks for a chart. Replace the URL and token with those of an MCP se
   client = Anthropic::Client.new
 
   response = client.beta.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 4096,
     messages: [
       { role: "user", content: "Chart our revenue by quarter." }
@@ -1573,7 +1579,7 @@ This request asks for a chart. Replace the URL and token with those of an MCP se
           .build();
       let question = BetaMessageParam::user("Chart our revenue by quarter.");
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(4096)
           .messages([question])
           .add_mcp_server(server)
@@ -1643,7 +1649,7 @@ You can connect to multiple MCP servers by including multiple server definitions
 
 ```json
 {
-  "model": "claude-opus-5-5",
+  "model": "claude-opus-5-6",
   "max_tokens": 1000,
   "messages": [
     {
@@ -1780,8 +1786,8 @@ Install both the Anthropic SDK and the MCP SDK:
     <Tabs>
       <Tab title="Gradle">
         ```kotlin
-        implementation("com.anthropic:anthropic-java:3.25.0")
-        implementation("com.anthropic:anthropic-java-mcp:3.25.0")
+        implementation("com.anthropic:anthropic-java:3.27.0")
+        implementation("com.anthropic:anthropic-java-mcp:3.27.0")
         ```
       </Tab>
 
@@ -1790,12 +1796,12 @@ Install both the Anthropic SDK and the MCP SDK:
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>
-            <version>3.25.0</version>
+            <version>3.27.0</version>
         </dependency>
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java-mcp</artifactId>
-            <version>3.25.0</version>
+            <version>3.27.0</version>
         </dependency>
         ```
       </Tab>
@@ -1907,7 +1913,7 @@ Convert MCP tools for use with the SDK’s [tool runner](https://platform.claude
               # List tools and convert them for the Claude API
               tools_result = await mcp_client.list_tools()
               runner = client.beta.messages.tool_runner(
-                  model="claude-opus-5-5",
+                  model="claude-opus-5-6",
                   max_tokens=1024,
                   messages=[
                       {"role": "user", "content": "What tools do you have available?"},
@@ -1948,7 +1954,7 @@ Convert MCP tools for use with the SDK’s [tool runner](https://platform.claude
   };
 
   const finalMessage = await anthropic.beta.messages.toolRunner({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     messages: [{ role: "user", content: "What tools do you have available?" }],
     tools: mcpTools(tools, mcpClientForTools)
@@ -1976,7 +1982,7 @@ Convert MCP tools for use with the SDK’s [tool runner](https://platform.claude
   var runner = anthropic.Beta.Messages.ToolRunner(
       new MessageCreateParams
       {
-          Model = Messages::Model.ClaudeOpus5_5,
+          Model = Messages::Model.ClaudeOpus5_6,
           MaxTokens = 1024,
           Messages = [new BetaUserMessageParam { Content = "What tools do you have available?" }],
       },
@@ -2020,7 +2026,7 @@ Convert MCP tools for use with the SDK’s [tool runner](https://platform.claude
 
   	runner := client.Beta.Messages.NewToolRunner(betaTools, anthropic.BetaToolRunnerParams{
   		BetaMessageNewParams: anthropic.BetaMessageNewParams{
-  			Model:     anthropic.ModelClaudeOpus5_5,
+  			Model:     anthropic.ModelClaudeOpus5_6,
   			MaxTokens: 1024,
   			Messages: []anthropic.BetaMessageParam{
   				anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock("What tools do you have available?")),
@@ -2068,7 +2074,7 @@ Convert MCP tools for use with the SDK’s [tool runner](https://platform.claude
           List<McpBetaTool> betaTools = BetaMcp.mcpTools(mcpClient.listTools().tools(), mcpClient);
 
           MessageCreateParams params = MessageCreateParams.builder()
-              .model(Model.CLAUDE_OPUS_5_5)
+              .model(Model.CLAUDE_OPUS_5_6)
               .maxTokens(1024L)
               .addUserMessage("What tools do you have available?")
               .addTools(betaTools)
@@ -2101,7 +2107,7 @@ Convert MCP tools for use with the SDK’s [tool runner](https://platform.claude
   $runner = $anthropic->beta->messages->toolRunner(
       maxTokens: 1024,
       messages: [['role' => 'user', 'content' => 'What tools do you have available?']],
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       tools: BetaMcp::tools($mcp->listTools()->tools, $mcp),
   );
 
@@ -2120,7 +2126,7 @@ Convert MCP tools for use with the SDK’s [tool runner](https://platform.claude
 
   # List tools and convert them for the Claude API
   runner = anthropic.beta.messages.tool_runner(
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     messages: [{ role: "user", content: "What tools do you have available?" }],
     tools: Anthropic::Mcp.tools(mcp_client.tools, mcp_client)
@@ -2145,7 +2151,7 @@ Convert MCP prompt messages into Claude API message format:
 
   prompt = await mcp_client.get_prompt(name="my-prompt")
   response = await client.beta.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[mcp_message(message) for message in prompt.messages],
   )
@@ -2158,7 +2164,7 @@ Convert MCP prompt messages into Claude API message format:
 
   const { messages } = await mcpClient.getPrompt({ name: "my-prompt" });
   const response = await anthropic.beta.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     messages: mcpMessages(messages)
   });
@@ -2171,7 +2177,7 @@ Convert MCP prompt messages into Claude API message format:
   var response = await anthropic.Beta.Messages.Create(
       new MessageCreateParams
       {
-          Model = Messages::Model.ClaudeOpus5_5,
+          Model = Messages::Model.ClaudeOpus5_6,
           MaxTokens = 1024,
           Messages = BetaMcp.Messages(prompt.Messages),
       }
@@ -2196,7 +2202,7 @@ Convert MCP prompt messages into Claude API message format:
   }
 
   response, err := client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1024,
   	Messages:  messages,
   })
@@ -2211,7 +2217,7 @@ Convert MCP prompt messages into Claude API message format:
       new McpSchema.GetPromptRequest("my-prompt", Map.of()));
 
   BetaMessage response = anthropic.beta().messages().create(MessageCreateParams.builder()
-      .model(Model.CLAUDE_OPUS_5_5)
+      .model(Model.CLAUDE_OPUS_5_6)
       .maxTokens(1024L)
       .messages(BetaMcp.mcpMessages(prompt.messages()))
       .build());
@@ -2225,7 +2231,7 @@ Convert MCP prompt messages into Claude API message format:
   $response = $anthropic->beta->messages->create(
       maxTokens: 1024,
       messages: array_map(BetaMcp::message(...), $prompt->messages),
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
   );
 
   echo $response, "\n";
@@ -2235,7 +2241,7 @@ Convert MCP prompt messages into Claude API message format:
   prompt = mcp_client.get_prompt(name: "my-prompt")
 
   response = anthropic.beta.messages.create(
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     messages: prompt["messages"].map { |message| Anthropic::Mcp.message(message) }
   )
@@ -2262,7 +2268,7 @@ Convert MCP resources into content blocks to include in messages, or into file o
   # As a content block in a message
   resource = await mcp_client.read_resource(uri="file:///path/to/doc.txt")
   response = await client.beta.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[
           {
@@ -2292,7 +2298,7 @@ Convert MCP resources into content blocks to include in messages, or into file o
   // As a content block in a message
   const resource = await mcpClient.readResource({ uri: "file:///path/to/doc.txt" });
   const response = await anthropic.beta.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     messages: [
       {
@@ -2318,7 +2324,7 @@ Convert MCP resources into content blocks to include in messages, or into file o
   var response = await anthropic.Beta.Messages.Create(
       new MessageCreateParams
       {
-          Model = Messages::Model.ClaudeOpus5_5,
+          Model = Messages::Model.ClaudeOpus5_6,
           MaxTokens = 1024,
           Messages =
           [
@@ -2365,7 +2371,7 @@ Convert MCP resources into content blocks to include in messages, or into file o
   }
 
   response, err := client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1024,
   	Messages: []anthropic.BetaMessageParam{
   		anthropic.NewBetaUserMessage(
@@ -2415,7 +2421,7 @@ Convert MCP resources into content blocks to include in messages, or into file o
           .build()));
 
   BetaMessage response = anthropic.beta().messages().create(MessageCreateParams.builder()
-      .model(Model.CLAUDE_OPUS_5_5)
+      .model(Model.CLAUDE_OPUS_5_6)
       .maxTokens(1024L)
       .addUserMessageOfContentBlockParams(content)
       .build());
@@ -2457,7 +2463,7 @@ Convert MCP resources into content blocks to include in messages, or into file o
               ],
           ],
       ],
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
   );
 
   echo $response, "\n";
@@ -2473,7 +2479,7 @@ Convert MCP resources into content blocks to include in messages, or into file o
   resource = mcp_client.read_resource(uri: "file:///path/to/doc.txt")
 
   response = anthropic.beta.messages.create(
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     messages: [
       {
@@ -2540,7 +2546,7 @@ If you’re using the deprecated `mcp-client-2025-04-04` beta header, follow thi
 
 ```json
 {
-  "model": "claude-opus-5-5",
+  "model": "claude-opus-5-6",
   "max_tokens": 1000,
   "messages": [
     // ...
@@ -2564,7 +2570,7 @@ If you’re using the deprecated `mcp-client-2025-04-04` beta header, follow thi
 
 ```json
 {
-  "model": "claude-opus-5-5",
+  "model": "claude-opus-5-6",
   "max_tokens": 1000,
   "messages": [
     // ...

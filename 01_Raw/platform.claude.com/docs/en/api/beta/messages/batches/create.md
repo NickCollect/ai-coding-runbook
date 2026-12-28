@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/messages/batches/create
-fetched_at: 2026-12-21T06:41:49.243146+00:00
+fetched_at: 2026-12-28T07:38:03.479818+00:00
 fetch_method: mintlify_md
 ---
 
@@ -140,6 +140,10 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
   - `"mcp-client-2026-11-21"`
 
   - `"platform-efs-attestation-2026-11-05"`
+
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -3168,6 +3172,14 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
 
                             See [models](https://docs.anthropic.com/en/docs/models-overview) for additional details and options.
 
+                            - `"claude-opus-5-6"`
+
+                              Powerful intelligence for coding, knowledge work, and long-running agents
+
+                            - `"claude-sonnet-5-6"`
+
+                              Efficient model for coding and agents
+
                             - `"claude-fable-5-2"`
 
                               Built for the most ambitious work in coding, enterprise workflows, and the sciences
@@ -4019,7 +4031,7 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
 
                 - `"drop_block"`
 
-            - `display: optional "summarized" or "omitted" or "updates" or null`
+            - `display: optional "summarized" or "omitted" or "updates" or "titles" or null`
 
               Controls how thinking content appears in the response. When set to `summarized`, thinking is returned normally. When set to `omitted`, thinking content is redacted but a signature is returned for multi-turn continuity. The default depends on the model; see [Controlling thinking display](https://platform.claude.com/docs/en/build-with-claude/thinking?sdk_languages=http#controlling-thinking-display).
 
@@ -4028,6 +4040,8 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
               - `"omitted"`
 
               - `"updates"`
+
+              - `"titles"`
 
           - `BetaThinkingConfigDisabled object`
 
@@ -4045,7 +4059,7 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
 
               Controls for block binding: what happens when a thinking block this request sends back fails the conversation check. `null`, absent or an empty object means every default.
 
-            - `display: optional "summarized" or "omitted" or "updates" or null`
+            - `display: optional "summarized" or "omitted" or "updates" or "titles" or null`
 
               Controls how thinking content appears in the response. When set to `summarized`, thinking is returned normally. When set to `omitted`, thinking content is redacted but a signature is returned for multi-turn continuity. The default depends on the model; see [Controlling thinking display](https://platform.claude.com/docs/en/build-with-claude/thinking?sdk_languages=http#controlling-thinking-display).
 
@@ -4054,6 +4068,8 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
               - `"omitted"`
 
               - `"updates"`
+
+              - `"titles"`
 
       - `"default"`
 
@@ -4096,6 +4112,32 @@ Learn more about the Message Batches API in our [user guide](https://platform.cl
     - `output_config: optional BetaOutputConfig`
 
       Configuration options for the model's output, such as the output format.
+
+    - `resumption: optional BetaResumptionParam or null`
+
+      With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`, and `stop_details.resumption` says whether a token continues the turn. After a refusal, the token is for another model. `{"type": "disabled"}`, the default, returns no token.
+
+      - `BetaResumptionEnabled object`
+
+        Pause the turn at a limit.
+
+        - `type: "enabled"`
+
+        - `token: optional string or null`
+
+          The token in `stop_details.resumption` of the response that this request continues.
+
+      - `BetaResumptionDisabled object`
+
+        End the response at a limit.
+
+        - `type: "disabled"`
+
+    - `server_timeout_minutes: optional number or null`
+
+      How many minutes the server works on the request: an integer from 15 to 60. The default is 60. The value is an upper bound and is not precise. A request that is still running at the timeout ends in a `timeout_error`. With `resumption` enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no new output or the server cannot stop it cleanly. A client that enables `resumption` can set its own timeout to the same value.
+
+      minimum: 15, maximum: 60
 
     - `service_tier: optional "auto" or "standard_only"`
 
@@ -4596,4 +4638,59 @@ curl https://api.anthropic.com/v1/messages/batches \
   "results_url": "https://api.anthropic.com/v1/messages/batches/msgbatch_013Zva2CMHLNnXjNJJKqJ2EF/results",
   "type": "message_batch"
 }
+```
+
+## Example (Claude Platform on AWS)
+
+```bash
+curl https://aws-external-anthropic.$AWS_REGION.api.aws/v1/messages/batches \
+    -H 'Content-Type: application/json' \
+    -H 'anthropic-version: 2026-10-21' \
+    --aws-sigv4 "aws:amz:$AWS_REGION:aws-external-anthropic" \
+    --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" \
+    -H "x-amz-security-token: $AWS_SESSION_TOKEN" \
+    -H "anthropic-workspace-id: $ANTHROPIC_AWS_WORKSPACE_ID" \
+    -d '{
+          "requests": [
+            {
+              "custom_id": "my-custom-id-1",
+              "params": {
+                "max_tokens": 1024,
+                "messages": [
+                  {
+                    "content": "Hello, world",
+                    "role": "user"
+                  }
+                ],
+                "model": "claude-opus-5-5"
+              }
+            }
+          ]
+        }'
+```
+
+## Example (Google Cloud, Anthropic managed)
+
+```bash
+curl https://claude.googleapis.com/v1/projects/$ANTHROPIC_GOOGLE_CLOUD_PROJECT/locations/global/workspaces/$ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID/invoke/v1/messages/batches \
+    -H 'Content-Type: application/json' \
+    -H 'anthropic-version: 2026-10-21' \
+    -H "Authorization: Bearer $(gcloud auth application-default print-access-token)" \
+    -d '{
+          "requests": [
+            {
+              "custom_id": "my-custom-id-1",
+              "params": {
+                "max_tokens": 1024,
+                "messages": [
+                  {
+                    "content": "Hello, world",
+                    "role": "user"
+                  }
+                ],
+                "model": "claude-opus-5-5"
+              }
+            }
+          ]
+        }'
 ```

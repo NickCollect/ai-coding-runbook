@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/claude_tag/bundles/repositories
-fetched_at: 2026-12-21T06:41:54.506773+00:00
+fetched_at: 2026-12-28T07:38:11.867551+00:00
 fetch_method: mintlify_md
 ---
 
@@ -144,6 +144,10 @@ Get the GitHub repositories a Bundle grants Claude write access or read-only acc
   - `"mcp-client-2026-11-21"`
 
   - `"platform-efs-attestation-2026-11-05"`
+
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -347,6 +351,10 @@ Replace the GitHub repositories a Bundle grants Claude write access or read-only
   - `"mcp-client-2026-11-21"`
 
   - `"platform-efs-attestation-2026-11-05"`
+
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

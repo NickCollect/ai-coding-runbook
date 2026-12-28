@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/dreams/retrieve
-fetched_at: 2026-12-21T06:41:51.229966+00:00
+fetched_at: 2026-12-28T07:38:06.122763+00:00
 fetch_method: mintlify_md
 ---
 
@@ -146,6 +146,10 @@ See the [Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams
   - `"mcp-client-2026-11-21"`
 
   - `"platform-efs-attestation-2026-11-05"`
+
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 
@@ -428,4 +432,25 @@ curl https://api.anthropic.com/v1/dreams/$DREAM_ID \
     "output_tokens": 0
   }
 }
+```
+
+## Example (Claude Platform on AWS)
+
+```bash
+curl https://aws-external-anthropic.$AWS_REGION.api.aws/v1/dreams/$DREAM_ID \
+    -H 'anthropic-version: 2026-10-21' \
+    -H 'anthropic-beta: dreaming-2026-04-21' \
+    --aws-sigv4 "aws:amz:$AWS_REGION:aws-external-anthropic" \
+    --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" \
+    -H "x-amz-security-token: $AWS_SESSION_TOKEN" \
+    -H "anthropic-workspace-id: $ANTHROPIC_AWS_WORKSPACE_ID"
+```
+
+## Example (Google Cloud, Anthropic managed)
+
+```bash
+curl https://claude.googleapis.com/v1/projects/$ANTHROPIC_GOOGLE_CLOUD_PROJECT/locations/global/workspaces/$ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID/invoke/v1/dreams/$DREAM_ID \
+    -H 'anthropic-version: 2026-10-21' \
+    -H 'anthropic-beta: dreaming-2026-04-21' \
+    -H "Authorization: Bearer $(gcloud auth application-default print-access-token)"
 ```

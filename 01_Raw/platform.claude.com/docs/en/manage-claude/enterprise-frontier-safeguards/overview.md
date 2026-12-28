@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview
-fetched_at: 2026-12-21T06:41:44.128421+00:00
+fetched_at: 2026-12-28T07:37:54.607806+00:00
 fetch_method: mintlify_md
 ---
 
@@ -51,6 +51,12 @@ Use EFS when you want Claude’s most capable models but need to keep your Seale
       * Your key (Recommended) or Anthropic-managed key
       * Anthropic-managed key or your key
 </Frame>
+
+Claude Opus 5.6 requires 30-day data retention unless your organization qualifies to use it with ZDR. If you’re eligible for EFS, you can use EFS for this model. With a [Legacy ZDR arrangement](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#zero-data-retention-zdr-scope), you might not need to. Check whether you can [use Claude Opus 5.6 under Legacy ZDR](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#legacy-zdr-eligibility).
+
+Amazon Bedrock differs. There, EFS might not write this model’s data to your bucket, and eligible customers can [qualify for ZDR on this model without one](https://platform.claude.com/docs/en/build-with-claude/claude-on-amazon-bedrock-legacy#data-retention).
+
+Claude Models on Google Cloud (Google managed) also differs. There, EFS might not write Claude Opus 5.6 data to your bucket, and [eligible customers](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#legacy-zdr-eligibility) can qualify for ZDR on this model without a bucket. Even if you have a bucket, ask your Anthropic account team to confirm ZDR for this model before you rely on it.
 
 Anthropic doesn’t charge for EFS, and EFS doesn’t change model behavior, API pricing, or rate limits. Your cloud provider bills you for your storage as usual, including reads, writes, and data egress.
 

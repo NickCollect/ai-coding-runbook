@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/user-profiles/how-user-profiles-work
-fetched_at: 2026-12-21T06:41:43.358488+00:00
+fetched_at: 2026-12-28T07:37:53.523406+00:00
 fetch_method: mintlify_md
 ---
 
@@ -56,9 +56,12 @@ Whether you need user profiles depends on who the requests are for:
 
 | Requests | User profiles |
 | ----- | ----- |
+| For end customers who get [zero data retention (ZDR)](https://platform.claude.com/docs/en/manage-claude/user-profiles/offer-zero-data-retention) from you on [certain models](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements) | Required |
 | For end customers who use an Anthropic program, such as the Cyber Verification Program, through your platform | Required |
 | For your other end customers | Required if Anthropic has told you that your platform must use user profiles |
 | For your own usage | Not needed |
+
+On [certain models](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements), you need terms before you offer end customers ZDR in [promptable offerings](https://platform.claude.com/docs/en/manage-claude/user-profiles/promptable-offerings). Ask your account team whether this applies to the models you offer and by what date to set up user profiles. You don’t need the [ZDR terms](https://platform.claude.com/docs/en/manage-claude/user-profiles/offer-zero-data-retention) to offer any model with standard data retention.
 
 An end customer’s approval for an Anthropic program, such as the [Cyber Verification Program](https://support.claude.com/en/articles/14604842), belongs to them, not to your platform. For how it might apply through your platform, see [Send an end customer a link to the Verification Portal](https://platform.claude.com/docs/en/manage-claude/user-profiles-verification-portal).
 

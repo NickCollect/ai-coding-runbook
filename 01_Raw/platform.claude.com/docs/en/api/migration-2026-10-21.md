@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/migration-2026-10-21
-fetched_at: 2026-12-07T09:17:21.310108+00:00
+fetched_at: 2026-12-28T07:37:59.394597+00:00
 fetch_method: mintlify_md
 ---
 
@@ -34,7 +34,7 @@ The easiest way to upgrade your code
           -H "anthropic-version: 2026-10-21" \
           -H "content-type: application/json" \
           -d '{
-            "model": "claude-opus-5-5",
+            "model": "claude-opus-5-6",
             "max_tokens": 1024,
             "messages": [{"role": "user", "content": "Hello, Claude"}]
           }'

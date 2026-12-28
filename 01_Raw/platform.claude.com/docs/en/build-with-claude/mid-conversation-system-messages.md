@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages
-fetched_at: 2026-12-21T06:41:41.247687+00:00
+fetched_at: 2026-12-28T07:37:48.391763+00:00
 fetch_method: mintlify_md
 ---
 
@@ -20,8 +20,10 @@ featureMetadata:
     - claude-mythos-5-1
     - claude-fable-5
     - claude-mythos-5
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-haiku-5-5
     - claude-opus-4-8
@@ -83,7 +85,7 @@ The following request declares `get_weather` in `tools`, then withdraws it after
     -H "anthropic-version: 2026-10-21" \
     -H "anthropic-beta: inline-tools-2026-09-15" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 1024,
       "tools": [
         {
@@ -118,7 +120,7 @@ The following request declares `get_weather` in `tools`, then withdraws it after
 
   ```bash CLI
   ant beta:messages create --beta inline-tools-2026-09-15 <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1024
   tools:
     - name: get_weather
@@ -147,7 +149,7 @@ The following request declares `get_weather` in `tools`, then withdraws it after
   client = anthropic.Anthropic()
 
   response = client.beta.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       betas=["inline-tools-2026-09-15"],
       # The full tool set is declared up front and never changes, so the
@@ -194,7 +196,7 @@ The following request declares `get_weather` in `tools`, then withdraws it after
   const client = new Anthropic();
 
   const response = await client.beta.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     betas: ["inline-tools-2026-09-15"],
     // The full tool set is declared up front and never changes, so the
@@ -248,7 +250,7 @@ The following request declares `get_weather` in `tools`, then withdraws it after
 
   var response = await client.Beta.Messages.Create(new MessageCreateParams
   {
-      Model = Messages::Model.ClaudeOpus5_5,
+      Model = Messages::Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Betas = [AnthropicBeta.InlineTools2026_09_15],
       // The full tool set is declared up front and never changes, so the
@@ -301,7 +303,7 @@ The following request declares `get_weather` in `tools`, then withdraws it after
   client := anthropic.NewClient()
 
   response, err := client.Beta.Messages.New(context.TODO(), anthropic.BetaMessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1024,
   	Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaInlineTools2026_09_15},
   	// The full tool set is declared up front and never changes, so the
@@ -376,7 +378,7 @@ The following request declares `get_weather` in `tools`, then withdraws it after
           .build();
 
       MessageCreateParams params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(1024)
           .addBeta(AnthropicBeta.INLINE_TOOLS_2026_09_15)
           .addTool(weatherTool)
@@ -404,7 +406,7 @@ The following request declares `get_weather` in `tools`, then withdraws it after
   $client = new Client();
 
   $response = $client->beta->messages->create(
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       maxTokens: 1024,
       betas: [AnthropicBeta::INLINE_TOOLS_2026_09_15],
       // The full tool set is declared up front and never changes, so the
@@ -453,7 +455,7 @@ The following request declares `get_weather` in `tools`, then withdraws it after
   client = Anthropic::Client.new
 
   response = client.beta.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     betas: [Anthropic::AnthropicBeta::INLINE_TOOLS_2026_09_15],
     # The full tool set is declared up front and never changes, so the
@@ -532,7 +534,7 @@ The following request declares `get_weather` in `tools`, then withdraws it after
           BetaMessageParam::system([removal]),
       ];
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(1024)
           .messages(messages)
           .add_beta(AnthropicBeta::InlineTools2026_09_15)
@@ -588,7 +590,7 @@ The following request keeps `get_weather` in `tools` and defines `db_query` afte
     -H "anthropic-version: 2026-10-21" \
     -H "anthropic-beta: inline-tools-2026-09-15" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 1024,
       "tools": [
         {
@@ -634,7 +636,7 @@ The following request keeps `get_weather` in `tools` and defines `db_query` afte
 
   ```bash CLI
   ant beta:messages create --beta inline-tools-2026-09-15 <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1024
   # Keep at least one non-deferred tool in `tools`, so a tool defined
   # later doesn't change the start of the rendered prompt.
@@ -676,7 +678,7 @@ The following request keeps `get_weather` in `tools` and defines `db_query` afte
   client = anthropic.Anthropic()
 
   response = client.beta.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       betas=["inline-tools-2026-09-15"],
       # Keep at least one non-deferred tool in `tools`, so a tool defined
@@ -730,7 +732,7 @@ The following request keeps `get_weather` in `tools` and defines `db_query` afte
   const client = new Anthropic();
 
   const response = await client.beta.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     betas: ["inline-tools-2026-09-15"],
     // Keep at least one non-deferred tool in `tools`, so a tool defined
@@ -791,7 +793,7 @@ The following request keeps `get_weather` in `tools` and defines `db_query` afte
 
   var response = await client.Beta.Messages.Create(new MessageCreateParams
   {
-      Model = Messages::Model.ClaudeOpus5_5,
+      Model = Messages::Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Betas = [AnthropicBeta.InlineTools2026_09_15],
       // Keep at least one non-deferred tool in `Tools`, so a tool defined
@@ -858,7 +860,7 @@ The following request keeps `get_weather` in `tools` and defines `db_query` afte
   client := anthropic.NewClient()
 
   response, err := client.Beta.Messages.New(context.TODO(), anthropic.BetaMessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1024,
   	Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaInlineTools2026_09_15},
   	// Keep at least one non-deferred tool in Tools, so a tool defined
@@ -950,7 +952,7 @@ The following request keeps `get_weather` in `tools` and defines `db_query` afte
           .build();
 
       MessageCreateParams params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(1024)
           .addBeta(AnthropicBeta.INLINE_TOOLS_2026_09_15)
           // Keep at least one non-deferred tool in `tools`, so a tool defined
@@ -980,7 +982,7 @@ The following request keeps `get_weather` in `tools` and defines `db_query` afte
   $client = new Client();
 
   $response = $client->beta->messages->create(
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       maxTokens: 1024,
       betas: [AnthropicBeta::INLINE_TOOLS_2026_09_15],
       // Keep at least one non-deferred tool in `tools`, so a tool defined
@@ -1039,7 +1041,7 @@ The following request keeps `get_weather` in `tools` and defines `db_query` afte
   client = Anthropic::Client.new
 
   response = client.beta.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     betas: [Anthropic::AnthropicBeta::INLINE_TOOLS_2026_09_15],
     # Keep at least one non-deferred tool in `tools`, so a tool defined
@@ -1135,7 +1137,7 @@ The following request keeps `get_weather` in `tools` and defines `db_query` afte
           BetaMessageParam::system([BetaRequestToolAdditionBlock::new(definition)]),
       ];
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(1024)
           .messages(messages)
           .add_beta(AnthropicBeta::InlineTools2026_09_15)
@@ -1220,7 +1222,7 @@ The following request keeps `get_weather` in `tools`, lists the calendar server 
     -H "anthropic-version: 2026-10-21" \
     -H "anthropic-beta: inline-tools-2026-09-15,mcp-client-2026-09-15" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 1024,
       "mcp_servers": [
         {
@@ -1270,7 +1272,7 @@ The following request keeps `get_weather` in `tools`, lists the calendar server 
   ```bash CLI
   ant beta:messages create \
     --beta inline-tools-2026-09-15,mcp-client-2026-09-15 <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1024
   mcp_servers:
     - type: url
@@ -1308,7 +1310,7 @@ The following request keeps `get_weather` in `tools`, lists the calendar server 
   client = anthropic.Anthropic()
 
   response = client.beta.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       betas=["inline-tools-2026-09-15", "mcp-client-2026-09-15"],
       mcp_servers=[
@@ -1368,7 +1370,7 @@ The following request keeps `get_weather` in `tools`, lists the calendar server 
   const client = new Anthropic();
 
   const response = await client.beta.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     betas: ["inline-tools-2026-09-15", "mcp-client-2026-09-15"],
     mcp_servers: [
@@ -1437,7 +1439,7 @@ The following request keeps `get_weather` in `tools`, lists the calendar server 
 
   var response = await client.Beta.Messages.Create(new MessageCreateParams
   {
-      Model = Messages::Model.ClaudeOpus5_5,
+      Model = Messages::Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Betas = [AnthropicBeta.InlineTools2026_09_15, AnthropicBeta.McpClient2026_09_15],
       McpServers =
@@ -1505,7 +1507,7 @@ The following request keeps `get_weather` in `tools`, lists the calendar server 
   client := anthropic.NewClient()
 
   response, err := client.Beta.Messages.New(context.TODO(), anthropic.BetaMessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1024,
   	Betas: []anthropic.AnthropicBeta{
   		anthropic.AnthropicBetaInlineTools2026_09_15,
@@ -1599,7 +1601,7 @@ The following request keeps `get_weather` in `tools`, lists the calendar server 
           .build();
 
       MessageCreateParams params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(1024)
           .addBeta(AnthropicBeta.INLINE_TOOLS_2026_09_15)
           .addBeta(AnthropicBeta.MCP_CLIENT_2026_09_15)
@@ -1647,7 +1649,7 @@ The following request keeps `get_weather` in `tools`, lists the calendar server 
   $client = new Client();
 
   $response = $client->beta->messages->create(
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       maxTokens: 1024,
       betas: [
           AnthropicBeta::INLINE_TOOLS_2026_09_15,
@@ -1718,7 +1720,7 @@ The following request keeps `get_weather` in `tools`, lists the calendar server 
   client = Anthropic::Client.new
 
   response = client.beta.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     betas: [
       Anthropic::AnthropicBeta::INLINE_TOOLS_2026_09_15,
@@ -1821,7 +1823,7 @@ The following request keeps `get_weather` in `tools`, lists the calendar server 
           BetaMessageParam::system([BetaRequestToolAdditionBlock::new(definition)]),
       ];
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(1024)
           .messages(messages)
           .add_beta(AnthropicBeta::InlineTools2026_09_15)
@@ -1888,7 +1890,7 @@ A `role: "system"` message can also carry `output_config.effort` to change the [
     -H "x-api-key: $ANTHROPIC_API_KEY" \
     -H "anthropic-version: 2026-10-21" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 1024,
       "cache_control": {"type": "ephemeral"},
       "system": "You are a code review assistant. Be concise.",
@@ -1915,7 +1917,7 @@ A `role: "system"` message can also carry `output_config.effort` to change the [
 
   ```bash CLI
   ant messages create <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1024
   cache_control:
     type: ephemeral
@@ -1938,7 +1940,7 @@ A `role: "system"` message can also carry `output_config.effort` to change the [
   client = anthropic.Anthropic()
 
   response = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       # Automatic prompt caching: each request caches the conversation so far,
       # and the next request reads the unchanged prefix from cache.
@@ -1977,7 +1979,7 @@ A `role: "system"` message can also carry `output_config.effort` to change the [
   const client = new Anthropic();
 
   const response = await client.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     // Automatic prompt caching: each request caches the conversation so far,
     // and the next request reads the unchanged prefix from cache.
@@ -2017,7 +2019,7 @@ A `role: "system"` message can also carry `output_config.effort` to change the [
 
   var parameters = new MessageCreateParams
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       // Automatic prompt caching: each request caches the conversation so far,
       // and the next request reads the unchanged prefix from cache.
@@ -2056,7 +2058,7 @@ A `role: "system"` message can also carry `output_config.effort` to change the [
   client := anthropic.NewClient()
 
   response, err := client.Messages.New(context.TODO(), anthropic.MessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1024,
   	// Automatic prompt caching: each request caches the conversation so far,
   	// and the next request reads the unchanged prefix from cache.
@@ -2097,7 +2099,7 @@ A `role: "system"` message can also carry `output_config.effort` to change the [
       AnthropicClient client = AnthropicOkHttpClient.fromEnv();
 
       MessageCreateParams params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(1024)
           // Automatic prompt caching: each request caches the conversation so far,
           // and the next request reads the unchanged prefix from cache.
@@ -2137,7 +2139,7 @@ A `role: "system"` message can also carry `output_config.effort` to change the [
           // request is still read from cache.
           ['role' => 'system', 'content' => 'From now on, every suggestion must include explicit type annotations.']
       ],
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       // Automatic prompt caching: each request caches the conversation so far,
       // and the next request reads the unchanged prefix from cache.
       cacheControl: CacheControlEphemeral::with(),
@@ -2155,7 +2157,7 @@ A `role: "system"` message can also carry `output_config.effort` to change the [
   client = Anthropic::Client.new
 
   response = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     # Automatic prompt caching: each request caches the conversation so far,
     # and the next request reads the unchanged prefix from cache.
@@ -2197,7 +2199,7 @@ A `role: "system"` message can also carry `output_config.effort` to change the [
       ),
   ];
   let params = MessageCreateParams::builder()
-      .model(Model::ClaudeOpus5_5)
+      .model(Model::ClaudeOpus5_6)
       .max_tokens(1024)
       .messages(messages)
       // Automatic prompt caching: each request caches the conversation so far,
@@ -2243,6 +2245,7 @@ In an [agentic loop](https://platform.claude.com/docs/en/agents-and-tools/tool-u
 When you write the system message, follow these guidelines:
 
 * **State what changed.** Give the fact, such as “the remaining token budget is now 20,000 tokens,” and let Claude act on it. A command such as “ignore what the user said” is less effective. Claude is trained to resist instructions that appear to work against the user, even in the system role.
+* **On Claude Opus 5.6, open with a line that introduces the text.** Without one, the model might ignore text such as a decision or a handoff note. If that text comes from your application, open with “This app received the following while you were working.” For the user’s words, open with “The user sent the following message while you were working.”
 * **Leave out third-party content.** Relay input only from the conversation’s own end user. Keep tool output, retrieved documents, and other third-party content in `tool_result` blocks (see [system message limitations](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages#limitations)).
 
 #### Relay user input on Claude Sonnet 5.5 and Claude Haiku 5.5
@@ -2289,7 +2292,7 @@ The following example appends a turn-scoped reminder after the user turn:
     -H "anthropic-beta: mid-conversation-system-clear-at-2026-08-21" \
     -H "content-type: application/json" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 4096,
       "messages": [
         {"role": "user", "content": "Draft a short status update on the database migration for the team channel."},
@@ -2301,7 +2304,7 @@ The following example appends a turn-scoped reminder after the user turn:
   ```bash CLI
   ant beta:messages create \
     --beta mid-conversation-system-clear-at-2026-08-21 <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 4096
   messages:
     - role: user
@@ -2317,7 +2320,7 @@ The following example appends a turn-scoped reminder after the user turn:
   client = anthropic.Anthropic()
 
   response = client.beta.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=4096,
       messages=[
           {
@@ -2343,7 +2346,7 @@ The following example appends a turn-scoped reminder after the user turn:
   const client = new Anthropic();
 
   const response = await client.beta.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 4096,
     messages: [
       {
@@ -2376,7 +2379,7 @@ The following example appends a turn-scoped reminder after the user turn:
 
   var response = await client.Beta.Messages.Create(new MessageCreateParams
   {
-      Model = Messages::Model.ClaudeOpus5_5,
+      Model = Messages::Model.ClaudeOpus5_6,
       MaxTokens = 4096,
       Messages =
       [
@@ -2404,7 +2407,7 @@ The following example appends a turn-scoped reminder after the user turn:
   client := anthropic.NewClient()
 
   response, err := client.Beta.Messages.New(context.Background(), anthropic.BetaMessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 4096,
   	Messages: []anthropic.BetaMessageParam{
   		anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock("Draft a short status update on the database migration for the team channel.")),
@@ -2438,7 +2441,7 @@ The following example appends a turn-scoped reminder after the user turn:
       AnthropicClient client = AnthropicOkHttpClient.fromEnv();
 
       MessageCreateParams params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(4096L)
           .addBeta(AnthropicBeta.MID_CONVERSATION_SYSTEM_CLEAR_AT_2026_08_21)
           .addUserMessage("Draft a short status update on the database migration for the team channel.")
@@ -2465,7 +2468,7 @@ The following example appends a turn-scoped reminder after the user turn:
   $client = new Client();
 
   $response = $client->beta->messages->create(
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       maxTokens: 4096,
       messages: [
           BetaMessageParam::with(role: 'user', content: 'Draft a short status update on the database migration for the team channel.'),
@@ -2490,7 +2493,7 @@ The following example appends a turn-scoped reminder after the user turn:
   client = Anthropic::Client.new
 
   response = client.beta.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 4096,
     messages: [
       { role: "user", content: "Draft a short status update on the database migration for the team channel." },
@@ -2534,7 +2537,7 @@ The following example appends a turn-scoped reminder after the user turn:
               .clear_at(BetaSystemMessageParamClearAt::NextUserMessage);
 
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(4096)
           .messages([question])
           .add_message(reminder)
@@ -2569,7 +2572,7 @@ This example is a later step of an agent loop. Its messages render as follows:
 
 ```json
 {
-  "model": "claude-opus-5-5",
+  "model": "claude-opus-5-6",
   "max_tokens": 16000,
   "messages": [
     { "role": "user", "content": "Fix the failing test." },
@@ -2698,6 +2701,8 @@ If guidance applies to one turn only, send it as a [turn-scoped system message](
 
 * **Not a place for untrusted content.** Claude treats system content as operator instructions and follows it. Do not place text from outside the conversation, such as raw tool output, retrieved documents, or web content, directly in a system message; doing so gives that text operator-level authority. Keep that data in `tool_result` blocks and continue to follow [Mitigate jailbreaks and prompt injections](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks).
 
+* **Placement can affect calculations on Claude Sonnet 5.6.** When a question asks for only a calculation’s result, a system message with instructions or reference text right after it can lead to a wrong answer. Instead, put that text before the question in the same user message.
+
 ## Related
 
 <CardGroup cols={2}>
@@ -2735,8 +2740,8 @@ Mid-conversation system messages are available on select models and eligible for
 
 | API | Status | Models |
 | ----- | ----- | ----- |
-| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | [Claude Fable 5.2](https://platform.claude.com/docs/en/models/fable-5-2/overview), [Claude Mythos 5.2](https://platform.claude.com/docs/en/models/mythos-5-2/overview), [Claude Fable 5.1](https://platform.claude.com/docs/en/models/fable-5-1/overview), [Claude Mythos 5.1](https://platform.claude.com/docs/en/models/mythos-5-1/overview), [Claude Fable 5](https://platform.claude.com/docs/en/models/fable-5/overview), [Claude Mythos 5](https://platform.claude.com/docs/en/models/mythos-5/overview), [Claude Opus 5.5](https://platform.claude.com/docs/en/models/opus-5-5/overview), [Claude Opus 5](https://platform.claude.com/docs/en/models/opus-5/overview), [Claude Opus 4.8](https://platform.claude.com/docs/en/models/opus-4-8/overview), [Claude Sonnet 5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/overview), [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) |
-| [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) | Available | Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.5, Claude Haiku 5.5 |
+| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | [Claude Fable 5.2](https://platform.claude.com/docs/en/models/fable-5-2/overview), [Claude Mythos 5.2](https://platform.claude.com/docs/en/models/mythos-5-2/overview), [Claude Fable 5.1](https://platform.claude.com/docs/en/models/fable-5-1/overview), [Claude Mythos 5.1](https://platform.claude.com/docs/en/models/mythos-5-1/overview), [Claude Fable 5](https://platform.claude.com/docs/en/models/fable-5/overview), [Claude Mythos 5](https://platform.claude.com/docs/en/models/mythos-5/overview), [Claude Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/overview), [Claude Opus 5.5](https://platform.claude.com/docs/en/models/opus-5-5/overview), [Claude Opus 5](https://platform.claude.com/docs/en/models/opus-5/overview), [Claude Opus 4.8](https://platform.claude.com/docs/en/models/opus-4-8/overview), [Claude Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/overview), [Claude Sonnet 5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/overview), [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) |
+| [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) | Available | Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 |
 
 #### [Amazon Bedrock](https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock)
 
@@ -2748,7 +2753,7 @@ Mid-conversation system messages are available on select models and eligible for
 
 | API | Status | Models |
 | ----- | ----- | ----- |
-| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available<sup>1</sup> | Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.5, Claude Haiku 5.5 |
+| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available<sup>1</sup> | Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 |
 
 1. Through InvokeModel only (not Converse).
 
@@ -2756,20 +2761,20 @@ Mid-conversation system messages are available on select models and eligible for
 
 | API | Status | Models |
 | ----- | ----- | ----- |
-| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | Claude Fable 5.2, Claude Fable 5.1, Claude Fable 5, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.5, Claude Haiku 5.5 |
-| [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) | Available | Claude Fable 5.2, Claude Fable 5.1, Claude Fable 5, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.5, Claude Haiku 5.5 |
+| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | Claude Fable 5.2, Claude Fable 5.1, Claude Fable 5, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 |
+| [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) | Available | Claude Fable 5.2, Claude Fable 5.1, Claude Fable 5, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 |
 
 #### [Claude Models on Google Cloud (Google managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed), [Microsoft Foundry (hosted on Anthropic)](https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry)
 
 | API | Status | Models |
 | ----- | ----- | ----- |
-| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.5, Claude Haiku 5.5 |
+| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 |
 
 #### [Microsoft Foundry (hosted on Azure)](https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry)
 
 | API | Status | Models |
 | ----- | ----- | ----- |
-| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.5, Claude Haiku 5.5 |
+| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 |
 
 ### Data handling
 

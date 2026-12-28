@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/thinking/examples/streaming-thinking-summaries
-fetched_at: 2026-12-21T06:41:40.308669+00:00
+fetched_at: 2026-12-28T07:37:47.017346+00:00
 fetch_method: mintlify_md
 ---
 
@@ -21,8 +21,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -42,7 +44,7 @@ featureMetadata:
     Microsoft Foundry: stable
 ---
 
-[Thinking](https://platform.claude.com/docs/en/build-with-claude/thinking) lets Claude work through a problem before it answers, which can leave a chat window empty for a while. Stream a summary of the thinking to show people what Claude is working on until the answer starts.
+Stream a summary of Claude’s [thinking](https://platform.claude.com/docs/en/build-with-claude/thinking) to show people how it reached the answer.
 
 ## Print thinking and text as they arrive
 
@@ -56,7 +58,7 @@ The request sets `display` to `"summarized"`, and the loop prints `thinking_delt
     -H "anthropic-version: 2026-10-21" \
     -H "content-type: application/json" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 16000,
       "stream": true,
       "thinking": {"type": "adaptive", "display": "summarized"},
@@ -69,7 +71,7 @@ The request sets `display` to `"summarized"`, and the loop prints `thinking_delt
 
   ```bash CLI
   ant messages create --stream <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 16000
   thinking:
     type: adaptive
@@ -93,7 +95,7 @@ The request sets `display` to `"summarized"`, and the loop prints `thinking_delt
   )
 
   with client.messages.stream(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=16000,
       thinking={"type": "adaptive", "display": "summarized"},
       messages=[{"role": "user", "content": prompt}],
@@ -120,7 +122,7 @@ The request sets `display` to `"summarized"`, and the loop prints `thinking_delt
     "the lowest total, and what do I pay?";
 
   const stream = client.messages.stream({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 16000,
     thinking: { type: "adaptive", display: "summarized" },
     messages: [{ role: "user", content: prompt }]
@@ -155,7 +157,7 @@ The request sets `display` to `"summarized"`, and the loop prints `thinking_delt
 
   var parameters = new MessageCreateParams
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 16000,
       Thinking = new ThinkingConfigAdaptive
       {
@@ -196,7 +198,7 @@ The request sets `display` to `"summarized"`, and the loop prints `thinking_delt
   	Display: anthropic.ThinkingConfigAdaptiveDisplaySummarized,
   }
   params := anthropic.MessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 16000,
   	Thinking: anthropic.ThinkingConfigParamUnion{
   		OfAdaptive: &thinking,
@@ -233,7 +235,7 @@ The request sets `display` to `"summarized"`, and the loop prints `thinking_delt
       + "the lowest total, and what do I pay?";
 
   MessageCreateParams params = MessageCreateParams.builder()
-      .model(Model.CLAUDE_OPUS_5_5)
+      .model(Model.CLAUDE_OPUS_5_6)
       .maxTokens(16000L)
       .thinking(ThinkingConfigAdaptive.builder()
           .display(ThinkingConfigAdaptive.Display.SUMMARIZED)
@@ -262,7 +264,7 @@ The request sets `display` to `"summarized"`, and the loop prints `thinking_delt
       . 'the lowest total, and what do I pay?';
 
   $stream = $client->messages->createStream(
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       maxTokens: 16000,
       thinking: ['type' => 'adaptive', 'display' => 'summarized'],
       messages: [['role' => 'user', 'content' => $prompt]],
@@ -295,7 +297,7 @@ The request sets `display` to `"summarized"`, and the loop prints `thinking_delt
     "the lowest total, and what do I pay?"
 
   stream = client.messages.stream(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 16_000,
     thinking: {type: :adaptive, display: :summarized},
     messages: [{role: "user", content: prompt}]
@@ -322,7 +324,7 @@ The request sets `display` to `"summarized"`, and the loop prints `thinking_delt
 
   let thinking = ThinkingConfigAdaptive::new().display(ThinkingDisplayMode::Summarized);
   let params = MessageCreateParams::builder()
-      .model(Model::ClaudeOpus5_5)
+      .model(Model::ClaudeOpus5_6)
       .max_tokens(16_000)
       .thinking(thinking)
       .messages([MessageParam::user(prompt)])
@@ -365,6 +367,7 @@ Compare both orders. Discount first gives $75.00, and coupon first gives $78.75.
 
 * **The block is optional:** Claude can skip thinking, and the stream then starts with text.
 * **Text comes in bursts:** Thinking can arrive in large chunks, with pauses between them.
+* **Some summaries arrive late:** On Claude Opus 5.6 and Claude Sonnet 5.6, the [summary arrives after the reasoning ends](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/blocks#summaries-that-dont-stream), so the code prints it after a pause. To show status during the pause, use [thinking titles](https://platform.claude.com/docs/en/build-with-claude/thinking/titles).
 * **The signature comes last:** To continue the conversation, build the final message with the SDK’s helper so that the signature is kept. [Thinking block streaming](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/blocks#streaming), in Thinking blocks, has the event order.
 
 ## More on thinking

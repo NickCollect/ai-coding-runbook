@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5
-fetched_at: 2026-12-21T06:41:45.548861+00:00
+fetched_at: 2026-12-28T07:37:56.852235+00:00
 fetch_method: mintlify_md
 ---
 
@@ -10,7 +10,7 @@ url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/pr
 description: "Behavioral differences from Claude Opus 5 and the prompting and harness patterns that address them: effort calibration, thinking behavior in API integrations and chat, progress updates, unattended and multiagent tasks, safeguard refusals, frontend design, complex visual inputs, multiapp workflows, and pasted text in user messages."
 ---
 
-This guide covers the prompting patterns specific to Claude Opus 5.5. For the model’s capabilities and API changes, see [What’s new in Claude Opus 5.5](https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5). For techniques that apply across all current Claude models, see [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices).
+This guide covers the prompting patterns specific to Claude Opus 5.5. For the model’s specifications, see [Claude Opus 5.5](https://platform.claude.com/docs/en/models/opus-5-5/overview). For techniques that apply across all current Claude models, see [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices).
 
 Claude Opus 5.5 generates output tokens more than 30 percent faster than Claude Opus 5 and tends to complete the same task with fewer tokens. Existing Claude Opus 5 prompts should perform well without changes, and the patterns in [Prompting Claude Opus 5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5) remain a reasonable starting point. Start with the section that matches what you observe:
 
@@ -25,10 +25,6 @@ Claude Opus 5.5 generates output tokens more than 30 percent faster than Claude 
 * The model follows instructions that arrived inside text a user pasted: [Mark pasted text in user messages](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#mark-pasted-text-in-user-messages)
 * Answers about dense charts, diagrams, or screenshots miss detail: [Tools for complex visual inputs](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#tools-for-complex-visual-inputs)
 * Frontend output looks generic: [Frontend design defaults](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#frontend-design-defaults)
-
-<Note>
-  For the four breaking API changes when migrating from Claude Opus 5, see the [Claude Opus 5.5 migration guide](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#migrating-from-claude-opus-5).
-</Note>
 
 ## Capabilities relevant to prompting
 
@@ -84,7 +80,7 @@ A standing instruction from the user, the person you are working for. It is abou
 
 Claude Opus 5.5 runs safety classifiers, including for biology, cybersecurity, cryptography, and reasoning extraction.
 
-* **Biology:** The biology safeguards can decline requests that Claude Opus 5 answers. Everyday health and educational questions are unaffected. If the biology classifier blocks your organization’s life sciences work, apply to the [Life Sciences Verification Program](https://www.anthropic.com/news/life-sciences-verification-program).
+* **Biology:** The biology safeguards can decline requests that Claude Opus 5 answers. Everyday health and educational questions are unaffected. If the biology classifier blocks your organization’s life sciences work on the Claude API, apply to the [Life Sciences Verification Program](https://www.anthropic.com/news/life-sciences-verification-program).
 * **Cybersecurity:** Finding vulnerabilities in source code is allowed. High-risk dual-use cybersecurity activities are not. If the cybersecurity classifier blocks your organization’s legitimate security work, apply to the [Cyber Verification Program](https://support.claude.com/en/articles/14604842).
 * **Cryptography:** A narrow safeguard can return a `cryptanalysis` refusal for research aimed at breaking widely used cryptography deployed in real-world systems, including legacy or deprecated schemes. Some benign math research can get one too. This safeguard isn’t meant to decline using cryptography in software, though other safeguards might still apply. The Cyber Verification Program doesn’t lift it.
 * **Reasoning extraction:** Requests that push the model to reproduce its internal reasoning in the response text might be declined with the `reasoning_extraction` category. If your prompts ask the model to write its reasoning in the response, remove those instructions, set `display: "summarized"`, and read the summarized reasoning from the thinking blocks instead; see [Prompts written for thinking disabled](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#prompts-written-for-thinking-disabled). You can still ask for a short explanation of the answer or a summary of the actions taken; see [Reasoning extraction](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/categories#reasoning-extraction).

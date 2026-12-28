@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/preserved-thinking
-fetched_at: 2026-12-21T06:41:40.480946+00:00
+fetched_at: 2026-12-28T07:37:47.305066+00:00
 fetch_method: mintlify_md
 ---
 
@@ -15,7 +15,9 @@ featureMetadata:
     - claude-mythos-5-2
     - claude-fable-5-1
     - claude-mythos-5-1
+    - claude-opus-5-6
     - claude-opus-5-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-haiku-5-5
   supportedPlatforms:
@@ -46,7 +48,7 @@ On these models, a thinking block is tied to the following:
 
 Change the model ID and keep sending the whole conversation. Don’t remove thinking, and don’t keep a separate history for each model.
 
-A thinking block that the new model or account can’t use never causes an error. The API drops it for that request and doesn’t bill it, and Claude answers without that reasoning. For example, Claude Opus 5.5 can’t read Claude Fable 5.1’s blocks:
+A thinking block that the new model can’t use never causes an error. The API drops it for that request and doesn’t bill it, and Claude answers without that reasoning. For example, Claude Opus 5.5 can’t read Claude Fable 5.1’s blocks:
 
 <Frame>
   ![One history sent to Claude Fable 5.1, Claude Opus 5.5, then Claude Fable 5.1: its blocks are dropped once, then read again](https://platform.claude.com/docs/images/preserved-thinking-switch-and-back.svg)
@@ -101,16 +103,18 @@ Any switch can pick a model that doesn’t accept system messages. See [When a m
 
 ## Accounts and cloud platforms
 
-A move to another account or cloud platform works like a model switch: keep sending the full history.
+A move to another account or cloud platform works like a model switch: keep sending the full history. In Claude Code and the Claude Agent SDK, a conversation from another organization [can get a 403 error](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking#another-organization-403).
 
 Thinking blocks from the following models work only in the account that produced them or a linked one:
 
 * Claude Fable 5.2
 * Claude Mythos 5.2
+* Claude Opus 5.6
+* Claude Sonnet 5.6
 * Claude Sonnet 5.5
 * Claude Haiku 5.5
 
-In any other account, the API drops those blocks with no error. [What counts as your account](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking#accounts-by-platform) depends on the platform.
+In any other account, the API drops those blocks and doesn’t bill them. The drop doesn’t fail the request. [What counts as your account](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking#accounts-by-platform) depends on the platform.
 
 The API can also drop [blocks from an account that isn’t in good standing](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking#good-standing).
 
@@ -136,16 +140,18 @@ With another agent, give it [Change tools or instructions without failing the pr
 
 Model switches work the same way on every platform. In the following table, a checkmark means the model you move to reads the blocks, and a dash means it can’t. After several switches, read one row for each model in your history.
 
-| From Claude model | To Claude model | To Claude model | To Claude model | To Claude model | To Claude model |
-| ----- | ----- | ----- | ----- | ----- | ----- |
-| From Claude model | Fable 5.2,<br />Mythos 5.2 | Fable 5.1,<br />Mythos 5.1 | Opus<br />5.5 | Sonnet<br />5.5 | Haiku<br />5.5 |
-| Fable 5.2, Mythos 5.2 | ✅ | — | — | — | — |
-| Fable 5.1, Mythos 5.1 | ✅ | ✅ | — | — | — |
-| Fable 5, Mythos 5 | ✅ | ✅ | — | — | — |
-| Opus 5.5 | ✅ | ✅ | ✅ | — | — |
-| Opus 5 | ✅ | ✅ | ✅ | — | — |
-| Sonnet 5.5 | ✅ | — | ✅ | ✅ | — |
-| Haiku 5.5 | ✅ | — | ✅ | ✅ | ✅ |
+| From Claude model | To Claude model | To Claude model | To Claude model | To Claude model | To Claude model | To Claude model | To Claude model |
+| ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
+| From Claude model | Fable 5.2,<br />Mythos 5.2 | Fable 5.1,<br />Mythos 5.1 | Opus<br />5.6 | Opus<br />5.5 | Sonnet<br />5.6 | Sonnet<br />5.5 | Haiku<br />5.5 |
+| Fable 5.2, Mythos 5.2 | ✅ | — | ✅ | — | — | — | — |
+| Fable 5.1, Mythos 5.1 | ✅ | ✅ | — | — | — | — | — |
+| Fable 5, Mythos 5 | ✅ | ✅ | — | — | — | — | — |
+| Opus 5.6 | — | — | ✅ | — | — | — | — |
+| Opus 5.5 | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
+| Opus 5 | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
+| Sonnet 5.6 | — | — | ✅ | — | ✅ | — | — |
+| Sonnet 5.5 | ✅ | — | ✅ | ✅ | ✅ | ✅ | — |
+| Haiku 5.5 | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 If a model has no row or no column, use [Earlier models](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking#earlier-models). To move a conversation between platforms, see [Accounts and cloud platforms](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking#account-bound-thinking).
 
@@ -194,15 +200,29 @@ A turn from another provider’s model goes at the end, as `text` and `tool_use`
 | Amazon Bedrock | Your AWS account |
 | Claude Models on Google Cloud (Google managed) | Your Google Cloud project |
 
+### A 403 error for a conversation from another organization
+
+In Claude Code and the Claude Agent SDK, continuing a conversation from another organization can cause a 403 error on any model. To continue it, use a credential from the organization it came from.
+
+First, unset any key or token from another organization, because it can override your other credentials (see [Authentication precedence](https://code.claude.com/docs/en/authentication#authentication-precedence)). Then use one of these:
+
+* **On your own machine:** [Sign in](https://code.claude.com/docs/en/authentication#log-in-to-claude-code) to that organization.
+* **In a workload, such as a CI job or a server:** Use that organization’s [Workload Identity Federation](https://code.claude.com/docs/en/authentication#anthropic-profiles-and-federation-credentials) settings.
+* **With no sign-in or federation settings for that organization:** Use one of its [Developer API keys](https://platform.claude.com/docs/en/manage-claude/api-keys).
+
+If you can’t access the organization the conversation came from, start a new conversation.
+
 ### Blocks from an account that isn’t in good standing
 
-The API can drop a thinking block that another account produced if that account is no longer in good standing. The request still succeeds, and the model answers without that block’s reasoning.
+The API can drop a thinking block that another account produced if that account is no longer in good standing. The drop doesn’t fail the request, and the model answers without that block’s reasoning.
 
 This rule applies to requests to the following models:
 
 * Claude Fable and Claude Mythos models
+* Claude Opus 5.6
 * Claude Opus 5.5
 * Claude Opus 5
+* Claude Sonnet 5.6
 * Claude Sonnet 5.5
 * Claude Haiku 5.5
 
@@ -221,8 +241,8 @@ The models with preserved thinking are in [What each model does when the prefix 
 
 | API | Status | Models |
 | ----- | ----- | ----- |
-| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | [Claude Fable 5.2](https://platform.claude.com/docs/en/models/fable-5-2/overview), [Claude Mythos 5.2](https://platform.claude.com/docs/en/models/mythos-5-2/overview), [Claude Fable 5.1](https://platform.claude.com/docs/en/models/fable-5-1/overview), [Claude Mythos 5.1](https://platform.claude.com/docs/en/models/mythos-5-1/overview), [Claude Opus 5.5](https://platform.claude.com/docs/en/models/opus-5-5/overview), [Claude Sonnet 5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/overview), [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) |
-| [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) | Available | Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5 |
+| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | [Claude Fable 5.2](https://platform.claude.com/docs/en/models/fable-5-2/overview), [Claude Mythos 5.2](https://platform.claude.com/docs/en/models/mythos-5-2/overview), [Claude Fable 5.1](https://platform.claude.com/docs/en/models/fable-5-1/overview), [Claude Mythos 5.1](https://platform.claude.com/docs/en/models/mythos-5-1/overview), [Claude Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/overview), [Claude Opus 5.5](https://platform.claude.com/docs/en/models/opus-5-5/overview), [Claude Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/overview), [Claude Sonnet 5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/overview), [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) |
+| [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) | Available | Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.6, Claude Opus 5.5, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 |
 
 #### [Amazon Bedrock](https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock)
 
@@ -234,20 +254,20 @@ The models with preserved thinking are in [What each model does when the prefix 
 
 | API | Status | Models |
 | ----- | ----- | ----- |
-| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5 |
+| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.6, Claude Opus 5.5, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 |
 
 #### [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws)
 
 | API | Status | Models |
 | ----- | ----- | ----- |
-| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | Claude Fable 5.2, Claude Fable 5.1, Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5 |
-| [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) | Available | Claude Fable 5.2, Claude Fable 5.1, Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5 |
+| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | Claude Fable 5.2, Claude Fable 5.1, Claude Opus 5.6, Claude Opus 5.5, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 |
+| [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) | Available | Claude Fable 5.2, Claude Fable 5.1, Claude Opus 5.6, Claude Opus 5.5, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 |
 
 #### [Microsoft Foundry (hosted on Azure)](https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry)
 
 | API | Status | Models |
 | ----- | ----- | ----- |
-| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5 |
+| [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Available | Claude Opus 5.5, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 |
 
 ## Next steps
 

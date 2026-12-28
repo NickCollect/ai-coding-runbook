@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/csharp
-fetched_at: 2026-12-14T15:06:03.646720+00:00
+fetched_at: 2026-12-28T07:37:58.797596+00:00
 fetch_method: mintlify_md
 ---
 
@@ -45,7 +45,7 @@ MessageCreateParams parameters = new()
 {
     MaxTokens = 1024,
     Messages = [new UserMessageParam { Content = "Hello, Claude" }],
-    Model = Model.ClaudeOpus5_5,
+    Model = Model.ClaudeOpus5_6,
 };
 
 var message = await client.Messages.Create(parameters);
@@ -137,7 +137,7 @@ MessageCreateParams parameters = new()
 {
     MaxTokens = 1024,
     Messages = [new UserMessageParam { Content = "Hello, Claude" }],
-    Model = Model.ClaudeOpus5_5,
+    Model = Model.ClaudeOpus5_6,
 };
 
 await foreach (var message in client.Messages.CreateStreaming(parameters))
@@ -298,7 +298,7 @@ using ModelContextProtocol.Client;
 // Configured using the ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, and ANTHROPIC_BASE_URL environment variables
 AnthropicClient client = new();
 
-IChatClient chatClient = client.AsIChatClient("claude-opus-5-5")
+IChatClient chatClient = client.AsIChatClient("claude-opus-5-6")
     .AsBuilder()
     .UseFunctionInvocation()
     .Build();

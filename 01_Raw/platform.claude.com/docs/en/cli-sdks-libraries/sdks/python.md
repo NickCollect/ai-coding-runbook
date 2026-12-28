@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python
-fetched_at: 2026-12-21T06:41:46.652510+00:00
+fetched_at: 2026-12-28T07:37:58.782303+00:00
 fetch_method: mintlify_md
 ---
 
@@ -65,7 +65,7 @@ message = client.messages.create(
             "content": "Hello, Claude",
         }
     ],
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
 )
 
 for block in message.content:
@@ -100,7 +100,7 @@ async def main() -> None:
                 "content": "Hello, Claude",
             }
         ],
-        model="claude-opus-5-5",
+        model="claude-opus-5-6",
     )
     print(message.content)
 
@@ -131,7 +131,7 @@ async def main() -> None:
                     "content": "Hello, Claude",
                 }
             ],
-            model="claude-opus-5-5",
+            model="claude-opus-5-6",
         )
         print(message.content)
 
@@ -154,7 +154,7 @@ stream = client.messages.create(
             "content": "Hello, Claude",
         }
     ],
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
     stream=True,
 )
 for event in stream:
@@ -174,7 +174,7 @@ stream = await client.messages.create(
             "content": "Hello, Claude",
         }
     ],
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
     stream=True,
 )
 async for event in stream:
@@ -195,7 +195,7 @@ async def main() -> None:
                 "content": "Say hello there!",
             }
         ],
-        model="claude-opus-5-5",
+        model="claude-opus-5-6",
     ) as stream:
         async for text in stream.text_stream:
             print(text, end="", flush=True)
@@ -226,7 +226,7 @@ You can also count tokens before making a request:
 
 ```python
 count = client.messages.count_tokens(
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
     messages=[{"role": "user", "content": "Hello, world"}],
 )
 print(count.input_tokens)  # 10
@@ -268,7 +268,7 @@ def get_weather(location: str) -> str:
 # Use the tool_runner to automatically handle tool calls
 runner = client.beta.messages.tool_runner(
     max_tokens=1024,
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
     tools=[get_weather],
     messages=[
         {"role": "user", "content": "What is the weather in SF?"},
@@ -296,7 +296,7 @@ client.messages.batches.create(
         {
             "custom_id": "my-first-request",
             "params": {
-                "model": "claude-opus-5-5",
+                "model": "claude-opus-5-6",
                 "max_tokens": 1024,
                 "messages": [{"role": "user", "content": "Hello, world"}],
             },
@@ -304,7 +304,7 @@ client.messages.batches.create(
         {
             "custom_id": "my-second-request",
             "params": {
-                "model": "claude-opus-5-5",
+                "model": "claude-opus-5-6",
                 "max_tokens": 1024,
                 "messages": [{"role": "user", "content": "Hi again, friend"}],
             },
@@ -372,7 +372,7 @@ Most methods, such as `client.messages.create()`, return an object with a `_requ
 message = client.messages.create(
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello, Claude"}],
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
 )
 print(message._request_id)  # for example, req_018EeWyXxfu5pfWkrYcMdjWG
 ```
@@ -399,7 +399,7 @@ client = Anthropic(
 client.with_options(max_retries=5).messages.create(
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello, Claude"}],
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
 )
 ```
 
@@ -425,7 +425,7 @@ client = Anthropic(
 client.with_options(timeout=5.0).messages.create(
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello, Claude"}],
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
 )
 ```
 
@@ -523,7 +523,7 @@ client = Anthropic(
 client.messages.with_raw_response.create(
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello, Claude"}],
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
     extra_headers={"anthropic-version": "My-Custom-Value"},
 )
 ```
@@ -558,7 +558,7 @@ A documented response field is `None` when itâ€™s `null` and when the API didnâ€
 client = Anthropic()
 
 response = client.messages.create(
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello"}],
 )
@@ -581,7 +581,7 @@ client = Anthropic()
 response = client.messages.with_raw_response.create(
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello, Claude"}],
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
 )
 
 print(response.headers.get("request-id"))
@@ -601,7 +601,7 @@ To stream the response body yourself, use `.with_streaming_response` as a contex
 with client.messages.with_streaming_response.create(
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello, Claude"}],
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
 ) as response:
     print(response.headers.get("request-id"))
 
@@ -724,7 +724,7 @@ For example, to enable [context editing](https://platform.claude.com/docs/en/bui
 client = Anthropic()
 
 response = client.beta.messages.create(
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello, Claude"}],
     betas=["context-management-2025-06-27"],

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/opentelemetry/sdk
-fetched_at: 2026-12-21T06:41:44.026326+00:00
+fetched_at: 2026-12-28T07:37:54.506187+00:00
 fetch_method: mintlify_md
 ---
 
@@ -21,8 +21,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -105,7 +107,7 @@ Install or upgrade to the latest version of the Anthropic SDK:
     <Tabs>
       <Tab title="Gradle">
         ```kotlin
-        implementation("com.anthropic:anthropic-java:3.25.0")
+        implementation("com.anthropic:anthropic-java:3.27.0")
         ```
       </Tab>
 
@@ -114,7 +116,7 @@ Install or upgrade to the latest version of the Anthropic SDK:
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>
-            <version>3.25.0</version>
+            <version>3.27.0</version>
         </dependency>
         ```
       </Tab>
@@ -189,7 +191,7 @@ The following example registers a tracer provider that prints each span to the c
   client = Anthropic()
 
   message = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[{"role": "user", "content": "Hello, Claude"}],
   )
@@ -229,7 +231,7 @@ The following example registers a tracer provider that prints each span to the c
   const client = new Anthropic();
 
   const message = await client.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     messages: [{ role: "user", content: "Hello, Claude" }]
   });
@@ -252,7 +254,7 @@ The following example registers a tracer provider that prints each span to the c
 
   var message = await client.Messages.Create(new MessageCreateParams
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Messages = [new UserMessageParam { Content = "Hello, Claude" }],
   });
@@ -291,7 +293,7 @@ The following example registers a tracer provider that prints each span to the c
   	client := anthropic.NewClient()
 
   	message, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-  		Model:     anthropic.ModelClaudeOpus5_5,
+  		Model:     anthropic.ModelClaudeOpus5_6,
   		MaxTokens: 1024,
   		Messages: []anthropic.MessageParam{
   			anthropic.NewUserMessage(anthropic.NewTextBlock("Hello, Claude")),
@@ -333,7 +335,7 @@ The following example registers a tracer provider that prints each span to the c
       var client = AnthropicOkHttpClient.fromEnv();
 
       var message = client.messages().create(MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(1024)
           .addUserMessage("Hello, Claude")
           .build());
@@ -373,7 +375,7 @@ The following example registers a tracer provider that prints each span to the c
   $message = $client->messages->create(
       maxTokens: 1024,
       messages: [['role' => 'user', 'content' => 'Hello, Claude']],
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
   );
   echo $message;
   ```
@@ -394,7 +396,7 @@ The following example registers a tracer provider that prints each span to the c
   client = Anthropic::Client.new
 
   message = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     messages: [{role: "user", content: "Hello, Claude"}]
   )
@@ -422,7 +424,7 @@ The following example registers a tracer provider that prints each span to the c
 
       let question = MessageParam::user("Hello, Claude");
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(1024)
           .messages([question])
           .build();
@@ -474,7 +476,7 @@ The following example shows how to use each option:
   message = client.with_options(
       open_telemetry={**client.open_telemetry, "conversation_id": "conv_42"}
   ).messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[{"role": "user", "content": "Hello, Claude"}],
   )
@@ -493,7 +495,7 @@ The following example shows how to use each option:
   // Set a conversation ID in the request options of one call.
   const message = await client.messages.create(
     {
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       max_tokens: 1024,
       messages: [{ role: "user", content: "Hello, Claude" }]
     },
@@ -525,7 +527,7 @@ The following example shows how to use each option:
   });
   var message = await conversation.Messages.Create(new MessageCreateParams
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Messages = [new UserMessageParam { Content = "Hello, Claude" }],
   });
@@ -543,7 +545,7 @@ The following example shows how to use each option:
 
   // Set a conversation ID in the request options of one call.
   message, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1024,
   	Messages: []anthropic.MessageParam{
   		anthropic.NewUserMessage(anthropic.NewTextBlock("Hello, Claude")),
@@ -578,7 +580,7 @@ The following example shows how to use each option:
 
   // Set a conversation ID in the request options of one call.
   var params = MessageCreateParams.builder()
-      .model(Model.CLAUDE_OPUS_5_5)
+      .model(Model.CLAUDE_OPUS_5_6)
       .maxTokens(1024)
       .addUserMessage("Hello, Claude")
       .build();
@@ -603,7 +605,7 @@ The following example shows how to use each option:
   $message = $client->messages->create(
       maxTokens: 1024,
       messages: [['role' => 'user', 'content' => 'Hello, Claude']],
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       requestOptions: ['openTelemetry' => ['conversationId' => 'conv_42']],
   );
   ```
@@ -623,7 +625,7 @@ The following example shows how to use each option:
 
   # Set a conversation ID in the request options of one call.
   message = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     messages: [{role: "user", content: "Hello, Claude"}],
     request_options: {open_telemetry: {conversation_id: "conv_42"}}
@@ -644,7 +646,7 @@ The following example shows how to use each option:
   // Set a conversation ID for one request.
   let question = MessageParam::user("Hello, Claude");
   let params = MessageCreateParams::builder()
-      .model(Model::ClaudeOpus5_5)
+      .model(Model::ClaudeOpus5_6)
       .max_tokens(1024)
       .messages([question])
       .build();
@@ -763,7 +765,7 @@ While the SDK calls an [MCP tool](https://platform.claude.com/docs/en/agents-and
     -H "content-type: application/json" \
     -H "baggage: user.id=4f2a" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 1024,
       "messages": [
         {"role": "user", "content": "Hello, Claude"}
@@ -773,7 +775,7 @@ While the SDK calls an [MCP tool](https://platform.claude.com/docs/en/agents-and
 
   ```bash CLI
   ANTHROPIC_CUSTOM_HEADERS="baggage: user.id=4f2a" ant messages create \
-    --model claude-opus-5-5 \
+    --model claude-opus-5-6 \
     --max-tokens 1024 \
     --message '{role: user, content: "Hello, Claude"}'
   ```
@@ -786,7 +788,7 @@ While the SDK calls an [MCP tool](https://platform.claude.com/docs/en/agents-and
   token = context.attach(baggage.set_baggage("user.id", "4f2a"))
   try:
       message = client.messages.create(
-          model="claude-opus-5-5",
+          model="claude-opus-5-6",
           max_tokens=1024,
           messages=[{"role": "user", "content": "Hello, Claude"}],
       )
@@ -802,7 +804,7 @@ While the SDK calls an [MCP tool](https://platform.claude.com/docs/en/agents-and
   const userBaggage = propagation.createBaggage({ "user.id": { value: "4f2a" } });
   const message = await context.with(propagation.setBaggage(context.active(), userBaggage), () =>
     client.messages.create({
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       max_tokens: 1024,
       messages: [{ role: "user", content: "Hello, Claude" }]
     })
@@ -821,7 +823,7 @@ While the SDK calls an [MCP tool](https://platform.claude.com/docs/en/agents-and
   activity?.SetBaggage("user.id", "4f2a");
   var message = await client.Messages.Create(new MessageCreateParams
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Messages = [new UserMessageParam { Content = "Hello, Claude" }],
   });
@@ -834,7 +836,7 @@ While the SDK calls an [MCP tool](https://platform.claude.com/docs/en/agents-and
   userBaggage, _ := baggage.New(member)
   ctx := baggage.ContextWithBaggage(context.Background(), userBaggage)
   message, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1024,
   	Messages: []anthropic.MessageParam{
   		anthropic.NewUserMessage(anthropic.NewTextBlock("Hello, Claude")),
@@ -850,7 +852,7 @@ While the SDK calls an [MCP tool](https://platform.claude.com/docs/en/agents-and
 
       try (var scope = Baggage.current().toBuilder().put("user.id", "4f2a").build().makeCurrent()) {
           var message = client.messages().create(MessageCreateParams.builder()
-              .model(Model.CLAUDE_OPUS_5_5)
+              .model(Model.CLAUDE_OPUS_5_6)
               .maxTokens(1024)
               .addUserMessage("Hello, Claude")
               .build());
@@ -868,7 +870,7 @@ While the SDK calls an [MCP tool](https://platform.claude.com/docs/en/agents-and
       $message = $client->messages->create(
           maxTokens: 1024,
           messages: [['role' => 'user', 'content' => 'Hello, Claude']],
-          model: Model::CLAUDE_OPUS_5_5,
+          model: Model::CLAUDE_OPUS_5_6,
       );
   } finally {
       $scope->detach();
@@ -882,7 +884,7 @@ While the SDK calls an [MCP tool](https://platform.claude.com/docs/en/agents-and
 
   OpenTelemetry::Context.with_current(OpenTelemetry::Baggage.set_value("user.id", "4f2a")) do
     client.messages.create(
-      model: Anthropic::Model::CLAUDE_OPUS_5_5,
+      model: Anthropic::Model::CLAUDE_OPUS_5_6,
       max_tokens: 1024,
       messages: [{role: "user", content: "Hello, Claude"}]
     )
@@ -912,7 +914,7 @@ While the SDK calls an [MCP tool](https://platform.claude.com/docs/en/agents-and
 
       let question = MessageParam::user("Hello, Claude");
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(1024)
           .messages([question])
           .build();

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/bedrock/memory_stores/memories/delete
-fetched_at: 2026-12-21T06:41:55.244711+00:00
+fetched_at: 2026-12-28T07:38:13.038889+00:00
 fetch_method: mintlify_md
 ---
 
@@ -152,6 +152,10 @@ Delete a Memory
   - `"mcp-client-2026-11-21"`
 
   - `"platform-efs-attestation-2026-11-05"`
+
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/federation/rules/list
-fetched_at: 2026-12-21T06:41:51.829854+00:00
+fetched_at: 2026-12-28T07:38:07.062071+00:00
 fetch_method: mintlify_md
 ---
 
@@ -163,6 +163,10 @@ unless `include_archived=true`.
   - `"mcp-client-2026-11-21"`
 
   - `"platform-efs-attestation-2026-11-05"`
+
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
 
   - `"user-profiles-billing-2026-10-01"`
 

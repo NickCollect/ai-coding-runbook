@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/resources/overview
-fetched_at: 2026-11-16T07:30:46.818216+00:00
+fetched_at: 2026-12-28T07:37:57.864981+00:00
 fetch_method: mintlify_md
 ---
 
@@ -11,6 +11,10 @@ description: Model cards with detailed documentation for Claude models.
 ---
 
 <CardGroup cols={3}>
+  <Card title="Claude Opus 5.6 and Sonnet 5.6 System Card" icon="file" href="https://www.anthropic.com/document/claude-opus-5-6-sonnet-5-6-system-card">
+    Detailed documentation of Claude Opus 5.6 and Claude Sonnet 5.6.
+  </Card>
+
   <Card title="Claude Fable 5.2 and Mythos 5.2 System Card" icon="file" href="https://www.anthropic.com/document/claude-fable-5-2-mythos-5-2-system-card">
     Detailed documentation of Claude Fable 5.2 and Claude Mythos 5.2.
   </Card>

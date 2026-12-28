@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-fetched_at: 2026-12-21T06:41:46.502112+00:00
+fetched_at: 2026-12-28T07:37:58.565999+00:00
 fetch_method: mintlify_md
 ---
 
@@ -66,7 +66,7 @@ ant --version
 To update a curl installation, run the install command again. To install a specific version from the [GitHub releases page](https://github.com/anthropics/anthropic-cli/releases), add the version to the command:
 
 ```bash
-curl -fsSL https://platform.claude.com/install/ant.sh | sh -s 2.22.0
+curl -fsSL https://platform.claude.com/install/ant.sh | sh -s 2.24.0
 ```
 
 ## Authentication
@@ -85,14 +85,14 @@ With the binary installed and authenticated, call the [Messages API](https://pla
 
 ```bash
 ant messages create \
-  --model claude-opus-5-5 \
+  --model claude-opus-5-6 \
   --max-tokens 1024 \
   --message '{role: user, content: "Hello, Claude"}'
 ```
 
 ```json Output
 {
-  "model": "claude-opus-5-5",
+  "model": "claude-opus-5-6",
   "id": "msg_01YMmR5XodC5nTqMxLZMKaq6",
   "type": "message",
   "role": "assistant",

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks
-fetched_at: 2026-12-21T06:41:40.563603+00:00
+fetched_at: 2026-12-28T07:37:47.317130+00:00
 fetch_method: mintlify_md
 ---
 
@@ -15,7 +15,9 @@ featureMetadata:
     - claude-mythos-5-2
     - claude-fable-5-1
     - claude-mythos-5-1
+    - claude-opus-5-6
     - claude-opus-5-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-haiku-5-5
   supportedPlatforms:
@@ -125,6 +127,8 @@ The following models have preserved thinking. They run the prefix check on the C
 | Claude Fable 5.2 | 400 error |
 | Claude Mythos 5.2 | 400 error |
 | Claude Mythos 5.1 | 400 error |
+| Claude Opus 5.6 | 400 error |
+| Claude Sonnet 5.6 | 400 error |
 | Claude Fable 5.1 | [Possible 400 error](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#possible-400-error) |
 | Claude Opus 5.5 | [Possible 400 error](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#possible-400-error) |
 | Claude Sonnet 5.5 | [Possible 400 error](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks#possible-400-error) |
@@ -211,7 +215,7 @@ The following request sets `prefix_mismatch_behavior` to `"drop_block"`. On a fi
     -H "anthropic-beta: thinking-binding-controls-2026-08-01" \
     -H "content-type: application/json" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 16000,
       "thinking": {
         "type": "adaptive",
@@ -230,7 +234,7 @@ The following request sets `prefix_mismatch_behavior` to `"drop_block"`. On a fi
 
   ```bash CLI
   ant beta:messages create --beta thinking-binding-controls-2026-08-01 <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 16000
   thinking:
     type: adaptive
@@ -246,7 +250,7 @@ The following request sets `prefix_mismatch_behavior` to `"drop_block"`. On a fi
   client = anthropic.Anthropic()
 
   response = client.beta.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=16000,
       thinking={
           "type": "adaptive",
@@ -272,7 +276,7 @@ The following request sets `prefix_mismatch_behavior` to `"drop_block"`. On a fi
   const client = new Anthropic();
 
   const response = await client.beta.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 16000,
     thinking: {
       type: "adaptive",
@@ -302,7 +306,7 @@ The following request sets `prefix_mismatch_behavior` to `"drop_block"`. On a fi
   var response = await client.Beta.Messages.Create(
       new()
       {
-          Model = Model.ClaudeOpus5_5,
+          Model = Model.ClaudeOpus5_6,
           MaxTokens = 16000,
           Thinking = new BetaThinkingConfigAdaptive
           {
@@ -337,7 +341,7 @@ The following request sets `prefix_mismatch_behavior` to `"drop_block"`. On a fi
   client := anthropic.NewClient()
 
   response, err := client.Beta.Messages.New(context.TODO(), anthropic.BetaMessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 16000,
   	Thinking: anthropic.BetaThinkingConfigParamUnion{
   		OfAdaptive: &anthropic.BetaThinkingConfigAdaptiveParam{
@@ -376,7 +380,7 @@ The following request sets `prefix_mismatch_behavior` to `"drop_block"`. On a fi
       AnthropicClient client = AnthropicOkHttpClient.fromEnv();
 
       MessageCreateParams params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(16000L)
           .addBeta(AnthropicBeta.THINKING_BINDING_CONTROLS_2026_08_01)
           .thinking(BetaThinkingConfigAdaptive.builder()
@@ -409,7 +413,7 @@ The following request sets `prefix_mismatch_behavior` to `"drop_block"`. On a fi
   $client = new Client();
 
   $response = $client->beta->messages->create(
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       maxTokens: 16000,
       thinking: BetaThinkingConfigAdaptive::with(
           blockBinding: BetaThinkingBlockBinding::with(
@@ -435,7 +439,7 @@ The following request sets `prefix_mismatch_behavior` to `"drop_block"`. On a fi
   client = Anthropic::Client.new
 
   response = client.beta.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 16_000,
     thinking: {
       type: "adaptive",
@@ -477,7 +481,7 @@ The following request sets `prefix_mismatch_behavior` to `"drop_block"`. On a fi
           .prefix_mismatch_behavior(BetaThinkingPrefixMismatchBehavior::DropBlock);
       let question = BetaMessageParam::user("What is the greatest common divisor of 1071 and 462?");
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(16_000)
           .messages([question])
           .thinking(BetaThinkingConfigAdaptive::new().block_binding(binding))

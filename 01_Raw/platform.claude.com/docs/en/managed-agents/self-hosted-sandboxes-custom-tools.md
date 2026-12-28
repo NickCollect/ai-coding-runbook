@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/self-hosted-sandboxes-custom-tools
-fetched_at: 2026-12-21T06:41:42.228936+00:00
+fetched_at: 2026-12-28T07:37:50.677763+00:00
 fetch_method: mintlify_md
 ---
 
@@ -25,8 +25,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -307,7 +309,7 @@ The examples connect without authentication. To send credentials, configure the 
               listed = await mcp_session.list_tools()
               agent = await client.beta.agents.create(
                   name="Internal tools agent",
-                  model="claude-opus-5-5",
+                  model="claude-opus-5-6",
                   tools=[
                       {
                           "type": "agent_toolset_20260401",
@@ -342,7 +344,7 @@ The examples connect without authentication. To send credentials, configure the 
 
       const agent = await client.beta.agents.create({
         name: "Internal tools agent",
-        model: "claude-opus-5-5",
+        model: "claude-opus-5-6",
         tools: [
           {
             type: "agent_toolset_20260401",
@@ -418,7 +420,7 @@ The examples connect without authentication. To send credentials, configure the 
       var agent = await client.Beta.Agents.Create(new()
       {
           Name = "Internal tools agent",
-          Model = BetaManagedAgentsModel.ClaudeOpus5_5,
+          Model = BetaManagedAgentsModel.ClaudeOpus5_6,
           Tools = tools,
       });
       Console.WriteLine(agent.ID);
@@ -527,7 +529,7 @@ The examples connect without authentication. To send credentials, configure the 
 
       	agent, err := client.Beta.Agents.New(ctx, anthropic.BetaAgentNewParams{
       		Name:  "Internal tools agent",
-      		Model: anthropic.BetaManagedAgentsModelConfigParams{ID: anthropic.BetaManagedAgentsModelClaudeOpus5_5},
+      		Model: anthropic.BetaManagedAgentsModelConfigParams{ID: anthropic.BetaManagedAgentsModelClaudeOpus5_6},
       		Tools: tools,
       	})
       	if err != nil {
@@ -584,7 +586,7 @@ The examples connect without authentication. To send credentials, configure the 
 
               var params = AgentCreateParams.builder()
                   .name("Internal tools agent")
-                  .model(BetaManagedAgentsModel.CLAUDE_OPUS_5_5)
+                  .model(BetaManagedAgentsModel.CLAUDE_OPUS_5_6)
                   .addTool(BetaManagedAgentsAgentToolset20260401Params.builder()
                       .addConfig(BetaManagedAgentsWebSearchToolConfigParams.builder()
                           .enabled(false)
@@ -642,7 +644,7 @@ The examples connect without authentication. To send credentials, configure the 
 
       $agent = $client->beta->agents->create(
           name: 'Internal tools agent',
-          model: BetaManagedAgentsModel::CLAUDE_OPUS_5_5,
+          model: BetaManagedAgentsModel::CLAUDE_OPUS_5_6,
           tools: $tools,
       );
       echo $agent->id, "\n";
@@ -680,7 +682,7 @@ The examples connect without authentication. To send credentials, configure the 
 
       agent = client.beta.agents.create(
         name: "Internal tools agent",
-        model: Anthropic::Beta::BetaManagedAgentsModel::CLAUDE_OPUS_5_5,
+        model: Anthropic::Beta::BetaManagedAgentsModel::CLAUDE_OPUS_5_6,
         tools: [
           {
             type: :agent_toolset_20260401,
@@ -725,7 +727,7 @@ The examples connect without authentication. To send credentials, configure the 
               .add_config(BetaManagedAgentsWebFetchToolConfigParams::new().enabled(false));
           let mut params = AgentCreateParams::builder()
               .name("Internal tools agent")
-              .model(BetaManagedAgentsModel::ClaudeOpus5_5)
+              .model(BetaManagedAgentsModel::ClaudeOpus5_6)
               .add_tool(toolset)
               .build();
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/client-side-fallback/reference
-fetched_at: 2026-12-21T06:41:39.819557+00:00
+fetched_at: 2026-12-28T07:37:46.056231+00:00
 fetch_method: mintlify_md
 ---
 
@@ -17,8 +17,10 @@ featureMetadata:
     - claude-mythos-5-1
     - claude-fable-5
     - claude-mythos-5
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-haiku-5-5
   supportedPlatforms:

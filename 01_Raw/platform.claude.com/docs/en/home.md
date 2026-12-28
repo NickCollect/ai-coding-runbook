@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/home
-fetched_at: 2026-12-21T06:41:39.237551+00:00
+fetched_at: 2026-12-28T07:37:45.059239+00:00
 fetch_method: mintlify_md
 ---
 
@@ -33,11 +33,11 @@ description: Build with Claude models through the Messages API or Claude Managed
 
   ## Explore Claude models
 
-  If you’re unsure which model to use, start with [Claude Opus 5.5](https://platform.claude.com/docs/en/models/opus-5-5/overview) for most workloads. Use [Claude Fable 5.2](https://platform.claude.com/docs/en/models/fable-5-2/overview) for demanding reasoning and long-horizon agentic work, or when your evals on Claude Opus 5.5 at higher effort still fall short. All current models support text and image input, text output, multilingual capabilities, vision, and tool use.
+  If you’re unsure which model to use, start with [Claude Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/overview) for most workloads. Use [Claude Fable 5.2](https://platform.claude.com/docs/en/models/fable-5-2/overview) for demanding reasoning and long-horizon agentic work, or when your evals on Claude Opus 5.6 at higher effort still fall short. All current models support text and image input, text output, multilingual capabilities, and tool use. If your organization uses zero data retention, check the [data retention requirements](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements) before you choose Claude Opus 5.6 or Claude Fable 5.2.
 
   * [Claude Fable 5.2](https://platform.claude.com/docs/en/models/fable-5-2/overview) (`claude-fable-5-2`) — Most capable — *For demanding reasoning and long-horizon agentic work* — $8 / input MTok, $40 / output MTok
-  * [Claude Opus 5.5](https://platform.claude.com/docs/en/models/opus-5-5/overview) (`claude-opus-5-5`) — Complex projects — *For long-running agentic coding and knowledge work* — $4 / input MTok, $20 / output MTok
-  * [Claude Sonnet 5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/overview) (`claude-sonnet-5-5`) — Everyday tasks — *The best combination of speed and intelligence* — $2 / input MTok, $10 / output MTok
+  * [Claude Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/overview) (`claude-opus-5-6`) — Complex projects — *For long-running agentic coding and knowledge work* — $4 / input MTok, $20 / output MTok
+  * [Claude Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/overview) (`claude-sonnet-5-6`) — Everyday tasks — *The best combination of speed and intelligence* — $2 / input MTok, $10 / output MTok
   * [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) (`claude-haiku-5-5`) — Fastest — *For high-volume, latency-sensitive tasks* — From $0.10 / input MTok, From $0.50 / output MTok
 
   [Compare models](https://platform.claude.com/docs/en/models/overview)
@@ -74,7 +74,7 @@ description: Build with Claude models through the Messages API or Claude Managed
 
   client = anthropic.Anthropic()
   message = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[{"role": "user", "content": "Hello, Claude"}],
   )
@@ -95,7 +95,7 @@ description: Build with Claude models through the Messages API or Claude Managed
 
   const client = new Anthropic();
   const message = await client.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     messages: [{ role: "user", content: "Hello, Claude" }]
   });
@@ -118,7 +118,7 @@ description: Build with Claude models through the Messages API or Claude Managed
   var client = new AnthropicClient();
   var message = await client.Messages.Create(new()
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Messages = [new UserMessageParam { Content = "Hello, Claude" }]
   });
@@ -149,7 +149,7 @@ description: Build with Claude models through the Messages API or Claude Managed
   	client := anthropic.NewClient()
   	hello := anthropic.NewTextBlock("Hello, Claude")
   	params := anthropic.MessageNewParams{
-  		Model:     anthropic.ModelClaudeOpus5_5,
+  		Model:     anthropic.ModelClaudeOpus5_6,
   		MaxTokens: 1024,
   		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(hello)},
   	}
@@ -167,7 +167,7 @@ description: Build with Claude models through the Messages API or Claude Managed
   * [Maven Central](https://central.sonatype.com/artifact/com.anthropic/anthropic-java)
 
   ```kotlin
-  implementation("com.anthropic:anthropic-java:3.25.0")
+  implementation("com.anthropic:anthropic-java:3.27.0")
   ```
 
   ```java Java
@@ -178,7 +178,7 @@ description: Build with Claude models through the Messages API or Claude Managed
   static void main() {
       var client = AnthropicOkHttpClient.fromEnv();
       var message = client.messages().create(MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(1024)
           .addUserMessage("Hello, Claude")
           .build());
@@ -205,7 +205,7 @@ description: Build with Claude models through the Messages API or Claude Managed
 
   $client = new Client();
   $message = $client->messages->create(
-      model: Model::CLAUDE_OPUS_5_5,
+      model: Model::CLAUDE_OPUS_5_6,
       maxTokens: 1024,
       messages: [['role' => 'user', 'content' => 'Hello, Claude']],
   );
@@ -226,7 +226,7 @@ description: Build with Claude models through the Messages API or Claude Managed
 
   client = Anthropic::Client.new
   message = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     messages: [{ role: "user", content: "Hello, Claude" }]
   )
@@ -253,7 +253,7 @@ description: Build with Claude models through the Messages API or Claude Managed
   async fn main() -> anthropic::Result<()> {
       let client = Client::from_env()?;
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(1024)
           .messages([MessageParam::user("Hello, Claude")])
           .build();
@@ -274,7 +274,7 @@ description: Build with Claude models through the Messages API or Claude Managed
 
   ```bash CLI
   ant messages create \
-    --model claude-opus-5-5 \
+    --model claude-opus-5-6 \
     --max-tokens 1024 \
     --message '{role: user, content: "Hello, Claude"}'
   ```
@@ -289,7 +289,7 @@ description: Build with Claude models through the Messages API or Claude Managed
     -H "anthropic-version: 2026-10-21" \
     -H "content-type: application/json" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 1024,
       "messages": [{"role": "user", "content": "Hello, Claude"}]
     }'
@@ -305,7 +305,7 @@ description: Build with Claude models through the Messages API or Claude Managed
     </HomeFeature>
 
     <HomeFeature title="Structured outputs" href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs" art="structured-outputs">
-      Makes Claude’s response follow a JSON schema that you give, so the output is valid and parseable.
+      Makes Claude’s response follow a JSON schema that you give.
     </HomeFeature>
 
     <HomeFeature title="Effort" href="https://platform.claude.com/docs/en/build-with-claude/effort" art="effort">
@@ -348,11 +348,11 @@ description: Build with Claude models through the Messages API or Claude Managed
 
   ## What’s new
 
-  * December 18, 2026: [Images from MCP tools](https://platform.claude.com/docs/en/release-notes/overview#mcp-tool-images-beta) — We’ve launched images from MCP tools in beta for the MCP connector.
-  * December 18, 2026: [TLS certificates are changing to P-384 keys](https://platform.claude.com/docs/en/release-notes/overview#p-384-tls-certificates) — The TLS certificates for the Claude API, Claude Console, and claude.ai are changing to P-384 keys.
-  * December 18, 2026: [Git-synced plugin updates can wait for their content scan](https://platform.claude.com/docs/en/release-notes/overview#plugins-api-synced-updates-wait-for-scan) — Git-synced updates to organization-owned plugins can now wait for their content scan while members keep the version they have.
-  * December 17, 2026: [Enterprise Frontier Safeguards for your customers](https://platform.claude.com/docs/en/release-notes/overview#enterprise-frontier-safeguards-for-your-customers) — Approved companies can now offer Enterprise Frontier Safeguards (EFS) to their own eligible customers.
-  * December 16, 2026: [OpenTelemetry export is out of beta](https://platform.claude.com/docs/en/release-notes/overview#opentelemetry-out-of-beta) — OpenTelemetry export is out of beta, and the telemetry destinations API no longer requires the telemetry-destinations-2026-08-11 beta header.
+  * December 22, 2026: [New null values in Claude Enterprise cost and usage reports](https://platform.claude.com/docs/en/release-notes/overview#analytics-api-rows-without-model-or-product) — Claude Enterprise cost and usage reports can now have null in model, product, and context\_window.
+  * December 22, 2026: [Claude Tag Bundle credentials and domains](https://platform.claude.com/docs/en/release-notes/overview#claude-tag-bundle-credentials-and-domains) — The Claude Tag API can now manage a Claude Tag Bundle’s service credentials and allowed or blocked domains.
+  * December 22, 2026: [Resumable Messages](https://platform.claude.com/docs/en/release-notes/overview#resumption) — We’ve launched Resumable Messages in beta with the resumption-2026-10-08 beta header.
+  * December 21, 2026: [Claude Opus 5.6](https://platform.claude.com/docs/en/release-notes/overview#claude-opus-5-6) — We’ve launched Claude Opus 5.6 (claude-opus-5-6), built for long-running agentic coding and knowledge work.
+  * December 21, 2026: [Claude Sonnet 5.6](https://platform.claude.com/docs/en/release-notes/overview#claude-sonnet-5-6) — We’ve launched Claude Sonnet 5.6 (claude-sonnet-5-6), built for well-scoped coding, agent, and enterprise workloads.
 
   [Release notes](https://platform.claude.com/docs/en/release-notes/overview)
 

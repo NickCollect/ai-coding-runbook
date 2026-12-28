@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/thinking/examples/think-with-tools-across-turns
-fetched_at: 2026-12-21T06:41:40.300774+00:00
+fetched_at: 2026-12-28T07:37:47.044514+00:00
 fetch_method: mintlify_md
 ---
 
@@ -21,8 +21,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -75,7 +77,7 @@ Define a `get_record` tool and send a question with adaptive thinking. Set `disp
     -H "anthropic-version: 2026-10-21" \
     -H "content-type: application/json" \
     -d '{
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "max_tokens": 16000,
       "thinking": {"type": "adaptive", "display": "summarized"},
       "system": "After each tool result, reflect on what it shows and plan your next step before you act.",
@@ -96,7 +98,7 @@ Define a `get_record` tool and send a question with adaptive thinking. Set `disp
 
   ```bash CLI wrap
   ant messages create <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 16000
   thinking:
     type: adaptive
@@ -141,7 +143,7 @@ Define a `get_record` tool and send a question with adaptive thinking. Set `disp
 
   def send() -> Message:
       response = client.messages.create(
-          model="claude-opus-5-5",
+          model="claude-opus-5-6",
           max_tokens=16000,
           thinking={"type": "adaptive", "display": "summarized"},
           system=SYSTEM,
@@ -189,7 +191,7 @@ Define a `get_record` tool and send a question with adaptive thinking. Set `disp
 
   async function send(): Promise<Anthropic.Message> {
     const response = await client.messages.create({
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       max_tokens: 16000,
       thinking: { type: "adaptive", display: "summarized" },
       system,
@@ -251,7 +253,7 @@ Define a `get_record` tool and send a question with adaptive thinking. Set `disp
   {
       var response = await client.Messages.Create(new MessageCreateParams
       {
-          Model = Model.ClaudeOpus5_5,
+          Model = Model.ClaudeOpus5_6,
           MaxTokens = 16000,
           Thinking = new ThinkingConfigAdaptive
           {
@@ -321,7 +323,7 @@ Define a `get_record` tool and send a question with adaptive thinking. Set `disp
   		Display: anthropic.ThinkingConfigAdaptiveDisplaySummarized,
   	}
   	response, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-  		Model:     anthropic.ModelClaudeOpus5_5,
+  		Model:     anthropic.ModelClaudeOpus5_6,
   		MaxTokens: 16000,
   		Thinking: anthropic.ThinkingConfigParamUnion{
   			OfAdaptive: adaptive,
@@ -377,7 +379,7 @@ Define a `get_record` tool and send a question with adaptive thinking. Set `disp
 
   // The builder holds the messages of the conversation
   final MessageCreateParams.Builder params = MessageCreateParams.builder()
-      .model(Model.CLAUDE_OPUS_5_5)
+      .model(Model.CLAUDE_OPUS_5_6)
       .maxTokens(16000L)
       .thinking(ThinkingConfigAdaptive.builder()
           .display(ThinkingConfigAdaptive.Display.SUMMARIZED)
@@ -438,7 +440,7 @@ Define a `get_record` tool and send a question with adaptive thinking. Set `disp
   function send(Client $client, array $messages): Message
   {
       $response = $client->messages->create(
-          model: Model::CLAUDE_OPUS_5_5,
+          model: Model::CLAUDE_OPUS_5_6,
           maxTokens: 16000,
           thinking: ['type' => 'adaptive', 'display' => 'summarized'],
           system: SYSTEM,
@@ -499,7 +501,7 @@ Define a `get_record` tool and send a question with adaptive thinking. Set `disp
 
   def send_request(messages)
     response = CLIENT.messages.create(
-      model: Anthropic::Model::CLAUDE_OPUS_5_5,
+      model: Anthropic::Model::CLAUDE_OPUS_5_6,
       max_tokens: 16_000,
       thinking: {type: :adaptive, display: :summarized},
       system_: SYSTEM,
@@ -582,7 +584,7 @@ Define a `get_record` tool and send a question with adaptive thinking. Set `disp
 
       // The params hold the messages of the conversation
       let mut params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(16_000)
           .messages([])
           .thinking(thinking)
@@ -644,7 +646,7 @@ The program stops at the first call. Add a loop that runs each call and returns 
 
   def send() -> Message:
       response = client.messages.create(
-          model="claude-opus-5-5",
+          model="claude-opus-5-6",
           max_tokens=16000,
           thinking={"type": "adaptive", "display": "summarized"},
           system=SYSTEM,
@@ -713,7 +715,7 @@ The program stops at the first call. Add a loop that runs each call and returns 
 
   async function send(): Promise<Anthropic.Message> {
     const response = await client.messages.create({
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       max_tokens: 16000,
       thinking: { type: "adaptive", display: "summarized" },
       system,
@@ -802,7 +804,7 @@ The program stops at the first call. Add a loop that runs each call and returns 
   {
       var response = await client.Messages.Create(new MessageCreateParams
       {
-          Model = Model.ClaudeOpus5_5,
+          Model = Model.ClaudeOpus5_6,
           MaxTokens = 16000,
           Thinking = new ThinkingConfigAdaptive
           {
@@ -900,7 +902,7 @@ The program stops at the first call. Add a loop that runs each call and returns 
   		Display: anthropic.ThinkingConfigAdaptiveDisplaySummarized,
   	}
   	response, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-  		Model:     anthropic.ModelClaudeOpus5_5,
+  		Model:     anthropic.ModelClaudeOpus5_6,
   		MaxTokens: 16000,
   		Thinking: anthropic.ThinkingConfigParamUnion{
   			OfAdaptive: adaptive,
@@ -981,7 +983,7 @@ The program stops at the first call. Add a loop that runs each call and returns 
 
   // The builder holds the messages of the conversation
   final MessageCreateParams.Builder params = MessageCreateParams.builder()
-      .model(Model.CLAUDE_OPUS_5_5)
+      .model(Model.CLAUDE_OPUS_5_6)
       .maxTokens(16000L)
       .thinking(ThinkingConfigAdaptive.builder()
           .display(ThinkingConfigAdaptive.Display.SUMMARIZED)
@@ -1067,7 +1069,7 @@ The program stops at the first call. Add a loop that runs each call and returns 
   function send(Client $client, array $messages): Message
   {
       $response = $client->messages->create(
-          model: Model::CLAUDE_OPUS_5_5,
+          model: Model::CLAUDE_OPUS_5_6,
           maxTokens: 16000,
           thinking: ['type' => 'adaptive', 'display' => 'summarized'],
           system: SYSTEM,
@@ -1155,7 +1157,7 @@ The program stops at the first call. Add a loop that runs each call and returns 
 
   def send_request(messages)
     response = CLIENT.messages.create(
-      model: Anthropic::Model::CLAUDE_OPUS_5_5,
+      model: Anthropic::Model::CLAUDE_OPUS_5_6,
       max_tokens: 16_000,
       thinking: {type: :adaptive, display: :summarized},
       system_: SYSTEM,
@@ -1277,7 +1279,7 @@ The program stops at the first call. Add a loop that runs each call and returns 
 
       // The params hold the messages of the conversation
       let mut params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(16_000)
           .messages([])
           .thinking(thinking)
@@ -1344,7 +1346,7 @@ The agent answers one question. Ask a second one with the same `messages`. The h
 
   def send() -> Message:
       response = client.messages.create(
-          model="claude-opus-5-5",
+          model="claude-opus-5-6",
           max_tokens=16000,
           thinking={"type": "adaptive", "display": "summarized"},
           system=SYSTEM,
@@ -1414,7 +1416,7 @@ The agent answers one question. Ask a second one with the same `messages`. The h
 
   async function send(): Promise<Anthropic.Message> {
     const response = await client.messages.create({
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       max_tokens: 16000,
       thinking: { type: "adaptive", display: "summarized" },
       system,
@@ -1504,7 +1506,7 @@ The agent answers one question. Ask a second one with the same `messages`. The h
   {
       var response = await client.Messages.Create(new MessageCreateParams
       {
-          Model = Model.ClaudeOpus5_5,
+          Model = Model.ClaudeOpus5_6,
           MaxTokens = 16000,
           Thinking = new ThinkingConfigAdaptive
           {
@@ -1603,7 +1605,7 @@ The agent answers one question. Ask a second one with the same `messages`. The h
   		Display: anthropic.ThinkingConfigAdaptiveDisplaySummarized,
   	}
   	response, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-  		Model:     anthropic.ModelClaudeOpus5_5,
+  		Model:     anthropic.ModelClaudeOpus5_6,
   		MaxTokens: 16000,
   		Thinking: anthropic.ThinkingConfigParamUnion{
   			OfAdaptive: adaptive,
@@ -1685,7 +1687,7 @@ The agent answers one question. Ask a second one with the same `messages`. The h
 
   // The builder holds the messages of the conversation
   final MessageCreateParams.Builder params = MessageCreateParams.builder()
-      .model(Model.CLAUDE_OPUS_5_5)
+      .model(Model.CLAUDE_OPUS_5_6)
       .maxTokens(16000L)
       .thinking(ThinkingConfigAdaptive.builder()
           .display(ThinkingConfigAdaptive.Display.SUMMARIZED)
@@ -1772,7 +1774,7 @@ The agent answers one question. Ask a second one with the same `messages`. The h
   function send(Client $client, array $messages): Message
   {
       $response = $client->messages->create(
-          model: Model::CLAUDE_OPUS_5_5,
+          model: Model::CLAUDE_OPUS_5_6,
           maxTokens: 16000,
           thinking: ['type' => 'adaptive', 'display' => 'summarized'],
           system: SYSTEM,
@@ -1861,7 +1863,7 @@ The agent answers one question. Ask a second one with the same `messages`. The h
 
   def send_request(messages)
     response = CLIENT.messages.create(
-      model: Anthropic::Model::CLAUDE_OPUS_5_5,
+      model: Anthropic::Model::CLAUDE_OPUS_5_6,
       max_tokens: 16_000,
       thinking: {type: :adaptive, display: :summarized},
       system_: SYSTEM,
@@ -1984,7 +1986,7 @@ The agent answers one question. Ask a second one with the same `messages`. The h
 
       // The params hold the messages of the conversation
       let mut params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(16_000)
           .messages([])
           .thinking(thinking)
@@ -2054,7 +2056,7 @@ The summaries don’t show what the thinking cost. Add up the output tokens and 
 
   def send() -> Message:
       response = client.messages.create(
-          model="claude-opus-5-5",
+          model="claude-opus-5-6",
           max_tokens=16000,
           thinking={"type": "adaptive", "display": "summarized"},
           system=SYSTEM,
@@ -2129,7 +2131,7 @@ The summaries don’t show what the thinking cost. Add up the output tokens and 
 
   async function send(): Promise<Anthropic.Message> {
     const response = await client.messages.create({
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       max_tokens: 16000,
       thinking: { type: "adaptive", display: "summarized" },
       system,
@@ -2224,7 +2226,7 @@ The summaries don’t show what the thinking cost. Add up the output tokens and 
   {
       var response = await client.Messages.Create(new MessageCreateParams
       {
-          Model = Model.ClaudeOpus5_5,
+          Model = Model.ClaudeOpus5_6,
           MaxTokens = 16000,
           Thinking = new ThinkingConfigAdaptive
           {
@@ -2329,7 +2331,7 @@ The summaries don’t show what the thinking cost. Add up the output tokens and 
   		Display: anthropic.ThinkingConfigAdaptiveDisplaySummarized,
   	}
   	response, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-  		Model:     anthropic.ModelClaudeOpus5_5,
+  		Model:     anthropic.ModelClaudeOpus5_6,
   		MaxTokens: 16000,
   		Thinking: anthropic.ThinkingConfigParamUnion{
   			OfAdaptive: adaptive,
@@ -2417,7 +2419,7 @@ The summaries don’t show what the thinking cost. Add up the output tokens and 
 
   // The builder holds the messages of the conversation
   final MessageCreateParams.Builder params = MessageCreateParams.builder()
-      .model(Model.CLAUDE_OPUS_5_5)
+      .model(Model.CLAUDE_OPUS_5_6)
       .maxTokens(16000L)
       .thinking(ThinkingConfigAdaptive.builder()
           .display(ThinkingConfigAdaptive.Display.SUMMARIZED)
@@ -2511,7 +2513,7 @@ The summaries don’t show what the thinking cost. Add up the output tokens and 
   function send(Client $client, array $messages): Message
   {
       $response = $client->messages->create(
-          model: Model::CLAUDE_OPUS_5_5,
+          model: Model::CLAUDE_OPUS_5_6,
           maxTokens: 16000,
           thinking: ['type' => 'adaptive', 'display' => 'summarized'],
           system: SYSTEM,
@@ -2605,7 +2607,7 @@ The summaries don’t show what the thinking cost. Add up the output tokens and 
 
   def send_request(messages)
     response = CLIENT.messages.create(
-      model: Anthropic::Model::CLAUDE_OPUS_5_5,
+      model: Anthropic::Model::CLAUDE_OPUS_5_6,
       max_tokens: 16_000,
       thinking: {type: :adaptive, display: :summarized},
       system_: SYSTEM,
@@ -2738,7 +2740,7 @@ The summaries don’t show what the thinking cost. Add up the output tokens and 
 
       // The params hold the messages of the conversation
       let mut params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(16_000)
           .messages([])
           .thinking(thinking)

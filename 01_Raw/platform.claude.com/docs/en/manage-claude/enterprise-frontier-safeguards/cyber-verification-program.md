@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/cyber-verification-program
-fetched_at: 2026-12-21T06:41:44.211193+00:00
+fetched_at: 2026-12-28T07:37:54.707391+00:00
 fetch_method: mintlify_md
 ---
 
@@ -36,6 +36,8 @@ At this time, for the program, your exemption doesn’t cover requests that a th
 Without an exemption that covers the program, a workspace on Legacy ZDR gets no program access, even if you moved it there from EFS. Its requests get standard cyber safeguards, and the Claude Mythos models that come with the program aren’t available.
 
 Instead, send requests that need the program from a workspace that has it turned on and uses EFS or [Anthropic-managed storage](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/faq#glossary).
+
+If you don’t have an exemption that covers the program, contact your Anthropic account team to discuss your options. If you don’t have an account team, contact the [Anthropic sales team](https://claude.com/contact-sales).
 
 ## If you use Amazon Bedrock
 

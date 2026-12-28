@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/release-notes/system-prompts/overview
-fetched_at: 2026-11-23T08:28:19.657239+00:00
+fetched_at: 2026-12-28T07:37:57.963755+00:00
 fetch_method: mintlify_md
 ---
 
@@ -15,6 +15,10 @@ Claude’s web interface ([claude.ai](https://claude.ai)), desktop apps, and mob
 For current models, these pages publish one version of the core system prompt, used in some chats with web search turned off. Other chats, including those with web search turned on, use other versions, which these pages don’t publish. Some models have multiple dated entries on their pages.
 
 <CardGroup cols={3}>
+  <Card id="claude-opus-5-6" title="Claude Opus 5.6" icon="file" href="https://platform.claude.com/docs/en/release-notes/system-prompts/claude-opus-5-6" />
+
+  <Card id="claude-sonnet-5-6" title="Claude Sonnet 5.6" icon="file" href="https://platform.claude.com/docs/en/release-notes/system-prompts/claude-sonnet-5-6" />
+
   <Card id="claude-fable-5-2" title="Claude Fable 5.2" icon="file" href="https://platform.claude.com/docs/en/release-notes/system-prompts/claude-fable-5-2" />
 
   <Card id="claude-haiku-5-5" title="Claude Haiku 5.5" icon="file" href="https://platform.claude.com/docs/en/release-notes/system-prompts/claude-haiku-5-5" />

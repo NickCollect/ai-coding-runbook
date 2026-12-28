@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/errors
-fetched_at: 2026-12-21T06:41:46.888858+00:00
+fetched_at: 2026-12-28T07:37:59.189376+00:00
 fetch_method: mintlify_md
 ---
 
@@ -28,6 +28,8 @@ The API follows a predictable HTTP error code format:
 
 * 403 - `permission_error`: Your API key does not have permission to use the specified resource. Check your organization’s access and workspace settings in the [Claude Console](https://platform.claude.com).
 
+  In Claude Code and the Claude Agent SDK, continuing a conversation from another organization can cause a 403. For the fix, see [A 403 error for a conversation from another organization](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking#another-organization-403).
+
   On Claude Models on Google Cloud (Anthropic managed), Google Cloud checks each request before forwarding it to Anthropic. To fix a 403, do the following:
 
   * Check that `claude.googleapis.com` is enabled on your project.
@@ -44,6 +46,8 @@ The API follows a predictable HTTP error code format:
 
   To tell the spend cap from a rate limit in code, check the [error code](https://platform.claude.com/docs/en/api/errors#error-codes).
 
+  A 429 can also have the error code `schema_compilation_rate_limit_exceeded`. It means that your organization used up its share of the time to compile JSON output schemas. Retry later, or send fewer different schemas. See [Schema compilation](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules#schema-compilation) in Structured outputs schema rules.
+
 * 500 - `api_error`: An unexpected error has occurred internal to Anthropic’s systems. Don’t retry if the response’s `x-should-retry` header is `false` (see [Retries](https://platform.claude.com/docs/en/api/errors#retries)). If the error persists, contact support with the [request ID](https://platform.claude.com/docs/en/api/errors#request-id). If the error type is `timeout_error` instead, see the 504 entry.
 
 * 504 - `timeout_error`: The request timed out while processing. The API also returns `timeout_error` with other status codes, such as a 500 when a request reaches the server’s time limit before the response starts. For long-running Messages API requests, use the [streaming Messages API](https://platform.claude.com/docs/en/build-with-claude/streaming). See [Long requests](https://platform.claude.com/docs/en/api/errors#long-requests) for more options.
@@ -53,6 +57,8 @@ The API follows a predictable HTTP error code format:
   <Warning>
     A 529 error can occur when the API experiences high traffic across all users.
   </Warning>
+
+  A 529 can also mean that the API can’t compile your JSON output schema right now. Retry later. See [Schema compilation](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules#schema-compilation) in Structured outputs schema rules.
 
 When receiving a [streaming](https://platform.claude.com/docs/en/build-with-claude/streaming) response over server-sent events (SSE), an error can occur after the API returns a 200 response. In that case, error handling doesn’t follow these standard mechanisms. See [Error events](https://platform.claude.com/docs/en/build-with-claude/streaming#error-events) for the shape of mid-stream errors.
 
@@ -498,7 +504,7 @@ The Python, TypeScript, and Rust SDKs expose the request ID on top-level respons
   client = AnthropicAWS(aws_region="us-west-2")
 
   response = client.messages.with_raw_response.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[{"role": "user", "content": "Hello, Claude"}],
   )
@@ -514,7 +520,7 @@ The Python, TypeScript, and Rust SDKs expose the request ID on top-level respons
 
   const { response: raw, request_id } = await client.messages
     .create({
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       max_tokens: 1024,
       messages: [{ role: "user", content: "Hello, Claude" }]
     })
@@ -726,6 +732,8 @@ If you don’t need to process events incrementally, the SDK can consume the str
 
 See [Get the final message without handling events](https://platform.claude.com/docs/en/build-with-claude/streaming#get-the-final-message-without-handling-events) for more details.
 
+If a request can reach the server’s time limit, you can enable Resumable Messages, which are in beta. A request that reaches the limit then ends in a 200 response with `stop_reason: "server_timeout"` instead of a `timeout_error`. To enable them, see [Resumable Messages](https://platform.claude.com/docs/en/build-with-claude/resumption). For the limit and the exceptions, see [Server timeout](https://platform.claude.com/docs/en/build-with-claude/resumption-requests#server-timeout).
+
 ## Common validation errors
 
 ### Prefill not supported
@@ -825,7 +833,7 @@ Sending `thinking: {"type": "between_tools"}` to any model other than Claude Son
 "thinking.type.between_tools" is not supported for this model.
 ```
 
-Omit the `thinking` (csharp, go: `Thinking`) field or send a [value that your model accepts](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration#thinking-types-by-model). To minimize thinking on a model where it’s always on, set [effort](https://platform.claude.com/docs/en/build-with-claude/effort) to `low`.
+Omit the `thinking` (csharp, go: `Thinking`) field or send a [value that your model accepts](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration#thinking-types-by-model). To minimize thinking on a model where it’s always on, set [effort](https://platform.claude.com/docs/en/build-with-claude/effort) to `low`. If you’re moving to Claude Sonnet 5.6, see the [`between_tools` error](https://platform.claude.com/docs/en/build-with-claude/thinking/turn-off/troubleshooting#between-tools-not-supported) in Turn off thinking troubleshooting.
 
 ### Forced tool use not supported
 
@@ -879,6 +887,24 @@ block_binding: Extra inputs are not permitted
 
 Add the header, turn thinking on, or remove the field.
 
+### Data retention required
+
+Some [models require 30-day data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements). If your [legacy zero data retention (Legacy ZDR)](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#zero-data-retention-zdr-scope) arrangement doesn’t cover the one you call, the Claude API returns a 400 `invalid_request_error`:
+
+```text wrap
+In order to access this model, your organization or workspace must have data retention enabled.
+```
+
+For Claude Mythos models, the error is a 404 `not_found_error` instead. A 404 can also mean that you don’t have access to the model, so ask your account team to confirm your access before you turn on retention.
+
+To use the model with data retention, call it from a [workspace with 30-day retention enabled](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#enable-30-day-retention-for-a-workspace). That setting covers the workspace’s requests to every model.
+
+To keep zero data retention, do one of the following:
+
+* Use [Enterprise Frontier Safeguards](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview), if your organization qualifies for it.
+* For Claude Opus 5.6, check whether your organization can [become eligible under Legacy ZDR](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#legacy-zdr-eligibility).
+* Use a model that doesn’t require data retention, such as Claude Opus 5.5.
+
 ### Outbound web identity federation disabled (Claude Platform on AWS)
 
 If every request to [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws) returns `"Outbound web identity federation is disabled for your account"`, run `aws iam enable-outbound-web-identity-federation` once for each AWS account. See [Enable outbound web identity federation](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws#enable-outbound-web-identity-federation) for details.
@@ -890,6 +916,8 @@ The certificates for `api.anthropic.com`, `platform.claude.com`, and `claude.ai`
 ### Test for P-384 support
 
 Request `https://code.claude.com/docs`, which uses P-384, with the same client, proxy, and TLS settings that you use for Claude. If the handshake fails with an error such as `wrong curve`, enable TLS 1.3 (recommended) or the P-384 curve (`secp384r1`). The Claude API will require TLS 1.3 in the future.
+
+On a proxy or gateway, apply either fix to its outgoing connections. Keep your existing TLS versions and curves enabled, because turning them off can break connections.
 
 ## Next steps
 

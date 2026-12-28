@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/self-hosted/upgrade/special-cases
-fetched_at: 2026-12-21T06:41:42.804674+00:00
+fetched_at: 2026-12-28T07:37:51.867039+00:00
 fetch_method: mintlify_md
 ---
 
@@ -152,6 +152,10 @@ Whichever release you upgrade from, the server starts only if your strings follo
 
 * **Host:** Name the host in the string, in its PostgreSQL service file, or in `PGHOST`.
 * **Ports:** Give either a single port or one port for each host.
+* **Username:** Don’t use `:` within it.
+* **Password:** Put it only after the username in a URL, in the `password` key, or in `PGPASSWORD`. Don’t put `password=` inside another value.
+* **Quotes in a `key=value` string:** If another key follows `password` or `sslpassword`, put the password in single quotes. Escape any quote or backslash in it with a backslash.
+* **Repeated values in a URL:** The query (the part after the `?`) must not give a different user, password, host, port, or database from the rest of the URL. If it does, keep the query’s value and delete the other.
 * **TLS:** Use the `sslmode` parameter instead of `ssl`.
 * **Channel binding:** Delete `channel_binding=require` if the login uses a token or any other method besides a SCRAM password.
 
@@ -159,8 +163,6 @@ If you upgrade from 0.17.0 or earlier, the migration or the server also fails in
 
 * **The migration connects through a pooler in transaction mode:** Give it a direct connection in `migrate.database.url` in the server values file (Kubernetes) or in `store.migrate_database_url` (Docker Compose).
 * **The strings reach different databases:** If you set `store.control_database_url` or `store.listen_database_url`, point it at the same database as `store.database_url`.
-* **A URL contradicts itself:** Its query, after the `?`, names a different user, password, host, port, or database than the rest of the URL. Keep the query’s value and delete the other.
-* **A password in a `key=value` string has no quotes:** If another key follows `password` or `sslpassword`, put the password in single quotes. Escape any quote or backslash in it with a backslash.
 
 ## Sign-in and access
 
@@ -189,10 +191,7 @@ Keep the old action names in your rules for as long as you might roll back, beca
 
 People outside your organization can get valid tokens from such a provider, so only your `roles` entries keep them out. The new release refuses to start with some unsafe entries, but it doesn’t detect them all.
 
-In the provider’s [issuer entry](https://platform.claude.com/docs/en/managed-agents/self-hosted/configuration-reference#issuer-entries), delete `default_role` and every `roles` entry whose `group` contains `*` or `?`. Then, give roles only to your own callers:
-
-* **Google:** Set `groups_claim: sub`, because Google’s tokens have no groups. Add a `roles` entry for each caller with their `sub` value in quotes as the `group`. Don’t match on `email`, because a personal account can have a company address.
-* **Other providers:** Set `groups_claim` to a claim whose values only your callers hold, such as `repository_owner_id` on GitHub Actions.
+Change the provider’s [issuer entry](https://platform.claude.com/docs/en/managed-agents/self-hosted/configuration-reference#issuer-entries) to follow the rules in [Providers that other organizations share](https://platform.claude.com/docs/en/managed-agents/self-hosted/configure#shared-issuer).
 
 ### An issuer without HTTPS
 
@@ -285,10 +284,10 @@ That value is publicly known, and the new release doesn’t start with it. Repla
 
     Then, replace the key:
 
-    1. Stop your clients and any workers of your own, as in steps 1 and 2 of [Stop running work](https://platform.claude.com/docs/en/managed-agents/self-hosted/upgrade#run-the-upgrade). Wait 1 minute longer than `CMA_SANDBOX_MAX_IDLE` in the old `.env` so that sandboxes save their memory store files. By default, the wait is 2 minutes.
+    1. Stop your clients and any workers of your own, as in steps 1 and 2 of [Stop running work](https://platform.claude.com/docs/en/managed-agents/self-hosted/upgrade#run-the-upgrade). Wait 1 minute longer than `CMA_SANDBOX_MAX_IDLE` in the running release’s `.env` so that sandboxes save their memory store files. By default, the wait is 2 minutes.
     2. Generate a key with `openssl rand -hex 32`.
     3. Set it as `CMA_SERVER__API_KEY` in both the old and the new `.env`.
-    4. In the terminal where you run Compose commands, go to the old Compose directory and run `docker compose logs --no-color > incident.log`. The restart erases the logs, which you need to check for misuse.
+    4. In the terminal where you run Compose commands, go to the running release’s Compose directory. After an upgrade, that’s the new directory. Run `docker compose logs --no-color > incident.log`. The restart erases the logs, which you need to check for misuse.
     5. Run `docker compose up -d` to restart the server.
     6. Give the key to your clients. Then, start them and your own workers again.
   </Tab>
@@ -325,7 +324,7 @@ Requests to the new release can fail in these cases:
 Model calls from the new release can fail in these cases:
 
 * **A proxy adds `cache_control` to model calls:** Turn off that behavior.
-* **A proxy filters requests to the Claude API:** Allow the `anthropic-beta` header and the `thinking.block_binding` field.
+* **A proxy filters requests to the Claude API:** Allow the `anthropic-beta` header and the `thinking.block_binding` field. If you can’t, [turn off earlier thinking](https://platform.claude.com/docs/en/managed-agents/self-hosted/configuration-reference#earlier-thinking).
 * **An `anthropic-messages` model gateway rejects streaming:** Set `inference.gateway.streaming` to `false`.
 * **An `anthropic-messages` model gateway rejects web tools:** Delete every `web_tools` setting. Your server then refuses agents that name a web tool and leave that tool on. Other agents lose the tools with no error.
 

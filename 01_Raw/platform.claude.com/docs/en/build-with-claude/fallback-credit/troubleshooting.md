@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/fallback-credit/troubleshooting
-fetched_at: 2026-12-21T06:41:39.600393+00:00
+fetched_at: 2026-12-28T07:37:45.739386+00:00
 fetch_method: mintlify_md
 ---
 
@@ -17,8 +17,10 @@ featureMetadata:
     - claude-fable-5-1
     - claude-mythos-5-1
     - claude-fable-5
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
   supportedPlatforms:
     Claude API: beta

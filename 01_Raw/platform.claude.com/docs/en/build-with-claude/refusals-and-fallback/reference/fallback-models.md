@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/fallback-models
-fetched_at: 2026-12-21T06:41:39.707981+00:00
+fetched_at: 2026-12-28T07:37:45.936493+00:00
 fetch_method: mintlify_md
 ---
 
@@ -16,8 +16,10 @@ featureMetadata:
     - claude-mythos-5-1
     - claude-fable-5
     - claude-mythos-5
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-haiku-5-5
   supportedPlatforms:
@@ -39,8 +41,10 @@ Two things need a permitted fallback model of the model that you requested: an e
 | Claude Fable 5.2 | `claude-fable-5-1`, `claude-opus-5`, `claude-opus-4-8` |
 | Claude Fable 5.1 | `claude-opus-5`, `claude-opus-4-8` |
 | Claude Fable 5 | `claude-opus-5`, `claude-opus-4-8` |
+| Claude Opus 5.6 | `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8` |
 | Claude Opus 5.5 | `claude-opus-5`, `claude-opus-4-8` |
 | Claude Opus 5 | `claude-opus-4-8` |
+| Claude Sonnet 5.6 | `claude-sonnet-5-5`, `claude-sonnet-5` |
 | Claude Sonnet 5.5 | `claude-sonnet-5` |
 | Claude Haiku 5.5 | None |
 
@@ -55,7 +59,7 @@ On the Claude API, Claude Platform on AWS, and Claude Models on Google Cloud (An
 
 (See `beta_model_info.allowed_fallback_models` on `beta/models` in [the API reference](https://platform.claude.com/docs/en/api/beta/models#beta_model_info.allowed_fallback_models).)
 
-The Models API doesn’t publish the routing that `fallbacks: "default"` uses. For Claude Sonnet 5.5, it retries `cyber` and `frontier_llm` refusals on Claude Sonnet 5, and no other category.
+The Models API doesn’t publish the routing that `fallbacks: "default"` uses. For Claude Sonnet 5.5, it retries `cyber` and `frontier_llm` refusals on Claude Sonnet 5, and no other category. For Claude Sonnet 5.6, it retries `cyber` and `frontier_llm` refusals on Claude Sonnet 5, `bio` and `cryptanalysis` refusals on Claude Sonnet 5.5, and no other category.
 
 ## Thinking blocks
 

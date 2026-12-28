@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/php
-fetched_at: 2026-12-14T15:06:03.726610+00:00
+fetched_at: 2026-12-28T07:37:58.925396+00:00
 fetch_method: mintlify_md
 ---
 
@@ -38,7 +38,7 @@ $client = new Client();
 $message = $client->messages->create(
     maxTokens: 1024,
     messages: [['role' => 'user', 'content' => 'Hello, Claude']],
-    model: 'claude-opus-5-5',
+    model: 'claude-opus-5-6',
 );
 
 $textBlock = array_find($message->content, static fn ($block): bool => $block->type === 'text');
@@ -63,7 +63,7 @@ $client = new Client();
 $stream = $client->messages->createStream(
     maxTokens: 1024,
     messages: [['role' => 'user', 'content' => 'Hello, Claude']],
-    model: Model::CLAUDE_OPUS_5_5,
+    model: Model::CLAUDE_OPUS_5_6,
 );
 
 foreach ($stream as $event) {
@@ -108,7 +108,7 @@ $client = new Client(requestOptions: RequestOptions::with(maxRetries: 0));
 $result = $client->messages->create(
     maxTokens: 1024,
     messages: [['role' => 'user', 'content' => 'Hello, Claude']],
-    model: Model::CLAUDE_OPUS_5_5,
+    model: Model::CLAUDE_OPUS_5_6,
     requestOptions: RequestOptions::with(maxRetries: 5),
 );
 ```
@@ -128,7 +128,7 @@ $client = new Client(requestOptions: RequestOptions::with(timeout: 20));
 $result = $client->messages->create(
     maxTokens: 1024,
     messages: [['role' => 'user', 'content' => 'Hello, Claude']],
-    model: Model::CLAUDE_OPUS_5_5,
+    model: Model::CLAUDE_OPUS_5_6,
     requestOptions: RequestOptions::with(timeout: 60),
 );
 ```
@@ -176,7 +176,7 @@ use Anthropic\RequestOptions;
 $message = $client->messages->create(
     maxTokens: 1024,
     messages: [['role' => 'user', 'content' => 'Hello, Claude']],
-    model: 'claude-opus-5-5',
+    model: 'claude-opus-5-6',
     requestOptions: RequestOptions::with(
         extraQueryParams: ['my_query_parameter' => 'value'],
         extraBodyParams: ['my_body_parameter' => 'value'],

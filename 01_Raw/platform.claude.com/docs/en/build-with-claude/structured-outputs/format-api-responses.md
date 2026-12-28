@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/structured-outputs/format-api-responses
-fetched_at: 2026-12-21T06:41:40.020685+00:00
+fetched_at: 2026-12-28T07:37:46.546694+00:00
 fetch_method: mintlify_md
 ---
 
@@ -21,8 +21,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -58,7 +60,7 @@ This request asks for a response body with `status`, `data`, `errors`, and `meta
       -H "Authorization: Bearer $(ant auth print-credentials --access-token)" \
       -H "anthropic-version: 2026-10-21" \
       -d '{
-        "model": "claude-opus-5-5",
+        "model": "claude-opus-5-6",
         "max_tokens": 1024,
         "messages": [
           {
@@ -109,7 +111,7 @@ This request asks for a response body with `status`, `data`, `errors`, and `meta
 
   ```bash CLI
   ant messages create <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1024
   output_config:
     format:
@@ -186,7 +188,7 @@ This request asks for a response body with `status`, `data`, `errors`, and `meta
 
 
   response = client.messages.parse(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       output_format=APIResponse,
       messages=[
@@ -214,7 +216,7 @@ This request asks for a response body with `status`, `data`, `errors`, and `meta
   });
 
   const response = await client.messages.parse({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 1024,
     output_config: { format: zodOutputFormat(APIResponseSchema) },
     messages: [
@@ -233,7 +235,7 @@ This request asks for a response body with `status`, `data`, `errors`, and `meta
 
   var parameters = new MessageCreateParams
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 1024,
       Messages =
       [
@@ -297,7 +299,7 @@ This request asks for a response body with `status`, `data`, `errors`, and `meta
   client := anthropic.NewClient()
 
   response, err := client.Messages.New(context.TODO(), anthropic.MessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 1024,
   	OutputConfig: anthropic.OutputConfigParam{
   		Format: anthropic.JSONOutputFormatParam{
@@ -397,7 +399,7 @@ This request asks for a response body with `status`, `data`, `errors`, and `meta
       AnthropicClient client = AnthropicOkHttpClient.fromEnv();
 
       StructuredMessageCreateParams<APIResponse> params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(1024L)
           .outputConfig(APIResponse.class)
           .addUserMessage("Write an API response: request req_2abc3def has an invalid email.")
@@ -459,7 +461,7 @@ This request asks for a response body with `status`, `data`, `errors`, and `meta
               'content' => 'Write an API response: request req_2abc3def has an invalid email.',
           ],
       ],
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       outputConfig: ['format' => APIResponse::class],
   );
 
@@ -493,7 +495,7 @@ This request asks for a response body with `status`, `data`, `errors`, and `meta
   end
 
   message = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 1024,
     output_config: { format: APIResponse },
     messages: [
@@ -536,7 +538,7 @@ This request asks for a response body with `status`, `data`, `errors`, and `meta
       let question =
           MessageParam::user("Write an API response: request req_2abc3def has an invalid email.");
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(1024)
           .messages([question])
           .build();
@@ -551,10 +553,10 @@ This request asks for a response body with `status`, `data`, `errors`, and `meta
 
 <CardGroup cols={2}>
   <Card title="Structured outputs schema rules" icon="check" href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules">
-    Supported JSON Schema features, property order, complexity limits, and caching.
+    Supported JSON Schema features, property order, complexity limits, and schema compilation.
   </Card>
 
   <Card title="Troubleshooting structured outputs" icon="wrench" href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting">
-    Fix schema errors and output that doesn’t match your schema.
+    Fix cut-off JSON, schema errors, and unexpected values.
   </Card>
 </CardGroup>

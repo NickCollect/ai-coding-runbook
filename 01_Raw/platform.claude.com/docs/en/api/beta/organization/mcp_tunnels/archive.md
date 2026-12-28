@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/api/beta/organization/mcp_tunnels/archive
-fetched_at: 2026-12-21T06:41:52.653444+00:00
+fetched_at: 2026-12-28T07:38:08.485324+00:00
 fetch_method: mintlify_md
 ---
 
@@ -22,7 +22,7 @@ Archive a tunnel. Archival is irreversible.
 Every non-archived certificate on the tunnel is archived in the same
 operation, the hostname is retired and never re-allocated, and the
 tunnel token is invalidated. Retrying against an already-archived
-tunnel returns the existing record unchanged.
+tunnel changes nothing and returns the tunnel.
 
 ## Path parameters
 
@@ -152,6 +152,10 @@ tunnel returns the existing record unchanged.
 
   - `"platform-efs-attestation-2026-11-05"`
 
+  - `"resumption-2026-10-08"`
+
+  - `"thinking-display-titles-2026-12-01"`
+
   - `"user-profiles-billing-2026-10-01"`
 
 ## Returns
@@ -183,7 +187,8 @@ tunnel returns the existing record unchanged.
 
   - `display_name: string or null`
 
-    Human-readable name for the Tunnel (1–255 characters), or `null` if unset.
+    Human-readable name for the Tunnel (1–255 characters), or `null` if unset or
+    withheld.
 
   - `domain: string`
 

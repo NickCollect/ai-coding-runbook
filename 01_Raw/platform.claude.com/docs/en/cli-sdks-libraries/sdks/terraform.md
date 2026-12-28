@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform
-fetched_at: 2026-12-07T09:17:27.852356+00:00
+fetched_at: 2026-12-28T07:37:58.949191+00:00
 fetch_method: mintlify_md
 ---
 
@@ -83,7 +83,7 @@ resource "anthropic_beta_agent" "assistant" {
   description = "General-purpose assistant with the built-in toolset."
 
   model = {
-    id = "claude-opus-5-5"
+    id = "claude-opus-5-6"
   }
 
   system = "You are a concise, careful assistant."

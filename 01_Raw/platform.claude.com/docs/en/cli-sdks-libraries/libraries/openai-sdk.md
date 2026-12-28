@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk
-fetched_at: 2026-12-21T06:41:46.816426+00:00
+fetched_at: 2026-12-28T07:37:59.102295+00:00
 fetch_method: mintlify_md
 ---
 
@@ -18,8 +18,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -74,7 +76,7 @@ To use the OpenAI SDK compatibility feature, you need to:
   )
 
   response = client.chat.completions.create(
-      model="claude-opus-5-5",  # Claude model name
+      model="claude-opus-5-6",  # Claude model name
       messages=[
           {"role": "system", "content": "You are a helpful assistant."},
           {"role": "user", "content": "Who are you?"},
@@ -97,7 +99,7 @@ To use the OpenAI SDK compatibility feature, you need to:
       { role: "system", content: "You are a helpful assistant." },
       { role: "user", content: "Who are you?" }
     ],
-    model: "claude-opus-5-5" // Claude model name
+    model: "claude-opus-5-6" // Claude model name
   });
 
   console.log(response.choices[0].message.content);
@@ -109,7 +111,7 @@ To use the OpenAI SDK compatibility feature, you need to:
   using OpenAI.Chat;
 
   ChatClient chatClient = new(
-      model: "claude-opus-5-5", // Claude model name
+      model: "claude-opus-5-6", // Claude model name
       credential: new ApiKeyCredential(
           Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")), // Your Developer API key
       options: new OpenAIClientOptions()
@@ -143,7 +145,7 @@ To use the OpenAI SDK compatibility feature, you need to:
   	)
 
   	response, err := client.Chat.Completions.New(context.Background(), openai.ChatCompletionNewParams{
-  		Model: "claude-opus-5-5", // Claude model name
+  		Model: "claude-opus-5-6", // Claude model name
   		Messages: []openai.ChatCompletionMessageParamUnion{
   			openai.SystemMessage("You are a helpful assistant."),
   			openai.UserMessage("Who are you?"),
@@ -170,7 +172,7 @@ To use the OpenAI SDK compatibility feature, you need to:
           .build();
 
       ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
-          .model("claude-opus-5-5") // Claude model name
+          .model("claude-opus-5-6") // Claude model name
           .addSystemMessage("You are a helpful assistant.")
           .addUserMessage("Who are you?")
           .build();
@@ -193,7 +195,7 @@ To use the OpenAI SDK compatibility feature, you need to:
   )
 
   response = openai.chat.completions.create(
-    model: "claude-opus-5-5", # Claude model name
+    model: "claude-opus-5-6", # Claude model name
     messages: [
       {role: "system", content: "You are a helpful assistant."},
       {role: "user", content: "Who are you?"}
@@ -211,8 +213,10 @@ To use the OpenAI SDK compatibility feature, you need to:
 Here are the most substantial differences from using OpenAI:
 
 * The Responses API (`POST /v1/responses`) is not supported. Use Chat Completions (`POST /v1/chat/completions`).
-* The `strict` parameter for function calling is ignored, which means the tool use JSON is not guaranteed to follow the supplied schema. For guaranteed schema conformance, use the native [Claude API with structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs).
+* The `strict` parameter for function calling is ignored, which means the tool use JSON is not guaranteed to follow the supplied schema. For schema enforcement, use the native [Claude API with structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs).
 * `response_format` accepts only `json_schema` with `strict: true`. A request that sets `json_object` or `text` returns a 400 error.
+* If a request with `response_format` ends with `finish_reason: "length"`, the JSON can be cut short or absent. Discard it, and send the request again with a higher `max_tokens` or `max_completion_tokens`. If it ends the same way, stop resending, and check that your prompt and your schema ask for the same keys and values. On models later than Claude 5.5, this value can also mean that the response doesn’t match your schema. To learn more, see [Troubleshooting structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting#schema-enforcement-failed).
+* Except on [Claude 5.5 and earlier models](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models#schema-rules), a `response_format` schema can’t have a [keyword that isn’t part of JSON Schema](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules#schema-keywords), such as a custom `x-order`. Such a request returns a 400 error. `nullable` is the exception: this layer accepts it on strings, numbers, booleans, arrays, and enums. `nullable` returns a 400 error on objects, next to `anyOf`, `allOf`, or `$ref`, and inside `allOf`.
 * On Claude 4.7 and later models and Claude Mythos Preview, a `temperature` below 1 or a `top_p` other than `0.99` returns a 400 error. Omit both fields.
 * On [some models](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use), a `tool_choice` that forces a tool call (`"required"` or a named function) returns a 400 error. Use `"auto"` instead.
 * `reasoning_effort` is ignored. For how thinking works through the compatibility layer, see [Thinking support](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk#thinking-support).

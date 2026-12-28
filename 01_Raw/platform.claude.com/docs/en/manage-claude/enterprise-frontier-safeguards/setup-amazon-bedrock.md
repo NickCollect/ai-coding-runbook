@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/setup-amazon-bedrock
-fetched_at: 2026-12-21T06:41:44.121912+00:00
+fetched_at: 2026-12-28T07:37:54.601153+00:00
 fetch_method: mintlify_md
 ---
 
@@ -19,6 +19,8 @@ Do not use EFS for traffic that includes protected health information (PHI), eve
 <Warning>
   EFS is only live once you connect your own Amazon S3 bucket, even if Bedrock already shows EFS as `enabled`. Until then, Bedrock stores copies of your prompts and responses in storage that AWS manages, and that setup isn’t EFS.
 </Warning>
+
+Before you set up EFS for Claude Opus 5.6, check [how data retention works for that model on Bedrock](https://platform.claude.com/docs/en/build-with-claude/claude-on-amazon-bedrock-legacy#data-retention). If AWS confirms that zero data retention is on for that model, you don’t need a bucket for it. Don’t assume that this applies to other models. Ask AWS before you use them without a bucket.
 
 To set up EFS, follow [AWS’s setup guide](https://docs.aws.amazon.com/bedrock/latest/userguide/anthropic-efs-enterprise-data-controls.html). Use it for storage, keys, and Safety Cases too, because the other pages in this guide describe the Claude Console.
 

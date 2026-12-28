@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/manage-claude/microsoft-foundry-data-handling
-fetched_at: 2026-12-21T06:41:44.032564+00:00
+fetched_at: 2026-12-28T07:37:54.486308+00:00
 fetch_method: mintlify_md
 ---
 
@@ -39,13 +39,13 @@ On Foundry, [Legacy ZDR](https://platform.claude.com/docs/en/manage-claude/api-a
 * **Where it’s enabled:** On Foundry, Legacy ZDR is off unless Anthropic has enabled it for your Azure subscription. ZDR on a Claude Console organization or on another Azure subscription doesn’t carry over.
 * **What it covers:** Legacy ZDR covers the features that the [feature eligibility table](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#feature-eligibility) marks as eligible. To check which of them Microsoft Foundry offers, see [Feature support on Claude in Microsoft Foundry](https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry#feature-support). For exclusions, see [What Legacy ZDR does not cover](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#what-zdr-does-not-cover).
 * **[Self-hosted Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/self-hosted):** If Legacy ZDR is enabled for the subscription that holds your Foundry resource, it covers your server’s model calls in the same way as other Foundry calls.
-* **[Covered Models](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements):** These models require 30-day data retention and aren’t available under Legacy ZDR unless expressly authorized by Anthropic. To use these models on Foundry with 30-day retention, follow the [Data retention practices for Covered Models](https://support.claude.com/en/articles/15425996-data-retention-practices-for-covered-models) support article, not the [Claude Console steps](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#enable-30-day-retention-for-a-workspace).
+* **[Covered Models](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements):** These models require 30-day data retention unless you qualify to use them with zero data retention. Even if your subscription has Legacy ZDR, ask your Anthropic account team whether you qualify. To use these models on Foundry with 30-day retention, follow the [Data retention practices for Covered Models](https://support.claude.com/en/articles/15425996-data-retention-practices-for-covered-models) support article, not the [Claude Console steps](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#enable-30-day-retention-for-a-workspace).
 
 ## HIPAA readiness
 
 If your organization handles protected health information (PHI), [HIPAA readiness](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#hipaa-readiness) is the arrangement to use. You don’t also need Legacy ZDR.
 
-Claude in Microsoft Foundry is an eligible service for HIPAA readiness under either hosting option if you have the following:
+Claude in Microsoft Foundry is an eligible service for HIPAA readiness if you have the following:
 
 * A Business Associate Agreement (BAA) with Anthropic
 * The HIPAA configuration enabled on the Azure subscription

@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/claude_api_primer
-fetched_at: 2026-12-21T06:41:56.214948+00:00
+fetched_at: 2026-12-28T07:38:14.590990+00:00
 fetch_method: mintlify_md
 ---
 
@@ -18,13 +18,15 @@ For the rest, see the [Messages API reference](https://platform.claude.com/docs/
 
 | Role | Model and ID |
 | ----- | ----- |
-| Recommended default for most work, including complex agentic coding | Claude Opus 5.5 (`claude-opus-5-5`) |
-| Step up for the hardest long-running agentic and research tasks, at 2x Claude Opus 5.5 pricing | Claude Fable 5.2 (`claude-fable-5-2`) |
-| For tasks that need both speed and intelligence | Claude Sonnet 5.5 (`claude-sonnet-5-5`) |
+| Recommended default for most work, including complex agentic coding | Claude Opus 5.6 (`claude-opus-5-6`) |
+| Step up for the hardest long-running agentic and research tasks, at 2x Claude Opus 5.6 pricing | Claude Fable 5.2 (`claude-fable-5-2`) |
+| For tasks that need both speed and intelligence | Claude Sonnet 5.6 (`claude-sonnet-5-6`) |
 | For fast, cost-effective tasks | Claude Haiku 5.5 (`claude-haiku-5-5`) |
-| Previous Opus model | Claude Opus 5 (`claude-opus-5`) |
-| Previous Sonnet model | Claude Sonnet 5 (`claude-sonnet-5`) |
+| Previous Opus model | Claude Opus 5.5 (`claude-opus-5-5`) |
+| Previous Sonnet model | Claude Sonnet 5.5 (`claude-sonnet-5-5`) |
 | Previous Haiku model | Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) |
+
+Of these models, only Claude Opus 5.6 and Claude Fable 5.2 require 30-day data retention. Some organizations qualify to use them with zero data retention (ZDR) instead. If you have a ZDR arrangement or use a cloud platform, check the [model-specific data retention requirements](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements) first. The Claude API returns a 400 error if your configuration doesn’t meet them.
 
 ## Calling the API
 
@@ -33,7 +35,7 @@ For the rest, see the [Messages API reference](https://platform.claude.com/docs/
 <CodeGroup exclude="shell:cURL, typescript, csharp, go, java, php, ruby">
   ```bash CLI
   ant messages create \
-    --model claude-opus-5-5 \
+    --model claude-opus-5-6 \
     --max-tokens 1024 \
     --message '{"role": "user", "content": "Hello, Claude"}'
   ```
@@ -42,7 +44,7 @@ For the rest, see the [Messages API reference](https://platform.claude.com/docs/
   import anthropic
 
   message = anthropic.Anthropic().messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[{"role": "user", "content": "Hello, Claude"}],
   )
@@ -61,7 +63,7 @@ For the rest, see the [Messages API reference](https://platform.claude.com/docs/
       "text": "Hello!"
     }
   ],
-  "model": "claude-opus-5-5",
+  "model": "claude-opus-5-6",
   "stop_reason": "end_turn",
   "stop_sequence": null,
   "usage": {
@@ -83,7 +85,7 @@ You can also write `assistant` messages yourself, as the following example does.
 <CodeGroup exclude="shell:cURL, typescript, csharp, go, java, php, ruby">
   ```bash CLI
   ant messages create <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1024
   messages:
     - role: user
@@ -99,7 +101,7 @@ You can also write `assistant` messages yourself, as the following example does.
   import anthropic
 
   message = anthropic.Anthropic().messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[
           {"role": "user", "content": "Hello, Claude"},
@@ -199,7 +201,7 @@ The `message` in each 400 error says what caused it.
 
 In place of a prefill, end `messages` with a `user` message. Then, choose an approach by what you want from the response:
 
-* **JSON that follows a schema:** Use [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), which make the response follow the schema. With an `enum` in the schema, they also limit a value to fixed options, apart from [enum value capitalization](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting#enum-value-casing).
+* **JSON that follows a schema:** Use [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), which make the response follow the schema. With an `enum` in the schema, they also limit a value to fixed options, apart from [capitalization on Claude 5.5 and earlier models](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models#enum-value-casing).
 * **Another output format:** Describe the format in the system prompt, which is the request’s [`system` field](https://platform.claude.com/docs/en/api/messages/create#create.system).
 * **No preamble:** Ask in the system prompt for a direct answer.
 * **A continuation, fewer refusals, or a consistent role:** See the [Migrating away from prefilled responses](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#migrating-away-from-prefilled-responses) section of the Prompting best practices page.
@@ -226,7 +228,7 @@ Claude can read both text and images in requests. Both `base64` and `url` source
     https://platform.claude.com/docs/images/vision-example.jpg
 
   ant messages create <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1024
   messages:
     - role: user
@@ -242,7 +244,7 @@ Claude can read both text and images in requests. Both `base64` and `url` source
 
   # Option 2: URL-referenced image
   ant messages create <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 1024
   messages:
     - role: user
@@ -267,7 +269,7 @@ Claude can read both text and images in requests. Both `base64` and `url` source
   image_data = base64.standard_b64encode(httpx2.get(image_url).content).decode("utf-8")
 
   message = anthropic.Anthropic().messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[
           {
@@ -290,7 +292,7 @@ Claude can read both text and images in requests. Both `base64` and `url` source
 
   # Option 2: URL-referenced image
   message_from_url = anthropic.Anthropic().messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=1024,
       messages=[
           {
@@ -324,7 +326,9 @@ Depending on the model, thinking is always on, on by default, or off by default.
 
 * Claude Fable 5.2 (`claude-fable-5-2`)
 * Claude Mythos 5.2 (`claude-mythos-5-2`)
+* Claude Opus 5.6 (`claude-opus-5-6`)
 * Claude Opus 5.5 (`claude-opus-5-5`)
+* Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 * Claude Fable 5.1 (`claude-fable-5-1`)
 * Claude Mythos 5.1 (`claude-mythos-5-1`)
 * Claude Fable 5 (`claude-fable-5`)
@@ -364,7 +368,7 @@ The following example sets `display: "summarized"`.
 <CodeGroup exclude="shell:cURL, typescript, csharp, go, java, php, ruby">
   ```bash CLI
   ant messages create <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 16000
   thinking:
     type: adaptive
@@ -381,7 +385,7 @@ The following example sets `display: "summarized"`.
   client = anthropic.Anthropic()
 
   response = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=16000,
       thinking={"type": "adaptive", "display": "summarized"},
       messages=[
@@ -440,7 +444,7 @@ To preserve any `thinking` blocks, send the response’s whole `content` array b
 
   # First request: Claude calls the tool, and might think first
   response = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=16000,
       thinking={"type": "adaptive", "display": "summarized"},
       tools=[weather_tool],
@@ -459,7 +463,7 @@ To preserve any `thinking` blocks, send the response’s whole `content` array b
 
   # Second request: send the response back with the tool results
   continuation = client.messages.create(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=16000,
       thinking={"type": "adaptive", "display": "summarized"},
       tools=[weather_tool],
@@ -658,8 +662,8 @@ The following models don’t accept forced calls, so `any` and `tool` return a 4
 
 * Claude Fable 5.2 and Claude Fable 5.1
 * Claude Mythos 5.2 and Claude Mythos 5.1
-* Claude Opus 5.5
-* Claude Sonnet 5.5
+* Claude Opus 5.6 and Claude Opus 5.5
+* Claude Sonnet 5.6 and Claude Sonnet 5.5
 
 On these models, leave `tool_choice` at `auto` and say in the prompt when to use the tool. Claude might still answer without calling it, so check the response for a `tool_use` block. To make each completed call match the tool’s `input_schema`, turn on [strict tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use) with `"strict": true` in the tool definition.
 
@@ -798,7 +802,7 @@ When creating a Message, you can set `"stream": true` to incrementally stream th
 <CodeGroup exclude="shell:cURL, typescript, csharp, go, java, php, ruby">
   ```bash CLI
   ant messages create --stream \
-    --model claude-opus-5-5 \
+    --model claude-opus-5-6 \
     --max-tokens 1024 \
     --message '{role: user, content: "Hello"}'
   ```
@@ -811,7 +815,7 @@ When creating a Message, you can set `"stream": true` to incrementally stream th
   with client.messages.stream(
       max_tokens=1024,
       messages=[{"role": "user", "content": "Hello"}],
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
   ) as stream:
       for text in stream.text_stream:
           print(text, end="", flush=True)
@@ -864,13 +868,17 @@ With `display: "summarized"`, `thinking_delta` events carry a summary of the thi
 }
 ```
 
+With either `display` value, the block’s last delta is a `signature_delta`. Keep its `signature` with the block.
+
+On Claude Opus 5.6 and Claude Sonnet 5.6, [summaries don’t stream](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/blocks#summaries-that-dont-stream) while Claude thinks. A block’s summary, if it gets one, arrives after its thinking ends. Until then, count empty `thinking_delta` events as progress so that your client doesn’t time out.
+
 ### Example event stream
 
 The following events stream a short text response:
 
 ```sse
 event: message_start
-data: {"type": "message_start", "message": {"id": "msg_1nZdL29xx5MUA1yADyHTEsnR8uuvGzszyY", "type": "message", "role": "assistant", "content": [], "model": "claude-opus-5-5", "stop_reason": null, "stop_sequence": null, "usage": {"input_tokens": 25, "output_tokens": 1}}}
+data: {"type": "message_start", "message": {"id": "msg_1nZdL29xx5MUA1yADyHTEsnR8uuvGzszyY", "type": "message", "role": "assistant", "content": [], "model": "claude-opus-5-6", "stop_reason": null, "stop_sequence": null, "usage": {"input_tokens": 25, "output_tokens": 1}}}
 
 event: content_block_start
 data: {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}

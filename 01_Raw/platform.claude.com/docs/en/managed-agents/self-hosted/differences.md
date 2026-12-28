@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/managed-agents/self-hosted/differences
-fetched_at: 2026-12-21T06:41:42.692466+00:00
+fetched_at: 2026-12-28T07:37:51.628191+00:00
 fetch_method: mintlify_md
 ---
 
@@ -63,11 +63,16 @@ Check the code that sends events and monitors sessions for these differences:
 * **List requests can time out under load:** Your server holds the request for up to 60 seconds and then returns a `529` error. Retry after the time in the `retry-after-ms` header. To reduce the load, request smaller pages or send fewer requests at once.
 * **Forwarded session metadata can’t change:** If your server forwards metadata keys to get [short-lived gateway tokens](https://platform.claude.com/docs/en/managed-agents/self-hosted/configuration-reference#short-lived-gateway-tokens), set those keys when you create the session. An update that adds, changes, or removes one returns a `400` error.
 
+### Session budgets
+
+[Session budgets](https://platform.claude.com/docs/en/managed-agents/budgets) use your server’s prices, which default to Anthropic’s list prices as of your release. To count running time or to use a budget with your own model ID, [set your own prices](https://platform.claude.com/docs/en/managed-agents/self-hosted/configuration-reference#prices).
+
 ### Messages and tool results
 
-Images, documents, and long tool results have these limits:
+Images, documents, and long tool results work differently in these ways:
 
 * **Images and documents sent by URL might not load:** A `url` source in a user message loads if your server calls the Claude API with no model gateway. Otherwise, the model gets only the URL. Use a `base64` source or, for a document, a `text` source.
+* **Your server’s web and MCP settings don’t cover images and documents sent by URL:** The Claude API can load them from any site, even with web tools off. A URL can carry data to the site that it names. Check the URLs in messages from untrusted sources before you send them to a session. An organization admin can also [turn off images and PDFs by URL](https://platform.claude.com/docs/en/build-with-claude/vision#turn-off-images-and-pdfs-by-url) in the Claude Console. Do this in the organization that your server’s Developer API key belongs to. The setting applies to every application in that organization.
 * **Workers can’t return images or documents by URL:** Your server returns a `400` error for a worker’s tool result that has a `url` source.
 * **Long text in a custom tool result is cut without warning:** Return only what the agent needs.
 * **Large documents and search results can end the session:** Keep them small enough to fit the model’s context window.

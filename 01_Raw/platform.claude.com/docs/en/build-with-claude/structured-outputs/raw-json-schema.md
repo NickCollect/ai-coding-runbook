@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/structured-outputs/raw-json-schema
-fetched_at: 2026-12-21T06:41:39.974392+00:00
+fetched_at: 2026-12-28T07:37:46.554121+00:00
 fetch_method: mintlify_md
 ---
 
@@ -21,8 +21,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -46,7 +48,7 @@ featureMetadata:
 
 ## Pass the schema in the request
 
-Set `additionalProperties` to `false` on every object, and remove any [unsupported features](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules#unsupported-features), which return a 400 error. Then, pass the schema in `output_config.format`:
+Set `additionalProperties` to `false` on every object, and remove any [unsupported features](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules#unsupported-features), which return a 400 error. Also remove [keywords that aren’t part of JSON Schema](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules#schema-keywords), such as OpenAPI’s `nullable`. Then, pass the schema in `output_config.format`:
 
 <Tabs>
   <Tab title="cURL">
@@ -58,7 +60,7 @@ Set `additionalProperties` to `false` on every object, and remove any [unsupport
       -H "Authorization: Bearer $(ant auth print-credentials --access-token)" \
       -H "anthropic-version: 2026-10-21" \
       -d '{
-        "model": "claude-opus-5-5",
+        "model": "claude-opus-5-6",
         "max_tokens": 1024,
         "messages": [
           {
@@ -100,7 +102,7 @@ Set `additionalProperties` to `false` on every object, and remove any [unsupport
   <Tab title="CLI">
     ```bash
     ant messages create <<'YAML'
-    model: claude-opus-5-5
+    model: claude-opus-5-6
     max_tokens: 1024
     messages:
       - role: user
@@ -140,7 +142,7 @@ Set `additionalProperties` to `false` on every object, and remove any [unsupport
     client = anthropic.Anthropic()
 
     response = client.messages.create(
-        model="claude-opus-5-5",
+        model="claude-opus-5-6",
         max_tokens=1024,
         messages=[
             {
@@ -190,7 +192,7 @@ Set `additionalProperties` to `false` on every object, and remove any [unsupport
     const client = new Anthropic();
 
     const response = await client.messages.parse({
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       max_tokens: 1024,
       messages: [
         {
@@ -247,7 +249,7 @@ Set `additionalProperties` to `false` on every object, and remove any [unsupport
 
     var response = await client.Messages.Create(new MessageCreateParams
     {
-        Model = Model.ClaudeOpus5_5,
+        Model = Model.ClaudeOpus5_6,
         MaxTokens = 1024,
         Messages = [
             new UserMessageParam
@@ -306,7 +308,7 @@ Set `additionalProperties` to `false` on every object, and remove any [unsupport
     	client := anthropic.NewClient()
 
     	message, _ := client.Messages.New(context.TODO(), anthropic.MessageNewParams{
-    		Model:     anthropic.ModelClaudeOpus5_5,
+    		Model:     anthropic.ModelClaudeOpus5_6,
     		MaxTokens: 1024,
     		Messages: []anthropic.MessageParam{
     			anthropic.NewUserMessage(anthropic.NewTextBlock(
@@ -385,7 +387,7 @@ Set `additionalProperties` to `false` on every object, and remove any [unsupport
             .build();
 
         MessageCreateParams createParams = MessageCreateParams.builder()
-            .model(Model.CLAUDE_OPUS_5_5)
+            .model(Model.CLAUDE_OPUS_5_6)
             .maxTokens(1024)
             .outputConfig(outputConfig)
             .addUserMessage("Extract the key information from this email: "
@@ -430,7 +432,7 @@ Set `additionalProperties` to `false` on every object, and remove any [unsupport
                     . 'and wants to schedule a demo for next Tuesday at 2pm.',
             ],
         ],
-        model: 'claude-opus-5-5',
+        model: 'claude-opus-5-6',
         outputConfig: OutputConfig::with(format: JSONOutputFormat::with(schema: [
             'type' => 'object',
             'properties' => [
@@ -473,7 +475,7 @@ Set `additionalProperties` to `false` on every object, and remove any [unsupport
     client = Anthropic::Client.new
 
     response = client.messages.create(
-      model: Anthropic::Model::CLAUDE_OPUS_5_5,
+      model: Anthropic::Model::CLAUDE_OPUS_5_6,
       max_tokens: 1024,
       messages: [
         {
@@ -542,7 +544,7 @@ Set `additionalProperties` to `false` on every object, and remove any [unsupport
             and wants to schedule a demo for next Tuesday at 2pm.";
         let question = MessageParam::user(prompt);
         let params = MessageCreateParams::builder()
-            .model(Model::ClaudeOpus5_5)
+            .model(Model::ClaudeOpus5_6)
             .max_tokens(1024)
             .messages([question])
             .output_config(OutputConfig::new().format(format))
@@ -574,7 +576,7 @@ Set `additionalProperties` to `false` on every object, and remove any [unsupport
 
 <CardGroup cols={2}>
   <Card title="Structured outputs schema rules" icon="check" href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules">
-    Supported JSON Schema features, property order, complexity limits, and caching.
+    Supported JSON Schema features, property order, complexity limits, and schema compilation.
   </Card>
 
   <Card title="Structured outputs SDK helpers" icon="terminal" href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/sdk-helpers">

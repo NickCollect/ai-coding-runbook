@@ -1,6 +1,6 @@
 ---
 source_url: https://platform.claude.com/docs/en/build-with-claude/structured-outputs/extract-data
-fetched_at: 2026-12-21T06:41:40.013088+00:00
+fetched_at: 2026-12-28T07:37:46.458437+00:00
 fetch_method: mintlify_md
 ---
 
@@ -21,8 +21,10 @@ featureMetadata:
     - claude-fable-5
     - claude-mythos-5
     - claude-mythos-preview
+    - claude-opus-5-6
     - claude-opus-5-5
     - claude-opus-5
+    - claude-sonnet-5-6
     - claude-sonnet-5-5
     - claude-sonnet-5
     - claude-haiku-5-5
@@ -58,7 +60,7 @@ This request extracts the invoice number, date, customer name, line items, and t
       -H "Authorization: Bearer $(ant auth print-credentials --access-token)" \
       -H "anthropic-version: 2026-10-21" \
       -d '{
-        "model": "claude-opus-5-5",
+        "model": "claude-opus-5-6",
         "max_tokens": 4096,
         "messages": [
           {
@@ -101,7 +103,7 @@ This request extracts the invoice number, date, customer name, line items, and t
 
   ```bash CLI
   ant messages create <<'YAML'
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   max_tokens: 4096
   messages:
     - role: user
@@ -167,7 +169,7 @@ This request extracts the invoice number, date, customer name, line items, and t
   """
 
   response = client.messages.parse(
-      model="claude-opus-5-5",
+      model="claude-opus-5-6",
       max_tokens=4096,
       output_format=Invoice,
       messages=[
@@ -208,7 +210,7 @@ This request extracts the invoice number, date, customer name, line items, and t
   `;
 
   const response = await client.messages.parse({
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     max_tokens: 4096,
     output_config: { format: zodOutputFormat(InvoiceSchema) },
     messages: [{ role: "user", content: `Extract invoice data from: ${invoiceText}` }]
@@ -230,7 +232,7 @@ This request extracts the invoice number, date, customer name, line items, and t
 
   var parameters = new MessageCreateParams
   {
-      Model = Model.ClaudeOpus5_5,
+      Model = Model.ClaudeOpus5_6,
       MaxTokens = 4096,
       OutputConfig = new OutputConfig
       {
@@ -312,7 +314,7 @@ This request extracts the invoice number, date, customer name, line items, and t
   }
 
   response, err := client.Messages.New(context.TODO(), anthropic.MessageNewParams{
-  	Model:     anthropic.ModelClaudeOpus5_5,
+  	Model:     anthropic.ModelClaudeOpus5_6,
   	MaxTokens: 4096,
   	OutputConfig: anthropic.OutputConfigParam{
   		Format: anthropic.JSONOutputFormatParam{
@@ -378,7 +380,7 @@ This request extracts the invoice number, date, customer name, line items, and t
           """;
 
       StructuredMessageCreateParams<Invoice> params = MessageCreateParams.builder()
-          .model(Model.CLAUDE_OPUS_5_5)
+          .model(Model.CLAUDE_OPUS_5_6)
           .maxTokens(4096L)
           .outputConfig(Invoice.class)
           .addUserMessage("Extract invoice data from: " + invoiceText)
@@ -437,7 +439,7 @@ This request extracts the invoice number, date, customer name, line items, and t
       messages: [
           ['role' => 'user', 'content' => "Extract invoice data from: $invoiceText"]
       ],
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       outputConfig: ['format' => Invoice::class],
   );
 
@@ -477,7 +479,7 @@ This request extracts the invoice number, date, customer name, line items, and t
   TEXT
 
   message = client.messages.create(
-    model: Anthropic::Model::CLAUDE_OPUS_5_5,
+    model: Anthropic::Model::CLAUDE_OPUS_5_6,
     max_tokens: 4096,
     output_config: { format: Invoice },
     messages: [
@@ -523,7 +525,7 @@ This request extracts the invoice number, date, customer name, line items, and t
 
       let question = MessageParam::user(format!("Extract invoice data from: {INVOICE_TEXT}"));
       let params = MessageCreateParams::builder()
-          .model(Model::ClaudeOpus5_5)
+          .model(Model::ClaudeOpus5_6)
           .max_tokens(4096)
           .messages([question])
           .build();
@@ -538,10 +540,10 @@ This request extracts the invoice number, date, customer name, line items, and t
 
 <CardGroup cols={2}>
   <Card title="Structured outputs schema rules" icon="check" href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules">
-    Supported JSON Schema features, property order, complexity limits, and caching.
+    Supported JSON Schema features, property order, complexity limits, and schema compilation.
   </Card>
 
   <Card title="Troubleshooting structured outputs" icon="wrench" href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting">
-    Fix schema errors and output that doesn’t match your schema.
+    Fix cut-off JSON, schema errors, and unexpected values.
   </Card>
 </CardGroup>
