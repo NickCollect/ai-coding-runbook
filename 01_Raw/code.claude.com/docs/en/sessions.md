@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/sessions
-fetched_at: 2026-12-21T06:41:43.842961+00:00
+fetched_at: 2026-12-28T07:37:48.120046+00:00
 fetch_method: mintlify_md
 ---
 
@@ -221,11 +221,22 @@ Run `/resume` inside a session, or `claude --resume` with no arguments, to open 
 | `Ctrl+A` | Show sessions from all projects on this machine. Press again to return to the current repository |
 | `Ctrl+W` | Show sessions from all worktrees of the current repository. Press again to return to the current worktree. Only shown in multi-worktree repositories |
 | `Ctrl+B` | Filter to sessions from the current git branch. Press again to show all branches |
+| `Ctrl+E` | [Archive or unarchive](#archive-a-session) the highlighted session, if the keyboard hints show `ctrl+e` |
+| `Ctrl+S` | Show or hide [archived sessions](#archive-a-session), if the keyboard hints show `ctrl+s` |
 | `Esc` | Exit the session picker or search mode |
 
 Each session's row is labeled with the first of these that exists: the name you set, the AI-generated session title, a conversation summary, or one of your prompts.
 
 Sessions created with `/branch` or `--fork-session` get their own session IDs and appear as separate rows.
+
+### Archive a session
+
+You can archive a session to hide it from the [session picker](#use-the-session-picker) if you see `ctrl+e` in the picker's keyboard hints:
+
+* **Archive a session**: highlight it and press `Ctrl+E`.
+* **Bring a session back**: press `Ctrl+S` to show archived sessions, then highlight the session and press `Ctrl+E`.
+
+With [feature-flag fetching](https://code.claude.com/docs/en/env-vars.md#features-that-need-feature-flag-fetching) on, `claude --continue` skips a session you archive from the picker until you bring it back or send it a message. Claude Code still deletes the archived session's transcript under the [retention sweep rules](https://code.claude.com/docs/en/claude-directory.md#cleaned-up-automatically).
 
 ## Branch a session
 
@@ -302,8 +313,8 @@ The location, retention, and write behavior are configurable:
 | Change the 30-day retention | [`cleanupPeriodDays`](https://code.claude.com/docs/en/settings-reference#cleanupperioddays) | `settings.json` |
 | Set an age limit for [Claude Desktop and Cowork transcripts](https://code.claude.com/docs/en/claude-directory.md#cleaned-up-automatically) | [`desktopSessionCleanupPeriodDays`](https://code.claude.com/docs/en/settings-reference#desktopsessioncleanupperioddays) | User settings, managed settings, or `--settings` |
 | Limit how large a `-p` or Agent SDK session's transcript file grows | [`CLAUDE_CODE_TRANSCRIPT_LOCAL_GC`](https://code.claude.com/docs/en/env-vars) | Environment variable |
-| Suppress transcript writes in all modes | [`CLAUDE_CODE_SKIP_PROMPT_HISTORY`](https://code.claude.com/docs/en/env-vars) | Environment variable |
-| Suppress writes for one non-interactive run | [`--no-session-persistence`](https://code.claude.com/docs/en/cli-reference) | CLI flag with `claude -p` |
+| Suppress transcript writes in interactive, `-p`, and Agent SDK sessions | [`CLAUDE_CODE_SKIP_PROMPT_HISTORY`](https://code.claude.com/docs/en/env-vars) | Environment variable |
+| Suppress transcript writes for one non-interactive run | [`--no-session-persistence`](https://code.claude.com/docs/en/cli-reference) | CLI flag with `claude -p` |
 
 ### Delete session data
 
@@ -327,7 +338,7 @@ Three rules apply when you set it:
 * **Use 1-64 letters, digits, hyphens, or underscores**: don't use a Windows device name such as `con`. Claude Code ignores any other value and uses the derived name.
 * **Set it in the shell environment that starts `claude`**: Claude Code reads it once at startup from that environment, so an `env` block in a settings file can't set it.
 
-Once you've named a config directory's project directory, keep launching with that name. If you start Claude Code with the same `CLAUDE_CONFIG_DIR` but without `CLAUDE_CODE_PROJECT_DIR_NAME`, it reads and writes the derived directory again. The sessions stored under your name stay on disk: press `Ctrl+A` in the [session picker](#use-the-session-picker) to list sessions from every project directory under that config directory, the pinned one included, and whichever way you launch, [`claude --resume <session-id>`](#resume-a-session) finds a session stored under either name.
+Set the same `CLAUDE_CODE_PROJECT_DIR_NAME` value each time you start Claude Code with that `CLAUDE_CONFIG_DIR`. If you omit it, Claude Code reads and writes the directory with the derived name again. To list the interactive sessions stored under the name you chose, press `Ctrl+A` in the [session picker](#use-the-session-picker). To resume a session stored under either name, run [`claude --resume <session-id>`](#resume-a-session).
 
 ## See also
 

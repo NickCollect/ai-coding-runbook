@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/code-review-pull-requests
-fetched_at: 2026-12-21T06:41:42.692690+00:00
+fetched_at: 2026-12-28T07:37:47.182366+00:00
 fetch_method: mintlify_md
 ---
 
@@ -124,6 +124,8 @@ Have your script handle these cases in order:
 * **The title ends with `no new changes`**: let the job pass without reading the counts
 * **`normal` is above zero**: fail the job if you want to gate the merge. The `normal` key holds the count of Important findings, so Claude found at least one bug worth fixing before merge. To print only that count, add `| .normal` before the closing single quote.
 * **The line is missing**: the command prints an error that contains `no severity line` instead of counts, and exits with a non-zero status. Treat that as no verdict rather than as zero findings.
+
+Under the title `Code review skipped: PR Steward's own push`, the counts are copied from the last review. They can include findings that PR Steward has since fixed, and they omit any problems in the [commits that Code Review skipped](https://code.claude.com/docs/en/pr-steward-setup.md#skip-code-review-on-pr-steward’s-pushes). To update the counts, comment `@claude review`. To require a review of those commits before the merge, fail the job on this title.
 
 ## Request a review
 

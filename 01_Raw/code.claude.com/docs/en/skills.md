@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/skills
-fetched_at: 2026-12-21T06:41:43.930402+00:00
+fetched_at: 2026-12-28T07:37:48.192541+00:00
 fetch_method: mintlify_md
 ---
 
@@ -298,7 +298,7 @@ To stop syncing for everyone, an organization can turn off the **Plugins and ski
 
 To run a skill synced from claude.ai that has the same name as another command, type `/` followed by the skill's full name, such as `/anthropic-skills:pdf` for Anthropic's `pdf` skill. To find the full name, open `/skills` in your terminal and look at the skill's row labeled `claude.ai sync`.
 
-Typing the shared name, `/<name>`, runs the other command when that command is, for example:
+If you type the shared name, `/<name>`, in your terminal, commands such as these run instead of the synced skill:
 
 * A built-in command or a [bundled skill](#bundled-skills)
 * A skill at any [local level](#where-skills-live) or a file in `.claude/commands/`

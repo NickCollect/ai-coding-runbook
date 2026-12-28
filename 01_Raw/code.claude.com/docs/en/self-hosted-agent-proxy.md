@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/self-hosted-agent-proxy
-fetched_at: 2026-12-21T06:41:43.707454+00:00
+fetched_at: 2026-12-28T07:37:48.004232+00:00
 fetch_method: mintlify_md
 ---
 
@@ -34,7 +34,7 @@ By default, the runner [registers](https://code.claude.com/docs/en/self-hosted-a
 
 This diagram shows where each part runs, including the optional [orchestrator](https://code.claude.com/docs/en/self-hosted-environments-configuration.md#on-demand-runners) that starts on-demand runners, and what goes to Anthropic:
 
-![Diagram of a self-hosted environment with an Agent Proxy: runners and their sessions send their requests to the proxy, which checks them with Anthropic, forwards API calls to Anthropic, and forwards allowed requests to the hosts that sessions call. An optional orchestrator starts runners and polls Anthropic directly.](https://mintcdn.com/claude-code/3UF4C8bFzuw5Vn6B/images/self-hosted-agent-proxy-pieces.svg?fit=max\&auto=format\&n=3UF4C8bFzuw5Vn6B\&q=85\&s=53e747968fbd715910f74a365fdcda5c)
+![Diagram of a self-hosted environment with an Agent Proxy: runners and their sessions send their requests to the proxy, which checks them with Anthropic, forwards API calls to Anthropic, and forwards allowed requests to the hosts that sessions call. An optional orchestrator starts runners and polls Anthropic directly.](https://mintcdn.com/claude-code/YB7cfQ3GGHWloF2k/images/self-hosted-agent-proxy-pieces.svg?fit=max\&auto=format\&n=YB7cfQ3GGHWloF2k\&q=85\&s=9fdd7f88abf431cc9e306eb6ea9058b5)
 
 ### Path of a session's request through the Agent Proxy
 
@@ -72,7 +72,7 @@ Keep the Anthropic API's host, `api.anthropic.com`, out of the allowed domains a
 
 A session can use a bundle only where the bundle applies. To choose where a bundle applies, open it from the **Bundles** tab under **Claude's access** in [**Organization settings > Claude Tag**](https://claude.ai/admin-settings/claude-tag), and use the switches under **Where it applies**:
 
-* **Slack, a workspace, or a channel**: the bundle reaches Claude Tag sessions there. See [where a bundle applies](https://claude.com/docs/claude-tag/admins/attach-to-scope#choose-where-a-bundle-applies). By default, people don't need a Claude account to ask Claude to use the bundle. To limit who can use Claude in Slack, see [Restrict who can use Claude](https://claude.com/docs/claude-tag/admins/restrict-access#restrict-who-can-use-claude).
+* **Slack, a workspace, or a channel**: the bundle reaches Claude Tag sessions there. See [where a bundle applies](https://claude.com/docs/claude-tag/admins/attach-to-scope#choose-where-a-bundle-applies). By default, Slack users there don't need a Claude account to ask Claude to use the bundle. To limit who can use Claude in Slack, see [Restrict who can use Claude](https://claude.com/docs/claude-tag/admins/restrict-access#restrict-who-can-use-claude).
 * **Everywhere**: the bundle also reaches other cloud sessions, such as those started at claude.ai/code. It reaches cloud sessions in Anthropic-hosted environments too.
 * **PR Steward**: PR Steward gets a bundle's credentials only when [its switch is on](https://code.claude.com/docs/en/pr-steward-setup.md#give-pr-steward-credentials-from-a-claude-tag-bundle).
 

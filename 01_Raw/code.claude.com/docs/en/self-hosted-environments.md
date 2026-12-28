@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/self-hosted-environments
-fetched_at: 2026-12-21T06:41:43.761491+00:00
+fetched_at: 2026-12-28T07:37:48.068553+00:00
 fetch_method: mintlify_md
 ---
 
@@ -28,7 +28,7 @@ A self-hosted environment executes Claude Code cloud sessions on infrastructure 
 
 In a self-hosted environment, those same sessions execute inside your network. The developer experience is otherwise the same apart from the differences in [Availability and limitations](#availability-and-limitations) and the deploy page's [known issues](https://code.claude.com/docs/en/self-hosted-environments-deploy.md#known-issues-and-limitations).
 
-* If your team doesn't use cloud sessions, there's nothing here to configure: sessions in a terminal or IDE always run on the developer's own machine
+* If your team runs Claude Code only on developers' own machines, there's nothing here to configure
 * To run Claude Code on your own always-on machine and drive it from other devices, use [Remote Control](https://code.claude.com/docs/en/remote-control.md), which is also available on Pro, Max, and Ultra plans
 * When you're ready to set up, go straight to the [quickstart](https://code.claude.com/docs/en/self-hosted-environments-quickstart.md); to review the security posture first, start with [Deploy to production](https://code.claude.com/docs/en/self-hosted-environments-deploy.md)
 
@@ -47,7 +47,7 @@ When a developer starts a cloud session, the session-start UI shows an environme
 
 This diagram shows network paths without a self-hosted Agent Proxy:
 
-![Architecture diagram of a self-hosted environment: your network boundary contains a runner, two Claude Code session processes inside it, and your git host, with api.anthropic.com outside holding queue, session stream, and inference. The runner polls the queue and reaches the git host, each session process opens its own stream, inference, and git connections, and every connection is outbound from your network, with none inbound.](https://mintcdn.com/claude-code/Y0sJ2uDoOVbOVZrQ/images/self-hosted-network-paths.svg?fit=max\&auto=format\&n=Y0sJ2uDoOVbOVZrQ\&q=85\&s=8056103fc1c5564c7f0ef219d260b99d)
+![Architecture diagram of a self-hosted environment: your network boundary contains a runner, two Claude Code session processes inside it, and your git host, with api.anthropic.com outside holding queue, session stream, and inference. The runner polls the queue and reaches the git host, each session process opens its own stream, inference, and git connections, and every connection is outbound from your network, with none inbound.](https://mintcdn.com/claude-code/YB7cfQ3GGHWloF2k/images/self-hosted-network-paths.svg?fit=max\&auto=format\&n=YB7cfQ3GGHWloF2k\&q=85\&s=bb83788f86eaf972040adde36f8b4474)
 
 The two Claude Code boxes in the diagram are session processes: one runner executing two sessions at once, up to its configured capacity. A runner serves one [owner](#key-concepts) at a time and locks to that owner when it claims its first session, so checked-out code never mixes between owners; [Runner lifecycle](#runner-lifecycle) covers the rule.
 
@@ -66,6 +66,7 @@ Check these before planning a rollout:
   * **GitHub Enterprise Server**: see its [network requirements](https://code.claude.com/docs/en/github-enterprise-server.md#network-requirements).
   * **Another git host**: see the [requirements for starting a session with `--environment`](https://code.claude.com/docs/en/self-hosted-environments-deploy#start-a-session-on-a-repository-outside-github).
 * **Billing**: sessions in a self-hosted environment consume your organization's Claude Code usage the same way sessions in Anthropic-hosted environments do.
+* **Ultrareview**: Claude Code refuses to start [ultrareview](https://code.claude.com/docs/en/ultrareview.md#requirements) while the **Allow self-hosted environments** setting is on.
 
 ## Why self-host
 
@@ -155,7 +156,7 @@ When you point a runner at a [self-hosted Agent Proxy](https://code.claude.com/d
 
 This diagram shows network paths with a self-hosted Agent Proxy:
 
-![Diagram of a self-hosted environment with an Agent Proxy: runners and their sessions send their requests to the proxy, which checks them with Anthropic, forwards API calls to Anthropic, and forwards allowed requests to the hosts that sessions call. An optional orchestrator starts runners and polls Anthropic directly.](https://mintcdn.com/claude-code/3UF4C8bFzuw5Vn6B/images/self-hosted-agent-proxy-pieces.svg?fit=max\&auto=format\&n=3UF4C8bFzuw5Vn6B\&q=85\&s=53e747968fbd715910f74a365fdcda5c)
+![Diagram of a self-hosted environment with an Agent Proxy: runners and their sessions send their requests to the proxy, which checks them with Anthropic, forwards API calls to Anthropic, and forwards allowed requests to the hosts that sessions call. An optional orchestrator starts runners and polls Anthropic directly.](https://mintcdn.com/claude-code/YB7cfQ3GGHWloF2k/images/self-hosted-agent-proxy-pieces.svg?fit=max\&auto=format\&n=YB7cfQ3GGHWloF2k\&q=85\&s=9fdd7f88abf431cc9e306eb6ea9058b5)
 
 Check how the self-hosted Agent Proxy works with [Anthropic-managed git](https://code.claude.com/docs/en/self-hosted-environments-deploy.md#use-the-anthropic-git-proxy) and with a corporate egress proxy:
 

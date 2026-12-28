@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/llm-gateway
-fetched_at: 2026-12-21T06:41:43.101546+00:00
+fetched_at: 2026-12-28T07:37:47.521951+00:00
 fetch_method: mintlify_md
 ---
 
@@ -59,7 +59,7 @@ To make a gateway reached through `ANTHROPIC_BASE_URL` the only destination a ma
 
 > [!NOTE]
 >
-> With Desktop signed in to claude.ai, a Cowork session on the user's machine counts as [`"anthropic"`](https://code.claude.com/docs/en/settings-reference#allowedproviders). If you leave it out of this list in an MDM policy or managed settings file, that session is refused. With it in, sessions sent to Anthropic directly also pass this list.
+> With Desktop signed in to claude.ai, a Cowork session [running directly on the user's machine](https://code.claude.com/docs/en/managed-settings.md#where-and-when-a-policy-applies) counts as [`"anthropic"`](https://code.claude.com/docs/en/settings-reference#allowedproviders). If you omit `"anthropic"` from `allowedProviders` in an MDM policy or managed settings file, that session is refused. If you include it, the list also allows sessions sent to Anthropic directly.
 
 ## Subscriptions and gateways
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/plugins/create
-fetched_at: 2026-12-21T06:41:43.342895+00:00
+fetched_at: 2026-12-28T07:37:47.700798+00:00
 fetch_method: mintlify_md
 ---
 
@@ -21,8 +21,6 @@ agent:
 > Build your first Claude Code plugin from an empty directory, test it without a marketplace, and convert an existing .claude/ setup.
 
 A plugin is a directory of skills, agents, hooks, and MCP servers, plus a `plugin.json` file, called the manifest, that names the plugin. Claude Code loads the directory as one unit, so you can share it with others, install it in several projects, or publish it to a marketplace.
-
-This page is for people writing their own plugins.
 
 > [!NOTE]
 >

@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/managed-mcp
-fetched_at: 2026-12-21T06:41:43.144818+00:00
+fetched_at: 2026-12-28T07:37:47.541682+00:00
 fetch_method: mintlify_md
 ---
 
@@ -266,7 +266,7 @@ To make the allowlist authoritative, set `allowedMcpServers` and `allowManagedMc
 
 > [!NOTE]
 >
-> `allowManagedMcpServersOnly` is separate from `allowManagedPermissionRulesOnly`, which locks down [permission rules](https://code.claude.com/docs/en/permissions.md#managed-settings) only. Setting that flag does not enforce the MCP allowlist.
+> Setting the `allowManagedPermissionRulesOnly` key, which governs [permission rules](https://code.claude.com/docs/en/permissions.md#managed-settings), doesn't enforce the MCP allowlist.
 
 ### Match servers by URL, command, or name
 
@@ -293,7 +293,7 @@ A `serverName` entry matches the user-assigned label exactly, with no wildcards.
 
 > [!WARNING]
 >
-> A `serverName` entry, in either list, is not a security control. The name is the label a user assigns when running `claude mcp add` or editing a config file, not the underlying server, so a user can call any server `github`. For claude.ai connectors the name is the display name returned by claude.ai, which can change. To enforce which servers actually run, add `serverCommand` or `serverUrl` entries.
+> A `serverName` entry, in either list, is not a security control. A user can name any server `github`. For claude.ai connectors, the entry matches the display name, which can change. To limit which servers can run, use `serverCommand` and `serverUrl` entries in a [managed allowlist](#restrict-the-allowlist-to-managed-settings-only).
 
 The `serverName` validation differs between the two lists:
 
@@ -310,6 +310,10 @@ A `serverCommand` entry holds the command and its arguments as one array, as in 
   * `["npx", "@modelcontextprotocol/server-filesystem", "."]`, which drops `-y`
   * `["npx", "-y", "@modelcontextprotocol/server-filesystem", ".", "--flag"]`, which adds an argument
 * **The `env` block isn't compared.** `["node", "server.js"]` matches a server that runs that command with any `env` values. Some environment variables change what `node` loads at startup. To set the `env` values yourself, define the server in [`managed-mcp.json`](#exclusive-control-with-managed-mcp-json).
+
+A `serverCommand` entry in `deniedMcpServers` blocks only the exact command it lists, so the same server still loads with a different command. To limit which servers can run, add each local server you allow to `allowedMcpServers` by command and each remote one by URL, then [restrict the allowlist to managed settings](#restrict-the-allowlist-to-managed-settings-only).
+
+Some servers [skip the allowlist check](#servers-that-skip-the-allowlist-check). The allowlist also doesn't filter claude.ai connectors in the desktop app's local and SSH sessions. In cloud sessions, a connector can have a different URL that your `serverUrl` entry doesn't match. See [How connectors reach Claude Code](https://code.claude.com/docs/en/mcp.md#how-connectors-reach-claude-code).
 
 #### How `serverUrl` entries match
 
@@ -380,7 +384,7 @@ Servers that skip the allowlist check include these groups, in addition to in-pr
 * A [Claude Tag](https://code.claude.com/docs/en/claude-tag.md) session's Slack tools: the servers it uses to read the thread and post its replies load without an allowlist entry.
 * On a self-hosted runner, the `claude-code-remote` server, which loads with [only its repository tools](https://code.claude.com/docs/en/self-hosted-environments-configuration.md#turn-off-built-in-session-tools) when no entry matches it.
 
-On v2.1.337 or later, the `claude-artifacts` server that Claude uses to publish [artifacts](https://code.claude.com/docs/en/artifacts.md) also loads without an allowlist entry. If you add that server to the denylist, Claude might still publish with the built-in [`Artifact` tool](https://code.claude.com/docs/en/tools-reference). To stop Claude from publishing artifacts, [turn them off for your organization](https://code.claude.com/docs/en/artifacts.md#enable-or-disable-artifacts).
+On v2.1.337 or later, the `claude-artifacts` server that Claude uses to publish [artifacts](https://code.claude.com/docs/en/artifacts.md) can also load without an allowlist entry. If you add that server to the denylist, Claude might still publish with the built-in [`Artifact` tool](https://code.claude.com/docs/en/tools-reference). To stop Claude from publishing artifacts, [turn them off for your organization](https://code.claude.com/docs/en/artifacts.md#enable-or-disable-artifacts).
 
 For the versions that changed which `managed-mcp.json` servers are checked, and how to keep one from loading, see [How allowlists and denylists apply to the managed set](#how-allowlists-and-denylists-apply-to-the-managed-set).
 

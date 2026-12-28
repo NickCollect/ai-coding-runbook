@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/claude-models-on-google-cloud-anthropic-managed
-fetched_at: 2026-12-21T06:41:42.588773+00:00
+fetched_at: 2026-12-28T07:37:47.067549+00:00
 fetch_method: mintlify_md
 ---
 
@@ -152,7 +152,7 @@ If Claude Code asks you to log in, or the `API provider` line in `/status` doesn
 
 ### `No workspace ID found`
 
-Set `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID` to your [workspace ID](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed#find-your-workspace-id), then restart Claude Code. Ignore the `workspaceId` constructor option that the message mentions: it's for people who call Anthropic's SDK from their own code.
+Set `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID` to your [workspace ID](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed#find-your-workspace-id), then restart Claude Code. Ignore the `workspaceId` constructor option that the message mentions. It's for developers who call Anthropic's SDK from their own code.
 
 ### `No project was given`
 

@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/setup
-fetched_at: 2026-12-21T06:41:43.887312+00:00
+fetched_at: 2026-12-28T07:37:48.152360+00:00
 fetch_method: mintlify_md
 ---
 
@@ -254,7 +254,7 @@ Configure this via `/config` → **Auto-update channel**, or add it to your [set
 }
 ```
 
-With this setting, a native installation updates to the stable version even when that version is older than yours. To avoid the downgrade, also [pin a minimum version](#pin-a-minimum-version).
+If you choose the stable channel, a native installation can move down to a version that's older than yours. To avoid the downgrade, also [pin a minimum version](#pin-a-minimum-version).
 
 A newly launched model can require a Claude Code version newer than the stable channel serves. To run the model now, move to the latest channel.
 

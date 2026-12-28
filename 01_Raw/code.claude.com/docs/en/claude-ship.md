@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/claude-ship
-fetched_at: 2026-12-21T06:41:42.627407+00:00
+fetched_at: 2026-12-28T07:37:47.106957+00:00
 fetch_method: mintlify_md
 ---
 
@@ -38,7 +38,7 @@ To turn on the agents, go to [Set up Claude Ship](#set-up-claude-ship).
 
 This diagram shows each agent's part in a pull request, and the parts that stay with you and GitHub:
 
-![Diagram of a pull request with all three Claude Ship agents on: Code Review finds problems, PR Steward pushes fixes, and a fix can start another review. Claude Approvals applies your policy, and the merge follows your branch rules.](https://mintcdn.com/claude-code/sMH7RDpTvyWlAkrg/images/claude-ship-overview.svg?fit=max\&auto=format\&n=sMH7RDpTvyWlAkrg\&q=85\&s=6c972cdcb9dfc1c7a9a54e421bcf35a5)
+![Diagram of a pull request with all three Claude Ship agents on: Code Review finds problems, PR Steward pushes fixes, and a fix can start another review. Claude Approvals applies your policy, and the merge follows your branch rules.](https://mintcdn.com/claude-code/gL7ZNMqlDOLl_1GR/images/claude-ship-overview.svg?fit=max\&auto=format\&n=gL7ZNMqlDOLl_1GR\&q=85\&s=a124a17e9398c54813ed77f2147a1d41)
 
 > [!NOTE]
 >
@@ -50,7 +50,7 @@ This diagram shows each agent's part in a pull request, and the parts that stay 
 
 ### PR Steward pushes fixes
 
-[PR Steward](https://code.claude.com/docs/en/pr-steward.md) works on failing checks, merge conflicts, and review comments from people and from review bots such as Code Review. It pushes commits with its fixes.
+[PR Steward](https://code.claude.com/docs/en/pr-steward.md) works on failing checks, merge conflicts, and review comments from human reviewers and from review bots such as Code Review. It pushes commits with its fixes.
 
 Steward is designed not to approve or merge pull requests. Use branch protection to require the approvals you want before anything merges. See [Limits on approvals and merges](https://code.claude.com/docs/en/pr-steward-security.md#limits-on-approvals-and-merges).
 

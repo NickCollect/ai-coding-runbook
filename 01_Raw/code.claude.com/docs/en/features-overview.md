@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/features-overview
-fetched_at: 2026-12-21T06:41:42.930864+00:00
+fetched_at: 2026-12-28T07:37:47.377213+00:00
 fetch_method: mintlify_md
 ---
 
@@ -250,7 +250,7 @@ Each feature has a different loading strategy and context cost:
 
 Each feature loads at different points in your session. The tabs below explain when each one loads and what goes into context.
 
-![Context loading: CLAUDE.md loads at session start and stays in every request. MCP tool names load at start with full schemas deferred until use. Skills load descriptions at start, full content on invocation. Subagents get isolated context. Hooks run externally.](https://mintcdn.com/claude-code/ikqp3_70mqIahteV/images/context-loading.svg?fit=max\&auto=format\&n=ikqp3_70mqIahteV\&q=85\&s=aab139e750494a237ae2e0c8f9139b0a)
+![Context loading: CLAUDE.md loads at session start and stays in every request. MCP tool names load at start with full schemas deferred until use. Skills load descriptions at start, full content on invocation. Subagents get isolated context. Hooks run externally.](https://mintcdn.com/claude-code/gL7ZNMqlDOLl_1GR/images/context-loading.svg?fit=max\&auto=format\&n=gL7ZNMqlDOLl_1GR\&q=85\&s=58de81c4e5e3037d22826e38819f4244)
 
 > [tab] CLAUDE.md
 >

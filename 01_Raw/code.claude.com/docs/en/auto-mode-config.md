@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/auto-mode-config
-fetched_at: 2026-12-21T06:41:42.438216+00:00
+fetched_at: 2026-12-28T07:37:46.949722+00:00
 fetch_method: mintlify_md
 ---
 
@@ -113,7 +113,7 @@ For most organizations, `autoMode.environment` is the only field you need to set
 * **Trust slots**: name what the classifier treats as inside your boundary. The slots are Trusted repo, Source control, Trusted internal domains, Trusted cloud buckets, Key internal services, and Internal package registry. The repo and source-control entries default to the working repository and its configured remotes. Every other trust slot defaults to `None configured`, so nothing else is trusted until you add it. A repository's visibility scopes only confidential material: a private repository is an acceptable destination for confidential material, but making a repository private never clears secrets or personal or entrusted data into it, and the classifier treats content ported, repointed, or first read from outside the working repository as not that repository's own work.
 * **Sensitivity slots**: name what the protective rules treat as high-risk. The slots are Sensitive data locations & audiences, Sensitive remote targets, and Protected IaC scopes. By default, a host or namespace counts as a sensitive remote target when `prod` or `production` is a whole word in its name. For example, `prod-db` counts and `webprod01` doesn't.
 
-To add your own entries alongside the defaults, include the literal string `"$defaults"` in the array. The default entries are spliced in at that position, so your custom entries can go before or after them.
+To add your own entries alongside the defaults, include the literal string `"$defaults"` anywhere in the array.
 
 The following example keeps the default entries and adds an organization's repos, buckets, domains, and services.
 
@@ -282,6 +282,13 @@ The following example keeps the defaults in all four lists and adds organization
 
 Each section is evaluated independently, so setting `environment` alone leaves the default `allow`, `soft_deny`, and `hard_deny` lists intact.
 
+### Claude can read your deny rules
+
+In auto mode, Claude can read deny rules from your settings so that it can avoid blocked actions. Claude can quote a rule in its replies, so keep secrets out of rule text. The rules that Claude can read include:
+
+* `autoMode.hard_deny` and `autoMode.soft_deny` entries in user and [managed settings](https://code.claude.com/docs/en/server-managed-settings.md)
+* [`permissions.deny`](https://code.claude.com/docs/en/permissions#permission-rule-syntax) entries in user, project, and managed settings
+
 ## Edit rules from `/permissions`
 
 To view and edit classifier rules and `environment` entries without opening a settings file, run [`/permissions`](https://code.claude.com/docs/en/permissions#manage-permissions) in the CLI and select the **Auto mode** tab. The tab requires Claude Code v2.1.246 or later, and it appears only when [auto mode is available](https://code.claude.com/docs/en/permission-modes.md#eliminate-prompts-with-auto-mode) to your session.
@@ -375,9 +382,9 @@ If Claude stops and you see a prompt that says `Blocked by auto mode` for an act
 
 > [!NOTE]
 >
-> In the desktop app, `/permissions` has no **Recently blocked** tab. If you don't see a prompt in the app for a blocked action you intended, [name the action and its specifics](https://code.claude.com/docs/en/permission-modes.md#approvals-you-state-in-conversation) in your next message to let Claude retry it.
+> In the [desktop app](https://code.claude.com/docs/en/desktop.md), you can also [name the action and its specifics](https://code.claude.com/docs/en/permission-modes.md#approvals-you-state-in-conversation) in your next message to let Claude retry it.
 
-If you don't see the `Blocked by auto mode` prompt in the terminal, or the prompt offers no way to allow the action, use the **Recently blocked** tab in `/permissions`:
+In the terminal, you can also approve a blocked action from the **Recently blocked** tab in `/permissions`:
 
 **1. Open the tab**
 
@@ -412,7 +419,7 @@ You can't approve an action from the tab when its row can't show all of its comm
 
 Notices read like `bash blocked by auto mode · /permissions · Auto mode: [Data Exfiltration]`. To read the command or URL behind one, use the **Recently blocked** tab, a hook, or the conversation:
 
-* **Recently blocked tab**: highlight the action's row. In [screen reader mode](https://code.claude.com/docs/en/accessibility.md), every command and input appears before the list.
+* **Recently blocked tab**: in the terminal, highlight the action's row. In [screen reader mode](https://code.claude.com/docs/en/accessibility.md), every command and input appears before the list.
 * **Hook**: to capture the exact input of denials programmatically, add a [`PermissionDenied` hook](https://code.claude.com/docs/en/hooks#permissiondenied), which receives it as `tool_input`. If your hook reads `reason`, expect no `Auto mode:` prefix, and text such as `Blocked by classifier` instead of `No reason provided`.
 * **Conversation**: find the tool call. If the call appears shortened or folded into a summary line, press `Ctrl+O` to open the [transcript viewer](https://code.claude.com/docs/en/interactive-mode.md#transcript-viewer).
 

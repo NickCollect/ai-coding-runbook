@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/plugins/measure
-fetched_at: 2026-12-21T06:41:43.385092+00:00
+fetched_at: 2026-12-28T07:37:47.765450+00:00
 fetch_method: mintlify_md
 ---
 
@@ -18,7 +18,7 @@ agent:
 
 # Measure plugin cost and usage
 
-> Measure a Claude Code plugin's token cost, find out whether people still use it, and pick the telemetry events for organization-wide plugin questions.
+> Measure a Claude Code plugin's token cost, find where its usage shows up, and pick the telemetry events for organization-wide plugin questions.
 
 Every session where a plugin is enabled includes the names and descriptions of its skills, agents, and commands in Claude's context, and those tokens count against the user's usage whether or not the plugin gets used. This page shows how to see that number for a plugin, how to reduce it if you maintain the plugin, and where usage shows up so you can tell whether a plugin is still being used.
 

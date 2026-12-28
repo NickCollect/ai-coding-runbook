@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/interactive-mode
-fetched_at: 2026-12-21T06:41:43.063930+00:00
+fetched_at: 2026-12-28T07:37:47.495175+00:00
 fetch_method: mintlify_md
 ---
 
@@ -52,8 +52,9 @@ agent:
 | `Ctrl+Enter` or `Ctrl+X Ctrl+S` | Send queued messages now | Sends your [queued messages](#queue-messages-while-claude-works), and your draft with them, right away. [When Claude Code sends what you queued](#when-claude-code-sends-what-you-queued) covers what happens to the turn Claude is working on. In [shell mode](#shell-mode-with-prefix), the key only queues your command. In terminals that don't report extended keys, `Ctrl+Enter` arrives as plain `Enter`; `Ctrl+X Ctrl+S` works in any terminal. Requires Claude Code v2.1.275 or later |
 | `Shift+Tab`, or `Alt+M` on Windows when the Node or Bun runtime doesn't enable VT input mode | Cycle permission modes | Cycle through `default` (labeled Manual in the mode indicator) and `acceptEdits`, then `plan`, `bypassPermissions`, and `auto` where available. See [permission modes](https://code.claude.com/docs/en/permission-modes.md). On a file permission prompt, the same key closes an open [comment field](https://code.claude.com/docs/en/permissions.md#add-a-comment-when-you-answer-a-permission-prompt). With no field open, it selects the option that allows the action for the rest of the session, when the prompt offers that option. At the plan approval prompt, it approves the plan |
 | `Option+P` (macOS) or `Alt+P` (Windows/Linux) | Switch model | Switch models without clearing your prompt |
-| `Option+T` (macOS) or `Alt+T` (Windows/Linux) | Toggle extended thinking | Enable or disable extended thinking mode. Has no effect on Opus 5.5, Sonnet 5.5, Haiku 5.5, or the Fable models, which always use extended thinking. Works on macOS without configuring Option as Meta |
+| `Option+T` (macOS) or `Alt+T` (Windows/Linux) | Toggle extended thinking | Enable or disable extended thinking mode. Thinking stays on for [models such as Opus 5.5](https://code.claude.com/docs/en/model-config.md#where-you-cant-turn-thinking-off). Works on macOS without configuring Option as Meta |
 | `Option+O` (macOS) or `Alt+O` (Windows/Linux) | Toggle fast mode | Enable or disable [fast mode](https://code.claude.com/docs/en/fast-mode.md) |
+| `Shift+Up` / `Shift+Down`, or `Ctrl+X` then `=` / `-` | Change effort level | Move to the next higher or lower effort level for the current session. See the [shortcut requirements](https://code.claude.com/docs/en/model-config.md#change-the-effort-level-with-keyboard-shortcuts) |
 
 ### Text editing
 
@@ -407,7 +408,7 @@ Claude Code runs some commands as soon as you send them instead of queueing them
 
 * [`/model`](https://code.claude.com/docs/en/model-config#setting-your-model): once you confirm the [cache warning](https://code.claude.com/docs/en/prompt-caching.md#switching-models), if Claude Code shows one, Claude Code uses the new model from the next request it makes in that turn
 * `/effort`: the next message you send runs at the new level. To [start it in the turn Claude is already working on](https://code.claude.com/docs/en/model-config.md#when-a-new-effort-level-starts), queue a message while Claude is running tool calls
-* [`/fast`](https://code.claude.com/docs/en/fast-mode#toggle-fast-mode): Claude Code keeps the fast mode setting that was active when the turn started, so your speed change applies from your next turn. If turning fast mode on also [switches your model](https://code.claude.com/docs/en/prompt-caching.md#turning-on-fast-mode), Claude Code uses the new model from its next request in that turn
+* `/fast`: the speed changes by your next turn, and [can change sooner when you turn fast mode off](https://code.claude.com/docs/en/fast-mode.md#toggle-fast-mode-while-claude-is-working). If turning fast mode on also [switches your model](https://code.claude.com/docs/en/prompt-caching.md#turning-on-fast-mode), Claude Code uses the new model from its next request in the running turn
 
 ### Background a session with messages queued
 

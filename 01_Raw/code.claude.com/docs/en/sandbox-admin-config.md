@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/sandbox-admin-config
-fetched_at: 2026-12-21T06:41:43.627783+00:00
+fetched_at: 2026-12-28T07:37:47.949062+00:00
 fetch_method: mintlify_md
 ---
 
@@ -145,6 +145,7 @@ Developers can add entries to the following keys, on top of your managed entries
 
 * `excludedCommands`
 * [`filesystem.allowWrite`](https://code.claude.com/docs/en/settings-reference#sandbox-filesystem-allowwrite)
+* [`filesystem.ask`](https://code.claude.com/docs/en/settings-reference#sandbox-filesystem-ask)
 * [`network.allowUnixSockets`](https://code.claude.com/docs/en/settings-reference#sandbox-network-allowunixsockets)
 * [`network.allowMachLookup`](https://code.claude.com/docs/en/settings-reference#sandbox-network-allowmachlookup)
 * [`ignoreViolations`](https://code.claude.com/docs/en/settings-reference#sandbox-ignoreviolations)

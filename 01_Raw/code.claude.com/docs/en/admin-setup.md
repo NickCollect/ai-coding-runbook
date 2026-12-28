@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/admin-setup
-fetched_at: 2026-12-21T06:41:42.017933+00:00
+fetched_at: 2026-12-28T07:37:46.606629+00:00
 fetch_method: mintlify_md
 ---
 
@@ -48,9 +48,9 @@ Claude Code connects to Claude through one of several API providers. Your choice
 | Google Cloud's Agent Platform | You want to inherit existing GCP compliance controls and billing |
 | Microsoft Foundry | You want to inherit existing Azure compliance controls and billing |
 
-Some Claude Code features require a claude.ai account. [Cloud sessions](https://code.claude.com/docs/en/claude-code-on-the-web.md), [cloud scheduled tasks](https://code.claude.com/docs/en/routines.md), [Code Review](https://code.claude.com/docs/en/code-review.md), [Remote Control](https://code.claude.com/docs/en/remote-control.md), and the [Chrome extension](https://code.claude.com/docs/en/chrome.md) aren't available through Console API keys or cloud-provider credentials alone. If you deploy through Amazon Bedrock, Google Cloud's Agent Platform, or Microsoft Foundry, plan whether developers also need Claude for Teams or Enterprise seats. Each feature page lists its plan requirements.
+[Cloud sessions](https://code.claude.com/docs/en/claude-code-on-the-web.md), [cloud scheduled tasks](https://code.claude.com/docs/en/routines.md), [Code Review](https://code.claude.com/docs/en/code-review.md), [Remote Control](https://code.claude.com/docs/en/remote-control.md), and the [Chrome extension](https://code.claude.com/docs/en/chrome.md) require a [Claude subscription](https://code.claude.com/docs/en/feature-availability.md#features-that-require-a-claude-subscription). If you deploy through Claude Console, Amazon Bedrock, Google Cloud's Agent Platform, or Microsoft Foundry, plan whether developers also need Claude for Teams or Enterprise seats.
 
-For the full provider comparison covering authentication, regions, and feature parity, see the [enterprise deployment overview](https://code.claude.com/docs/en/third-party-integrations.md). Each provider's auth setup is in [Authentication](https://code.claude.com/docs/en/authentication.md).
+To compare providers on billing, regions, and authentication, see the [enterprise deployment overview](https://code.claude.com/docs/en/third-party-integrations.md). Each provider's auth setup is in [Authentication](https://code.claude.com/docs/en/authentication.md).
 
 Proxy and firewall requirements in [Network configuration](https://code.claude.com/docs/en/network-config.md) apply regardless of provider. If you want a single endpoint in front of multiple providers or centralized request logging, see [LLM gateway](https://code.claude.com/docs/en/llm-gateway).
 
@@ -93,11 +93,11 @@ If a device still refuses WSL sessions, open **Help > Troubleshooting > Show Log
 After WSL sessions are enabled, extend your managed settings to them:
 
 * Deploy `wslInheritsWindowsSettings: true` through the HKLM registry or the `C:\Program Files\ClaudeCode` file so WSL sessions inherit the same policy as host sessions.
-* Verify by running `/status` inside a WSL session and reading the `Setting sources` line. To interpret what it lists, see [Read the source in /status](https://code.claude.com/docs/en/managed-settings.md#read-the-source-in-/status).
+* To verify that the settings apply, run `/status` in the [Claude Code CLI](https://code.claude.com/docs/en/quickstart.md) inside the WSL distribution and read the `Setting sources` line. To interpret the line, see [Read the source in /status](https://code.claude.com/docs/en/managed-settings.md#read-the-source-in-/status).
 
-If a WSL session starts on a device with Claude Desktop's [`allowedWorkspaceFolders`](https://claude.com/docs/third-party/claude-desktop/configuration#allowedworkspacefolders) list, a `~` entry means the home directory inside the distribution.
+If you set Claude Desktop's [`allowedWorkspaceFolders`](https://claude.com/docs/third-party/claude-desktop/configuration#allowedworkspacefolders) key, read its `path` field's details for how the list applies to WSL sessions.
 
-Processes inside the WSL 2 utility VM aren't visible to Windows-side endpoint detection sensors. To observe in-distro process and file activity, check your endpoint detection vendor's WSL guidance for a Linux sensor you can run inside the distribution and the exclusions it needs. Claude Code's [OpenTelemetry tool-execution telemetry](https://code.claude.com/docs/en/monitoring-usage.md) is emitted identically for WSL and native sessions.
+Processes inside the WSL 2 utility VM aren't visible to Windows-side endpoint detection sensors. To observe in-distro process and file activity, check your endpoint detection vendor's WSL guidance for a Linux sensor you can run inside the distribution and the exclusions it needs. To record Claude Code's tool calls in WSL sessions, set up [OpenTelemetry events](https://code.claude.com/docs/en/monitoring-usage.md#administrator-configuration).
 
 ## Decide what to enforce
 
@@ -106,7 +106,7 @@ Managed settings can lock down tools, turn on sandboxing, restrict MCP servers a
 | Control | What it does | Key settings |
 | :- | :- | :- |
 | [Permission rules](https://code.claude.com/docs/en/permissions.md) | Allow, ask, or deny specific tools and commands | `permissions.allow`, `permissions.deny` |
-| [Permission lockdown](https://code.claude.com/docs/en/permissions.md#managed-only-settings) | Make managed settings the [only settings source of permission rules](https://code.claude.com/docs/en/settings-reference.md#allowmanagedpermissionrulesonly). Disable `--dangerously-skip-permissions` | `allowManagedPermissionRulesOnly`, `permissions.disableBypassPermissionsMode` |
+| [Permission lockdown](https://code.claude.com/docs/en/permissions.md#managed-only-settings) | Limit which [permission rules](https://code.claude.com/docs/en/settings-reference.md#allowmanagedpermissionrulesonly) from developers' settings apply. Disable `--dangerously-skip-permissions` | `allowManagedPermissionRulesOnly`, `permissions.disableBypassPermissionsMode` |
 | [Starting permission mode](https://code.claude.com/docs/en/permission-modes.md#which-mode-a-session-starts-in) | Choose the permission mode your developers' terminal sessions start in instead of the built-in starting permission mode, or remove auto mode. [Switch permission modes](https://code.claude.com/docs/en/permission-modes.md#switch-permission-modes) lists when the VS Code extension reads a `defaultMode` you set | `permissions.defaultMode`, `permissions.disableAutoMode` |
 | [Sandboxing](https://code.claude.com/docs/en/sandboxing.md) | OS-level filesystem and network isolation with domain allowlists | `sandbox.enabled`, `sandbox.network.allowedDomains` |
 | [Managed policy CLAUDE.md](https://code.claude.com/docs/en/memory.md#deploy-organization-wide-claude-md) | Organization-wide behavioral guidance for Claude rather than a client-enforced rule | File at the managed policy path |
@@ -148,22 +148,23 @@ For the threat model these controls defend against, see [Security](https://code.
 
 ### Connected GitHub accounts
 
-On Team and Enterprise plans, the GitHub section of [**Organization settings > Git providers**](https://claude.ai/admin-settings/source-control) lists the GitHub organizations and personal accounts linked to your Claude organization through the [Claude GitHub App](https://github.com/apps/claude). Claude Code, [Claude Tag](https://claude.com/docs/claude-tag/admins/configure-github), and Claude Security share the list. Opening the page requires an [Owner role](https://code.claude.com/docs/en/server-managed-settings.md#access-control) or the [Claude Ship Admin permission](https://code.claude.com/docs/en/claude-ship.md#delegate-claude-ship-administration) in your Claude organization. The built-in Admin role can't open it.
-
-By default, someone can link an account from the Git providers page or by connecting GitHub to Claude:
-
-* **Owner connection**: an Owner or [Claude Ship admin](https://code.claude.com/docs/en/claude-ship.md#delegate-claude-ship-administration) clicks **Connect** in that section, or **Add organization** once an account is connected, and installs the Claude GitHub App on a GitHub organization. To link an organization this way, they must also own the GitHub organization.
-* **Member connection**: when a member connects their GitHub account to Claude, for example while [setting up cloud sessions](https://code.claude.com/docs/en/web-quickstart.md#connect-github), Claude links the GitHub accounts that member owns where the Claude GitHub App is already installed. That can include their personal account and GitHub organizations they own.
-
-A row marked **Not linked** can come from your own GitHub sign-in. That's an account you can see on GitHub where the Claude GitHub App is installed.
-
-To unlink an account as an [Owner](https://code.claude.com/docs/en/server-managed-settings.md#access-control), open the account's menu and select **Unlink from this workspace**. The Claude GitHub App stays installed on GitHub. Unless you [limit which accounts can be linked](#limit-which-github-accounts-can-be-linked), the account is linked again the next time one of its owners connects GitHub to Claude. To keep it from being linked again, uninstall the Claude GitHub App from that account on GitHub.
-
-> [!NOTE]
->
-> To stop new links to accounts you haven't approved, or to keep an account unlinked without uninstalling the app, [limit which accounts can be linked](#limit-which-github-accounts-can-be-linked).
+On Team and Enterprise plans, [**Organization settings > Git providers**](https://claude.ai/admin-settings/source-control) shows which GitHub organizations are linked through the [Claude GitHub App](https://github.com/apps/claude). Claude Code, [Claude Tag](https://claude.com/docs/claude-tag/admins/configure-github), and Claude Security share these links. To open the page, you need an [Owner role](https://code.claude.com/docs/en/server-managed-settings.md#access-control) or the [Claude Ship Admin permission](https://code.claude.com/docs/en/claude-ship.md#delegate-claude-ship-administration) in your Claude organization.
 
 On Enterprise plans, the [Compliance API](https://platform.claude.com/docs/en/api/compliance/activities/list) activity types for linking and unlinking are `github_app_installation_linked` and `github_app_installation_unlinked`.
+
+#### Link a GitHub account
+
+By default, someone can link an account from the [Git providers page](https://claude.ai/admin-settings/source-control) or by connecting GitHub to Claude:
+
+* **Owner connection**: an Owner or [Claude Ship admin](https://code.claude.com/docs/en/claude-ship.md#delegate-claude-ship-administration) clicks the **Connect** or **Add organization** button in the GitHub section, then installs the app on an organization that they own.
+* **Member connection**: when a member [signs in with GitHub](https://code.claude.com/docs/en/web-quickstart.md#connect-github), Claude can link the accounts that they own where the app is already installed, including their personal account.
+
+#### End a link to a GitHub account
+
+With an [Owner role](https://code.claude.com/docs/en/server-managed-settings.md#access-control), you can end these links:
+
+* **GitHub organization**: on the [Git providers page](https://claude.ai/admin-settings/source-control), open the organization's row menu and select the **Unlink from this workspace** option. The Claude GitHub App stays installed. To keep the organization from being linked again, [limit which accounts can be linked](#limit-which-github-accounts-can-be-linked) or uninstall the app from it on GitHub.
+* **Personal account**: have the account's owner uninstall the app from it. If you [limit which accounts can be linked](#limit-which-github-accounts-can-be-linked), you can see linked personal accounts on the Git providers page and unlink them yourself.
 
 #### Limit which GitHub accounts can be linked
 
@@ -199,8 +200,6 @@ To take an account off the allowed list and keep its link, select it under **All
 
 ## Set up usage visibility
 
-Choose monitoring based on what you need to report on. The dashboards, APIs, and spend controls differ between Claude for Teams or Enterprise plans and Claude Console organizations.
-
 The following table shows what each monitoring capability gives you and where it's available:
 
 | Capability | What you get | Availability | Where to start |
@@ -227,7 +226,7 @@ If you need request-level audit logging or to route traffic by data sensitivity,
 
 ## Verify and onboard
 
-After configuring managed settings, have a developer run `/status` inside Claude Code. On the **Status** tab, the `Setting sources` line shows `Enterprise managed settings` followed by the source that won in parentheses; [Verify enforcement](https://code.claude.com/docs/en/managed-settings.md#verify-enforcement) lists the labels.
+After configuring managed settings, have a developer run `/status` inside Claude Code in a terminal. On the **Status** tab, look for `Enterprise managed settings` in the [list of setting sources](https://code.claude.com/docs/en/managed-settings.md#read-the-source-in-/status).
 
 Share these resources to help developers get started:
 

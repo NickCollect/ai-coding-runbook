@@ -1,6 +1,6 @@
 ---
 source_url: https://code.claude.com/docs/en/code-review-costs
-fetched_at: 2026-12-21T06:41:42.668266+00:00
+fetched_at: 2026-12-28T07:37:47.141976+00:00
 fetch_method: mintlify_md
 ---
 
@@ -46,6 +46,8 @@ Comment commands, drafts, and pull requests from forks adjust those counts:
 
 In a repository with a [Claude Approvals](https://code.claude.com/docs/en/approvals-setup.md#what-approvals-costs) policy file, reviews can start that the **Review runs** setting wouldn't start, and [automatic ones can stop](https://code.claude.com/docs/en/approvals-policy.md#advisory).
 
+To pay for fewer reviews where [PR Steward](https://code.claude.com/docs/en/pr-steward.md) pushes fixes, you can [skip Code Review on its pushes](https://code.claude.com/docs/en/pr-steward-setup.md#skip-code-review-on-pr-steward’s-pushes).
+
 ## Estimate your spend
 
 Before a wide rollout, run a small pilot to estimate monthly spend from your own pull requests.
@@ -67,7 +69,7 @@ Code Review skips reviews when any of these runs out:
 * **Organization spend limit**: your organization's overall monthly spend limit for usage credits. Raise it on the same page.
 * **Usage credits balance**: your organization's balance of usage credits. Add credits on the same page.
 
-Code Review also skips reviews once what's left is less than the expected cost of one review. When a review is skipped, developers see a [comment on the PR](https://code.claude.com/docs/en/code-review-troubleshooting.md#review-didn’t-run-and-the-pr-shows-a-budget-message) that names the cause and links to the usage settings.
+Code Review also skips reviews once what's left is less than the expected cost of one review. In these cases, developers see a [comment on the PR](https://code.claude.com/docs/en/code-review-troubleshooting.md#review-didn’t-run-and-the-pr-shows-a-budget-message).
 
 To monitor spend, use the [analytics dashboard](#view-usage).
 
