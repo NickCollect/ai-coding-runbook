@@ -1,6 +1,6 @@
 ---
 source_url: https://www.anthropic.com/research/multi-agent-research-system
-fetched_at: 2026-12-07T09:17:18.210185+00:00
+fetched_at: 2026-12-28T07:37:57.699504+00:00
 title: "How we built our multi-agent research system \\ Anthropic"
 ---
 
@@ -113,7 +113,7 @@ Below are some additional miscellaneous tips for multi-agent systems.
 
 ### Contributors
 
-Written by Jeremy Hadfield, Barry Zhang, Kenneth Lien, Florian Scholz, Jeremy Fox, and Daniel Ford.
+Written by Jeremy Hadfield, Barry Zhang, Kenneth, Florian Scholz, Jeremy Fox, and Daniel Ford.
 
 ### Acknowledgments
 
