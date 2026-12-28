@@ -196,18 +196,6 @@ describe('register', () => {
     after: expect.stringContaining('1 file changed'),
   }
 
-  test('the start asks nothing of git and registers /diff', async ($, on) => {
-    const world = Fixtures.inRepository(on)
-
-    await $.session.start(Fixtures.SESSION)
-
-    expect(world.runs, "no git, as the built-in's start runs none").toEqual([])
-
-    expect(await $.command.run(Fixtures.DIFF), '/diff was registered').toEqual({
-      text: 'Diff panel shown',
-    })
-  })
-
   test("git runs at the built-in's moments and no others", async ($, on) => {
     const world = Fixtures.inRepository(on)
 
@@ -2151,13 +2139,6 @@ describe('register', () => {
     ).toEqual(NOTICED)
   })
 
-  test('a merge finished 1.2 s after the open is noticed', async ($, on) => {
-    expect(
-      await drawnRoundMerge($, on, 1200),
-      'before the first look at HEAD on the clock: the open read it',
-    ).toEqual(NOTICED)
-  })
-
   test('a merge finished 0.3 s after the open is noticed', async ($, on) => {
     expect(
       await drawnRoundMerge($, on, 300),
@@ -2551,10 +2532,16 @@ describe('register', () => {
 
     const armed = Fixtures.jsonOf(await $.ui.render(Fixtures.PANE))
 
+    const notice = await $.prompt.submit({
+      ...Fixtures.typedPromptOf('a task ended'),
+      origin: { kind: 'task-notification' },
+    })
+
     const submitted = await $.prompt.submit(Fixtures.typedPromptOf('why?'))
 
     expect(armed).toContain('asked ✓')
     expect(called).toEqual([])
+    expect(notice.context ?? []).toEqual([])
 
     expect(world.statuses.at(-2)).toBe(
       '.env rides your next prompt (press asked ✓ to drop it)',

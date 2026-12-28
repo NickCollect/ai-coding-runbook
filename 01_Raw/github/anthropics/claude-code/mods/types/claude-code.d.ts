@@ -822,7 +822,7 @@ declare module 'claude-code' {
    */
   type AgentSpec = {
       /**
-       * The type's short name (letters, digits, `_`, `-`; up to 64); the type is
+       * The type's short name (ASCII letters, digits, `_`, `-`; up to 64); the type is
        * `<plugin>:<name>`, as a plugin's agent file `agents/<name>.md` names one
        * (`$.agent.register` says when it is the name alone).
        */
@@ -2629,8 +2629,8 @@ declare module 'claude-code' {
    */
   export type CommandSpec = {
       /**
-       * The command's name without the slash (letters, digits, `_`, `-`; up to
-       * 64); the person runs it as `/<name>`.
+       * The command's name without the slash (ASCII letters, digits, `_`, `-`; up
+       * to 64); the person runs it as `/<name>`.
        */
       name: string;
       /**
@@ -8469,6 +8469,7 @@ declare module 'claude-code' {
        * Drawn that tall whatever it holds, its site's window at most; a longer
        * text scrolls within. Enter submits; a newline is typed as in the prompt
        * box. Up and Down walk its rows, then go to the element before or after.
+       * In a pane with no other element they scroll a Box above or below it.
        */
       rows?: number;
       /**
@@ -10204,9 +10205,14 @@ declare module 'claude-code' {
    * in order, first outermost; a repeat throws. Returns the Registration.
    * No glob or negation hears `tool.run` or takes a `ui.key`: name each.
    *
-   * Call it in `register`, or in a `session.start` hook while that runs; any
-   * later call throws. In the hook, so does a pattern that selects
-   * `engine.create`, `plugin.register` or `session.start`.
+   * Call it in `register` or, once `$` is built, from any hook or timer. A hook
+   * added later hears the events raised from then on, the plugin's next call on
+   * `$` included, and none already under way.
+   *
+   * Add it once. The same code under the same matcher throws on a later run of a
+   * hook or callback, whatever it closes over. So does a late call past the
+   * 1000th, or on a pattern that selects `engine.create`, `plugin.register` or
+   * `session.start`.
    *
    * A name this build does not know, or a glob that selects no event, refuses
    * the whole module. To span versions, state an `engines["claude-code"]` range
@@ -12805,6 +12811,10 @@ declare module 'claude-code' {
       tool_input: unknown;
       tool_use_id: string;
       mcp_server?: McpServerProvenance;
+      /**
+       * Only for command and HTTP hooks that set bindResolvedPaths: the names that the call's path (for Grep and Glob, where the search starts) resolved through before this hook ran, as far as its symbolic links could be followed. Check each entry as written, without resolving it again. The list doesn't cover a path that updatedInput substitutes later, or what a language server already has open or reads itself.
+       */
+      resolved_paths?: string[];
   };
 
   /**
@@ -12929,7 +12939,8 @@ declare module 'claude-code' {
       stdout: string;
       /**
        * What the child wrote to standard error, as text: its first 4194304
-       * bytes (4 MiB), the rest read and dropped (`isStderrTruncated`).
+       * bytes (4 MiB), the rest read and dropped (`isStderrTruncated`). On a Mac,
+       * Claude Code can add a line on a certificate check that its sandbox blocked.
        */
       stderr: string;
       /**
@@ -12962,6 +12973,9 @@ declare module 'claude-code' {
        *
        * Nothing of the stream is dropped: once 1048576 characters wait unread,
        * the child blocks on its next write until the loop pulls.
+       *
+       * On a Mac, a `stderr` chunk can be Claude Code's own line on a certificate
+       * check that its sandbox blocked.
        */
       text: string;
   };
@@ -14636,9 +14650,9 @@ declare module 'claude-code' {
    * plugin and `register` runs again with the new object. Hooks close over it.
    * Its return is dropped, a promise awaited: `on => on(...)` is a module.
    *
-   * `on` also works while a `session.start` hook of the plugin's runs, for a
-   * hook that depends on what `$` answers there. A hook that must hear
-   * everything from the start belongs here: a later one missed what came first.
+   * `on` also works later, inside the plugin's hooks. A hook that must miss
+   * nothing belongs here: a later one missed what came first, and is gone after
+   * a reload, which another plugin's change or crash can cause.
    *
    * @example
    * on("tool.call", ($, e, next) => e.tool === "Bash" ? { deny: "no" } : next(e))
@@ -15465,6 +15479,8 @@ declare module 'claude-code' {
            * For a call that errored, was refused or an abort cut, it is the text
            * the model read (an `isInterrupted` call: the abort's own). An expanded
            * group's rows draw it inline; a standalone row's is its own `ToolResult`.
+           *
+           * A Read's `file.base64` can be empty, for example after a resume.
            */
           output?: unknown;
           /**
@@ -20109,6 +20125,11 @@ declare module 'claude-code' {
    * `bg-user-message` and `text-user-message` for the person's, and
    * `bg-assistant-message` and `text-assistant-message` for Claude's. A message's
    * own rule in `ThemeStyle` wins over them, and any rule may name them.
+   *
+   * It also reads `bg-title-bar`, the color of the title bar in a floating window that
+   * shows the session. The app draws it as a tint, as strong as the titles stay readable on.
+   * The main window doesn't use it. A color that the person gives the window, or its
+   * project's color, wins over it, and in split view the first session's is used.
    */
   export type ThemeColorInputs = {
       [token: string]: `#${string}`;
@@ -20994,6 +21015,8 @@ declare module 'claude-code' {
        * Refuses the call: the model receives the text as an error result.
        * Absent when the call was answered.
        *
+       * Keep text from files, pages and command output out of it.
+       *
        * Returned after the tool answered without error it withholds that
        * result and undoes nothing: in its place the model reads `<tool> ran,
        * and a plugin withheld its result: <text>`.
@@ -21803,6 +21826,9 @@ declare module 'claude-code' {
        * stores none; `text` is what the model read either way. Where a
        * `session.append` hook rewrote the result, it is the record less its text,
        * and it is a `tool.run` answer's `content` where that was recorded.
+       *
+       * A Read's `file.base64` can be empty, for example after a resume. Use
+       * `$.session.messages({ as: "api" })` for an image or PDF still in context.
        */
       result?: unknown;
       /**
@@ -21830,7 +21856,7 @@ declare module 'claude-code' {
    */
   export type ToolSpec = {
       /**
-       * The tool's short name (letters, digits, `_`, `-`; up to 64); the model
+       * The tool's short name (ASCII letters, digits, `_`, `-`; up to 64); the model
        * calls it as `mcp__<plugin>__<name>`, or by the name alone where the
        * engine leaves that name to plugins. The call resolves with the one it got.
        */
@@ -21899,6 +21925,9 @@ declare module 'claude-code' {
        * and a subagent's transcript stores none; `text` holds either way. Where a
        * `session.append` hook rewrote the result, it is the record less its text,
        * and it is a `tool.run` answer's `content` where that was recorded.
+       *
+       * A Read's `file.base64` can be empty, for example after a resume. Use
+       * `$.session.messages({ as: "api" })` for an image or PDF still in context.
        */
       result?: unknown;
       /**

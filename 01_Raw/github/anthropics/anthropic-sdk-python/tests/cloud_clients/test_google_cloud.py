@@ -888,6 +888,18 @@ class TestCopy:
         clone = client.copy(project="other-project")
         assert str(clone.base_url) == "https://example.test/"
 
+    @pytest.mark.parametrize("client_class", [AnthropicGoogleCloud, AsyncAnthropicGoogleCloud])
+    def test_copy_keeps_webhook_key(
+        self, client_class: type[AnthropicGoogleCloud | AsyncAnthropicGoogleCloud], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("ANTHROPIC_WEBHOOK_SIGNING_KEY", "from-env")
+        client = client_class(
+            base_url="https://example.test/", workspace_id="wrkspc_x", token_provider=lambda: "tok", webhook_key="key"
+        )
+        assert client.webhook_key == "key"
+        assert client.copy().webhook_key == "key"
+        assert client.copy(webhook_key="other").webhook_key == "other"
+
     def test_copy_plain_roundtrip_keeps_derived_base_url(self) -> None:
         client = AnthropicGoogleCloud(
             project="my-project", location="us-central1", workspace_id="wrkspc_x", token_provider=lambda: "tok"
@@ -1332,6 +1344,7 @@ WORKSPACE_ROUTE_FAMILIES = {
     "tunnels",
     "vaults",
 }
+UNOFFERED_ROUTE_FAMILIES: list[str] = ["tunnels"]
 ROUTE_FAMILY_CASES = [
     *[pytest.param(family, f"{ORGANIZATION_BASE_URL}/", id=family) for family in sorted(ORGANIZATION_ROUTE_FAMILIES)],
     *[pytest.param(family, DERIVED_BASE_URL, id=family) for family in sorted(WORKSPACE_ROUTE_FAMILIES)],
@@ -1352,7 +1365,7 @@ def test_every_generated_route_family_has_an_endpoint() -> None:
     assert len(generated) >= 5 and {"messages", "compliance"} <= generated, (
         f"Read only {sorted(generated)} from `api.md`, so this test no longer sees every generated route."
     )
-    undecided = generated - ORGANIZATION_ROUTE_FAMILIES - WORKSPACE_ROUTE_FAMILIES
+    undecided = generated - ORGANIZATION_ROUTE_FAMILIES - WORKSPACE_ROUTE_FAMILIES - set(UNOFFERED_ROUTE_FAMILIES)
     assert not undecided, f"No endpoint is decided for the route families {sorted(undecided)}. {ROUTE_FAMILY_FIX}"
 
 

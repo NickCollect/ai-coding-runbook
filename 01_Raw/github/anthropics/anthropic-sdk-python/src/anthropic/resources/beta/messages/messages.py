@@ -75,6 +75,7 @@ from ....types.beta.beta_message_param import BetaMessageParam
 from ....types.beta.beta_metadata_param import BetaMetadataParam
 from ....types.beta.parsed_beta_message import ParsedBetaMessage
 from ....types.beta.beta_fallbacks_param import BetaFallbacksParam
+from ....types.beta.beta_resumption_param import BetaResumptionParam
 from ....types.beta.beta_text_block_param import BetaTextBlockParam
 from ....types.beta.beta_tool_union_param import BetaToolUnionParam
 from ....types.beta.beta_diagnostics_param import BetaDiagnosticsParam
@@ -141,6 +142,8 @@ class Messages(SyncAPIResource):
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -336,6 +339,19 @@ class Messages(SyncAPIResource):
 
           output_config: Configuration options for the model's output, such as the output format.
 
+          resumption: With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+              timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+              and `stop_details.resumption` says whether a token continues the turn. After a
+              refusal, the token is for another model. `{"type": "disabled"}`, the default,
+              returns no token.
+
+          server_timeout_minutes: How many minutes the server works on the request: an integer from 15 to 60. The
+              default is 60. The value is an upper bound and is not precise. A request that is
+              still running at the timeout ends in a `timeout_error`. With `resumption`
+              enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+              new output or the server cannot stop it cleanly. A client that enables
+              `resumption` can set its own timeout to the same value.
+
           service_tier: Determines whether to use priority capacity (if available) or standard capacity
               for this request.
 
@@ -505,6 +521,8 @@ class Messages(SyncAPIResource):
 
           CMEKKeyNetworkBlockedError:
 
+          CMEKNotApprovedError:
+
           CompactionBlockAmbiguousError:
 
           CompactionBlockMisplacedError:
@@ -540,6 +558,14 @@ class Messages(SyncAPIResource):
           RequestBodyEncodingUnsupportedError:
 
           RequestJSONValuesLimitExceededError:
+
+          BetaResumptionRequestChangedError:
+
+          BetaResumptionTokenInvalidError:
+
+          BetaResumptionTokenRequiredError:
+
+          BetaResumptionTokenUnusableError:
 
           ThreadAlreadyContinuedError:
 
@@ -588,6 +614,8 @@ class Messages(SyncAPIResource):
           StorageNotReadyError:
 
           CompactionUnavailableError:
+
+          BetaResumptionTokenCheckUnavailableError:
         """
         ...
 
@@ -611,6 +639,8 @@ class Messages(SyncAPIResource):
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -814,6 +844,19 @@ class Messages(SyncAPIResource):
 
           output_config: Configuration options for the model's output, such as the output format.
 
+          resumption: With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+              timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+              and `stop_details.resumption` says whether a token continues the turn. After a
+              refusal, the token is for another model. `{"type": "disabled"}`, the default,
+              returns no token.
+
+          server_timeout_minutes: How many minutes the server works on the request: an integer from 15 to 60. The
+              default is 60. The value is an upper bound and is not precise. A request that is
+              still running at the timeout ends in a `timeout_error`. With `resumption`
+              enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+              new output or the server cannot stop it cleanly. A client that enables
+              `resumption` can set its own timeout to the same value.
+
           service_tier: Determines whether to use priority capacity (if available) or standard capacity
               for this request.
 
@@ -974,6 +1017,8 @@ class Messages(SyncAPIResource):
 
           CMEKKeyNetworkBlockedError:
 
+          CMEKNotApprovedError:
+
           CompactionBlockAmbiguousError:
 
           CompactionBlockMisplacedError:
@@ -1009,6 +1054,14 @@ class Messages(SyncAPIResource):
           RequestBodyEncodingUnsupportedError:
 
           RequestJSONValuesLimitExceededError:
+
+          BetaResumptionRequestChangedError:
+
+          BetaResumptionTokenInvalidError:
+
+          BetaResumptionTokenRequiredError:
+
+          BetaResumptionTokenUnusableError:
 
           ThreadAlreadyContinuedError:
 
@@ -1057,6 +1110,8 @@ class Messages(SyncAPIResource):
           StorageNotReadyError:
 
           CompactionUnavailableError:
+
+          BetaResumptionTokenCheckUnavailableError:
         """
         ...
 
@@ -1080,6 +1135,8 @@ class Messages(SyncAPIResource):
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -1283,6 +1340,19 @@ class Messages(SyncAPIResource):
 
           output_config: Configuration options for the model's output, such as the output format.
 
+          resumption: With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+              timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+              and `stop_details.resumption` says whether a token continues the turn. After a
+              refusal, the token is for another model. `{"type": "disabled"}`, the default,
+              returns no token.
+
+          server_timeout_minutes: How many minutes the server works on the request: an integer from 15 to 60. The
+              default is 60. The value is an upper bound and is not precise. A request that is
+              still running at the timeout ends in a `timeout_error`. With `resumption`
+              enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+              new output or the server cannot stop it cleanly. A client that enables
+              `resumption` can set its own timeout to the same value.
+
           service_tier: Determines whether to use priority capacity (if available) or standard capacity
               for this request.
 
@@ -1443,6 +1513,8 @@ class Messages(SyncAPIResource):
 
           CMEKKeyNetworkBlockedError:
 
+          CMEKNotApprovedError:
+
           CompactionBlockAmbiguousError:
 
           CompactionBlockMisplacedError:
@@ -1478,6 +1550,14 @@ class Messages(SyncAPIResource):
           RequestBodyEncodingUnsupportedError:
 
           RequestJSONValuesLimitExceededError:
+
+          BetaResumptionRequestChangedError:
+
+          BetaResumptionTokenInvalidError:
+
+          BetaResumptionTokenRequiredError:
+
+          BetaResumptionTokenUnusableError:
 
           ThreadAlreadyContinuedError:
 
@@ -1526,6 +1606,8 @@ class Messages(SyncAPIResource):
           StorageNotReadyError:
 
           CompactionUnavailableError:
+
+          BetaResumptionTokenCheckUnavailableError:
         """
         ...
 
@@ -1548,6 +1630,8 @@ class Messages(SyncAPIResource):
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -1616,6 +1700,8 @@ class Messages(SyncAPIResource):
                 "mcp_servers": mcp_servers,
                 "metadata": metadata,
                 "output_config": output_config,
+                "resumption": resumption,
+                "server_timeout_minutes": server_timeout_minutes,
                 "service_tier": service_tier,
                 "speed": speed,
                 "stop_sequences": stop_sequences,
@@ -1662,6 +1748,8 @@ class Messages(SyncAPIResource):
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
         output_format: Optional[type[ResponseFormatT]] | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -1704,6 +1792,8 @@ class Messages(SyncAPIResource):
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
         output_format: Optional[type[ResponseFormatT]] | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -1745,6 +1835,8 @@ class Messages(SyncAPIResource):
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
         output_format: Optional[type[ResponseFormatT]] | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -1784,6 +1876,8 @@ class Messages(SyncAPIResource):
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
         output_format: Optional[type[ResponseFormatT]] | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -1860,6 +1954,8 @@ class Messages(SyncAPIResource):
                     "metadata": metadata,
                     "output_config": output_config,
                     "output_format": output_format,
+                    "resumption": resumption,
+                    "server_timeout_minutes": server_timeout_minutes,
                     "service_tier": service_tier,
                     "speed": speed,
                     "stop_sequences": stop_sequences,
@@ -1939,6 +2035,7 @@ class Messages(SyncAPIResource):
         context_management: Optional[BetaContextManagementConfigParam] | Omit = omit,
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         system: Union[str, Iterable[BetaTextBlockParam]] | Omit = omit,
         thinking: BetaThinkingConfigParam | Omit = omit,
@@ -2065,6 +2162,11 @@ class Messages(SyncAPIResource):
           mcp_servers: MCP servers to be utilized in this request
 
           output_config: Configuration options for the model's output, such as the output format.
+
+          resumption: Accepted here so that you can count the request that continues a paused turn.
+              The request must match the paused request in the fields that this endpoint
+              accepts. The block that the token stands for is counted. Counting does not use
+              the token up.
 
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
@@ -2225,6 +2327,14 @@ class Messages(SyncAPIResource):
 
           RequestJSONValuesLimitExceededError:
 
+          BetaResumptionRequestChangedError:
+
+          BetaResumptionTokenInvalidError:
+
+          BetaResumptionTokenRequiredError:
+
+          BetaResumptionTokenUnusableError:
+
           ToolNameConflictError:
 
           ToolReferenceUnresolvedError:
@@ -2238,6 +2348,8 @@ class Messages(SyncAPIResource):
           EnforcedSpendLimitReachedError:
 
           CompactionUnavailableError:
+
+          BetaResumptionTokenCheckUnavailableError:
         """
         tools = _to_tool_params(tools)
         extra_headers = {
@@ -2264,6 +2376,7 @@ class Messages(SyncAPIResource):
                 "context_management": context_management,
                 "mcp_servers": mcp_servers,
                 "output_config": output_config,
+                "resumption": resumption,
                 "speed": speed,
                 "system": system,
                 "thinking": thinking,
@@ -2300,6 +2413,8 @@ class Messages(SyncAPIResource):
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -2492,6 +2607,19 @@ class Messages(SyncAPIResource):
 
           output_config: Configuration options for the model's output, such as the output format.
 
+          resumption: With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+              timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+              and `stop_details.resumption` says whether a token continues the turn. After a
+              refusal, the token is for another model. `{"type": "disabled"}`, the default,
+              returns no token.
+
+          server_timeout_minutes: How many minutes the server works on the request: an integer from 15 to 60. The
+              default is 60. The value is an upper bound and is not precise. A request that is
+              still running at the timeout ends in a `timeout_error`. With `resumption`
+              enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+              new output or the server cannot stop it cleanly. A client that enables
+              `resumption` can set its own timeout to the same value.
+
           service_tier: Determines whether to use priority capacity (if available) or standard capacity
               for this request.
 
@@ -2652,6 +2780,8 @@ class Messages(SyncAPIResource):
 
           CMEKKeyNetworkBlockedError:
 
+          CMEKNotApprovedError:
+
           CompactionBlockAmbiguousError:
 
           CompactionBlockMisplacedError:
@@ -2687,6 +2817,14 @@ class Messages(SyncAPIResource):
           RequestBodyEncodingUnsupportedError:
 
           RequestJSONValuesLimitExceededError:
+
+          BetaResumptionRequestChangedError:
+
+          BetaResumptionTokenInvalidError:
+
+          BetaResumptionTokenRequiredError:
+
+          BetaResumptionTokenUnusableError:
 
           ThreadAlreadyContinuedError:
 
@@ -2735,6 +2873,8 @@ class Messages(SyncAPIResource):
           StorageNotReadyError:
 
           CompactionUnavailableError:
+
+          BetaResumptionTokenCheckUnavailableError:
         """
         params = {
             "max_tokens": max_tokens,
@@ -2752,6 +2892,8 @@ class Messages(SyncAPIResource):
             "mcp_servers": mcp_servers,
             "metadata": metadata,
             "output_config": output_config,
+            "resumption": resumption,
+            "server_timeout_minutes": server_timeout_minutes,
             "service_tier": service_tier,
             "speed": speed,
             "stop_sequences": stop_sequences,
@@ -2848,6 +2990,8 @@ class Messages(SyncAPIResource):
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -3040,6 +3184,19 @@ class Messages(SyncAPIResource):
 
           output_config: Configuration options for the model's output, such as the output format.
 
+          resumption: With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+              timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+              and `stop_details.resumption` says whether a token continues the turn. After a
+              refusal, the token is for another model. `{"type": "disabled"}`, the default,
+              returns no token.
+
+          server_timeout_minutes: How many minutes the server works on the request: an integer from 15 to 60. The
+              default is 60. The value is an upper bound and is not precise. A request that is
+              still running at the timeout ends in a `timeout_error`. With `resumption`
+              enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+              new output or the server cannot stop it cleanly. A client that enables
+              `resumption` can set its own timeout to the same value.
+
           service_tier: Determines whether to use priority capacity (if available) or standard capacity
               for this request.
 
@@ -3200,6 +3357,8 @@ class Messages(SyncAPIResource):
 
           CMEKKeyNetworkBlockedError:
 
+          CMEKNotApprovedError:
+
           CompactionBlockAmbiguousError:
 
           CompactionBlockMisplacedError:
@@ -3235,6 +3394,14 @@ class Messages(SyncAPIResource):
           RequestBodyEncodingUnsupportedError:
 
           RequestJSONValuesLimitExceededError:
+
+          BetaResumptionRequestChangedError:
+
+          BetaResumptionTokenInvalidError:
+
+          BetaResumptionTokenRequiredError:
+
+          BetaResumptionTokenUnusableError:
 
           ThreadAlreadyContinuedError:
 
@@ -3283,6 +3450,8 @@ class Messages(SyncAPIResource):
           StorageNotReadyError:
 
           CompactionUnavailableError:
+
+          BetaResumptionTokenCheckUnavailableError:
         """
         params = {
             "max_tokens": max_tokens,
@@ -3300,6 +3469,8 @@ class Messages(SyncAPIResource):
             "mcp_servers": mcp_servers,
             "metadata": metadata,
             "output_config": output_config,
+            "resumption": resumption,
+            "server_timeout_minutes": server_timeout_minutes,
             "service_tier": service_tier,
             "speed": speed,
             "stop_sequences": stop_sequences,
@@ -3416,6 +3587,8 @@ class AsyncMessages(AsyncAPIResource):
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -3611,6 +3784,19 @@ class AsyncMessages(AsyncAPIResource):
 
           output_config: Configuration options for the model's output, such as the output format.
 
+          resumption: With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+              timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+              and `stop_details.resumption` says whether a token continues the turn. After a
+              refusal, the token is for another model. `{"type": "disabled"}`, the default,
+              returns no token.
+
+          server_timeout_minutes: How many minutes the server works on the request: an integer from 15 to 60. The
+              default is 60. The value is an upper bound and is not precise. A request that is
+              still running at the timeout ends in a `timeout_error`. With `resumption`
+              enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+              new output or the server cannot stop it cleanly. A client that enables
+              `resumption` can set its own timeout to the same value.
+
           service_tier: Determines whether to use priority capacity (if available) or standard capacity
               for this request.
 
@@ -3780,6 +3966,8 @@ class AsyncMessages(AsyncAPIResource):
 
           CMEKKeyNetworkBlockedError:
 
+          CMEKNotApprovedError:
+
           CompactionBlockAmbiguousError:
 
           CompactionBlockMisplacedError:
@@ -3815,6 +4003,14 @@ class AsyncMessages(AsyncAPIResource):
           RequestBodyEncodingUnsupportedError:
 
           RequestJSONValuesLimitExceededError:
+
+          BetaResumptionRequestChangedError:
+
+          BetaResumptionTokenInvalidError:
+
+          BetaResumptionTokenRequiredError:
+
+          BetaResumptionTokenUnusableError:
 
           ThreadAlreadyContinuedError:
 
@@ -3863,6 +4059,8 @@ class AsyncMessages(AsyncAPIResource):
           StorageNotReadyError:
 
           CompactionUnavailableError:
+
+          BetaResumptionTokenCheckUnavailableError:
         """
         ...
 
@@ -3886,6 +4084,8 @@ class AsyncMessages(AsyncAPIResource):
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -4089,6 +4289,19 @@ class AsyncMessages(AsyncAPIResource):
 
           output_config: Configuration options for the model's output, such as the output format.
 
+          resumption: With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+              timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+              and `stop_details.resumption` says whether a token continues the turn. After a
+              refusal, the token is for another model. `{"type": "disabled"}`, the default,
+              returns no token.
+
+          server_timeout_minutes: How many minutes the server works on the request: an integer from 15 to 60. The
+              default is 60. The value is an upper bound and is not precise. A request that is
+              still running at the timeout ends in a `timeout_error`. With `resumption`
+              enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+              new output or the server cannot stop it cleanly. A client that enables
+              `resumption` can set its own timeout to the same value.
+
           service_tier: Determines whether to use priority capacity (if available) or standard capacity
               for this request.
 
@@ -4249,6 +4462,8 @@ class AsyncMessages(AsyncAPIResource):
 
           CMEKKeyNetworkBlockedError:
 
+          CMEKNotApprovedError:
+
           CompactionBlockAmbiguousError:
 
           CompactionBlockMisplacedError:
@@ -4284,6 +4499,14 @@ class AsyncMessages(AsyncAPIResource):
           RequestBodyEncodingUnsupportedError:
 
           RequestJSONValuesLimitExceededError:
+
+          BetaResumptionRequestChangedError:
+
+          BetaResumptionTokenInvalidError:
+
+          BetaResumptionTokenRequiredError:
+
+          BetaResumptionTokenUnusableError:
 
           ThreadAlreadyContinuedError:
 
@@ -4332,6 +4555,8 @@ class AsyncMessages(AsyncAPIResource):
           StorageNotReadyError:
 
           CompactionUnavailableError:
+
+          BetaResumptionTokenCheckUnavailableError:
         """
         ...
 
@@ -4355,6 +4580,8 @@ class AsyncMessages(AsyncAPIResource):
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -4558,6 +4785,19 @@ class AsyncMessages(AsyncAPIResource):
 
           output_config: Configuration options for the model's output, such as the output format.
 
+          resumption: With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+              timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+              and `stop_details.resumption` says whether a token continues the turn. After a
+              refusal, the token is for another model. `{"type": "disabled"}`, the default,
+              returns no token.
+
+          server_timeout_minutes: How many minutes the server works on the request: an integer from 15 to 60. The
+              default is 60. The value is an upper bound and is not precise. A request that is
+              still running at the timeout ends in a `timeout_error`. With `resumption`
+              enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+              new output or the server cannot stop it cleanly. A client that enables
+              `resumption` can set its own timeout to the same value.
+
           service_tier: Determines whether to use priority capacity (if available) or standard capacity
               for this request.
 
@@ -4718,6 +4958,8 @@ class AsyncMessages(AsyncAPIResource):
 
           CMEKKeyNetworkBlockedError:
 
+          CMEKNotApprovedError:
+
           CompactionBlockAmbiguousError:
 
           CompactionBlockMisplacedError:
@@ -4753,6 +4995,14 @@ class AsyncMessages(AsyncAPIResource):
           RequestBodyEncodingUnsupportedError:
 
           RequestJSONValuesLimitExceededError:
+
+          BetaResumptionRequestChangedError:
+
+          BetaResumptionTokenInvalidError:
+
+          BetaResumptionTokenRequiredError:
+
+          BetaResumptionTokenUnusableError:
 
           ThreadAlreadyContinuedError:
 
@@ -4801,6 +5051,8 @@ class AsyncMessages(AsyncAPIResource):
           StorageNotReadyError:
 
           CompactionUnavailableError:
+
+          BetaResumptionTokenCheckUnavailableError:
         """
         ...
 
@@ -4823,6 +5075,8 @@ class AsyncMessages(AsyncAPIResource):
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -4891,6 +5145,8 @@ class AsyncMessages(AsyncAPIResource):
                 "mcp_servers": mcp_servers,
                 "metadata": metadata,
                 "output_config": output_config,
+                "resumption": resumption,
+                "server_timeout_minutes": server_timeout_minutes,
                 "service_tier": service_tier,
                 "speed": speed,
                 "stop_sequences": stop_sequences,
@@ -4937,6 +5193,8 @@ class AsyncMessages(AsyncAPIResource):
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
         output_format: Optional[type[ResponseFormatT]] | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -4979,6 +5237,8 @@ class AsyncMessages(AsyncAPIResource):
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
         output_format: Optional[type[ResponseFormatT]] | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -5020,6 +5280,8 @@ class AsyncMessages(AsyncAPIResource):
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
         output_format: Optional[type[ResponseFormatT]] | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -5059,6 +5321,8 @@ class AsyncMessages(AsyncAPIResource):
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
         output_format: Optional[type[ResponseFormatT]] | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -5135,6 +5399,8 @@ class AsyncMessages(AsyncAPIResource):
                     "metadata": metadata,
                     "output_config": output_config,
                     "output_format": output_format,
+                    "resumption": resumption,
+                    "server_timeout_minutes": server_timeout_minutes,
                     "service_tier": service_tier,
                     "speed": speed,
                     "stop_sequences": stop_sequences,
@@ -5216,6 +5482,7 @@ class AsyncMessages(AsyncAPIResource):
         context_management: Optional[BetaContextManagementConfigParam] | Omit = omit,
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         system: Union[str, Iterable[BetaTextBlockParam]] | Omit = omit,
         thinking: BetaThinkingConfigParam | Omit = omit,
@@ -5342,6 +5609,11 @@ class AsyncMessages(AsyncAPIResource):
           mcp_servers: MCP servers to be utilized in this request
 
           output_config: Configuration options for the model's output, such as the output format.
+
+          resumption: Accepted here so that you can count the request that continues a paused turn.
+              The request must match the paused request in the fields that this endpoint
+              accepts. The block that the token stands for is counted. Counting does not use
+              the token up.
 
           speed: The inference speed mode for this request. `"fast"` enables high
               output-tokens-per-second inference.
@@ -5502,6 +5774,14 @@ class AsyncMessages(AsyncAPIResource):
 
           RequestJSONValuesLimitExceededError:
 
+          BetaResumptionRequestChangedError:
+
+          BetaResumptionTokenInvalidError:
+
+          BetaResumptionTokenRequiredError:
+
+          BetaResumptionTokenUnusableError:
+
           ToolNameConflictError:
 
           ToolReferenceUnresolvedError:
@@ -5515,6 +5795,8 @@ class AsyncMessages(AsyncAPIResource):
           EnforcedSpendLimitReachedError:
 
           CompactionUnavailableError:
+
+          BetaResumptionTokenCheckUnavailableError:
         """
         tools = _to_tool_params(tools)
         extra_headers = {
@@ -5541,6 +5823,7 @@ class AsyncMessages(AsyncAPIResource):
                 "context_management": context_management,
                 "mcp_servers": mcp_servers,
                 "output_config": output_config,
+                "resumption": resumption,
                 "speed": speed,
                 "system": system,
                 "thinking": thinking,
@@ -5577,6 +5860,8 @@ class AsyncMessages(AsyncAPIResource):
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -5769,6 +6054,19 @@ class AsyncMessages(AsyncAPIResource):
 
           output_config: Configuration options for the model's output, such as the output format.
 
+          resumption: With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+              timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+              and `stop_details.resumption` says whether a token continues the turn. After a
+              refusal, the token is for another model. `{"type": "disabled"}`, the default,
+              returns no token.
+
+          server_timeout_minutes: How many minutes the server works on the request: an integer from 15 to 60. The
+              default is 60. The value is an upper bound and is not precise. A request that is
+              still running at the timeout ends in a `timeout_error`. With `resumption`
+              enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+              new output or the server cannot stop it cleanly. A client that enables
+              `resumption` can set its own timeout to the same value.
+
           service_tier: Determines whether to use priority capacity (if available) or standard capacity
               for this request.
 
@@ -5929,6 +6227,8 @@ class AsyncMessages(AsyncAPIResource):
 
           CMEKKeyNetworkBlockedError:
 
+          CMEKNotApprovedError:
+
           CompactionBlockAmbiguousError:
 
           CompactionBlockMisplacedError:
@@ -5964,6 +6264,14 @@ class AsyncMessages(AsyncAPIResource):
           RequestBodyEncodingUnsupportedError:
 
           RequestJSONValuesLimitExceededError:
+
+          BetaResumptionRequestChangedError:
+
+          BetaResumptionTokenInvalidError:
+
+          BetaResumptionTokenRequiredError:
+
+          BetaResumptionTokenUnusableError:
 
           ThreadAlreadyContinuedError:
 
@@ -6012,6 +6320,8 @@ class AsyncMessages(AsyncAPIResource):
           StorageNotReadyError:
 
           CompactionUnavailableError:
+
+          BetaResumptionTokenCheckUnavailableError:
         """
         params = {
             "max_tokens": max_tokens,
@@ -6029,6 +6339,8 @@ class AsyncMessages(AsyncAPIResource):
             "mcp_servers": mcp_servers,
             "metadata": metadata,
             "output_config": output_config,
+            "resumption": resumption,
+            "server_timeout_minutes": server_timeout_minutes,
             "service_tier": service_tier,
             "speed": speed,
             "stop_sequences": stop_sequences,
@@ -6125,6 +6437,8 @@ class AsyncMessages(AsyncAPIResource):
         mcp_servers: Iterable[BetaRequestMCPServerURLDefinitionParam] | Omit = omit,
         metadata: BetaMetadataParam | Omit = omit,
         output_config: BetaOutputConfigParam | Omit = omit,
+        resumption: Optional[BetaResumptionParam] | Omit = omit,
+        server_timeout_minutes: Optional[int] | Omit = omit,
         service_tier: Literal["auto", "standard_only"] | Omit = omit,
         speed: Optional[Literal["standard", "fast"]] | Omit = omit,
         stop_sequences: SequenceNotStr[str] | Omit = omit,
@@ -6317,6 +6631,19 @@ class AsyncMessages(AsyncAPIResource):
 
           output_config: Configuration options for the model's output, such as the output format.
 
+          resumption: With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+              timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+              and `stop_details.resumption` says whether a token continues the turn. After a
+              refusal, the token is for another model. `{"type": "disabled"}`, the default,
+              returns no token.
+
+          server_timeout_minutes: How many minutes the server works on the request: an integer from 15 to 60. The
+              default is 60. The value is an upper bound and is not precise. A request that is
+              still running at the timeout ends in a `timeout_error`. With `resumption`
+              enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+              new output or the server cannot stop it cleanly. A client that enables
+              `resumption` can set its own timeout to the same value.
+
           service_tier: Determines whether to use priority capacity (if available) or standard capacity
               for this request.
 
@@ -6477,6 +6804,8 @@ class AsyncMessages(AsyncAPIResource):
 
           CMEKKeyNetworkBlockedError:
 
+          CMEKNotApprovedError:
+
           CompactionBlockAmbiguousError:
 
           CompactionBlockMisplacedError:
@@ -6512,6 +6841,14 @@ class AsyncMessages(AsyncAPIResource):
           RequestBodyEncodingUnsupportedError:
 
           RequestJSONValuesLimitExceededError:
+
+          BetaResumptionRequestChangedError:
+
+          BetaResumptionTokenInvalidError:
+
+          BetaResumptionTokenRequiredError:
+
+          BetaResumptionTokenUnusableError:
 
           ThreadAlreadyContinuedError:
 
@@ -6560,6 +6897,8 @@ class AsyncMessages(AsyncAPIResource):
           StorageNotReadyError:
 
           CompactionUnavailableError:
+
+          BetaResumptionTokenCheckUnavailableError:
         """
         params = {
             "max_tokens": max_tokens,
@@ -6577,6 +6916,8 @@ class AsyncMessages(AsyncAPIResource):
             "mcp_servers": mcp_servers,
             "metadata": metadata,
             "output_config": output_config,
+            "resumption": resumption,
+            "server_timeout_minutes": server_timeout_minutes,
             "service_tier": service_tier,
             "speed": speed,
             "stop_sequences": stop_sequences,

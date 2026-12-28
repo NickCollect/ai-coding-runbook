@@ -19,7 +19,6 @@ from ..aws._auth import get_auth_headers
 from ..._constants import ANTHROPIC_API_VERSION
 from ..._streaming import Stream, SSEDecoder, AsyncStream
 from ...types.beta import BetaMessageTokensCount
-from ..._exceptions import AnthropicError
 from ..._middleware import MiddlewareInput
 from ..._base_client import (
     DEFAULT_MAX_RETRIES,
@@ -34,6 +33,7 @@ from ..._utils._json import openapi_dumps
 from ._stream_decoder import AWSEventStreamDecoder, to_sse_response
 from .._platform_client import copy_platform_client
 from ...resources.messages import Messages, AsyncMessages
+from .._unsupported_endpoints import reject_unsupported_endpoint
 
 BETA_HEADER = "anthropic-beta"
 USER_PROFILE_ID_HEADER = "anthropic-user-profile-id"
@@ -116,8 +116,7 @@ def _prepare_options(input_options: FinalRequestOptions, custom_headers: Mapping
         if count_tokens:
             options.json_data = _count_tokens_body(options.json_data)
 
-    if options.url.startswith("/v1/messages/batches"):
-        raise AnthropicError("The Batch API is not supported in Bedrock yet")
+    reject_unsupported_endpoint(options, "Bedrock")
 
     return options
 
@@ -217,14 +216,16 @@ class AnthropicBedrock(BaseBedrockClient[httpx2.Client, Stream[Any]], SyncAPICli
         # Defaults to `ANTHROPIC_BEDROCK_BASE_URL`, otherwise `https://bedrock-runtime.{aws_region}.amazonaws.com`,
         # or `https://bedrock.{aws_region}.amazonaws.com/anthropic` for the managed agents APIs.
         base_url: str | httpx2.URL | None = None,
-        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
+        timeout: float | Timeout | None | NotGiven = not_given,
         max_retries: int = DEFAULT_MAX_RETRIES,
         default_headers: Mapping[str, str] | None = None,
         default_query: Mapping[str, object] | None = None,
         # OpenTelemetry tracing of this client's API calls. `False` disables the spans, and
         # `traces.content_mode` set to `"content"` adds the content of requests and responses to them.
         open_telemetry: OpenTelemetryClientOption = None,
-        # Configure a custom httpx client. See the [httpx documentation](https://www.python-httpx.org/api/#client) for more details.
+        # Configure a custom httpx2 client.
+        # We provide a `DefaultHttpxClient` class that you can pass to retain the default values we use for `limits`, `timeout` & `follow_redirects`.
+        # See the [httpx2 documentation](https://httpx2.pydantic.dev/api/#client) for more details.
         http_client: httpx2.Client | None = None,
         middleware: Sequence[MiddlewareInput] | None = None,
         # Enable or disable schema validation for data returned by the API.
@@ -271,12 +272,12 @@ class AnthropicBedrock(BaseBedrockClient[httpx2.Client, Stream[Any]], SyncAPICli
         super().__init__(
             version=__version__,
             base_url=base_url,
-            timeout=timeout,
             max_retries=max_retries,
+            timeout=timeout,
             open_telemetry=open_telemetry,
+            http_client=http_client,
             custom_headers=with_environment_headers(default_headers),
             custom_query=default_query,
-            http_client=http_client,
             middleware=middleware,
             _strict_response_validation=_strict_response_validation,
         )
@@ -397,14 +398,16 @@ class AsyncAnthropicBedrock(BaseBedrockClient[httpx2.AsyncClient, AsyncStream[An
         # Defaults to `ANTHROPIC_BEDROCK_BASE_URL`, otherwise `https://bedrock-runtime.{aws_region}.amazonaws.com`,
         # or `https://bedrock.{aws_region}.amazonaws.com/anthropic` for the managed agents APIs.
         base_url: str | httpx2.URL | None = None,
-        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
+        timeout: float | Timeout | None | NotGiven = not_given,
         max_retries: int = DEFAULT_MAX_RETRIES,
         default_headers: Mapping[str, str] | None = None,
         default_query: Mapping[str, object] | None = None,
         # OpenTelemetry tracing of this client's API calls. `False` disables the spans, and
         # `traces.content_mode` set to `"content"` adds the content of requests and responses to them.
         open_telemetry: OpenTelemetryClientOption = None,
-        # Configure a custom httpx client. See the [httpx documentation](https://www.python-httpx.org/api/#client) for more details.
+        # Configure a custom httpx2 client.
+        # We provide a `DefaultAsyncHttpxClient` class that you can pass to retain the default values we use for `limits`, `timeout` & `follow_redirects`.
+        # See the [httpx2 documentation](https://httpx2.pydantic.dev/api/#asyncclient) for more details.
         http_client: httpx2.AsyncClient | None = None,
         middleware: Sequence[MiddlewareInput] | None = None,
         # Enable or disable schema validation for data returned by the API.
@@ -451,12 +454,12 @@ class AsyncAnthropicBedrock(BaseBedrockClient[httpx2.AsyncClient, AsyncStream[An
         super().__init__(
             version=__version__,
             base_url=base_url,
-            timeout=timeout,
             max_retries=max_retries,
+            timeout=timeout,
             open_telemetry=open_telemetry,
+            http_client=http_client,
             custom_headers=with_environment_headers(default_headers),
             custom_query=default_query,
-            http_client=http_client,
             middleware=middleware,
             _strict_response_validation=_strict_response_validation,
         )
